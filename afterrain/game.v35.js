@@ -5,7 +5,7 @@ const {sin,cos,abs,max,min,sqrt,floor,round,sign,random,hypot}=Math,clamp=(n,a,b
 const navy='#121e27',cream='#fcf5e6',hot='#e96456',lemon='#ffca85',mint='#98dad1',gold='#ffd25a'
 const rose='#ffbdc1',ice='#afe5e6',paper='#fff7ee'
 const art=src=>{let im=new Image;im.src=src;return im}
-const IMG={friend:art('img/friend.jpg'),year:art('img/year.jpg'),meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),tbg:art('img/title-bg.v2.jpg'),tui:art('img/title-ui.v1.webp'),
+const IMG={friend:art('img/friend.jpg'),year:art('img/year.jpg'),meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),tbg:art('img/title-bg.v3.jpg'),tui:art('img/title-ui.v1.webp'),
  sol:art('img/sol.v8.webp'),solk:art('img/solk.v1.webp'),solr:art('img/solr.v1.webp'),solj:art('img/solj.v1.webp'),solf:art('img/solf.v1.webp'),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp')}
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
