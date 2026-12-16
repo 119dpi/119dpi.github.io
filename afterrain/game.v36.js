@@ -239,7 +239,7 @@ function newRun(){
 function checkpoint(){let p=G.p;G.retry={stage:G.stage,score:G.score,elapsed:G.elapsed,best:G.best,peak:G.peak,perfect:G.perfect,max:p.max,sp:p.sp,atk:p.atk,sk:{...p.sk},hp:p.hp}}
 function restart(){let r=G.retry,p=G.p;Object.assign(G,{score:r.score,elapsed:r.elapsed,best:r.best,peak:r.peak,perfect:r.perfect});Object.assign(p,{max:r.max,sp:r.sp,atk:r.atk,sk:{...r.sk}});p.hp=p.max;beginStage(r.stage)}
 function beginStage(n){
- G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.wakes=[];G.slow=G.cutin=G.clearT=G.go=0;G.ko=G.koPend=null
+ G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.wakes=[];G.slow=G.cutin=G.clearT=G.go=0;G.ko=G.koPend=null;G.zoom=1;G.zfx=G.zfy=undefined;G.camY=0;G.kc=null
  G.hits=G.style=G.rank=G.comboT=0;G.sayT=0;G.lastFoe=null;G.intro=70
  let p=G.p;Object.assign(p,{x:180,z:110,y:0,vx:0,vz:0,vy:0,face:1,inv:0,cd:0,chainT:0,linked:false,hurtN:0});setSt(p,'idle')
  if(n===2)p.x=260
@@ -490,7 +490,7 @@ function updPlayer(){
   }
  }else if(p.st==='jump'||p.st==='aatk'&&MOVES[p.mv].air){setSt(p,'land')}
  let s=stageDef()
- p.x=clamp(p.x,G.cam+40,min(s.L-40,G.cam+W-40));p.z=clamp(p.z,TUNE.depth[0],TUNE.depth[1])
+ p.x=clamp(p.x,40,s.L-40);p.z=clamp(p.z,TUNE.depth[0],TUNE.depth[1])
 }
 function superTick(p){
  // 필살기: 6~7타 연속 후 마무리 어퍼. 6틱마다 같은 적을 다시 때릴 수 있다
@@ -739,8 +739,8 @@ function updEnemy(e,i){
   }
  }
  // 벽 튕김
- if(e.st==='fall'&&e.blast&&(e.x<G.cam+40||e.x>G.cam+W-40)){e.x=clamp(e.x,G.cam+40,G.cam+W-40);e.vx*=-.45;e.vy=max(e.vy,5);e.blast=false;fxImpact(e.x,GY+e.z-e.y-100,0,1,-sign(e.vx)||1);fxBeat(1);sfx('kick3',.7);fxBeat(1)}
- if(e.st!=='enter')e.x=clamp(e.x,G.cam+30,G.cam+W-30)
+ if(e.st==='fall'&&e.blast&&(e.x<40||e.x>stageDef().L-40)){e.x=clamp(e.x,40,stageDef().L-40);e.vx*=-.45;e.vy=max(e.vy,5);e.blast=false;fxImpact(e.x,GY+e.z-e.y-100,0,1,-sign(e.vx)||1);fxBeat(1);sfx('kick3',.7);fxBeat(1)}
+ if(e.st!=='enter')e.x=clamp(e.x,30,stageDef().L-30)
  e.z=clamp(e.z,TUNE.depth[0],TUNE.depth[1])
 }
 function separate(){
@@ -778,8 +778,9 @@ function tick(){
  // 처음 한 번은 카운터 타이밍을 알려 주려고 시간을 늦춘다
  if(G.lesson&&!G.training&&G.p.cd<=0&&G.ents.some(e=>inWindow(e)&&sign(e.x-G.p.x)===G.p.face)){G.training=50;G.lesson=false}
  // 카메라
- let p=G.p,target=p.x-560
- G.cam=clamp(max(G.cam,min(target,camLimit())),0,max(0,stageDef().L-W))
+ // 맵 중간의 보이지 않는 벽 없이, 카메라는 솔을 부드럽게 따라간다 (맵 양끝에서만 멈춤)
+ let p=G.p,target=clamp(p.x-640+p.face*70,0,max(0,stageDef().L-W))
+ G.cam+=clamp((target-G.cam)*.08,-16,16)
  updWaves()
  if(G.go>0)G.go--
  if(G.clearT>0){G.clearT++;if(G.clearT===40&&p.st!=='fall'&&p.st!=='down')setSt(p,'win');if(G.clearT>110)clearStage()}
@@ -911,7 +912,8 @@ function world(){
  move(cf.sx,cf.sy)
  // 확대: 초점(솔과 상대 사이)을 화면의 같은 자리에 두고 키운다
  if(G.kc){const v=kcCam();move(640,360);scale(v.z,v.z);move(-v.vx,-v.vy)}
- else if(Z>1.001){let fx=G.zfx??640,fy=G.zfy??400,cx=clamp(640,W-(W+BGM-fx)*Z,(fx+BGM)*Z),cy=clamp(400,H-(H-fy)*Z,fy*Z);move(cx,cy);scale(Z,Z);move(-fx,-fy)}
+ // 초점(fx,fy)을 중심으로 확대: 배율이 1로 돌아와도 화면이 튀지 않는다
+ else if(Z>1.0005){let fx=G.zfx??640,fy=G.zfy??400;move(fx,fy);scale(Z,Z);move(-fx,-fy)}
  // 공중 콤보 때 카메라가 위로 따라간다 (배경은 덜 움직여 깊이감)
  let cy=G.camY||0
  if(cy>0.5){push();move(0,cy*.45);drawBG();pop();let s=stageDef(),img=IMG.strip;ctx.drawImage(img,s.bg.flip?img.width-s.bg.x-G.cam-W:s.bg.x+G.cam,0,W,3,0,0,W,cy*.45+1);move(0,cy)}
@@ -1108,14 +1110,17 @@ function camFx(){
 function updCam(){
  const p=G.p;if(!p)return
  if(G.kc){G.dim=KC.camera(G.kc.f).dim;return}
- if(G.ko){koCam();return}
- // 예시처럼 싸울 때는 카메라가 바짝 다가간다
- let since=G.lastBeat===undefined?999:G.tick-G.lastBeat,air=p.y>50,fight=since<75
- let z=1;if(fight)z=air?1.4:1.55;if(since<16)z+=.05*(G.beatR||1)*(1-since/16)
- G.zoom=(G.zoom||1)+(z-(G.zoom||1))*(z>(G.zoom||1)?.12:.035)
- let e=G.lastFoe&&!G.lastFoe.gone?G.lastFoe:null,wx=e&&fight?(p.x+e.x)/2:p.x+p.face*90,wy=e&&fight?(p.y+e.y)/2:p.y
- let fx=clamp(wx-G.cam,220,1060),fy=clamp(GY+(e&&fight?(p.z+e.z)/2:p.z)-wy-120,200,600)
- G.zfx=G.zfx===undefined?fx:G.zfx+(fx-G.zfx)*.12;G.zfy=G.zfy===undefined?fy:G.zfy+(fy-G.zfy)*.12
+ // 멀미 방지: 싸움 중엔 살짝만(1.15배) 다가가고, 들어가고 나오는 속도를 느리게, 초점은 한 틱에 조금씩만 움직인다
+ // 싸움 판정은 '가까운 적이 있는가'로 해서 때릴 때마다 줌이 들썩이지 않게 한다
+ let since=G.lastBeat===undefined?999:G.tick-G.lastBeat,air=p.y>50
+ let near=G.ents.some(e=>e.st!=='dead'&&e.st!=='enter'&&abs(e.x-p.x)<420)
+ let fight=since<240&&near
+ let z=fight?1.15:1,cz=G.zoom||1
+ G.zoom=cz+clamp((z-cz)*.03,-.004,.004)
+ let e=G.lastFoe&&!G.lastFoe.gone?G.lastFoe:null,wx=e&&fight?(p.x+e.x)/2:p.x+p.face*60,wy=e&&fight?(p.y+e.y)/2:p.y
+ let fx=clamp(wx-G.cam,300,980),fy=clamp(GY+(e&&fight?(p.z+e.z)/2:p.z)-wy*.5-120,260,560)
+ const ease=(c,t,k,mx)=>c===undefined||isNaN(c)?t:c+clamp((t-c)*k,-mx,mx)
+ G.zfx=ease(G.zfx,fx,.05,5);G.zfy=ease(G.zfy,fy,.05,4)
  let d=air&&fight?.42:fight?.24:.14;G.dim=G.dim===undefined||isNaN(G.dim)?.14:G.dim+(d-G.dim)*.06
 }
 
@@ -1307,7 +1312,7 @@ function kcTry(f0=12){
  const face=sign(best.x-p.x)||p.face;p.face=face
   // 지금 보이는 카메라(확대·초점)를 기억해 두고 연출 카메라로 부드럽게 넘어간다
  const Z=G.zoom||1;let c0={z:1,vx:640,vy:360-(G.camY||0)}
- if(Z>1.001){const fx=G.zfx??640,fy=G.zfy??400,cx=clamp(640,W-(W+BGM-fx)*Z,(fx+BGM)*Z),cy=clamp(400,H-(H-fy)*Z,fy*Z);c0={z:Z,vx:fx+(640-cx)/Z,vy:fy+(360-cy)/Z-(G.camY||0)}}
+ if(Z>1.0005){const fx=G.zfx??640,fy=G.zfy??400;c0={z:Z,vx:fx+(640-fx)/Z,vy:fy+(360-fy)/Z-(G.camY||0)}}
  G.kc={f:f0,e:best,ax:p.x,az:p.z,face,seg:max(0,KSEG.findIndex(v=>v>f0+1)),want:false,c0,bt:0}
  setSt(p,'kc');p.mv=null;setSt(best,'kc');best.z=p.z;best.face=-face;best.ph=null
  sfx('swing0',.6)
@@ -1315,7 +1320,8 @@ function kcTry(f0=12){
 }
 function kcEnd(final){
  const k=G.kc,p=G.p,e=k.e;G.kc=null
- G.zoom=k.lastZ||1.5;G.zfx=k.lastVX;G.zfy=k.lastVY+40/(k.lastZ||1.5);G.lastBeat=G.tick
+ // 연출 카메라(중심 640,360)와 같은 화면이 되도록 일반 카메라의 확대 중심을 잡는다
+ {const z=k.lastZ||1;G.zoom=z;if(z>1.0005){G.zfx=clamp((640-k.lastVX*z)/(1-z),-3000,4300);G.zfy=clamp((360-k.lastVY*z)/(1-z),-3000,3700)}}G.lastBeat=G.tick
  if(p.y>1){setSt(p,'jump');p.vy=0;p.kicked=true;p.knees=2}else{p.y=0;setSt(p,'idle')}
  p.inv=max(p.inv,12)
  if(G.ents.includes(e)){
@@ -1327,7 +1333,7 @@ function kcEnd(final){
 function kcTick(){
  const k=G.kc,p=G.p,e=k.e
  if(took('KeyX'))k.want=true
- k.f++;k.bt=(k.bt||0)+1
+ k.f++;k.bt=(k.bt||0)+1;kcCamStep()
  const f=k.f
  // 타격·소리
  KC.beats.forEach(([t,x,h,a,r,nm,dmg],i)=>{
@@ -1340,7 +1346,7 @@ function kcTick(){
  // (따로 잘라 붙이면 그림과 위치가 어긋나 연출이 끝날 때 순간이동한다)
  k.sh=0
  const S=KC.sol(f),L=KC.luna(f),sp=kcMap(k,S.k==='Chain'?486:S.x,S.h),lp=kcMap(k,L.x,L.h)
- const sd=stageDef(),lo=max(40,G.cam+50),hi=min(sd.L-40,G.cam+W-50)
+ const sd=stageDef(),lo=40,hi=sd.L-40
  const mx=max(sp.x,lp.x),mn=min(sp.x,lp.x)
  // 벽에 밀리는 양은 한 번에 옮기지 않고 몇 틱에 걸쳐 따라간다 (순간이동 방지)
  const want=mx>hi?hi-mx:mn<lo?lo-mn:0,cur=k.sh0||0,sh=cur+clamp(want-cur,-14,14)
@@ -1368,14 +1374,16 @@ function kcDraw(){
  pop()
 }
 // 카메라: 원본 view(f)를 게임 화면 좌표로
-function kcCam(){
- const k=G.kc,V=KC.view(k.f);let z=V.z/KC.SC
- let vx=k.ax+(k.sh||0)-G.cam+k.face*(V.x-486)*KC.SC,vy=GY+k.az-(600-V.y)*KC.SC
- vx=clamp(vx,640/z-BGM,W+BGM-640/z);vy=clamp(vy,360/z,H-360/z)
- // 시작 18틱 동안 이전 카메라에서 이어지게 섞는다
- if(k.c0&&k.bt<18){const u=k.bt/18,a=u*u*(3-2*u),c=k.c0;z=c.z+(z-c.z)*a;vx=c.vx+(vx-c.vx)*a;vy=c.vy+(vy-c.vy)*a}
- k.lastZ=z;k.lastVX=vx;k.lastVY=vy
- return {z,vx,vy,cam:KC.camera(k.f)}
+function kcCam(){const k=G.kc;if(k.cz===undefined)kcCamStep();return {z:k.cz,vx:k.cx-G.cam,vy:k.cy,cam:KC.camera(k.f)}}
+// 한 틱에 한 번: 영상 카메라를 목표로 삼되 멀미 나지 않게 확대 1.3배 이하, 이동은 조금씩만 따라간다 (x는 월드 좌표로 기억)
+function kcCamStep(){
+ const k=G.kc,V=KC.view(k.f);let z=min(1.3,1+(V.z/KC.SC-1)*.4)
+ let vx=k.ax+(k.sh||0)+k.face*(V.x-486)*KC.SC,vy=GY+k.az-(600-V.y)*KC.SC
+ if(k.cz===undefined){const c=k.c0||{z:1,vx:640,vy:360};k.cz=c.z;k.cx=c.vx+G.cam;k.cy=c.vy}
+ k.cz+=clamp(z-k.cz,-.005,.005)
+ k.cx+=clamp((vx-k.cx)*.07,-7,7);k.cy+=clamp((vy-k.cy)*.07,-5,5)
+ k.cx=clamp(k.cx,G.cam+640/k.cz-BGM,G.cam+W+BGM-640/k.cz);k.cy=clamp(k.cy,360/k.cz,H-360/k.cz)
+ k.lastZ=k.cz;k.lastVX=k.cx-G.cam;k.lastVY=k.cy
 }
 // 루나 동작 번호 → 적 애니메이션 이름 (전용 그림이 없으면 기울이기·눕히기로 대신)
 const KJ=['idle','guard','guardHit','hurtHi','hurtLo','stagger','stagger','fallUp','fallTop','fallDown','juggle','bounce','down','down','getup','getup']
@@ -1397,59 +1405,25 @@ function kcSplash(k,e,i,r,dmg){
   else{setSt(o,'hurt');o.stun=34;o.vx=0;o.slide={x0:o.x,d:k.face*70*FXSC}}
   koMark(o)}
 }
-// ── KO 연출: 마지막 일격에 시간이 느려지고, 쓰러지는 캐릭터가 높이 떴다가 천천히 떨어져 바닥에 튕긴다 ──
-// 솔이 쓰러질 때, 보스(루나·소네트)와 웨이브의 마지막 적이 쓰러질 때만. 잡몹 처치는 짧게 그대로 둔다.
+// ── 결정타 슬로우: 솔이 쓰러질 때, 보스와 웨이브 마지막 적이 쓰러질 때 잠깐 느려진다 (연출·줌 없음) ──
 function koMark(e){
  if(e.hp>0||e.koMarked)return
  e.koMarked=true;G.score+=e.type.score
  if(!G.ko&&(e.type.boss||!G.spawnQ.length&&!G.ents.some(o=>o!==e&&o.hp>0&&!o.gone)))G.koPend=e
 }
-function koStart(o){
- const isP=o===G.p
- G.ko={o,isP,t:0,land:-1,fade:1}
- sfx('kick7',1);sfx('r-rumble',.85);fxBeat(1.7)
- if(!isP){
-  const dir=sign(o.x-G.p.x)||G.p.face
-  setSt(o,'fall');o.y=max(o.y,2);o.vy=13.5;o.vx=dir*3.6;o.juggle=9;o.bounced=false;o.blast=false;o.fin=o.slam=false;o.inv=999
-  fxImpact(o.x,GY+o.z-o.y-120,-.2,1.6,dir,{i:6})
- }
-}
-// 시간 배율: 맞는 순간 거의 멈춤 → 떠서 떨어지는 동안 느리게 → 착지 뒤 원래 속도로
+function koStart(o){G.ko={o,t:0}}
+// 시간 배율: 0.35배로 30틱 → 20틱 동안 원래 속도로
 function koRate(){
  const k=G.ko;if(!k||mode!=='game')return 1
- if(k.t<4)return .12
- if(k.land<0)return .3
- return min(1,.3+.7*(k.t-k.land)/45)
+ return k.t<30?.35:min(1,.35+.65*(k.t-30)/20)
 }
 function koTick(){
  if(G.koPend&&!G.kc&&!G.ko){const e=G.koPend;G.koPend=null;if(G.ents.includes(e))koStart(e)}
  const k=G.ko;if(!k)return
- k.t++
- const o=k.o
- if(k.land<0&&k.t>8&&(k.isP?o.st!=='fall'||o.t>=33:o.y<=1)){k.land=k.t;sfx('r-hit-ground',.95);fxBeat(1.3)}
- if(k.land>=0)k.fade=max(0,1-(k.t-k.land)/45)
- if(k.land>=0&&k.t-k.land>=45||k.t>240||!k.isP&&!G.ents.includes(o)){G.ko=null}
+ if(++k.t>=50)G.ko=null
 }
-// 솔이 쓰러질 때 넉다운 클립 위에 더해지는 높이 (클립 공중 구간 8~33틱)
-function koLift(p){return p.ko&&p.st==='fall'?120*sin(PI*clamp((p.t-8)/25,0,1)):0}
-function koCam(){
- const o=G.ko.o
- G.zoom=(G.zoom||1)+(1.8-(G.zoom||1))*.12
- let fx=clamp(o.x-G.cam,220,1060),fy=clamp(GY+o.z-o.y-110,200,600)
- G.zfx=G.zfx===undefined?fx:G.zfx+(fx-G.zfx)*.15;G.zfy=G.zfy===undefined?fy:G.zfy+(fy-G.zfy)*.15
- G.dim=(G.dim??.14)+(.4-(G.dim??.14))*.1
-}
-function koDraw(){
- const k=G.ko;if(!k)return
- const f=k.fade
- // 흑백으로 가라앉힘
- push();ctx.globalCompositeOperation='saturation';ctx.globalAlpha=.8*f;box(0,0,W,H,'#808080');pop()
- // 맞는 순간 섬광
- if(k.t<8)box(0,0,W,H,`rgba(255,244,230,${(.6*(1-k.t/8)).toFixed(3)})`)
- // K.O. 글자
- let s=1+.5*max(0,1-k.t/10)
- push();ctx.globalAlpha=f;move(640,230);scale(s,s);txt('K.O.',0,0,118,k.isP?'#ff4d6d':'#ff6fae','center',10);pop()
-}
+function koLift(p){return 0}
+function koDraw(){}
 // ───────────────────────── 이야기 · 메뉴 (데모의 장면을 그대로 옮김) ─────────────────────────
 let buttons=[],pointer={x:-1,y:-1},time=0,age=0,page=0,choices=[],sel=0
 const script=[
