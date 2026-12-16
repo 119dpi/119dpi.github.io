@@ -92,7 +92,7 @@ MOVES:{
  k4:   {f:'k',seq:[['M2',2],['M3',2],['M4',3],['M5',4],['M6',12],['M7',3],['M8',3],['M9',3],['M10',3],['M11',3]],hit:[9,15],box:[15,150,95,160],dmg:10,stun:40,kb:3,chain:22,next:'k5',style:1.4,big:1,sw:['line',128,45,185]},
  k5:   {f:'k',seq:[['X1',2],['X2',2],['X3',2],['X4',3],['X5',3],['X6',14],['X7',3],['X8',3],['X9',3],['X10',3],['X11',3]],hit:[10,17],box:[15,118,130,215],dmg:12,stun:44,kb:3,chain:24,next:'k6',style:1.6,big:1,sw:['rise',120,30,105]},
  k6:   {f:'k',seq:[['S1',3],['S2',3],['S3',3],['S4',3],['S5',3],['S6',14],['S7',4],['S8',4],['S9',3],['S10',3],['S11',3]],hit:[14,21],box:[10,160,90,225],dmg:16,knock:'blast',lv:5,lx:13,style:2.2,big:2,sw:['hook',160,40,110]},
- axe:  {f:'k',seq:[['A1',2],['A2',2],['A3',3],['A4',3],['A5',14],['A6',3],['A7',3],['A8',3],['A9',10],['A10',3],['A11',3]],hit:[27,42],box:[20,150,0,215],dmg:14,stun:30,knock:'down',lv:4,lx:3,style:1.8,big:1,sw:1},
+ axe:  {f:'k',seq:[['A1',2],['A2',2],['A3',3],['A4',3],['A5',22],['A6',4],['A7',3],['A8',3],['A9',10],['A10',3],['A11',3]],hit:[36,51],box:[20,150,0,215],dmg:14,stun:30,knock:'down',lv:4,lx:3,style:1.8,big:1,sw:1},
  dpunch:{seq:[['P5',2],['P6',12],['P7',10]],hit:[2,13],box:[6,94,126,188],dmg:13,knock:'blast',lv:4.5,lx:11,glide:[0,13,10.5],style:2.4},
  rush: {seq:[['P6',12],['P7',12]],hit:[0,6],box:[-10,100,120,192],dmg:20,knock:'blast',lv:6,lx:14,style:3},
  dkick:{air:true,seq:[['K10',99]],box:[10,124,10,96],dmg:14,knock:'down',lv:6,lx:9,style:2.2},
@@ -126,7 +126,7 @@ FIX:{
 }
 let DATA=JSON.parse(JSON.stringify(DATA_DEFAULT))
 // 저장된 편집값은 같은 데이터 버전일 때만 쓴다. 새 동작이 들어가 버전이 바뀌면 예전 저장값은 무시한다
-const DATA_VERSION=12
+const DATA_VERSION=13
 try{localStorage.removeItem('afterrain-belt-data-v1');let s=localStorage.getItem('afterrain-belt-data');if(s){let o=JSON.parse(s);if(o.v===DATA_VERSION)for(let k in o.data)if(DATA[k])DATA[k]=o.data[k]}}catch{}
 let TUNE=DATA.TUNE,MOVES=DATA.MOVES,EMOVES=DATA.EMOVES,ANIMS=DATA.ANIMS,FIX=DATA.FIX
 function rebindData(){TUNE=DATA.TUNE;MOVES=DATA.MOVES;EMOVES=DATA.EMOVES;ANIMS=DATA.ANIMS;FIX=DATA.FIX}
