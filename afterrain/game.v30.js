@@ -109,13 +109,6 @@ MOVES:{
  k7: {"f":"k","seq":[["Q39",7],["Q40",2],["Q41",6],["Q42",9],["Q43",5],["Q44",6],["Q45",7],["Q46",6],["Q47",4],["Q48",4]],"pos":[[0.0,112.9],[2.8,112.8],[5.8,112.6],[8.6,112.5],[10.7,112.4],[11.5,112.3],[18.2,114.4],[24.9,118.8],[31.6,123.3],[38.2,125.4],[39.9,125.6],[41.2,126.2],[42.4,127.1],[43.2,127.9],[43.9,128.5],[44.3,128.8],[44.4,128.8],[44.4,128.8],[44.4,128.8],[44.4,128.8],[44.4,128.8],[44.4,128.8],[44.4,128.8],[44.4,127.6],[57.1,124.1],[68.7,118.1],[79.3,109.7],[89.0,99.1],[97.6,86.0],[105.2,70.6],[111.8,58.8],[117.3,47.1],[121.9,35.3],[125.4,23.5],[128.0,11.8],[129.5,0.0],[130.0,0.0],[130.3,0.0],[131.0,0.0],[132.0,0.0],[133.4,0.0],[135.0,0.0],[136.8,0.0],[138.6,0.0],[140.6,0.0],[142.4,0.0],[144.2,0.0],[145.8,0.0],[147.2,0.0],[148.2,0.0],[148.9,0.0],[149.2,0.0],[149.2,0.0],[149.2,0.0],[149.2,0.0],[149.2,0.0]],"hit":[9,12],"box":[44,154,3,113],"dmg":19,"knock":"blast","lv":3,"lx":15,"fin":1,"style":2.4,"big":2,"chain":55,"sw":1,"nm":"AIR FINISH"},
  axe:  {f:'k',seq:[['A1',2],['A2',2],['A3',3],['A4',3],['A5',22],['A6',4],['A7',3],['A8',3],['A9',10],['A10',3],['A11',3]],hit:[36,51],box:[20,150,0,215],dmg:14,stun:30,knock:'down',lv:4,lx:3,style:1.8,big:1,sw:1,nm:'AXE KICK'},
  // 쇼케이스 루트 (라이트 훅 → X): 옆차기로 밀고 → 대시 회오리 → 점프 무릎·날아차기로 띄우고 → 공중 내려찍기
- sk:   {f:'r',seq:[['M2',2],['M3',2],['M4',3],['M5',3],['M6',16],['M7',3],['M8',3],['M9',3],['M10',3],['M11',3]],hit:[12,18],box:[15,160,95,165],dmg:10,stun:70,kb:9,chain:29,next:'dspin',style:1.6,big:1,sw:1,nm:'SIDE KICK'},
- dspin:{f:'r',dash:{t:10,v:16,stop:105},seq:[['D3',5],['D4',5],['S3',2],['S4',3],['S5',3],['S6',16],['S7',4],['S8',4],['S9',3],['S10',3],['S11',3]],hit:[17,25],box:[10,165,90,225],dmg:12,stun:70,kb:2,chain:34,next:'launch',style:1.8,big:2,sw:1,nm:'SPIN KICK'},
- launch:{f:'r',seq:[['F13',3],['F0',3],['F1',3],['F2',3],['F3',10],['F4',3],['F5',3],['F6',3],['F7',14],['F8',3],['F9',3],['F10',4],['F11',4],['F12',8],['F13',3],['F14',3],['F15',3]],
-  ykeys:[[0,0],[3,0],[12,90],[22,150],[31,185],[45,175],[52,140],[59,0]],hit:[11,19],box:[0,110,30,170],dmg:10,knock:'launch',lv:14,lx:1.2,
-  hit2:[30,42],h2:{box:[10,160,40,200],dmg:12,knock:'launch',lv:8,lx:1.5},chain:36,chainEnd:52,next:'aaxe',style:2.2,big:2,sw:1,nm:'LAUNCH'},
- aaxe: {f:'r',seq:[['A2',2],['A3',2],['A4',3],['A5',16],['A6',3],['A7',3],['A8',2],['A9',12],['A10',3],['A11',3]],ykeys:[[0,1],[10,1.15],[26,1.15],[31,.2],[33,0]],yrel:1,
-  hit:[26,34],box:[0,160,-80,230],dmg:16,knock:'slam',style:2.6,big:2,sw:1,nm:'AXE KICK'},
  dpunch:{seq:[['P5',2],['P6',12],['P7',10]],hit:[2,13],box:[6,94,126,188],dmg:13,knock:'blast',lv:4.5,lx:11,glide:[0,13,10.5],style:2.4,nm:'DASH PUNCH'},
  rush: {seq:[['P6',12],['P7',12]],hit:[0,6],box:[-10,100,120,192],dmg:20,knock:'blast',lv:6,lx:14,style:3,nm:'RUSH'},
  dkick:{air:true,seq:[['K10',99]],box:[10,124,10,96],dmg:14,knock:'down',lv:6,lx:9,style:2.2,nm:'DASH KICK'},
@@ -162,7 +155,7 @@ FIX:{
 }
 let DATA=JSON.parse(JSON.stringify(DATA_DEFAULT))
 // 저장된 편집값은 같은 데이터 버전일 때만 쓴다. 새 동작이 들어가 버전이 바뀌면 예전 저장값은 무시한다
-const DATA_VERSION=22
+const DATA_VERSION=23
 try{localStorage.removeItem('afterrain-belt-data-v1');let s=localStorage.getItem('afterrain-belt-data');if(s){let o=JSON.parse(s);if(o.v===DATA_VERSION)for(let k in o.data)if(DATA[k])DATA[k]=o.data[k]}}catch{}
 let TUNE=DATA.TUNE,MOVES=DATA.MOVES,EMOVES=DATA.EMOVES,ANIMS=DATA.ANIMS,FIX=DATA.FIX
 function rebindData(){TUNE=DATA.TUNE;MOVES=DATA.MOVES;EMOVES=DATA.EMOVES;ANIMS=DATA.ANIMS;FIX=DATA.FIX}
@@ -172,23 +165,23 @@ const ETYPES={
  grunt: {sheet:'g1',meta:'son',name:'옥상 패거리',hp:50,walk:2.3,run:5.2,moves:['jab','jab','jab2'],wind:1,score:300},
  runner:{sheet:'g2',meta:'luna',name:'날쌘 패거리',hp:40,walk:3,run:6,moves:['jab','slide','slide'],wind:.9,score:350},
  sonnet:{sheet:'son',meta:'son',name:'소네트',hp:330,walk:2.8,run:6,moves:['jab2','kick','slide','jab2'],boss:true,wind:.85,score:3000,armor:true},
- street:{sheet:'crew',meta:'street',name:'일진',hp:50,walk:2.3,run:5.2,moves:['shove'],wind:1,score:300},
- gyaru: {sheet:'crew',meta:'gyaru',name:'갸루',hp:45,walk:2.6,run:5.6,moves:['stepkick'],wind:1,score:320},
- fox:   {sheet:'crew',meta:'fox',name:'여우상',hp:40,walk:3,run:6,moves:['claw','claw'],wind:.9,score:350},
- track: {sheet:'crew',meta:'track',name:'체육부원',hp:55,walk:2.8,run:6.2,moves:['straight','straight'],wind:.9,score:380},
+ street:{sheet:'crew',meta:'street',name:'일진',hp:32,walk:2.3,run:5.2,moves:['shove'],wind:1,score:300},
+ gyaru: {sheet:'crew',meta:'gyaru',name:'갸루',hp:30,walk:2.6,run:5.6,moves:['stepkick'],wind:1,score:320},
+ fox:   {sheet:'crew',meta:'fox',name:'여우상',hp:28,walk:3,run:6,moves:['claw','claw'],wind:.9,score:350},
+ track: {sheet:'crew',meta:'track',name:'체육부원',hp:36,walk:2.8,run:6.2,moves:['straight','straight'],wind:.9,score:380},
  heavy: {sheet:'crew',meta:'heavy',name:'야구부',hp:95,walk:1.8,run:4,moves:['charge'],wind:1.1,score:500,armor:true},
  luna:  {sheet:'luna',meta:'luna',name:'루나',hp:370,walk:3.2,run:6.6,moves:['rush','kick','jab2','rush'],boss:true,wind:.8,score:3500,guard:true}
 }
 // 구역: L = 구역 길이, waves.at = 화면이 멈추는 카메라 위치. spawns = [종류, 등장 방향, 깊이, 대기 틱 또는 'half'(보스 체력 절반)]
 const STAGES=[
  {name:'옥상 입구',bg:{x:0,flip:false,tint:'#2a1c4a22'},L:3300,waves:[
-   {at:240,spawns:[['street','R',70,0],['gyaru','R',160,40]]},
-   {at:1120,spawns:[['street','R',40,0],['fox','L',150,30],['gyaru','R',180,70],['track','L',60,160]]},
-   {at:2020,boss:true,spawns:[['sonnet','R',110,0],['street','L',40,'half'],['gyaru','R',180,'half']]}]},
+   {at:240,spawns:[['street','R',70,0],['gyaru','R',160,0],['street','R',120,20],['fox','L',100,60],['gyaru','R',40,90],['street','L',170,120]]},
+   {at:1120,spawns:[['street','R',40,0],['fox','L',150,0],['gyaru','R',180,30],['street','R',110,50],['track','L',60,90],['fox','R',150,130],['gyaru','L',90,170],['street','R',60,210]]},
+   {at:2020,boss:true,spawns:[['sonnet','R',110,0],['street','R',50,20],['gyaru','L',170,60],['street','L',40,'half'],['gyaru','R',180,'half'],['fox','R',110,'half']]}]},
  {name:'옥상 서편',bg:{x:0,flip:true,tint:'#ff6a3a26'},L:3300,waves:[
-   {at:240,spawns:[['fox','R',60,0],['track','L',170,30],['fox','R',180,60]]},
-   {at:1120,spawns:[['heavy','R',40,0],['street','R',180,20],['fox','L',100,50],['gyaru','L',40,150],['track','R',120,200]]},
-   {at:2020,boss:true,spawns:[['luna','R',110,0],['fox','L',60,'half'],['track','R',170,'half']]}]},
+   {at:240,spawns:[['fox','R',60,0],['track','L',170,0],['fox','R',180,30],['street','R',120,60],['gyaru','L',60,100],['track','R',150,140]]},
+   {at:1120,spawns:[['heavy','R',40,0],['street','R',180,0],['fox','L',100,30],['gyaru','L',40,70],['track','R',120,100],['street','R',70,140],['fox','L',160,180],['gyaru','R',110,220]]},
+   {at:2020,boss:true,spawns:[['luna','R',110,0],['street','L',60,30],['gyaru','R',170,70],['fox','L',60,'half'],['track','R',170,'half'],['street','R',100,'half']]}]},
  {name:'옥상 출입문',bg:{x:3010,flip:false,tint:'#0b123a40'},L:1280,waves:[
    {at:0,boss:true,spawns:[['luna','R',60,0],['sonnet','L',170,0]]}]}
 ]
@@ -246,7 +239,7 @@ function newRun(){
 function checkpoint(){let p=G.p;G.retry={stage:G.stage,score:G.score,elapsed:G.elapsed,best:G.best,peak:G.peak,perfect:G.perfect,max:p.max,sp:p.sp,atk:p.atk,sk:{...p.sk},hp:p.hp}}
 function restart(){let r=G.retry,p=G.p;Object.assign(G,{score:r.score,elapsed:r.elapsed,best:r.best,peak:r.peak,perfect:r.perfect});Object.assign(p,{max:r.max,sp:r.sp,atk:r.atk,sk:{...r.sk}});p.hp=p.max;beginStage(r.stage)}
 function beginStage(n){
- G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.wakes=[];G.slow=G.cutin=G.clearT=G.go=0
+ G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.wakes=[];G.slow=G.cutin=G.clearT=G.go=0;G.ko=G.koPend=null
  G.hits=G.style=G.rank=G.comboT=0;G.sayT=0;G.lastFoe=null;G.intro=70
  let p=G.p;Object.assign(p,{x:180,z:110,y:0,vx:0,vz:0,vy:0,face:1,inv:0,cd:0,chainT:0,linked:false,hurtN:0});setSt(p,'idle')
  if(n===2)p.x=260
@@ -315,12 +308,15 @@ function xMove(){
 }
 function startDodge(r){
  let p=G.p
- let kind=r.z?'side':(r.x===r.face?'dash':'back')
+ // 대시/백스텝은 가장 가까운 적 쪽을 기준으로 판단 (걷다가 몸이 돌아가 있어도 적 쪽으로 두 번 = 대시)
+ let ne=null,nd=1e9;for(const e of G.ents){if(['dead','enter'].includes(e.st))continue;const d=abs(e.x-p.x)+abs(e.z-p.z)*2;if(d<nd&&abs(e.x-p.x)<700){nd=d;ne=e}}
+ const ref=ne?(sign(ne.x-p.x)||p.face):r.face
+ let kind=r.z?'side':(r.x===ref?'dash':'back')
  // 완벽 회피: 공격 직전(금색 테두리) 적이 있는가
  let threats=G.ents.filter(inWindow)
  p.hitList=new Set();p.mv=null
  if(kind==='dash'){setSt(p,'dash');p.face=r.x;p.runDir=r.x;p.inv=TUNE.dashInv}
- if(kind==='back'){setSt(p,'back');p.face=-r.x;p.inv=TUNE.backInv}
+ if(kind==='back'){setSt(p,'back');p.face=ne?ref:-r.x;p.inv=TUNE.backInv}
  if(kind==='side'){setSt(p,'side');p.sideDir=r.z;p.inv=TUNE.sideInv}
  p.cd=TUNE.dodgeCd*(p.sk.fast?.5:1);sfx('dash',.6);fxSplash(p.x,p.z,.6,-p.face)
  if(threats.length){
@@ -438,8 +434,8 @@ function updPlayer(){
   if(m.late&&p.t===L-2)lateKnock(p,m)
   // 연계: 펀치 → 다음 펀치 / 킥
   let canChain=m.chain!==undefined&&p.t>=m.chain&&(!m.chainEnd||p.t<=m.chainEnd)
-  if(canChain&&m.f==='r'&&peek('KeyX')){took('KeyX');startMove(m.next);break}
-  if(canChain&&p.mv==='rhook'&&p.hitAny&&peek('KeyX')){took('KeyX');startMove('sk');break}
+  // 훅 마무리 뒤 X: 영상(fight.js) 발차기 연출로 이어진다. 솔·상대 위치·띄우기·공중 궤적 모두 원본 트랙 그대로
+  if(canChain&&p.mv==='rhook'&&p.hitAny&&peek('KeyX')&&!keys.ArrowDown){took('KeyX');if(kcTry(30))break;startMove('k2');break}
   if(canChain&&m.f!=='r'&&peek('KeyZ')){took('KeyZ');let n=m.f==='p'&&m.next?m.next:'jab';startMove(keys.ArrowUp?'upper':n);break}
   // 앞차기가 맞았으면 다음 X는 발차기 연출(영상)의 옆차기부터 이어진다
   if(canChain&&p.mv==='front'&&p.hitAny&&peek('KeyX')&&!keys.ArrowDown){took('KeyX');if(kcTry(30))break;startMove('k2');break}
@@ -531,7 +527,7 @@ function attackCheck(p,m){
  if(p.mv==='super'&&p.burst)box=[-700,700,0,300]
  let hb=boxWorld(p,box),tip=p.mv!=='super'&&p.mv!=='spin'?tipAt(p,m,p.t):null
  // 끝(주먹·발) 기준 판정: 끝에서 팔·다리 쪽으로 70px, 위아래로 몸통 두께
- if(tip){const a=p.x+p.face*tip.ox,b=p.x+p.face*(tip.ox-70);hb=[min(a,b),max(a,b),p.y+tip.oh-30,p.y+tip.oh+24];p.tipW={x:a,y:p.y+tip.oh}}else p.tipW=null
+ if(tip){const a=p.x+p.face*(tip.ox+22),b=p.x+p.face*(tip.ox-70);hb=[min(a,b),max(a,b),p.y+tip.oh-30,p.y+tip.oh+24];p.tipW={x:a,y:p.y+tip.oh}}else p.tipW=null
  p.hbW=hb
  for(let e of G.ents){
   if(p.hitList.has(e)||e.inv>0&&!['super'].includes(p.mv)||e.st==='dead'||e.st==='down'||e.st==='getup'||e.st==='kc'||e.st==='fall'&&e.juggle>=3||e.st==='enter'&&abs(e.x-G.cam-640)>660)continue
@@ -545,7 +541,7 @@ function hitEnemy(e,m,hb){
  let hx=(max(hb[0],e.x-30)+min(hb[1],e.x+30))/2,hy=GY+e.z-((max(hb[2],e.y)+min(hb[3],e.y+200))/2)
  // 끝이 있으면: 불꽃은 몸 표면의 닿은 자리, 상대는 끝이 표면에 닿도록 조금만 맞춰 선다
  if(p.tipW&&e.st!=='down'){const surf=e.x-dir*TUNE.hurtBox[1];hx=(dir>0?min(p.tipW.x,surf+CONTACT_IN):max(p.tipW.x,surf-CONTACT_IN));hy=GY+e.z-p.tipW.y
-  if(e.y<=0&&!e.type.boss){const tx=p.tipW.x+dir*(TUNE.hurtBox[1]-CONTACT_IN);e.x+=dir*clamp((tx-e.x)*dir,0,18)}}
+  if(e.y<=0&&!e.type.boss){const tx=p.tipW.x+dir*(TUNE.hurtBox[1]-CONTACT_IN);e.x+=dir*clamp((tx-e.x)*dir,-22,18)}}
  // 루나 가드: 앞에서 오는 일반 공격을 막는다. 공격 직후 빈틈, 뒤, 필살기, 카운터는 통한다
  let front=sign(p.x-e.x)===e.face
  if(e.type.guard&&front&&e.open<=0&&['idle','walk','guard'].includes(e.st)&&!['super','rush','spin'].includes(key)){
@@ -556,7 +552,7 @@ function hitEnemy(e,m,hb){
  if(e.st==='down'){ // 내려찍기: 쓰러진 적 추가타
   let d=max(1,round(m.dmg*.6*p.atk));e.hp-=d;e.flash=6;e.t=0;e.y=1;e.vy=3;setSt(e,'fall');e.juggle=9;G.lastFoe=e;G.lastFoeT=240;p.hitAny=true
   fxImpact(hx,GY+e.z-60,-.37,1.3,dir);sfx('kick3',.9);fxBeat(1.3);countHit(key,d)
-  if(e.hp<=0&&!e.koMarked){e.koMarked=true;G.score+=e.type.score}
+  koMark(e)
   return}
  let armor=e.type.armor&&e.st==='atk'&&e.ph!=='rec'&&EMOVES[e.mvKey].heavy&&!['super','rush'].includes(key)
  let dmg=m.dmg*p.atk*(G.slow>0?1.35:1)
@@ -587,7 +583,7 @@ function hitEnemy(e,m,hb){
    }
   }
  }
- if(e.hp<=0&&!e.koMarked){e.koMarked=true;G.score+=e.type.score;if(e.type.boss){say('K.O.!',80);beep(207,29,.54,.32)}}
+ koMark(e)
  // 손맛
   let big=m.big||0;if(knock&&knock!=='pop')big=max(big,2);if(e.hp<=0)big=2
  fxHit(key,hx,hy,dir,big)
@@ -617,13 +613,13 @@ function recFx(p,t){
 function recTick(p){
  const c=SOLREC[p.clip],i=min(p.t,c.length-1),q=c[i]
  if(p.t>0)recFx(p,p.t)
- p.x=p.rx0+p.face*q[1]*FXSC;p.y=max(0,-q[2]*FXSC+p.ry0*max(0,1-p.t/14));p.vx=p.vy=p.vz=0
+ p.x=p.rx0+p.face*q[1]*FXSC;p.y=max(0,-q[2]*FXSC+p.ry0*max(0,1-p.t/14))+koLift(p);p.vx=p.vy=p.vz=0
 }
 function hurtPlayer(e,m){
  let p=G.p,dir=e.face
  p.hp=max(0,p.hp-m.dmg);p.hurtN++;p.hurtT=90;resetCombo();p.chainT=0;p.linked=false;p.mv=null
  p.face=-dir||p.face
- if(m.knock||p.hurtN>=3||p.hp<=0||p.y>0){p.hurtN=0;recStart(p,'knockdown');setSt(p,'fall')}
+ if(m.knock||p.hurtN>=3||p.hp<=0||p.y>0){p.hurtN=0;recStart(p,'knockdown');setSt(p,'fall');if(p.hp<=0&&!G.ko&&!p.ko){p.ko=true;koStart(p)}}
  else{recStart(p,(m.box[2]+m.box[3])/2>125?'upper':'body');setSt(p,'hurt')}
 }
 
@@ -715,7 +711,7 @@ function updEnemy(e,i){
     if(abs(o.x-e.x)<56&&abs(o.z-e.z)<26&&e.y<120){
      e.blastHit.add(o);let d=round(10*(p.sk.bowl||1));o.hp-=d;o.flash=6;setSt(o,'fall');o.y=1;o.vy=6;o.vx=sign(e.vx)*6;o.juggle=1;o.blast=false
      fxImpact(o.x,GY+o.z-120,-.16,1,1);sfx('kick2',.8);fxBeat(1);countHit('bowl',d);say('연쇄 충돌!',40)
-     if(o.hp<=0&&!o.koMarked){o.koMarked=true;G.score+=o.type.score}
+     koMark(o)
     }
    }
   }
@@ -771,6 +767,7 @@ function tick(){
  G.elapsed+=1/60
  if(G.comboT>0){G.comboT--;if(!G.comboT)resetCombo()}
  updPlayer()
+ koTick()
  let slowStep=G.slow>0?(G.tick%4===0):true
  if(G.slow>0)G.slow--
  if(G.training>0){G.training--;slowStep=G.tick%8===0}
@@ -892,13 +889,21 @@ function enemyFrame(e){
  return 'N8'
 }
 function shadow(o){let h=clamp(1-o.y/300,.4,1);oval(o.x-G.cam,GY+o.z,52*h,12*h,'#14102a66');oval(o.x-G.cam,GY+o.z,34*h,8*h,'#0a061a55')}
+// 배경: 확대 카메라가 화면 밖까지 따라가도 빈 곳이 없게 좌우로 BGM 만큼 더 그린다 (그림 끝은 가장자리 색을 늘려 채움)
+const BGM=380
 function drawBG(){
- let s=stageDef(),img=IMG.strip
- if(s.bg.flip){push();scale(-1,1);ctx.drawImage(img,img.width-s.bg.x-G.cam-W,0,W,H,-W,0,W,H);pop()}
- else ctx.drawImage(img,s.bg.x+G.cam,0,W,H,0,0,W,H)
- box(0,0,W,H,s.bg.tint)
- if(G.stage===1)box(0,0,W,300,gradient(0,0,0,300,'#ff8a4a30','#ff8a4a00'))
- if(G.stage===2)box(0,0,W,H,gradient(0,0,0,H,'#0a0f2a55','#0a0f2a10'))
+ let s=stageDef(),img=IMG.strip,base=s.bg.x+G.cam,IW=img.width
+ const seg=(a,b,X)=>{ // 원본 a..b 를 화면 X 부터
+  if(!s.bg.flip){ctx.drawImage(img,a,0,b-a,H,X,0,b-a,H)}
+  else{push();move(X+(b-a),0);scale(-1,1);ctx.drawImage(img,IW-b,0,b-a,H,0,0,b-a,H);pop()}}
+ // s.bg.flip 이면 원본을 거울로: 화면 X 는 원본 IW-(base+X)
+ let a=base-BGM,b=base+W+BGM,ca=max(0,a),cb=min(IW,b)
+ if(cb>ca)seg(ca,cb,ca-base)
+ if(a<0)ctx.drawImage(img,s.bg.flip?IW-2:0,0,2,H,-BGM,0,-a,H)
+ if(b>IW)ctx.drawImage(img,s.bg.flip?0:IW-2,0,2,H,IW-base,0,b-IW,H)
+ box(-BGM,0,W+BGM*2,H,s.bg.tint)
+ if(G.stage===1)box(-BGM,0,W+BGM*2,300,gradient(0,0,0,300,'#ff8a4a30','#ff8a4a00'))
+ if(G.stage===2)box(-BGM,0,W+BGM*2,H,gradient(0,0,0,H,'#0a0f2a55','#0a0f2a10'))
 }
 function world(){
  push()
@@ -906,7 +911,7 @@ function world(){
  move(cf.sx,cf.sy)
  // 확대: 초점(솔과 상대 사이)을 화면의 같은 자리에 두고 키운다
  if(G.kc){const v=kcCam();move(640,360);scale(v.z,v.z);move(-v.vx,-v.vy)}
- else if(Z>1.001){let fx=G.zfx??640,fy=G.zfy??400,cx=clamp(640,W-(W-fx)*Z,fx*Z),cy=clamp(400,H-(H-fy)*Z,fy*Z);move(cx,cy);scale(Z,Z);move(-fx,-fy)}
+ else if(Z>1.001){let fx=G.zfx??640,fy=G.zfy??400,cx=clamp(640,W-(W+BGM-fx)*Z,(fx+BGM)*Z),cy=clamp(400,H-(H-fy)*Z,fy*Z);move(cx,cy);scale(Z,Z);move(-fx,-fy)}
  // 공중 콤보 때 카메라가 위로 따라간다 (배경은 덜 움직여 깊이감)
  let cy=G.camY||0
  if(cy>0.5){push();move(0,cy*.45);drawBG();pop();let s=stageDef(),img=IMG.strip;ctx.drawImage(img,s.bg.flip?img.width-s.bg.x-G.cam-W:s.bg.x+G.cam,0,W,3,0,0,W,cy*.45+1);move(0,cy)}
@@ -940,7 +945,7 @@ function world(){
    if(e.st==='atk'&&e.ph==='wind'&&!e.evaded&&e.phLen-e.pt<=TUNE.counterWin)opt.glow=gold
    if(e.st==='idle'&&e.type.guard&&e.open<=0)opt.sy=1
    drawSprite(e.sheet,e.meta,fr,e.x,e.z,e.y,e.face,opt)
-   if(e.type.guard&&e.open>0&&e.st!=='down'&&G.tick%20<12)txt('빈틈!',e.x-G.cam,GY+e.z-262,20,lemon,'center',5)
+   if(e.type.guard&&e.open>0&&e.hp>0&&e.st!=='down'&&G.tick%20<12)txt('빈틈!',e.x-G.cam,GY+e.z-262,20,lemon,'center',5)
    if(e.st==='guard'){push();move(e.x-G.cam+e.face*38,GY+e.z-130);ctx.globalAlpha=.55;oval(0,0,18,64,null,ice,4);pop()}
   }
  }
@@ -953,6 +958,7 @@ function world(){
  if(G.kc)KC.speedLines(ctx,G.kc.f)
  drawRain()
  drawVignette()
+ koDraw()
  if(cf.light>.002)box(0,0,W,H,`rgba(255,239,208,${min(.5,cf.light).toFixed(3)})`)
 }
 function drawFx(){
@@ -1102,6 +1108,7 @@ function camFx(){
 function updCam(){
  const p=G.p;if(!p)return
  if(G.kc){G.dim=KC.camera(G.kc.f).dim;return}
+ if(G.ko){koCam();return}
  // 예시처럼 싸울 때는 카메라가 바짝 다가간다
  let since=G.lastBeat===undefined?999:G.tick-G.lastBeat,air=p.y>50,fight=since<75
  let z=1;if(fight)z=air?1.4:1.55;if(since<16)z+=.05*(G.beatR||1)*(1-since/16)
@@ -1322,13 +1329,15 @@ function kcTick(){
  // 타격·소리
  KC.beats.forEach(([t,x,h,a,r,nm,dmg],i)=>{
   if(i<7&&f===t-(i<3?7:12))sfx('swing'+i,.6)
-  if(f===t){if(i<7){e.hp-=dmg;e.flash=0;countHit('k'+(i+1),dmg);G.score+=0;sfx('kick'+i,.95);if(e.hp<=0&&!e.koMarked){e.koMarked=true;G.score+=e.type.score}}else sfx('kick7',1)
+  if(f===t){if(i<7)kcSplash(k,e,i,r,dmg);if(i<7){e.hp-=dmg;e.flash=0;countHit('k'+(i+1),dmg);G.score+=0;sfx('kick'+i,.95);koMark(e)}else sfx('kick7',1)
    G.lastBeat=G.tick;G.beatR=r}
  })
  // 위치: 원본 궤적 그대로
  const S=KC.sol(f),L=KC.luna(f),sp=kcMap(k,S.k==='Chain'?486:S.x,S.h),lp=kcMap(k,L.x,L.h)
  p.x=sp.x;p.y=sp.y;p.z=k.az;p.vx=p.vy=p.vz=0;p.face=k.face;p.inv=max(p.inv,4)
- e.x=lp.x;e.y=lp.y;e.z=k.az;e.vx=e.vy=0;e.face=-k.face
+ // 벽(화면·스테이지 끝)에 닿으면 거기서 멈춘다: 끝난 뒤 순간이동하지 않게
+ const sd=stageDef(),lo=max(40,G.cam+50),hi=min(sd.L-40,G.cam+W-50)
+ e.x=clamp(lp.x,lo,hi);p.x=clamp(p.x,lo,hi);e.y=lp.y;e.z=k.az;e.vx=e.vy=0;e.face=-k.face
  // 구간 끝: 다음 X 입력이 있으면 이어 가고, 없으면 여기서 멈춘다
  if(f>=KSEG[k.seg]){
   if(k.seg>=KSEG.length-1){kcEnd(true);return}
@@ -1353,7 +1362,7 @@ function kcDraw(){
 function kcCam(){
  const k=G.kc,V=KC.view(k.f),z=V.z/KC.SC
  let vx=k.ax-G.cam+k.face*(V.x-486)*KC.SC,vy=GY+k.az-(600-V.y)*KC.SC
- vx=clamp(vx,640/z,W-640/z);vy=clamp(vy,360/z,H-360/z)
+ vx=clamp(vx,640/z-BGM,W+BGM-640/z);vy=clamp(vy,360/z,H-360/z)
  k.lastZ=z;k.lastVX=vx;k.lastVY=vy
  return {z,vx,vy,cam:KC.camera(k.f)}
 }
@@ -1365,6 +1374,70 @@ function kcFoe(e,j){
  const own=/^L/.test(fr)
  if(!own){if(j>=12&&j<=13)o.down=true;else if(j>=7&&j<=11)o.rot=-[.35,.75,1.05,.9,.6][j-7];else if(j>=3&&j<=6)o.rot=-.15}
  return [fr,o]
+}
+// 연출 중 주변에 겹쳐 있던 적도 같이 맞는다: 몸이 닿는 범위(상대 몸 ±85px, 같은 깊이)
+function kcSplash(k,e,i,r,dmg){
+ const p=G.p,hx=e.x,hy=GY+k.az-(e.y+130)
+ for(const o of G.ents){if(o===e||['dead','down','getup','kc','enter'].includes(o.st)||o.inv>0)continue
+  if(abs(o.z-k.az)>TUNE.zr+12||abs(o.x-e.x)>85||abs(o.y-e.y)>150)continue
+  const d=max(1,round(dmg*.8));o.hp-=d;o.flash=6;G.lastFoe=o;G.lastFoeT=240;countHit('k'+(i+1),d)
+  fxImpact(o.x-k.face*20,GY+o.z-(o.y+120),-.2,r*.8,k.face)
+  if(i>=3||o.hp<=0){setSt(o,'fall');o.y=max(o.y,1);o.vy=7+i*.6;o.vx=k.face*(5+i*.5);o.juggle=1}
+  else{setSt(o,'hurt');o.stun=34;o.vx=0;o.slide={x0:o.x,d:k.face*70*FXSC}}
+  koMark(o)}
+}
+// ── KO 연출: 마지막 일격에 시간이 느려지고, 쓰러지는 캐릭터가 높이 떴다가 천천히 떨어져 바닥에 튕긴다 ──
+// 솔이 쓰러질 때, 보스(루나·소네트)와 웨이브의 마지막 적이 쓰러질 때만. 잡몹 처치는 짧게 그대로 둔다.
+function koMark(e){
+ if(e.hp>0||e.koMarked)return
+ e.koMarked=true;G.score+=e.type.score
+ if(!G.ko&&(e.type.boss||!G.spawnQ.length&&!G.ents.some(o=>o!==e&&o.hp>0&&!o.gone)))G.koPend=e
+}
+function koStart(o){
+ const isP=o===G.p
+ G.ko={o,isP,t:0,land:-1,fade:1}
+ sfx('kick7',1);sfx('r-rumble',.85);fxBeat(1.7)
+ if(!isP){
+  const dir=sign(o.x-G.p.x)||G.p.face
+  setSt(o,'fall');o.y=max(o.y,2);o.vy=13.5;o.vx=dir*3.6;o.juggle=9;o.bounced=false;o.blast=false;o.fin=o.slam=false;o.inv=999
+  fxImpact(o.x,GY+o.z-o.y-120,-.2,1.6,dir,{i:6})
+ }
+}
+// 시간 배율: 맞는 순간 거의 멈춤 → 떠서 떨어지는 동안 느리게 → 착지 뒤 원래 속도로
+function koRate(){
+ const k=G.ko;if(!k||mode!=='game')return 1
+ if(k.t<4)return .12
+ if(k.land<0)return .3
+ return min(1,.3+.7*(k.t-k.land)/45)
+}
+function koTick(){
+ if(G.koPend&&!G.kc&&!G.ko){const e=G.koPend;G.koPend=null;if(G.ents.includes(e))koStart(e)}
+ const k=G.ko;if(!k)return
+ k.t++
+ const o=k.o
+ if(k.land<0&&k.t>8&&(k.isP?o.st!=='fall'||o.t>=33:o.y<=1)){k.land=k.t;sfx('r-hit-ground',.95);fxBeat(1.3)}
+ if(k.land>=0)k.fade=max(0,1-(k.t-k.land)/45)
+ if(k.land>=0&&k.t-k.land>=45||k.t>240||!k.isP&&!G.ents.includes(o)){G.ko=null}
+}
+// 솔이 쓰러질 때 넉다운 클립 위에 더해지는 높이 (클립 공중 구간 8~33틱)
+function koLift(p){return p.ko&&p.st==='fall'?120*sin(PI*clamp((p.t-8)/25,0,1)):0}
+function koCam(){
+ const o=G.ko.o
+ G.zoom=(G.zoom||1)+(1.8-(G.zoom||1))*.12
+ let fx=clamp(o.x-G.cam,220,1060),fy=clamp(GY+o.z-o.y-110,200,600)
+ G.zfx=G.zfx===undefined?fx:G.zfx+(fx-G.zfx)*.15;G.zfy=G.zfy===undefined?fy:G.zfy+(fy-G.zfy)*.15
+ G.dim=(G.dim??.14)+(.4-(G.dim??.14))*.1
+}
+function koDraw(){
+ const k=G.ko;if(!k)return
+ const f=k.fade
+ // 흑백으로 가라앉힘
+ push();ctx.globalCompositeOperation='saturation';ctx.globalAlpha=.8*f;box(0,0,W,H,'#808080');pop()
+ // 맞는 순간 섬광
+ if(k.t<8)box(0,0,W,H,`rgba(255,244,230,${(.6*(1-k.t/8)).toFixed(3)})`)
+ // K.O. 글자
+ let s=1+.5*max(0,1-k.t/10)
+ push();ctx.globalAlpha=f;move(640,230);scale(s,s);txt('K.O.',0,0,118,k.isP?'#ff4d6d':'#ff6fae','center',10);pop()
 }
 // ───────────────────────── 이야기 · 메뉴 (데모의 장면을 그대로 옮김) ─────────────────────────
 let buttons=[],pointer={x:-1,y:-1},time=0,age=0,page=0,choices=[],sel=0
@@ -1595,7 +1668,7 @@ cv.onpointermove=point;cv.onpointerdown=e=>{unlock();cv.focus();point(e);let b=b
 let prev=0,acc=0
 function clock(ts){
  let dt=min(.1,(ts-prev)/1000);prev=ts;time+=dt;age+=dt
- acc+=dt*(G.dslow&&mode==='game'?.25:1)
+ acc+=dt*(G.dslow&&mode==='game'?.25:1)*koRate()
  // 한 프레임에서 오류가 나도 루프는 멈추지 않는다 (오류는 콘솔에 남기고, 반복되면 상태를 되살린다)
  try{
   let n=0;if(G.manual)acc=0;while(acc>=1/60&&n<6){tick();acc-=1/60;n++}
@@ -1609,7 +1682,7 @@ function recover(){const p=G.p;G.kc=null;if(p&&!['idle','walk','run'].includes(p
 Promise.all(Object.values(IMG).map(im=>im.decode())).then(()=>{prepareSheets();$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{$('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
 // 자동 테스트용
 window.__G=G
-window.__T={manual(v){G.manual=v},down(k){press(k)},up(k){release(k)},step(n=1){for(let i=0;i<n;i++)tick();draw()},spawn(t,side,z){spawn(t,side,z)},set(o){Object.assign(G.p,o)}}
+window.__T={manual(v){G.manual=v},down(k){press(k)},up(k){release(k)},step(n=1){for(let i=0;i<n;i++)tick();draw()},real(dt){let a=(this.acc||0)+dt*koRate();while(a>=1/60){tick();a-=1/60}this.acc=a;draw()},spawn(t,side,z){spawn(t,side,z)},set(o){Object.assign(G.p,o)}}
 
 // ── 터치 조작 (폰/태블릿): 반투명 조이스틱 + 버튼. 터치하면 나타난다 ──
 ;(function(){
