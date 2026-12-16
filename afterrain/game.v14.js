@@ -1190,6 +1190,11 @@ window.__T={manual(v){G.manual=v},down(k){press(k)},up(k){release(k)},step(n=1){
  document.body.appendChild(tc)
  const show=()=>tc.classList.add('on')
  addEventListener('touchstart',show,{passive:true})
+ // 폰 브라우저의 두 번 탭 확대, 핀치 확대, 길게 눌러 메뉴, 스크롤을 게임 화면에서는 막는다 (편집 창은 제외)
+ const game=e=>!e.target.closest||!e.target.closest('#editor')
+ for(const ev of ['touchstart','touchmove','touchend'])document.addEventListener(ev,e=>{if(game(e)&&e.cancelable)e.preventDefault()},{passive:false})
+ for(const ev of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,e=>{if(game(e))e.preventDefault()},{passive:false})
+ document.addEventListener('contextmenu',e=>{if(game(e))e.preventDefault()})
  if(matchMedia('(pointer:coarse)').matches)show()
  // 조이스틱: 방향키를 누르고 떼는 것으로 바꾼다. 중앙으로 놓았다 다시 밀면 키를 두 번 누른 것과 같아 대시/백스텝도 된다
  const stick=tc.querySelector('.stick'),knob=tc.querySelector('.knob'),held=new Set()
