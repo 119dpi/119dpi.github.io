@@ -246,7 +246,7 @@ function newRun(){
 function checkpoint(){let p=G.p;G.retry={stage:G.stage,score:G.score,elapsed:G.elapsed,best:G.best,peak:G.peak,perfect:G.perfect,max:p.max,sp:p.sp,atk:p.atk,sk:{...p.sk},hp:p.hp}}
 function restart(){let r=G.retry,p=G.p;Object.assign(G,{score:r.score,elapsed:r.elapsed,best:r.best,peak:r.peak,perfect:r.perfect});Object.assign(p,{max:r.max,sp:r.sp,atk:r.atk,sk:{...r.sk}});p.hp=p.max;beginStage(r.stage)}
 function beginStage(n){
- G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.slow=G.cutin=G.clearT=G.go=0
+ G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.wakes=[];G.slow=G.cutin=G.clearT=G.go=0
  G.hits=G.style=G.rank=G.comboT=0;G.sayT=0;G.lastFoe=null;G.intro=70
  let p=G.p;Object.assign(p,{x:180,z:110,y:0,vx:0,vz:0,vy:0,face:1,inv:0,cd:0,chainT:0,linked:false,hurtN:0});setSt(p,'idle')
  if(n===2)p.x=260
@@ -290,7 +290,7 @@ function spawn(type,side,z){
 
 // ── 플레이어 ──
 function startMove(key){
- let p=G.p,m=MOVES[key];p.mv=key;p.trail=[];p.y0=max(p.y,1);p.x0=p.x;p.adj=0;setSt(p,m.air?'aatk':'atk');p.hitList=new Set();p.hitAny=false
+ let p=G.p,m=MOVES[key];p.mv=key;p.y0=max(p.y,1);p.x0=p.x;p.adj=0;setSt(p,m.air?'aatk':'atk');p.hitList=new Set();p.hitAny=false
  if(!m.air&&!(m.pos&&m.f!=='p')){
   // 깊이 보정: 앞쪽 가까운 적에게 z를 조금 맞춰 준다
   let ix=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)
@@ -364,15 +364,19 @@ function groundActions(ix){
 function ykey(K,t){if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<=K[i][0]){let a=K[i-1],b=K[i],u=(t-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*u}return K[K.length-1][1]}
 // 라이트 훅: 바로 날리지 않고, X로 이어 가지 않으면 끝날 때 날린다
 function lateKnock(p,m){for(let e of p.hitList)if(e.st==='hurt'&&e.hp>0){setSt(e,'fall');e.juggle=1;e.y=1;e.vy=m.late.lv;e.vx=p.face*m.late.lx;e.blast=true;e.blastHit=new Set([e]);sfx('kick6');fxBeat(1.1)}}
-function trailPush(p,m){
- let fr=frameOf(m.seq,p.t),tp=(TIP[m.f]||{})[fr];if(!tp)return
- let f=frameInfo('sol',fr),x=p.x+p.face*(tp[0]-f.ax),h=p.y+(f.fy-tp[1]),T=p.trail||(p.trail=[])
- let l=T[T.length-1];if(l&&Math.hypot(l.x-x,l.h-h)<3){l.age=0;return}
- T.push({x,z:p.z,h,age:0,big:!!m.big,w:TRW[p.mv]||TRW[m.f]||12})
+// 휘두르기 궤적: fight.js wakes()와 같은 방식. 기술마다 끝(주먹·발) 위치 3점으로 2차 곡선을 만들고,
+// 맞는 틱(tc) 기준 pre 틱 전부터 머리가 곡선을 따라 나가고 post 틱 동안 꼬리가 따라와 사라진다
+function wakeStart(p,m){
+ const h0=m.hit[0],pre=min(h0,m.wpre||6),post=m.wpost||round(8+(TRW[p.mv]||TRW[m.f]||12)/4.5),S=[]
+ for(let t=h0-pre;t<=h0;t++){const q=tipAt(p,m,t);if(q)S.push([q.ox+(m.pos?(m.pos[min(t,m.pos.length-1)][0]-m.pos[min(h0,m.pos.length-1)][0]):0),q.oh])}
+ if(S.length<2)return
+ const a=S[0],c=S[S.length-1],b=S[floor(S.length/2)]
+ // 가운데 점을 지나는 2차 곡선의 조절점
+ const k=[2*b[0]-(a[0]+c[0])/2,2*b[1]-(a[1]+c[1])/2]
+ G.wakes.push({p:p,mv:p.mv,tc:G.tick+(h0-p.t),pre,post,c:[a,k,c],w:(TRW[p.mv]||TRW[m.f]||12)*FXSC,face:p.face,ax:p.x,ay:p.y,z:p.z,fixed:false})
 }
 function updPlayer(){
  let p=G.p;p.t++
- if(p.trail){for(const q of p.trail)q.age++;p.trail=p.trail.filter(q=>q.age<10)}
  if(p.inv>0)p.inv--;if(p.cd>0)p.cd--;if(p.hurtT>0)p.hurtT--;else p.hurtN=0
  if(p.chainT>0){p.chainT--;if(!p.chainT){p.chainNext=null;p.linked=false}}
  if(dodgeReq&&G.tick-dodgeReq.t>TUNE.buffer)dodgeReq=null
@@ -427,7 +431,8 @@ function updPlayer(){
   if(m.pos){let q=m.pos[min(p.t,m.pos.length-1)];p.vx=0;let nx=p.x0+p.face*q[0]
    p.x=nx;p.vy=q[1]-p.y;if(q[1]<=0&&p.y<=0){p.y=0;p.vy=0}}
   if(m.ykeys){let tg=ykey(m.ykeys,p.t)*(m.yrel?p.y0:1);p.vy=tg-p.y;if(tg<=0&&p.y<=0){p.y=0;p.vy=0}}
-  if(m.sw&&p.t>=max(0,m.hit[0]-5)&&p.t<=(m.hit2||m.hit)[1]+1)trailPush(p,m)
+  if(m.sw&&m.hit&&p.t===max(1,m.hit[0]-min(m.hit[0],m.wpre||6)))wakeStart(p,m)
+  for(const w of G.wakes)if(w.p===p&&!w.fixed&&w.mv===p.mv){w.ax=p.x;w.ay=p.y;w.z=p.z;if(G.tick>=w.tc)w.fixed=true}
   if(m.hit&&p.t>=m.hit[0]&&p.t<=m.hit[1])attackCheck(p,m)
   if(m.hit2){if(p.t===m.hit2[0])p.hitList=new Set();if(p.t>=m.hit2[0]&&p.t<=m.hit2[1])attackCheck(p,{...m,...m.h2})}
   if(m.late&&p.t===L-2)lateKnock(p,m)
@@ -600,7 +605,7 @@ function addStyle(key,v){
 function countHit(key,dmg){G.hits++;G.lastNm=MOVES[key]?.nm||G.lastNm;G.best=max(G.best,G.hits);G.comboT=110;G.score+=dmg*10*(1+G.rank*.25);addStyle(key,(MOVES[key]?.style||1))}
 function resetCombo(){G.hits=0;G.style=0;G.rank=0;G.comboT=0;G.lastStyleKey=null}
 // 솔 피격·다운·기상: Sol-Recovery-Pack 클립을 그대로 재생 (위치·그림·소리·효과)
-function recStart(p,clip){p.clip=clip;p.rx0=p.x;p.ry0=p.y;p.vx=p.vy=p.vz=0;p.mv=null;p.trail=[];recFx(p,0)}
+function recStart(p,clip){p.clip=clip;p.rx0=p.x;p.ry0=p.y;p.vx=p.vy=p.vz=0;p.mv=null;recFx(p,0)}
 function recFx(p,t){
  const c=p.clip,F=SOLRECFX[c]||{},sc=FXSC
  for(const [tt,id,v] of SOLRECSND[c]||[])if(tt===t)sfx(id,v)
@@ -718,7 +723,7 @@ function updEnemy(e,i){
  case 'down':{e.vx*=.7;if(e.hp<=0){setSt(e,'dead');break}if(e.t>=(t.boss?30:40)){setSt(e,'getup');e.inv=22}break}
  case 'getup':{e.vx=0;if(e.t>=18){
    // 기상 반격: 일어날 때 바로 붙어 있으면 무적 상태로 걷어찬다
-   if(abs(p.x-e.x)<135&&abs(p.z-e.z)<34&&p.st!=='down'&&p.st!=='getup'){e.face=sign(p.x-e.x)||e.face;startEAtk(e,'wake');e.inv=24;say('기상 반격!',40)}
+   if(abs(p.x-e.x)<135&&abs(p.z-e.z)<34&&p.st!=='down'&&p.st!=='getup'){e.face=sign(p.x-e.x)||e.face;startEAtk(e,META[e.meta]&&META[e.meta].O3?'wake':e.type.moves[0]);e.inv=24;say('기상 반격!',40)}
    else{setSt(e,'idle');e.cd=max(e.cd,t.boss?8:30);e.inv=30}}break}
  case 'dead':{e.vx*=.8;break}
  }
@@ -816,8 +821,11 @@ function prepareSheets(){
  SHEETS.g1=recolor(IMG.son,.55,[.98,.55,.0,.22])   // 붉은 교복 + 푸른 머리
  SHEETS.g2=recolor(IMG.luna,.12,[.6,.35,.45,.2])   // 보라 교복 + 연노랑 재킷
 }
+frameInfo.miss={}
 function frameInfo(metaKey,frame){
- let m=META[metaKey][frame]||META[metaKey].N8||META[metaKey].P0,f=(FIX[metaKey]||{})[frame]||{}
+ const T=META[metaKey]||META.sol;let m=T[frame]
+ if(!m){if(!frameInfo.miss[metaKey+frame]){frameInfo.miss[metaKey+frame]=1;console.warn('missing frame',metaKey,frame)}m=T.N8||T.P0||T.C0||T.j0||Object.values(T)[0]}
+ let f=(FIX[metaKey]||{})[frame]||{}
  return {sx:m[0],sy:m[1],w:m[2],h:m[3],ax:m[4]-(f.dx||0),fy:(f.air?m[3]-4:m[5])+(f.dy||0)}
 }
 function drawSprite(sheet,metaKey,frame,x,z,y,face,o={}){
@@ -1149,24 +1157,24 @@ function drawSpeed(){const s=G.speed;if(!s)return;s.t++;if(s.t>s.len*2){G.speed=
  ctx.restore()}
 // 휘두르기 궤적: 예시와 같은 5겹 리본(분홍 그림자·분홍·흰 날·하늘색 날·연분홍) + 반짝이, lighter 합성
 function drawWakes(){
- let T=G.p.trail;if(!T||T.length<2)return
- let Q=T.map(q=>[q.x-G.cam,GY+q.z-q.h,q.age]),P=[]
- for(let i=0;i<Q.length-1;i++){let a=Q[max(i-1,0)],b=Q[i],c=Q[i+1],d=Q[min(i+2,Q.length-1)]
-  for(let s=0;s<6;s++){let u=s/6,u2=u*u,u3=u2*u,cr=k=>.5*(2*b[k]+(-a[k]+c[k])*u+(2*a[k]-5*b[k]+4*c[k]-d[k])*u2+(-a[k]+3*b[k]-3*c[k]+d[k])*u3)
-   P.push([cr(0),cr(1),b[2]+(c[2]-b[2])*u])}}
- P.push(Q[Q.length-1]);let n=P.length;if(n<3)return
- let w=(T[T.length-1].w||12)*FXSC,head=P[n-1][2],fade=Math.pow(max(0,1-head/10),1.35)
- const pt=(i,off)=>{let p=P[i],q=P[min(i+1,n-1)],o=P[max(i-1,0)],dx=q[0]-o[0],dy=q[1]-o[1],d=Math.hypot(dx,dy)||1;return [p[0]-dy/d*off,p[1]+dx/d*off]}
- push();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=fade
- for(const [o,b,col] of [[0,1,'#f42d5d4a'],[-.28,.5,'#fe646f9d'],[-.57,.09,'#fffdefff'],[.68,.06,'#94f8ffff'],[-.98,.03,'#ffbdcfee']]){
-  let L=[],R=[]
-  for(let i=0;i<n;i++){let a=i/(n-1),life=max(0,1-P[i][2]/10),r=b*w*Math.pow(a,.64)*(1.2-a*.62)*life
-   L.push(...pt(i,o*w+r));R.unshift(...pt(i,o*w-r))}
-  poly(L.concat(R),col)
+ G.wakes=(G.wakes||[]).filter(w=>G.tick-w.tc<w.post)
+ for(const W of G.wakes){
+  const d=G.tick-W.tc;if(d< -W.pre||d>=W.post)continue
+  const end=clamp((d+W.pre)/W.pre,0,1),start=Math.pow(clamp(d/W.post,0,1),1.7),[A,K,C]=W.c,w=W.w,ox=W.ax-G.cam,oy=GY+W.z-W.ay
+  // 곡선 위 점 (화면 좌표): x는 방향만큼 뒤집고, 높이는 위로
+  const point=(u,off)=>{const v=1-u,dx=(K[0]-A[0])*v+(C[0]-K[0])*u,dh=(K[1]-A[1])*v+(C[1]-K[1])*u,len=Math.hypot(dx,dh)||1
+   const x=v*v*A[0]+2*v*u*K[0]+u*u*C[0],h=v*v*A[1]+2*v*u*K[1]+u*u*C[1]
+   return [ox+W.face*(x+dh/len*off),oy-(h-dx/len*off)]}
+  push();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.pow(1-clamp(d/W.post,0,1),1.35)
+  for(const [o,b,col] of [[0,1,'#f42d5d4a'],[-.28,.5,'#fe646f9d'],[-.57,.09,'#fffdefff'],[.68,.06,'#94f8ffff'],[-.98,.03,'#ffbdcfee']]){
+   const L=[],R=[]
+   for(let l=0;l<=24;l++){const a=l/24,u=start+(end-start)*a,r=b*w*Math.pow(a,.64)*(1.2-a*.62);L.push(...point(u,o*w+r));R.unshift(...point(u,o*w-r))}
+   poly(L.concat(R),col)
+  }
+  for(let j=0;j<19;j++){const h1=Math.sin((j+5)*127.1+375.21)*43758.5453,h2=Math.sin((j+9)*127.1+375.21)*43758.5453,h3=Math.sin(j*127.1+375.21)*43758.5453
+   const q=point(start+(end-start)*(h1-floor(h1)),((h2-floor(h2))-.5)*w*3),r=.4+(h3-floor(h3))*1.7;oval(q[0],q[1],r,r,'#fffbc9')}
+  pop()
  }
- for(let j=0;j<19;j++){let h=Math.sin(j*127.1+375.21)*43758.5453,u=h-floor(h),h2=Math.sin(j*311.7+12.9)*43758.5453,v=h2-floor(h2)
-  let i=floor(u*(n-1)),q=pt(i,(v-.5)*w*3),r=.4+v*1.7;oval(q[0],q[1],r,r,'#fffbc9')}
- pop()
 }
 // 빗소리: 팩 wav/rain.wav를 바탕에 계속 깐다 (팩 mix.cjs 기준 .82, 게임에선 음악과 겹쳐 조금 낮춤)
 let rainSrc=null
@@ -1278,7 +1286,7 @@ function kcTry(f0=12){
  if(!best)return false
  const face=sign(best.x-p.x)||p.face;p.face=face
  G.kc={f:f0,e:best,ax:p.x,az:p.z,face,seg:max(0,KSEG.findIndex(v=>v>f0+1)),want:false}
- setSt(p,'kc');p.mv=null;p.trail=[];setSt(best,'kc');best.z=p.z;best.face=-face;best.ph=null
+ setSt(p,'kc');p.mv=null;setSt(best,'kc');best.z=p.z;best.face=-face;best.ph=null
  sfx('swing0',.6)
  return true
 }
@@ -1574,10 +1582,16 @@ let prev=0,acc=0
 function clock(ts){
  let dt=min(.1,(ts-prev)/1000);prev=ts;time+=dt;age+=dt
  acc+=dt*(G.dslow&&mode==='game'?.25:1)
- let n=0;if(G.manual)acc=0;while(acc>=1/60&&n<6){tick();acc-=1/60;n++}
- if(n>=6)acc=0
- draw();requestAnimationFrame(clock)
+ // 한 프레임에서 오류가 나도 루프는 멈추지 않는다 (오류는 콘솔에 남기고, 반복되면 상태를 되살린다)
+ try{
+  let n=0;if(G.manual)acc=0;while(acc>=1/60&&n<6){tick();acc-=1/60;n++}
+  if(n>=6)acc=0
+  draw()
+ }catch(e){console.error('[afterrain] frame error',e);clock.errs=(clock.errs||0)+1;try{recover()}catch(e2){console.error(e2)}}
+ requestAnimationFrame(clock)
 }
+// 멈춤 복구: 연출·상태가 꼬인 채 남지 않게 기본 상태로 되돌린다
+function recover(){const p=G.p;G.kc=null;if(p&&!['idle','walk','run'].includes(p.st)){p.mv=null;p.y=0;p.vy=0;setSt(p,'idle')}for(const e of G.ents){if(e.st==='kc'){e.y=0;setSt(e,'idle')}if(!isFinite(e.x)||!isFinite(e.y)){e.x=G.cam+640;e.y=0;e.vx=e.vy=0}}if(p&&(!isFinite(p.x)||!isFinite(p.y))){p.x=G.cam+300;p.y=0}G.fx=[];G.wakes=[]}
 Promise.all(Object.values(IMG).map(im=>im.decode())).then(()=>{prepareSheets();$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{$('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
 // 자동 테스트용
 window.__G=G
