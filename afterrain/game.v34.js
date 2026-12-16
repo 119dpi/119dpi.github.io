@@ -1558,9 +1558,6 @@ function title(){
  rainlines(70)
  // 바닥 파문
  for(let i=0;i<4;i++){const u=(time*.45+i*.25)%1,x=[120,330,610,240][i],y=[688,700,684,706][i];tspr('rip',x-60*(.5+u),y-10*(.5+u),120*(.5+u),(1-u)*.35)}
- // 떨어지는 꽃잎
- for(let i=0;i<14;i++){const sp=.05+i%5*.012,u=(time*sp+i*.137)%1,x=1300-u*1500+sin(time*.9+i)*40+(i*97)%300,y=-40+u*800+(i*53)%120
-  push();move(x,y);ctx.rotate(time*(.6+i%3*.3)+i);ctx.globalAlpha=.75;tspr('pt'+(i%4),-14,-10,22+i%3*6);pop()}
  // 로고 (살짝 떠오르는 숨쉬기)
  const fl=sin(time*1.3)*3
  tspr('logo',56,46+fl,548)
