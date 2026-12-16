@@ -229,7 +229,9 @@ function frameOf(seq,t){let a=0;for(let [f,d] of seq){a+=d;if(t<a)return f}retur
 function seqLen(seq){return seq.reduce((a,b)=>a+b[1],0)}
 function animFrame(set,name,t){let seq=ANIMS[set][name]||ANIMS[set].idle,L=seqLen(seq);return frameOf(seq,t%L)}
 function say(t,d=70){G.say=t;G.sayT=d}
-function trail(o,frame,sheet,metaKey){if(G.tick%3)return;G.fx.push({k:'trail',x:o.x,z:o.z,y:o.y,face:o.face,frame,sheet,meta:metaKey,t:.18})}
+function trail(o,frame,sheet,metaKey){if(G.tick%2)return;G.fx.push({k:'trail',x:o.x,z:o.z,y:o.y,face:o.face,frame,sheet,meta:metaKey,t:.2})}
+// 대시 속도선 (Tempest 팩 dash: 몸 뒤로 분홍·하늘색 가는 선 28개, lighter)
+function fxDashLines(o,life=.3,n=28,spread=320){G.fx.push({k:'dashl',x:o.x,z:o.z,y:o.y,face:o.face,t:life,T:life,n,spread,seed:floor(rand(0,500))})}
 
 // ── 새 게임 / 구역 ──
 function newRun(){
@@ -319,6 +321,9 @@ function startDodge(r){
  if(kind==='back'){setSt(p,'back');p.face=ne?ref:-r.x;p.inv=TUNE.backInv}
  if(kind==='side'){setSt(p,'side');p.sideDir=r.z;p.inv=TUNE.sideInv}
  p.cd=TUNE.dodgeCd*(p.sk.fast?.5:1);sfx('dash',.6);fxSplash(p.x,p.z,.6,-p.face)
+ // 이동 효과: 대시는 속도선+집중선, 백스텝은 반대쪽으로 흐르는 속도선
+ if(kind==='dash'){fxDashLines(p,.35,28);fxSpeed(.4,12)}
+ if(kind==='back')fxDashLines({...p,face:-p.face},.28,16,150)
  if(threats.length){
   G.training=0;G.lesson=false
   for(let e of threats)e.evaded=true
@@ -381,6 +386,9 @@ function updPlayer(){
   if(took('KeyC')){setSt(p,'pre');p.running=true;break}
   if(ix!==p.runDir){setSt(p,'brake');p.bk='brake';break}
   p.vx=p.runDir*TUNE.runX*fast;p.vz=iz*TUNE.walkZ*.7;trail(p,animFrame('sol','run',p.t),'sol','sol')
+  // 달리기: 젖은 바닥 발걸음 물보라 + 가벼운 속도선
+  if(p.t%12===4){fxSplash(p.x-p.face*10,p.z,.42,-p.face);sfx('step',.25)}
+  if(p.t===1)fxDashLines(p,.3,20);else if(p.t%10===0)fxDashLines(p,.22,9)
   break}
  case 'brake':{
   p.vx*=p.bk==='brake'?.88:.8;p.vz=0
@@ -915,13 +923,14 @@ function world(){
   if(o===p)drawSprite('sol','sol',playerFrame(p),p.x,p.z,p.y,p.face,{alpha:a,reflect:1})
   else{let fr=enemyFrame(o);if(fr[0]==='L'&&/^L1[1-3]$/.test(fr))continue;drawSprite(o.sheet,o.meta,fr,o.x,o.z,o.y,o.face,{alpha:a,reflect:1})}}
  // 잔상
- for(let f of G.fx)if(f.k==='trail'){push();ctx.globalCompositeOperation='lighter';drawSprite(f.sheet,f.meta,f.frame,f.x,f.z,f.y,f.face,{alpha:.12*f.t/.18});pop()}
+ for(let f of G.fx)if(f.k==='trail'){push();ctx.globalCompositeOperation='lighter';drawSprite(f.sheet,f.meta,f.frame,f.x,f.z,f.y,f.face,{alpha:.3*f.t/.2});pop()}
  for(let o of list){
   if(o===p){
    let fr=playerFrame(p),opt={}
    if(p.inv>0&&['idle','walk','getup'].includes(p.st)&&G.tick%6<3)opt.alpha=.55
    if(p.st==='idle')opt.sy=1+sin(G.tick/14)*.008
    if(p.st==='super'||p.mv==='super'&&p.st==='atk')opt.glow=p.burst?'#ff9a4a':lemon
+   if(p.st==='counter'||p.st==='back'&&G.slow>0)opt.glow=gold
    drawSprite('sol','sol',fr,p.x,p.z,p.y,p.face,opt)
   }else{
    let e=o,fr=enemyFrame(e),opt={}
@@ -951,7 +960,14 @@ function world(){
  if(cf.light>.002)box(0,0,W,H,`rgba(255,239,208,${min(.5,cf.light).toFixed(3)})`)
 }
 function drawFx(){
- for(let f of G.fx){if(f.k==='impact')drawImpact(f);else if(f.k==='splash')drawSplash(f)}
+ for(let f of G.fx){if(f.k==='impact')drawImpact(f);else if(f.k==='splash')drawSplash(f);else if(f.k==='dashl')drawDashLines(f)}
+}
+function drawDashLines(f){
+ const u=1-f.t/f.T,a=sin(PI*min(1,u*1.6))*(1-u*.4),sc=FXSC,frand2=i=>frand(i+f.seed)
+ push();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=max(0,a)
+ for(let i=0;i<f.n;i++){const x=f.x-G.cam-f.face*(30+frand2(i+51)*f.spread*sc+u*60),y=GY+f.z-f.y-(20+frand2(i+13)*185)*sc*1.3
+  fray(x,y,f.face>0?PI-.038:.038,(45+frand2(i)*170)*sc,.5+frand2(i+7)*2,i%2?'#ff828e87':'#a6fff886')}
+ pop()
 }
 function debugDraw(list){
  ctx.lineWidth=2
