@@ -368,7 +368,7 @@ function lateKnock(p,m){for(let e of p.hitList)if(e.st==='hurt'&&e.hp>0){setSt(e
 // 맞는 틱(tc) 기준 pre 틱 전부터 머리가 곡선을 따라 나가고 post 틱 동안 꼬리가 따라와 사라진다
 function wakeStart(p,m){
  const h0=m.hit[0],pre=min(h0,m.wpre||6),post=m.wpost||round(8+(TRW[p.mv]||TRW[m.f]||12)/4.5),S=[]
- for(let t=h0-pre;t<=h0;t++){const q=tipAt(p,m,t);if(q)S.push([q.ox+(m.pos?(m.pos[min(t,m.pos.length-1)][0]-m.pos[min(h0,m.pos.length-1)][0]):0),q.oh])}
+ for(let t=max(1,h0-(m.wpath||12));t<=h0;t++){const q=tipAt(p,m,t);if(q)S.push([q.ox+(m.pos?(m.pos[min(t,m.pos.length-1)][0]-m.pos[min(h0,m.pos.length-1)][0]):0),q.oh])}
  if(S.length<2)return
  const a=S[0],c=S[S.length-1],b=S[floor(S.length/2)]
  // 가운데 점을 지나는 2차 곡선의 조절점
@@ -1157,6 +1157,7 @@ function drawSpeed(){const s=G.speed;if(!s)return;s.t++;if(s.t>s.len*2){G.speed=
  ctx.restore()}
 // 휘두르기 궤적: 예시와 같은 5겹 리본(분홍 그림자·분홍·흰 날·하늘색 날·연분홍) + 반짝이, lighter 합성
 function drawWakes(){
+ if(VOL.trail===false){G.wakes=[];return}
  G.wakes=(G.wakes||[]).filter(w=>G.tick-w.tc<w.post)
  for(const W of G.wakes){
   const d=G.tick-W.tc;if(d< -W.pre||d>=W.post)continue
@@ -1165,14 +1166,26 @@ function drawWakes(){
   const point=(u,off)=>{const v=1-u,dx=(K[0]-A[0])*v+(C[0]-K[0])*u,dh=(K[1]-A[1])*v+(C[1]-K[1])*u,len=Math.hypot(dx,dh)||1
    const x=v*v*A[0]+2*v*u*K[0]+u*u*C[0],h=v*v*A[1]+2*v*u*K[1]+u*u*C[1]
    return [ox+W.face*(x+dh/len*off),oy-(h-dx/len*off)]}
-  push();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=Math.pow(1-clamp(d/W.post,0,1),1.35)
-  for(const [o,b,col] of [[0,1,'#f42d5d4a'],[-.28,.5,'#fe646f9d'],[-.57,.09,'#fffdefff'],[.68,.06,'#94f8ffff'],[-.98,.03,'#ffbdcfee']]){
-   const L=[],R=[]
-   for(let l=0;l<=24;l++){const a=l/24,u=start+(end-start)*a,r=b*w*Math.pow(a,.64)*(1.2-a*.62);L.push(...point(u,o*w+r));R.unshift(...point(u,o*w-r))}
-   poly(L.concat(R),col)
-  }
+  // 붓 획: 양 끝이 뾰족하게 모이고 가운데가 부푼 폭, 겹 사이 간격도 끝으로 갈수록 모인다. 가장자리는 번짐(블러)
+  const fade=Math.pow(1-clamp(d/W.post,0,1),1.35),N=28
+  const env=a=>Math.pow(a,.75)*Math.pow(1-a,.42)*2.05  // 꼬리 0 → 머리 쪽 75%에서 가장 굵고 → 머리 끝 0
+  const stroke=(o,b,col,blur)=>{const L=[],R=[]
+   for(let l=0;l<=N;l++){const a=l/N,u=start+(end-start)*a,e=env(a),r=b*w*e*.62,c=o*w*Math.sqrt(e);L.push(...point(u,c+r));R.unshift(...point(u,c-r))}
+   ctx.filter=blur?`blur(${blur}px)`:'none';ctx.beginPath();ctx.moveTo(L[0],L[1]);
+   const P=L.concat(R)
+   // 점 사이를 2차 곡선으로 이어 각이 지지 않게
+   for(let k=2;k<P.length-2;k+=2){const mx=(P[k]+P[k+2])/2,my=(P[k+1]+P[k+3])/2;ctx.quadraticCurveTo(P[k],P[k+1],mx,my)}
+   ctx.closePath();ctx.fillStyle=col;ctx.fill()}
+  push();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=fade
+  stroke(0,1.25,'#f42d5d38',6)
+  stroke(0,1,'#f42d5d4a',2.5)
+  stroke(-.28,.5,'#fe646f9d',1.5)
+  stroke(-.57,.12,'#fffdefff',.8)
+  stroke(.68,.07,'#94f8ffcc',1)
+  stroke(-.98,.04,'#ffbdcfdd',1)
+  ctx.filter='none'
   for(let j=0;j<19;j++){const h1=Math.sin((j+5)*127.1+375.21)*43758.5453,h2=Math.sin((j+9)*127.1+375.21)*43758.5453,h3=Math.sin(j*127.1+375.21)*43758.5453
-   const q=point(start+(end-start)*(h1-floor(h1)),((h2-floor(h2))-.5)*w*3),r=.4+(h3-floor(h3))*1.7;oval(q[0],q[1],r,r,'#fffbc9')}
+   const a=h1-floor(h1),q=point(start+(end-start)*a,((h2-floor(h2))-.5)*w*2*env(a)),r=.4+(h3-floor(h3))*1.5;oval(q[0],q[1],r,r,'#fffbc9')}
   pop()
  }
 }
@@ -1402,18 +1415,19 @@ function volPanel(){
  let el=document.getElementById('vol')
  if(!el){
   el=document.createElement('div');el.id='vol'
-  el.innerHTML=`<b>소리 설정</b>${[['sfx','효과음'],['rain','빗소리'],['bgm','음악']].map(([k,n])=>`<label>${n}<input type=range min=0 max=100 data-k=${k}><span></span></label>`).join('')}<div class=row><button id=volmute></button><button id=volclose>닫기</button></div>`
+  el.innerHTML=`<b>설정</b>${[['sfx','효과음'],['rain','빗소리'],['bgm','음악']].map(([k,n])=>`<label>${n}<input type=range min=0 max=100 data-k=${k}><span></span></label>`).join('')}<label class=chk><input type=checkbox id=voltrail> 공격 궤적 표시</label><div class=row><button id=volmute></button><button id=volclose>닫기</button></div>`
   document.querySelector('main').appendChild(el)
-  el.querySelectorAll('input').forEach(r=>{r.oninput=()=>{VOL[r.dataset.k]=r.value/100;if(muted&&r.value>0)muted=false;volApply();volSync()};r.onchange=()=>{if(r.dataset.k==='sfx')sfx('kick0',.9)}})
+  el.querySelectorAll('input[type=range]').forEach(r=>{r.oninput=()=>{VOL[r.dataset.k]=r.value/100;if(muted&&r.value>0)muted=false;volApply();volSync()};r.onchange=()=>{if(r.dataset.k==='sfx')sfx('kick0',.9)}})
   el.querySelector('#volmute').onclick=()=>{mute()}
+  el.querySelector('#voltrail').onchange=e=>{VOL.trail=e.target.checked;volApply()}
   el.querySelector('#volclose').onclick=()=>{el.style.display='none';cv.focus()}
   for(const ev of ['pointerdown','touchstart','keydown'])el.addEventListener(ev,e=>e.stopPropagation())
  }
  el.style.display=el.style.display==='flex'?'none':'flex';volSync()
 }
 function volSync(){const el=document.getElementById('vol');if(!el)return
- el.querySelectorAll('input').forEach(r=>{r.value=Math.round(VOL[r.dataset.k]*100);r.nextElementSibling.textContent=r.value})
- el.querySelector('#volmute').textContent=muted?'소리 켜기':'전체 음소거'}
+ el.querySelectorAll('input[type=range]').forEach(r=>{r.value=Math.round(VOL[r.dataset.k]*100);r.nextElementSibling.textContent=r.value})
+ el.querySelector('#volmute').textContent=muted?'소리 켜기':'전체 음소거';el.querySelector('#voltrail').checked=VOL.trail!==false}
 
 function back(offset){
  ctx.drawImage(IMG.strip,0,0,1800,720,-offset-12,-8,1824,736)
