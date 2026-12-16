@@ -1295,7 +1295,7 @@ return {SC,sol,luna,view,camera,scene,speedLines,beats}
 const KART={side:art('img/kick/side.webp'),chain:art('img/kick/chain.webp'),spin:art('img/kick/spin.webp'),sky:art('img/kick/sky.webp'),air:art('img/kick/air.webp'),luna:art('img/kick/luna.webp')}
 const KSEG=[31,45,64,102,129,150,206]
 // 원본 좌표 → 게임 월드
-function kcMap(k,x,h){return {x:k.ax+k.face*(x-486)*KC.SC,y:h*KC.SC}}
+function kcMap(k,x,h){return {x:k.ax+(k.sh||0)+k.face*(x-486)*KC.SC,y:h*KC.SC}}
 function kcTry(f0=12){
  const p=G.p;if(p.y>0)return false
  let best=null
@@ -1305,14 +1305,17 @@ function kcTry(f0=12){
   if(!best||abs(dx)<abs(best.x-p.x))best=e}
  if(!best)return false
  const face=sign(best.x-p.x)||p.face;p.face=face
- G.kc={f:f0,e:best,ax:p.x,az:p.z,face,seg:max(0,KSEG.findIndex(v=>v>f0+1)),want:false}
+  // 지금 보이는 카메라(확대·초점)를 기억해 두고 연출 카메라로 부드럽게 넘어간다
+ const Z=G.zoom||1;let c0={z:1,vx:640,vy:360-(G.camY||0)}
+ if(Z>1.001){const fx=G.zfx??640,fy=G.zfy??400,cx=clamp(640,W-(W+BGM-fx)*Z,(fx+BGM)*Z),cy=clamp(400,H-(H-fy)*Z,fy*Z);c0={z:Z,vx:fx+(640-cx)/Z,vy:fy+(360-cy)/Z-(G.camY||0)}}
+ G.kc={f:f0,e:best,ax:p.x,az:p.z,face,seg:max(0,KSEG.findIndex(v=>v>f0+1)),want:false,c0,bt:0}
  setSt(p,'kc');p.mv=null;setSt(best,'kc');best.z=p.z;best.face=-face;best.ph=null
  sfx('swing0',.6)
  return true
 }
 function kcEnd(final){
  const k=G.kc,p=G.p,e=k.e;G.kc=null
- G.zoom=k.lastZ||1.5;G.zfx=k.lastVX;G.zfy=k.lastVY;G.lastBeat=G.tick
+ G.zoom=k.lastZ||1.5;G.zfx=k.lastVX;G.zfy=k.lastVY+40/(k.lastZ||1.5);G.lastBeat=G.tick
  if(p.y>1){setSt(p,'jump');p.vy=0;p.kicked=true;p.knees=2}else{p.y=0;setSt(p,'idle')}
  p.inv=max(p.inv,12)
  if(G.ents.includes(e)){
@@ -1324,7 +1327,7 @@ function kcEnd(final){
 function kcTick(){
  const k=G.kc,p=G.p,e=k.e
  if(took('KeyX'))k.want=true
- k.f++
+ k.f++;k.bt=(k.bt||0)+1
  const f=k.f
  // 타격·소리
  KC.beats.forEach(([t,x,h,a,r,nm,dmg],i)=>{
@@ -1333,11 +1336,17 @@ function kcTick(){
    G.lastBeat=G.tick;G.beatR=r}
  })
  // 위치: 원본 궤적 그대로
+ // 벽(화면·스테이지 끝)에 닿으면 장면 전체를 그만큼 덜 밀어서, 둘 다 벽 안에서 그려지고 실제 위치도 같게 한다
+ // (따로 잘라 붙이면 그림과 위치가 어긋나 연출이 끝날 때 순간이동한다)
+ k.sh=0
  const S=KC.sol(f),L=KC.luna(f),sp=kcMap(k,S.k==='Chain'?486:S.x,S.h),lp=kcMap(k,L.x,L.h)
- p.x=sp.x;p.y=sp.y;p.z=k.az;p.vx=p.vy=p.vz=0;p.face=k.face;p.inv=max(p.inv,4)
- // 벽(화면·스테이지 끝)에 닿으면 거기서 멈춘다: 끝난 뒤 순간이동하지 않게
  const sd=stageDef(),lo=max(40,G.cam+50),hi=min(sd.L-40,G.cam+W-50)
- e.x=clamp(lp.x,lo,hi);p.x=clamp(p.x,lo,hi);e.y=lp.y;e.z=k.az;e.vx=e.vy=0;e.face=-k.face
+ const mx=max(sp.x,lp.x),mn=min(sp.x,lp.x)
+ // 벽에 밀리는 양은 한 번에 옮기지 않고 몇 틱에 걸쳐 따라간다 (순간이동 방지)
+ const want=mx>hi?hi-mx:mn<lo?lo-mn:0,cur=k.sh0||0,sh=cur+clamp(want-cur,-14,14)
+ k.sh0=sh;k.sh=sh
+ p.x=sp.x+sh;p.y=sp.y;p.z=k.az;p.vx=p.vy=p.vz=0;p.face=k.face;p.inv=max(p.inv,4)
+ e.x=lp.x+sh;e.y=lp.y;e.z=k.az;e.vx=e.vy=0;e.face=-k.face
  // 구간 끝: 다음 X 입력이 있으면 이어 가고, 없으면 여기서 멈춘다
  if(f>=KSEG[k.seg]){
   if(k.seg>=KSEG.length-1){kcEnd(true);return}
@@ -1348,7 +1357,7 @@ function kcTick(){
 function kcDraw(){
  const k=G.kc;if(!k)return
  const WMk=ctx.getTransform()
- push();move(k.ax-G.cam,GY+k.az);scale(k.face*KC.SC,KC.SC);move(-486,-600)
+ push();move(k.ax+(k.sh||0)-G.cam,GY+k.az);scale(k.face*KC.SC,KC.SC);move(-486,-600)
  const art={Side:KART.side,Chain:KART.chain,Spin:KART.spin,Sky:KART.sky,Air:KART.air}
  const e=k.e,WM=WMk
  // 루나는 영상 원본 그림, 다른 적은 자기 시트로 같은 동작(lunaKeys)을 따라간다
@@ -1360,9 +1369,11 @@ function kcDraw(){
 }
 // 카메라: 원본 view(f)를 게임 화면 좌표로
 function kcCam(){
- const k=G.kc,V=KC.view(k.f),z=V.z/KC.SC
- let vx=k.ax-G.cam+k.face*(V.x-486)*KC.SC,vy=GY+k.az-(600-V.y)*KC.SC
+ const k=G.kc,V=KC.view(k.f);let z=V.z/KC.SC
+ let vx=k.ax+(k.sh||0)-G.cam+k.face*(V.x-486)*KC.SC,vy=GY+k.az-(600-V.y)*KC.SC
  vx=clamp(vx,640/z-BGM,W+BGM-640/z);vy=clamp(vy,360/z,H-360/z)
+ // 시작 18틱 동안 이전 카메라에서 이어지게 섞는다
+ if(k.c0&&k.bt<18){const u=k.bt/18,a=u*u*(3-2*u),c=k.c0;z=c.z+(z-c.z)*a;vx=c.vx+(vx-c.vx)*a;vy=c.vy+(vy-c.vy)*a}
  k.lastZ=z;k.lastVX=vx;k.lastVY=vy
  return {z,vx,vy,cam:KC.camera(k.f)}
 }
