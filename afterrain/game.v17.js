@@ -80,25 +80,25 @@ TUNE:{
  hitstop:{light:7,heavy:11,finish:16},maxAttackers:2,maxOnScreen:4,slowPerfect:42
 },
 MOVES:{
- jab:  {f:'p',seq:[['J1',2],['J2',2],['J3',2],['J4',9],['J5',3],['J6',3],['J7',3]],hit:[6,10],box:[8,122,140,200],dmg:6,stun:30,kb:1.5,chain:15,next:'jab2',style:1,sw:['line',172,22,135]},
- jab2: {f:'p',seq:[['J2',2],['J3',2],['J4',9],['J5',3],['J6',3],['J7',3]],hit:[4,8],box:[8,122,140,200],dmg:6,stun:30,kb:1.5,chain:13,next:'jab3',style:1,sw:['line',176,22,135]},
- jab3: {f:'p',seq:[['J2',2],['J3',2],['J4',11],['J5',3],['J6',3],['J7',3]],hit:[4,8],box:[8,128,140,200],dmg:7,stun:34,kb:2,chain:15,next:'lhook',style:1.1,sw:['line',172,22,142]},
- lhook:{f:'p',seq:[['H2',3],['H3',3],['H4',12],['H5',4],['H6',4],['H7',4]],hit:[6,10],box:[0,118,120,205],dmg:10,stun:38,kb:2.5,chain:18,next:'rhook',step:2,style:1.3,big:1,sw:['hook',168,45,70]},
- rhook:{f:'p',seq:[['H8',3],['H9',3],['H10',4],['H11',16],['H12',4],['H13',4],['H14',4],['H15',4]],hit:[10,16],box:[0,124,130,210],dmg:15,knock:'blast',lv:5,lx:10,step:3,style:1.8,big:2,sw:['hook',176,50,78]},
- upper:{seq:[['P8',3],['P9',3],['P10',7],['P11',10]],hit:[6,11],box:[-8,62,118,242],dmg:12,knock:'launch',lv:11.5,lx:1.6,jc:true,style:1.6},
- k1:   {f:'k',seq:[['X2',2],['X3',3],['X4',9],['X3',3],['X2',3]],hit:[5,9],box:[10,100,95,170],dmg:6,stun:30,kb:1.5,chain:13,next:'k2',style:1},
- k2:   {f:'k',seq:[['M2',2],['M3',3],['M4',9],['M3',3],['M2',3]],hit:[5,9],box:[10,100,95,165],dmg:6,stun:30,kb:1.5,chain:13,next:'k3',style:1},
- k3:   {f:'k',seq:[['X2',2],['X3',3],['X4',11],['X3',3],['X2',3]],hit:[5,9],box:[10,100,95,170],dmg:7,stun:34,kb:2,chain:15,next:'k4',style:1.1},
- k4:   {f:'k',seq:[['M2',2],['M3',2],['M4',3],['M5',4],['M6',12],['M7',3],['M8',3],['M9',3],['M10',3],['M11',3]],hit:[9,15],box:[15,150,95,160],dmg:10,stun:40,kb:3,chain:22,next:'k5',style:1.4,big:1,sw:['line',128,45,185]},
- k5:   {f:'k',seq:[['X1',2],['X2',2],['X3',2],['X4',3],['X5',3],['X6',14],['X7',3],['X8',3],['X9',3],['X10',3],['X11',3]],hit:[10,17],box:[15,118,130,215],dmg:12,stun:44,kb:3,chain:24,next:'k6',style:1.6,big:1,sw:['rise',120,30,105]},
- k6:   {f:'k',seq:[['S1',3],['S2',3],['S3',3],['S4',3],['S5',3],['S6',14],['S7',4],['S8',4],['S9',3],['S10',3],['S11',3]],hit:[14,21],box:[10,160,90,225],dmg:16,knock:'blast',lv:5,lx:13,style:2.2,big:2,sw:['hook',160,40,110]},
+ jab:  {f:'p',seq:[['J1',3],['J2',3],['J3',3],['J4',18],['J5',3],['J6',3],['J7',3]],hit:[8,14],box:[8,122,140,200],dmg:6,stun:42,kb:1.5,chain:27,next:'jab2',style:1,sw:['line',172,22,135]},
+ jab2: {f:'p',seq:[['J2',3],['J3',3],['J4',18],['J5',3],['J6',3],['J7',3]],hit:[5,11],box:[8,122,140,200],dmg:6,stun:39,kb:1.5,chain:24,next:'jab3',style:1,sw:['line',176,22,135]},
+ jab3: {f:'p',seq:[['J2',3],['J3',3],['J4',20],['J5',3],['J6',3],['J7',3]],hit:[5,11],box:[8,128,140,200],dmg:7,stun:42,kb:2,chain:26,next:'lhook',style:1.1,sw:['line',172,22,142]},
+ lhook:{f:'p',seq:[['H2',3],['H3',4],['H4',18],['H5',4],['H6',4],['H7',4]],hit:[6,12],box:[0,118,120,205],dmg:10,stun:45,kb:2.5,chain:25,next:'rhook',step:2,style:1.3,big:1,sw:['hook',168,45,70]},
+ rhook:{f:'p',seq:[['H8',3],['H9',4],['H10',4],['H11',22],['H12',4],['H13',4],['H14',4],['H15',4]],hit:[10,16],box:[0,124,130,210],dmg:15,knock:'blast',lv:5,lx:10,step:3,style:1.8,big:2,sw:['hook',176,50,78]},
+ upper:{seq:[['P8',3],['P9',4],['P10',16],['P11',10]],hit:[6,12],box:[-8,62,118,242],dmg:12,knock:'launch',lv:11.5,lx:1.6,jc:true,style:1.6},
+ k1:   {f:'k',seq:[['X2',3],['X3',3],['X4',18],['X3',3],['X2',3]],hit:[5,11],box:[10,100,95,170],dmg:6,stun:39,kb:1.5,chain:24,next:'k2',style:1},
+ k2:   {f:'k',seq:[['M2',3],['M3',3],['M4',18],['M3',3],['M2',3]],hit:[5,11],box:[10,100,95,165],dmg:6,stun:39,kb:1.5,chain:24,next:'k3',style:1},
+ k3:   {f:'k',seq:[['X2',3],['X3',3],['X4',20],['X3',3],['X2',3]],hit:[5,11],box:[10,100,95,170],dmg:7,stun:46,kb:2,chain:26,next:'k4',style:1.1},
+ k4:   {f:'k',seq:[['M2',2],['M3',2],['M4',3],['M5',4],['M6',18],['M7',3],['M8',3],['M9',3],['M10',3],['M11',3]],hit:[10,16],box:[15,150,95,160],dmg:10,stun:50,kb:3,chain:29,next:'k5',style:1.4,big:1,sw:['line',128,45,185]},
+ k5:   {f:'k',seq:[['X1',2],['X2',2],['X3',2],['X4',3],['X5',3],['X6',22],['X7',3],['X8',3],['X9',3],['X10',3],['X11',3]],hit:[11,18],box:[15,118,130,215],dmg:12,stun:58,kb:3,chain:34,next:'k6',style:1.6,big:1,sw:['rise',120,30,105]},
+ k6:   {f:'k',seq:[['S1',3],['S2',3],['S3',3],['S4',3],['S5',3],['S6',22],['S7',4],['S8',4],['S9',3],['S10',3],['S11',3]],hit:[14,21],box:[10,160,90,225],dmg:16,knock:'blast',lv:5,lx:13,style:2.2,big:2,sw:['hook',160,40,110]},
  axe:  {f:'k',seq:[['A1',2],['A2',2],['A3',3],['A4',3],['A5',22],['A6',4],['A7',3],['A8',3],['A9',10],['A10',3],['A11',3]],hit:[36,51],box:[20,150,0,215],dmg:14,stun:30,knock:'down',lv:4,lx:3,style:1.8,big:1,sw:1},
  dpunch:{seq:[['P5',2],['P6',12],['P7',10]],hit:[2,13],box:[6,94,126,188],dmg:13,knock:'blast',lv:4.5,lx:11,glide:[0,13,10.5],style:2.4},
  rush: {seq:[['P6',12],['P7',12]],hit:[0,6],box:[-10,100,120,192],dmg:20,knock:'blast',lv:6,lx:14,style:3},
  dkick:{air:true,seq:[['K10',99]],box:[10,124,10,96],dmg:14,knock:'down',lv:6,lx:9,style:2.2},
  akick:{air:true,seq:[['K10',99]],box:[8,122,8,96],dmg:12,knock:'down',lv:5,lx:6,style:1.8},
  aknee:{air:true,seq:[['O3',14]],hit:[2,9],box:[-6,62,56,140],dmg:7,knock:'pop',lv:7,lx:1.5,style:1.4},
- spin: {seq:[['S2',2],['S3',2],['S4',3],['S5',4],['S6',3],['S7',3],['S8',3],['S10',2],['S11',2]],hit:[3,16],box:[-130,160,60,225],dmg:10,knock:'down',lv:7,lx:7,inv:20,style:1},
+ spin: {seq:[['S2',2],['S3',2],['S4',3],['S5',4],['S6',10],['S7',3],['S8',3],['S10',2],['S11',2]],hit:[10,23],box:[-130,160,60,225],dmg:10,knock:'down',lv:7,lx:7,inv:20,style:1},
  super:{seq:[['J4',4],['H4',4],['H10',4],['M6',4],['J4',4],['H11',4],['X6',5],['O7',22]],hit:[0,44],box:[-30,330,0,260],dmg:9,knock:'pop',lv:3,lx:1,inv:60,style:2}
 },
 EMOVES:{
@@ -126,7 +126,7 @@ FIX:{
 }
 let DATA=JSON.parse(JSON.stringify(DATA_DEFAULT))
 // 저장된 편집값은 같은 데이터 버전일 때만 쓴다. 새 동작이 들어가 버전이 바뀌면 예전 저장값은 무시한다
-const DATA_VERSION=13
+const DATA_VERSION=14
 try{localStorage.removeItem('afterrain-belt-data-v1');let s=localStorage.getItem('afterrain-belt-data');if(s){let o=JSON.parse(s);if(o.v===DATA_VERSION)for(let k in o.data)if(DATA[k])DATA[k]=o.data[k]}}catch{}
 let TUNE=DATA.TUNE,MOVES=DATA.MOVES,EMOVES=DATA.EMOVES,ANIMS=DATA.ANIMS,FIX=DATA.FIX
 function rebindData(){TUNE=DATA.TUNE;MOVES=DATA.MOVES;EMOVES=DATA.EMOVES;ANIMS=DATA.ANIMS;FIX=DATA.FIX}
