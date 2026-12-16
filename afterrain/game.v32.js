@@ -5,7 +5,7 @@ const {sin,cos,abs,max,min,sqrt,floor,round,sign,random,hypot}=Math,clamp=(n,a,b
 const navy='#121e27',cream='#fcf5e6',hot='#e96456',lemon='#ffca85',mint='#98dad1',gold='#ffd25a'
 const rose='#ffbdc1',ice='#afe5e6',paper='#fff7ee'
 const art=src=>{let im=new Image;im.src=src;return im}
-const IMG={friend:art('img/friend.jpg'),year:art('img/year.jpg'),meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),
+const IMG={friend:art('img/friend.jpg'),year:art('img/year.jpg'),meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),tbg:art('img/title-bg.v1.jpg'),tui:art('img/title-ui.v1.webp'),
  sol:art('img/sol.v8.webp'),solk:art('img/solk.v1.webp'),solr:art('img/solr.v1.webp'),solj:art('img/solj.v1.webp'),solf:art('img/solf.v1.webp'),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp')}
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
@@ -1542,20 +1542,44 @@ function topIcons(){
   if(name==='audio'){poly([-12,-4,-7,-4,-1,-10,-1,10,-7,4,-12,4],cream);if(muted){path([4,-5,12,5],cream,2);path([4,5,12,-5],cream,2)}else for(let r of [6,11]){ctx.beginPath();ctx.arc(-1,0,r,-.77,.77);fill(null,cream,2.5)}}
   pop()})
 }
+// ── 타이틀 (사람이 준 시안 + UI 에셋 시트) ──
+const TUI={"logo":[393,10,999,418],"st0":[34,433,597,116],"st1":[30,557,596,115],"st2":[32,672,588,102],"st3":[35,783,580,94],"bt0":[664,437,358,92],"bt1":[1027,437,359,92],"hp0":[663,531,359,91],"hp1":[1027,530,359,95],"bn0":[668,631,717,115],"bn1":[667,746,720,125],"pt0":[1426,407,65,61],"pt1":[1520,420,50,34],"pt2":[1597,402,42,32],"pt3":[1663,415,50,34],"slash":[1452,474,266,65],"umb":[1406,530,129,103],"rip":[1567,562,149,45],"snd":[1468,783,93,84],"full":[1591,782,92,85]}
+function tspr(k,x,y,w,alpha=1){const c=TUI[k],h=w*c[3]/c[2];push();ctx.globalAlpha*=alpha;ctx.drawImage(IMG.tui,c[0],c[1],c[2],c[3],x,y,w,h);pop();return h}
+let tPress=null
+function titlePress(k,fn){if(tPress)return;unlock();tPress={k,t:time,fn};sfx('j-swing-jab',.45)}
+function tBtn(k,x,y,w,h,n,hv,pr,fn){
+ const on=ui(x,y,w,h,()=>titlePress(k,fn)),press=tPress&&tPress.k===k
+ const key=press&&pr?pr:on&&hv?hv:n,s=press?.97:on?1.015:1,ww=w*s
+ tspr(key,x+(w-ww)/2,y+(h-h*s)/2,ww);return on}
 function title(){
- back(112);box(0,0,W,H,'#08172577')
- ctx.drawImage(IMG.solArt,0,0,887,850,493,0,794,760)
- box(0,0,1280,720,gradient(0,0,1250,0,'#09172ae0','#0b192cfb','#0c1a2eff','#122139aa','#11203900','#13203900'))
- box(0,0,1280,720,gradient(0,0,0,720,'#0a192200','#09183200','#0b1324dc'))
- rainlines(64)
- spaced('AFTER  RAIN',87,127,21,rose,9);box(85,163,48,3,rose)
- push();ctx.shadowColor='#081522cc';ctx.shadowBlur=15;prose('비가 그친 뒤',74,249,91,paper,'left',900,'Batang');pop()
- spaced('01',86,349,22,rose,2);path([131,349,188,349],'#e9a6ae',1.5);prose('옥상에 남은 사진',207,347,25,paper,'left',700)
- let o=ui(84,446,416,67,startStory);box(84,446,416,67,o?paper:rose,4);txt('이야기 시작',111,478,24,navy,'left');small('ENTER',407,480,navy,14,'center');txt('›',472,476,35,navy)
- control(85,528,214,'바로 전투  X',startBattle);control(316,528,184,'조작법  H',help)
- spaced('BELT ACTION  PROTOTYPE',88,640,13,'#a7bfce',4)
- prose('키보드가 반응하지 않으면 화면을 한 번 클릭하세요',88,668,15,'#a7bfce');if(record)small('최고 점수  '+record,88,694,'#a7bfce',13)
- topIcons()
+ ctx.drawImage(IMG.tbg,0,0,W,H)
+ box(0,0,W,H,gradient(0,0,760,0,'#0a0c22e8','#0b0d24c8','#0d0f2870','#0d0f2800'))
+ box(0,0,W,H,gradient(0,0,0,720,'#0a0c2200','#0a0c2200','#08091acc'))
+ rainlines(70)
+ // 바닥 파문
+ for(let i=0;i<4;i++){const u=(time*.45+i*.25)%1,x=[120,330,610,240][i],y=[688,700,684,706][i];tspr('rip',x-60*(.5+u),y-10*(.5+u),120*(.5+u),(1-u)*.35)}
+ // 떨어지는 꽃잎
+ for(let i=0;i<14;i++){const sp=.05+i%5*.012,u=(time*sp+i*.137)%1,x=1300-u*1500+sin(time*.9+i)*40+(i*97)%300,y=-40+u*800+(i*53)%120
+  push();move(x,y);ctx.rotate(time*(.6+i%3*.3)+i);ctx.globalAlpha=.75;tspr('pt'+(i%4),-14,-10,22+i%3*6);pop()}
+ // 로고 (살짝 떠오르는 숨쉬기)
+ const fl=sin(time*1.3)*3
+ tspr('logo',56,46+fl,548)
+ if(sin(time*.8)>.7){push();ctx.globalCompositeOperation='lighter';tspr('logo',56,46+fl,548,(sin(time*.8)-.7)*.5);pop()}
+ // 챕터 배너
+ const bo=over(66,318,470,76);tspr(bo?'bn1':'bn0',66,318,470)
+ // 버튼
+ tBtn('st',72,404,484,94,'st0','st1','st2',startStory)
+ tBtn('bt',62,518,250,64,'bt0','bt1',null,startBattle)
+ tBtn('hp',318,518,250,64,'hp0','hp1',null,help)
+ spaced('BELT ACTION  PROTOTYPE',78,624,13,'#c9b8e0',5);for(let i=0;i<4;i++)poly([392+i*9,630,398+i*9,618,402+i*9,618,396+i*9,630],rose)
+ prose('키보드가 반응하지 않으면 화면을 한 번 클릭하세요',78,651,15,'#d4cbe6')
+ if(record){prose('♛',78,679,17,'#d4cbe6');spaced('최고 점수',100,679,14,'#d4cbe6',3);txt(String(record),190,679,17,'#ff8cc6','left')}
+ // 오른쪽 위 아이콘 (에셋)
+ const ic=[['snd',1153,()=>{volPanel()}],['full',1215,full]]
+ for(const [k,x,fn] of ic){const on=ui(x,20,50,46,fn);tspr(k,x+(on?-2:0),20+(on?-2:0),on?54:50);if(on){push();ctx.globalCompositeOperation='lighter';tspr(k,x-2,18,54,.35);pop()}
+  if(k==='snd'&&muted){path([x+30,34,x+42,52],'#ff6b8b',3);path([x+30,52,x+42,34],'#ff6b8b',3)}}
+ if(tPress&&time-tPress.t>.16){const f=tPress.fn;tPress=null;f()}
+ if(age<.35)box(0,0,W,H,'rgba(8,9,26,'+(1-age/.35)+')')
 }
 function scene(){
  const [key,where,speaker,l1,l2]=script[page],{friend,year,meet,cover}=IMG
@@ -1633,7 +1657,7 @@ function press(k){unlock()
  if(k==='KeyM'){mute();return}
  if(k==='KeyF'){full();return}
  if(k==='KeyT'&&(mode==='game'||mode==='pause'||mode==='title')){openEditor();return}
- if(mode==='title'){if(k==='Enter'||k==='KeyZ'||k==='Space')startStory();else if(k==='KeyX')startBattle();else if(k==='KeyH')help();return}
+ if(mode==='title'){if(k==='Enter'||k==='KeyZ'||k==='Space')titlePress('st',startStory);else if(k==='KeyX')titlePress('bt',startBattle);else if(k==='KeyH')titlePress('hp',help);return}
  if(mode==='scene'){if(k==='Escape')skip();else if(['Enter','KeyZ','Space','ArrowRight'].includes(k))advance();else if(k==='ArrowLeft'&&((page>0&&page<=7)||page>10))cue(page-1);return}
  if(mode==='win'||mode==='lose'){if(k==='Escape')home();if(k==='Enter'||k==='Space')mode==='lose'?restart():(narrative?startStory():startBattle());return}
  if(mode==='help'){if(['Escape','KeyH','Enter','Space'].includes(k))go(returnMode);return}
