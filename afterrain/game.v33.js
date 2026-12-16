@@ -5,7 +5,7 @@ const {sin,cos,abs,max,min,sqrt,floor,round,sign,random,hypot}=Math,clamp=(n,a,b
 const navy='#121e27',cream='#fcf5e6',hot='#e96456',lemon='#ffca85',mint='#98dad1',gold='#ffd25a'
 const rose='#ffbdc1',ice='#afe5e6',paper='#fff7ee'
 const art=src=>{let im=new Image;im.src=src;return im}
-const IMG={friend:art('img/friend.jpg'),year:art('img/year.jpg'),meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),tbg:art('img/title-bg.v1.jpg'),tui:art('img/title-ui.v1.webp'),
+const IMG={friend:art('img/friend.jpg'),year:art('img/year.jpg'),meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),tbg:art('img/title-bg.v2.jpg'),tui:art('img/title-ui.v1.webp'),
  sol:art('img/sol.v8.webp'),solk:art('img/solk.v1.webp'),solr:art('img/solr.v1.webp'),solj:art('img/solj.v1.webp'),solf:art('img/solf.v1.webp'),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp')}
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
@@ -1553,8 +1553,8 @@ function tBtn(k,x,y,w,h,n,hv,pr,fn){
  tspr(key,x+(w-ww)/2,y+(h-h*s)/2,ww);return on}
 function title(){
  ctx.drawImage(IMG.tbg,0,0,W,H)
- box(0,0,W,H,gradient(0,0,760,0,'#0a0c22e8','#0b0d24c8','#0d0f2870','#0d0f2800'))
- box(0,0,W,H,gradient(0,0,0,720,'#0a0c2200','#0a0c2200','#08091acc'))
+ box(0,0,W,H,gradient(0,0,760,0,'#0a0c22b0','#0b0d2490','#0d0f2840','#0d0f2800'))
+ box(0,0,W,H,gradient(0,0,0,720,'#0a0c2200','#0a0c2200','#08091a99'))
  rainlines(70)
  // 바닥 파문
  for(let i=0;i<4;i++){const u=(time*.45+i*.25)%1,x=[120,330,610,240][i],y=[688,700,684,706][i];tspr('rip',x-60*(.5+u),y-10*(.5+u),120*(.5+u),(1-u)*.35)}
