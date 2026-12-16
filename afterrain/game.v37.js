@@ -239,7 +239,7 @@ function newRun(){
 function checkpoint(){let p=G.p;G.retry={stage:G.stage,score:G.score,elapsed:G.elapsed,best:G.best,peak:G.peak,perfect:G.perfect,max:p.max,sp:p.sp,atk:p.atk,sk:{...p.sk},hp:p.hp}}
 function restart(){let r=G.retry,p=G.p;Object.assign(G,{score:r.score,elapsed:r.elapsed,best:r.best,peak:r.peak,perfect:r.perfect});Object.assign(p,{max:r.max,sp:r.sp,atk:r.atk,sk:{...r.sk}});p.hp=p.max;beginStage(r.stage)}
 function beginStage(n){
- G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.wakes=[];G.slow=G.cutin=G.clearT=G.go=0;G.ko=G.koPend=null;G.zoom=1;G.zfx=G.zfy=undefined;G.camY=0;G.kc=null
+ G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.slow=G.cutin=G.clearT=G.go=0;G.ko=G.koPend=null;G.zoom=1;G.zfx=G.zfy=undefined;G.camY=0;G.kc=null
  G.hits=G.style=G.rank=G.comboT=0;G.sayT=0;G.lastFoe=null;G.intro=70
  let p=G.p;Object.assign(p,{x:180,z:110,y:0,vx:0,vz:0,vy:0,face:1,inv:0,cd:0,chainT:0,linked:false,hurtN:0});setSt(p,'idle')
  if(n===2)p.x=260
@@ -360,17 +360,6 @@ function groundActions(ix){
 function ykey(K,t){if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<=K[i][0]){let a=K[i-1],b=K[i],u=(t-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*u}return K[K.length-1][1]}
 // 라이트 훅: 바로 날리지 않고, X로 이어 가지 않으면 끝날 때 날린다
 function lateKnock(p,m){for(let e of p.hitList)if(e.st==='hurt'&&e.hp>0){setSt(e,'fall');e.juggle=1;e.y=1;e.vy=m.late.lv;e.vx=p.face*m.late.lx;e.blast=true;e.blastHit=new Set([e]);sfx('kick6');fxBeat(1.1)}}
-// 휘두르기 궤적: fight.js wakes()와 같은 방식. 기술마다 끝(주먹·발) 위치 3점으로 2차 곡선을 만들고,
-// 맞는 틱(tc) 기준 pre 틱 전부터 머리가 곡선을 따라 나가고 post 틱 동안 꼬리가 따라와 사라진다
-function wakeStart(p,m){
- const h0=m.hit[0],pre=min(h0,m.wpre||6),post=m.wpost||round(8+(TRW[p.mv]||TRW[m.f]||12)/4.5),S=[]
- for(let t=max(1,h0-(m.wpath||12));t<=h0;t++){const q=tipAt(p,m,t);if(q)S.push([q.ox+(m.pos?(m.pos[min(t,m.pos.length-1)][0]-m.pos[min(h0,m.pos.length-1)][0]):0),q.oh])}
- if(S.length<2)return
- const a=S[0],c=S[S.length-1],b=S[floor(S.length/2)]
- // 가운데 점을 지나는 2차 곡선의 조절점
- const k=[2*b[0]-(a[0]+c[0])/2,2*b[1]-(a[1]+c[1])/2]
- G.wakes.push({p:p,mv:p.mv,tc:G.tick+(h0-p.t),pre,post,c:[a,k,c],w:(TRW[p.mv]||TRW[m.f]||12)*FXSC,face:p.face,ax:p.x,ay:p.y,z:p.z,fixed:false})
-}
 function updPlayer(){
  let p=G.p;p.t++
  if(p.inv>0)p.inv--;if(p.cd>0)p.cd--;if(p.hurtT>0)p.hurtT--;else p.hurtN=0
@@ -427,18 +416,16 @@ function updPlayer(){
   if(m.pos){let q=m.pos[min(p.t,m.pos.length-1)];p.vx=0;let nx=p.x0+p.face*q[0]
    p.x=nx;p.vy=q[1]-p.y;if(q[1]<=0&&p.y<=0){p.y=0;p.vy=0}}
   if(m.ykeys){let tg=ykey(m.ykeys,p.t)*(m.yrel?p.y0:1);p.vy=tg-p.y;if(tg<=0&&p.y<=0){p.y=0;p.vy=0}}
-  if(m.sw&&m.hit&&p.t===max(1,m.hit[0]-min(m.hit[0],m.wpre||6)))wakeStart(p,m)
-  for(const w of G.wakes)if(w.p===p&&!w.fixed&&w.mv===p.mv){w.ax=p.x;w.ay=p.y;w.z=p.z;if(G.tick>=w.tc)w.fixed=true}
   if(m.hit&&p.t>=m.hit[0]&&p.t<=m.hit[1])attackCheck(p,m)
   if(m.hit2){if(p.t===m.hit2[0])p.hitList=new Set();if(p.t>=m.hit2[0]&&p.t<=m.hit2[1])attackCheck(p,{...m,...m.h2})}
   if(m.late&&p.t===L-2)lateKnock(p,m)
   // 연계: 펀치 → 다음 펀치 / 킥
   let canChain=m.chain!==undefined&&p.t>=m.chain&&(!m.chainEnd||p.t<=m.chainEnd)
-  // 훅 마무리 뒤 X: 영상(fight.js) 발차기 연출로 이어진다. 솔·상대 위치·띄우기·공중 궤적 모두 원본 트랙 그대로
-  if(canChain&&p.mv==='rhook'&&p.hitAny&&peek('KeyX')&&!keys.ArrowDown){took('KeyX');if(kcTry(30))break;startMove('k2');break}
+  // 펀치 2타째부터 맞힌 뒤 X: 날아차기 연출(영상 fight.js)로 이어진다. 연출을 못 걸면 발차기 연타로
+  if(canChain&&['jab2','jab3','lhook','rhook'].includes(p.mv)&&p.hitAny&&peek('KeyX')&&!keys.ArrowDown){took('KeyX');if(kcTry(30))break;startMove('k2');break}
   if(canChain&&m.f!=='r'&&peek('KeyZ')){took('KeyZ');let n=m.f==='p'&&m.next?m.next:'jab';startMove(keys.ArrowUp?'upper':n);break}
-  // 앞차기가 맞았으면 다음 X는 발차기 연출(영상)의 옆차기부터 이어진다
-  if(canChain&&p.mv==='front'&&p.hitAny&&peek('KeyX')&&!keys.ArrowDown){took('KeyX');if(kcTry(30))break;startMove('k2');break}
+  // X 연타: 앞차기 → 약 킥들 → 옆차기 → 하이킥 → 뒤돌려차기 (원래 킥 연타)
+  if(canChain&&p.mv==='front'&&p.hitAny&&peek('KeyX')&&!keys.ArrowDown){took('KeyX');startMove('k2');break}
   if(canChain&&peek('KeyX')){took('KeyX');p.chainNext=m.f==='k'?m.next:null;p.chainT=TUNE.chainT;startMove(xMove());break}
   if(p.t>=L){
    if(m.chain!==undefined){p.chainNext=m.next;p.chainT=TUNE.chainT;p.linked=p.linked||p.hitAny}
@@ -964,7 +951,6 @@ function world(){
  if(cf.light>.002)box(0,0,W,H,`rgba(255,239,208,${min(.5,cf.light).toFixed(3)})`)
 }
 function drawFx(){
- drawWakes()
  for(let f of G.fx){if(f.k==='impact')drawImpact(f);else if(f.k==='splash')drawSplash(f)}
 }
 function debugDraw(list){
@@ -1072,7 +1058,6 @@ const SWING={jab:'swing0',jab2:'swing0',jab3:'swing0',lhook:'swing1',rhook:'swin
 // 영상 beats의 세기(r)와 불꽃 각도(a). 펀치는 같은 규칙으로 맞춘 값
 const HITR={front:.85,jab:.69,jab2:.69,jab3:.72,lhook:.85,rhook:1.05,upper:1.2,dpunch:1,rush:1.1,sk:1.1,dkick:1.1,akick:1.06,aknee:.9,dspin:1.23,spin:1.19,super:1.3,launch:1.26,aaxe:1.61,axe:1.49,k1:.78,k2:.89,k3:1,k4:1.23,k5:1.06,k6:1.27,k7:1.49}
 const HITA={front:-.05,jab:-.03,jab2:-.03,jab3:-.05,lhook:-.45,rhook:-.16,upper:-.9,dpunch:-.1,rush:-.1,sk:.025,dkick:-.2,akick:-.2,aknee:-.9,dspin:-.37,spin:-.37,launch:-1.03,aaxe:1.05,axe:1.05,k1:.39,k2:-.09,k3:-.57,k4:-.37,k5:-.91,k6:-.23,k7:.15}
-const TRW={front:14,p:10,jab3:12,lhook:17,rhook:19,sk:17,dspin:31,spin:31,launch:29,upper:22,aaxe:34,axe:34,k1:12,k2:17,k3:22,k4:31,k5:15,k6:27,k7:31}
 const SPEEDK={k4:.68,k6:.72,k7:1,dspin:.68,launch:.72,aaxe:1,super:1}
 const FXSC=.685  // 영상 좌표 → 게임 크기 (솔 키 비율)
 function sfx(id,v=.8){
@@ -1167,40 +1152,6 @@ function drawSpeed(){const s=G.speed;if(!s)return;s.t++;if(s.t>s.len*2){G.speed=
  ctx.save();ctx.globalAlpha=k
  for(let i=0;i<97;i++){let a=frand(i+27)*FXT,sc=1.45-frand(i+251)*.51-(f*.031+frand(i))%1*.17,x=640*cos(a),y=380*sin(a);fray(640+x*sc,360+y*sc,Math.atan2(y,x),90+frand(i)*330,.7+frand(i+17)*2,i%2?'#fff7e58f':'#ffa79650')}
  ctx.restore()}
-// 휘두르기 궤적: 예시와 같은 5겹 리본(분홍 그림자·분홍·흰 날·하늘색 날·연분홍) + 반짝이, lighter 합성
-function drawWakes(){
- if(VOL.trail===false){G.wakes=[];return}
- G.wakes=(G.wakes||[]).filter(w=>G.tick-w.tc<w.post)
- for(const W of G.wakes){
-  const d=G.tick-W.tc;if(d< -W.pre||d>=W.post)continue
-  const end=clamp((d+W.pre)/W.pre,0,1),start=Math.pow(clamp(d/W.post,0,1),1.7),[A,K,C]=W.c,w=W.w,ox=W.ax-G.cam,oy=GY+W.z-W.ay
-  // 곡선 위 점 (화면 좌표): x는 방향만큼 뒤집고, 높이는 위로
-  const point=(u,off)=>{const v=1-u,dx=(K[0]-A[0])*v+(C[0]-K[0])*u,dh=(K[1]-A[1])*v+(C[1]-K[1])*u,len=Math.hypot(dx,dh)||1
-   const x=v*v*A[0]+2*v*u*K[0]+u*u*C[0],h=v*v*A[1]+2*v*u*K[1]+u*u*C[1]
-   return [ox+W.face*(x+dh/len*off),oy-(h-dx/len*off)]}
-  // 붓 획: 양 끝이 뾰족하게 모이고 가운데가 부푼 폭, 겹 사이 간격도 끝으로 갈수록 모인다. 가장자리는 번짐(블러)
-  const fade=Math.pow(1-clamp(d/W.post,0,1),1.35),N=28
-  const env=a=>Math.pow(a,.75)*Math.pow(1-a,.42)*2.05  // 꼬리 0 → 머리 쪽 75%에서 가장 굵고 → 머리 끝 0
-  const stroke=(o,b,col,blur)=>{const L=[],R=[]
-   for(let l=0;l<=N;l++){const a=l/N,u=start+(end-start)*a,e=env(a),r=b*w*e*.62,c=o*w*Math.sqrt(e);L.push(...point(u,c+r));R.unshift(...point(u,c-r))}
-   ctx.filter=blur?`blur(${blur}px)`:'none';ctx.beginPath();ctx.moveTo(L[0],L[1]);
-   const P=L.concat(R)
-   // 점 사이를 2차 곡선으로 이어 각이 지지 않게
-   for(let k=2;k<P.length-2;k+=2){const mx=(P[k]+P[k+2])/2,my=(P[k+1]+P[k+3])/2;ctx.quadraticCurveTo(P[k],P[k+1],mx,my)}
-   ctx.closePath();ctx.fillStyle=col;ctx.fill()}
-  push();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=fade
-  stroke(0,1.25,'#f42d5d38',6)
-  stroke(0,1,'#f42d5d4a',2.5)
-  stroke(-.28,.5,'#fe646f9d',1.5)
-  stroke(-.57,.12,'#fffdefff',.8)
-  stroke(.68,.07,'#94f8ffcc',1)
-  stroke(-.98,.04,'#ffbdcfdd',1)
-  ctx.filter='none'
-  for(let j=0;j<19;j++){const h1=Math.sin((j+5)*127.1+375.21)*43758.5453,h2=Math.sin((j+9)*127.1+375.21)*43758.5453,h3=Math.sin(j*127.1+375.21)*43758.5453
-   const a=h1-floor(h1),q=point(start+(end-start)*a,((h2-floor(h2))-.5)*w*2*env(a)),r=.4+(h3-floor(h3))*1.5;oval(q[0],q[1],r,r,'#fffbc9')}
-  pop()
- }
-}
 // 빗소리: 팩 wav/rain.wav를 바탕에 계속 깐다 (팩 mix.cjs 기준 .82, 게임에선 음악과 겹쳐 조금 낮춤)
 let rainSrc=null
 function rainAmb(){if(!ac||rainSrc)return;const b=SFXB['r-rain'];if(!b)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;g.gain.value=.9;s.connect(g);g.connect(bus('rain'));s.start();rainSrc={s,g}}
@@ -1260,21 +1211,8 @@ function scene(c,art,f,lunaArt){
    if(y<602)ray(x+vx*d,y,Math.atan2(vy-.8*d,-vx),(1+rand(i+25)*12)*size,rand(i)*2+.4,i%3?'#fcfdffed':'#9ddeff')}
   c.restore()}
  body(L)
- wakes()
  body(S)
  beats.forEach((b,i)=>impact(b,i))
- function wakes(){
-  const curves=[[24,5,8,524,135,590,88,631,38,12],[38,5,8,502,165,576,202,651,204,17],[52,5,10,515,160,640,210,628,285,22],[82,5,12,537,79,687,114,726,277,31],[121,7,10,700,116,789,160,825,209,15],[142,6,13,739,248,887,357,988,303,27],[159,6,14,850,320,973,293,1068,268,31]]
-  c.save();c.globalCompositeOperation='lighter'
-  curves.forEach(([time,pre,post,x0,h0,x1,h1,x2,h2,w],i)=>{let d=f-time;if(d< -pre||d>=post)return
-   let end=sat((d+pre)/pre),start=sat(d/post)**1.7
-   let point=(u,off)=>{let v=1-u,dx=mix(x1-x0,x2-x1,u),dy=mix(h0-h1,h1-h2,u),len=Math.hypot(dx,dy);return [v*v*x0+2*v*u*x1+u*u*x2-dy/len*off,600-(v*v*h0+2*v*u*h1+u*u*h2)+dx/len*off]}
-   c.globalAlpha=(1-sat(d/post))**1.35
-   for(let [o,b,col] of [[0,1,'#f42d5d4a'],[-.28,.5,'#fe646f9d'],[-.57,.09,'#fffdefff'],[.68,.06,'#94f8ffff'],[-.98,.03,'#ffbdcfee']]){let p=[],q=[]
-    for(let l=0;l<=24;l++){let a=l/24,u=mix(start,end,a),r=b*w*a**.64*(1.2-a*.62);p.push(...point(u,o*w+r));q.unshift(...point(u,o*w-r))}
-    polygon(p.concat(q),col)}
-   for(let j=0;j<19;j++){let p=point(mix(start,end,rand(j+5)),(rand(j+9)-.5)*w*3),r=.4+rand(j)*1.7;oval(...p,r,r,'#fffbc9')}})
-  c.restore()}
  function impact([t,x,h,a,size],i){let d=f-t,M=13+size*7;if(d<0||d>=M)return
   let u=d/M,p=1-(1-u)**3,floorHit=i===7
   c.save();c.translate(x,600-h);c.scale(size,size);if(floorHit)c.scale(1.22,.46)
@@ -1473,11 +1411,10 @@ function volPanel(){
  let el=document.getElementById('vol')
  if(!el){
   el=document.createElement('div');el.id='vol'
-  el.innerHTML=`<b>설정</b>${[['sfx','효과음'],['rain','빗소리'],['bgm','음악']].map(([k,n])=>`<label>${n}<input type=range min=0 max=100 data-k=${k}><span></span></label>`).join('')}<label class=chk><input type=checkbox id=voltrail> 공격 궤적 표시</label><div class=row><button id=volmute></button><button id=volclose>닫기</button></div>`
+  el.innerHTML=`<b>설정</b>${[['sfx','효과음'],['rain','빗소리'],['bgm','음악']].map(([k,n])=>`<label>${n}<input type=range min=0 max=100 data-k=${k}><span></span></label>`).join('')}<div class=row><button id=volmute></button><button id=volclose>닫기</button></div>`
   document.querySelector('main').appendChild(el)
   el.querySelectorAll('input[type=range]').forEach(r=>{r.oninput=()=>{VOL[r.dataset.k]=r.value/100;if(muted&&r.value>0)muted=false;volApply();volSync()};r.onchange=()=>{if(r.dataset.k==='sfx')sfx('kick0',.9)}})
   el.querySelector('#volmute').onclick=()=>{mute()}
-  el.querySelector('#voltrail').onchange=e=>{VOL.trail=e.target.checked;volApply()}
   el.querySelector('#volclose').onclick=()=>{el.style.display='none';cv.focus()}
   for(const ev of ['pointerdown','touchstart','keydown'])el.addEventListener(ev,e=>e.stopPropagation())
  }
@@ -1485,7 +1422,7 @@ function volPanel(){
 }
 function volSync(){const el=document.getElementById('vol');if(!el)return
  el.querySelectorAll('input[type=range]').forEach(r=>{r.value=Math.round(VOL[r.dataset.k]*100);r.nextElementSibling.textContent=r.value})
- el.querySelector('#volmute').textContent=muted?'소리 켜기':'전체 음소거';el.querySelector('#voltrail').checked=VOL.trail!==false}
+ el.querySelector('#volmute').textContent=muted?'소리 켜기':'전체 음소거'}
 
 function back(offset){
  ctx.drawImage(IMG.strip,0,0,1800,720,-offset-12,-8,1824,736)
@@ -1684,7 +1621,7 @@ function clock(ts){
  requestAnimationFrame(clock)
 }
 // 멈춤 복구: 연출·상태가 꼬인 채 남지 않게 기본 상태로 되돌린다
-function recover(){const p=G.p;G.kc=null;if(p&&!['idle','walk','run'].includes(p.st)){p.mv=null;p.y=0;p.vy=0;setSt(p,'idle')}for(const e of G.ents){if(e.st==='kc'){e.y=0;setSt(e,'idle')}if(!isFinite(e.x)||!isFinite(e.y)){e.x=G.cam+640;e.y=0;e.vx=e.vy=0}}if(p&&(!isFinite(p.x)||!isFinite(p.y))){p.x=G.cam+300;p.y=0}G.fx=[];G.wakes=[]}
+function recover(){const p=G.p;G.kc=null;if(p&&!['idle','walk','run'].includes(p.st)){p.mv=null;p.y=0;p.vy=0;setSt(p,'idle')}for(const e of G.ents){if(e.st==='kc'){e.y=0;setSt(e,'idle')}if(!isFinite(e.x)||!isFinite(e.y)){e.x=G.cam+640;e.y=0;e.vx=e.vy=0}}if(p&&(!isFinite(p.x)||!isFinite(p.y))){p.x=G.cam+300;p.y=0}G.fx=[]}
 Promise.all(Object.values(IMG).map(im=>im.decode())).then(()=>{prepareSheets();$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{$('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
 // 자동 테스트용
 window.__G=G
