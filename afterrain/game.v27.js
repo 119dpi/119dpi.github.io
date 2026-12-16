@@ -22,13 +22,20 @@ function small(t,x,y,col=cream,size=15,align='left'){push();ctx.letterSpacing='2
 
 // ───────────────────────── 소리 (데모의 합성음 그대로) ─────────────────────────
 let ac,muted=false,beat=0,nextNote=0
+// 볼륨: 효과음·빗소리·음악 각각, 이 브라우저에 저장
+const VOL={sfx:.9,rain:.6,bgm:.6,mute:false}
+try{Object.assign(VOL,JSON.parse(localStorage.getItem('afterrain-volume')||'{}'))}catch{}
+muted=!!VOL.mute
+const BUS={};let beepBus='sfx'
+function bus(n){if(!ac)return null;if(!BUS[n]){BUS[n]=ac.createGain();BUS[n].connect(ac.destination)}BUS[n].gain.value=muted?0:VOL[n];return BUS[n]}
+function volApply(){for(const n of ['sfx','rain','bgm'])if(BUS[n])BUS[n].gain.value=muted?0:VOL[n];VOL.mute=muted;try{localStorage.setItem('afterrain-volume',JSON.stringify(VOL))}catch{}}
 function unlock(){if(!ac&&window.AudioContext)ac=new AudioContext();if(ac?.state==='suspended')ac.resume();if(ac&&typeof sfxPreload==='function')sfxPreload()}
 function beep(a,b,d=.08,v=.07,type='triangle',delay=0){
  if(!ac||muted)return
  let t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain()
  o.type=type;o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+d)
  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+d)
- o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02)
+ o.connect(g);g.connect(bus(beepBus));o.start(t);o.stop(t+d+.02)
 }
 function sound(s){
  if(s==='ok'){[440,659,880].forEach((n,i)=>beep(n,n,.12,.05,'square',i*.052))}
@@ -46,6 +53,9 @@ function sound(s){
 }
 function music(){
  if(!ac||muted)return
+ beepBus='bgm';try{music0()}finally{beepBus='sfx'}
+}
+function music0(){
  if(typeof rainAmb==='function')rainAmb()
  let now=ac.currentTime
  if(nextNote<now-.2)nextNote=now
@@ -59,6 +69,9 @@ function music(){
 }
 function quiet(){
  if(!ac||muted)return
+ beepBus='bgm';try{quiet0()}finally{beepBus='sfx'}
+}
+function quiet0(){
  let now=ac.currentTime
  if(nextNote>now+.05)return
  if(nextNote<now-.2)nextNote=now
@@ -1049,7 +1062,7 @@ const FXSC=.685  // 영상 좌표 → 게임 크기 (솔 키 비율)
 function sfx(id,v=.8){
  if(!ac||muted)return
  const b=SFXB[id]
- if(b){const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=v;s.buffer=b;s.connect(g);g.connect(ac.destination);s.start();return}
+ if(b){const s=ac.createBufferSource(),g=ac.createGain();g.gain.value=v;s.buffer=b;s.connect(g);g.connect(bus('sfx'));s.start();return}
  if(SFXL[id])return
  SFXL[id]=1;fetch('snd/'+id+'.mp3').then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(d=>{SFXB[id]=d}).catch(()=>{})
 }
@@ -1157,8 +1170,8 @@ function drawWakes(){
 }
 // 빗소리: 팩 wav/rain.wav를 바탕에 계속 깐다 (팩 mix.cjs 기준 .82, 게임에선 음악과 겹쳐 조금 낮춤)
 let rainSrc=null
-function rainAmb(){if(!ac||rainSrc)return;const b=SFXB['r-rain'];if(!b)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;g.gain.value=.55;s.connect(g);g.connect(ac.destination);s.start();rainSrc={s,g}}
-function rainMute(m){if(rainSrc)rainSrc.g.gain.value=m?0:.55}
+function rainAmb(){if(!ac||rainSrc)return;const b=SFXB['r-rain'];if(!b)return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;g.gain.value=.9;s.connect(g);g.connect(bus('rain'));s.start();rainSrc={s,g}}
+function rainMute(m){volApply()}
 
 // ── 솔 연속 발차기 연출 (사용자 제공 Sol-Kicks 팩의 fight.js를 그대로 옮김) ──
 // 원본 좌표계(지면 y=600, 솔 시작 x=486)에서 그린 뒤, 게임 월드의 시작점에 맞춰 축소·반전해 붙인다.
@@ -1375,7 +1388,24 @@ function finish(m){record=max(round(G.score),record);try{localStorage.afterRain_
 function pause(){if(mode==='game')go('pause');else if(mode==='pause')go('game')}
 function help(){returnMode=mode;go('help')}
 function full(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})}
-function mute(){muted=!muted;rainMute(muted);beep(620,760)}
+function mute(){muted=!muted;volApply();volSync();beep(620,760)}
+// 볼륨 창: 스피커 아이콘을 누르면 열린다 (PC·폰 공용 DOM 슬라이더)
+function volPanel(){
+ let el=document.getElementById('vol')
+ if(!el){
+  el=document.createElement('div');el.id='vol'
+  el.innerHTML=`<b>소리 설정</b>${[['sfx','효과음'],['rain','빗소리'],['bgm','음악']].map(([k,n])=>`<label>${n}<input type=range min=0 max=100 data-k=${k}><span></span></label>`).join('')}<div class=row><button id=volmute></button><button id=volclose>닫기</button></div>`
+  document.querySelector('main').appendChild(el)
+  el.querySelectorAll('input').forEach(r=>{r.oninput=()=>{VOL[r.dataset.k]=r.value/100;if(muted&&r.value>0)muted=false;volApply();volSync()};r.onchange=()=>{if(r.dataset.k==='sfx')sfx('kick0',.9)}})
+  el.querySelector('#volmute').onclick=()=>{mute()}
+  el.querySelector('#volclose').onclick=()=>{el.style.display='none';cv.focus()}
+  for(const ev of ['pointerdown','touchstart','keydown'])el.addEventListener(ev,e=>e.stopPropagation())
+ }
+ el.style.display=el.style.display==='flex'?'none':'flex';volSync()
+}
+function volSync(){const el=document.getElementById('vol');if(!el)return
+ el.querySelectorAll('input').forEach(r=>{r.value=Math.round(VOL[r.dataset.k]*100);r.nextElementSibling.textContent=r.value})
+ el.querySelector('#volmute').textContent=muted?'소리 켜기':'전체 음소거'}
 
 function back(offset){
  ctx.drawImage(IMG.strip,0,0,1800,720,-offset-12,-8,1824,736)
@@ -1397,7 +1427,7 @@ function control(x,y,w,t,fn,accent=false){
  txt(t,w/2,26,21,hover||accent?navy:cream,'center',.65,hover||accent?navy:cream);pop()
 }
 function topIcons(){
- const icons=[['audio',mute],['full',full]];if(mode==='game')icons.unshift(['pause',pause])
+ const icons=[['audio',()=>{unlock();if(mode==='game')pause();volPanel()}],['full',full]];if(mode==='game')icons.unshift(['pause',pause])
  icons.forEach(([name,fn],i)=>{
   const x=1230-(icons.length-i-1)*58,y=48;let on=ui(x-23,y-23,46,46,fn)
   push();move(x,y);box(-22,-22,44,44,on?hot:'#14232bdb',12,'#fffa',1.7)
@@ -1574,7 +1604,7 @@ window.__T={manual(v){G.manual=v},down(k){press(k)},up(k){release(k)},step(n=1){
  const show=()=>tc.classList.add('on')
  addEventListener('touchstart',show,{passive:true})
  // 폰 브라우저의 두 번 탭 확대, 핀치 확대, 길게 눌러 메뉴, 스크롤을 게임 화면에서는 막는다 (편집 창은 제외)
- const game=e=>!e.target.closest||!e.target.closest('#editor')
+ const game=e=>!e.target.closest||!e.target.closest('#editor,#vol')
  for(const ev of ['touchstart','touchmove','touchend'])document.addEventListener(ev,e=>{if(game(e)&&e.cancelable)e.preventDefault()},{passive:false})
  for(const ev of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,e=>{if(game(e))e.preventDefault()},{passive:false})
  document.addEventListener('contextmenu',e=>{if(game(e))e.preventDefault()})
