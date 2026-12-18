@@ -1628,7 +1628,7 @@ const GROW={
  guard:[0,.08,.16,.24,.32]}          // 맷집: 서 있다가 앞에서 맞을 때 자동 가드 확률
 // 기술 훈련 단계별로 쓸 수 있는 연속기 (없는 이름은 항상 열림)
 const TEC_LOCK={lhook:2,rhook:2,k4:2,k5:2,k6:3,k7:3,cine:3}
-let TEC_GATE=true
+let TEC_GATE=false  // 사용자: 기존 콤보는 처음부터 쓰고, 새 조합을 레벨별로 늘린다
 const expNeed=lv=>80+30*lv
 function trLv(k){return (G.p.tr||{})[k]||1}
 function moveOpen(key){return !TEC_GATE||trLv('tec')>=(TEC_LOCK[key]||1)}
