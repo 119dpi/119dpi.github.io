@@ -172,20 +172,20 @@ FIX:{
 }
 let DATA=JSON.parse(JSON.stringify(DATA_DEFAULT))
 // 저장된 편집값은 같은 데이터 버전일 때만 쓴다. 새 동작이 들어가 버전이 바뀌면 예전 저장값은 무시한다
-const DATA_VERSION=25
+const DATA_VERSION=26
 try{localStorage.removeItem('afterrain-belt-data-v1');let s=localStorage.getItem('afterrain-belt-data');if(s){let o=JSON.parse(s);if(o.v===DATA_VERSION)for(let k in o.data)if(DATA[k])DATA[k]=o.data[k]}}catch{}
 let TUNE=DATA.TUNE,MOVES=DATA.MOVES,EMOVES=DATA.EMOVES,ANIMS=DATA.ANIMS,FIX=DATA.FIX
 function rebindData(){TUNE=DATA.TUNE;MOVES=DATA.MOVES;EMOVES=DATA.EMOVES;ANIMS=DATA.ANIMS;FIX=DATA.FIX}
 
 // 적 종류. 패거리 두 종은 소네트·루나 시트를 색만 바꾼 임시 대역
 const ETYPES={
- sonnet:{sheet:'son',meta:'son',name:'소네트',hp:330,walk:2.8,run:6,moves:['jab2','kick','slide','jab2'],boss:true,wind:.85,score:3000,armor:true},
- street:{sheet:'crew',meta:'street',name:'일진',hp:32,walk:2.3,run:5.2,moves:['shove'],wind:1,score:300},
- gyaru: {sheet:'crew',meta:'gyaru',name:'갸루',hp:30,walk:2.6,run:5.6,moves:['stepkick'],wind:1,score:320},
- fox:   {sheet:'crew',meta:'fox',name:'여우상',hp:28,walk:3,run:6,moves:['claw','claw'],wind:.9,score:350},
- track: {sheet:'crew',meta:'track',name:'체육부원',hp:36,walk:2.8,run:6.2,moves:['straight','straight'],wind:.9,score:380},
- heavy: {sheet:'crew',meta:'heavy',name:'야구부',hp:95,walk:1.8,run:4,moves:['swing'],wind:1,score:500,armor:true},
- luna:  {sheet:'luna',meta:'luna',name:'루나',hp:370,walk:3.2,run:6.6,moves:['rush','kick','jab2','rush'],boss:true,wind:.8,score:3500,guard:true}
+ sonnet:{sheet:'son',meta:'son',name:'소네트',hp:600,walk:2.8,run:6,moves:['jab2','kick','slide','jab2'],boss:true,wind:.85,score:3000,armor:true},
+ street:{sheet:'crew',meta:'street',name:'일진',hp:80,walk:2.3,run:5.2,moves:['shove'],wind:1,score:300},
+ gyaru: {sheet:'crew',meta:'gyaru',name:'갸루',hp:75,walk:2.6,run:5.6,moves:['stepkick'],wind:1,score:320},
+ fox:   {sheet:'crew',meta:'fox',name:'여우상',hp:70,walk:3,run:6,moves:['claw','claw'],wind:.9,score:350},
+ track: {sheet:'crew',meta:'track',name:'체육부원',hp:90,walk:2.8,run:6.2,moves:['straight','straight'],wind:.9,score:380},
+ heavy: {sheet:'crew',meta:'heavy',name:'야구부',hp:210,walk:1.8,run:4,moves:['swing'],wind:1,score:500,armor:true},
+ luna:  {sheet:'luna',meta:'luna',name:'루나',hp:680,walk:3.2,run:6.6,moves:['rush','kick','jab2','rush'],boss:true,wind:.8,score:3500,guard:true}
 }
 // 구역: L = 구역 길이, waves.at = 화면이 멈추는 카메라 위치. spawns = [종류, 등장 방향, 깊이, 대기 틱 또는 'half'(보스 체력 절반)]
 const STAGES=[
@@ -1786,7 +1786,8 @@ let TEC_GATE=false  // 사용자: 기존 콤보는 처음부터 쓰고, 새 조�
 const expNeed=lv=>80+30*lv
 function trLv(k){return (G.p.tr||{})[k]||1}
 function moveOpen(key){return !TEC_GATE||trLv('tec')>=(TEC_LOCK[key]||1)}
-function growInit(p){p.lv=1;p.exp=0;p.pts=0;p.tr={str:1,agi:1,vit:1,tec:1};growApply(p,true)}
+const DEMO=true // 베타 데모: 기술 Lv5 고정
+function growInit(p){p.lv=1;p.exp=0;p.pts=0;p.tr={str:1,agi:1,vit:1,tec:DEMO?5:1};growApply(p,true)}
 function growApply(p,full){const t=p.tr;p.atk=GROW.atk[t.str-1];const m=GROW.hp[t.vit-1];if(full)p.hp=m;else p.hp=min(m,p.hp+max(0,m-p.max));p.max=m}
 // 경험치: 잡몹 10, 보스 100, 실력 보너스(긴 콤보, 카운터, 회피, 노히트 웨이브·스테이지)
 function gainExp(n,why){
@@ -1841,8 +1842,11 @@ function training(){
 // 기술 훈련 설명: 지금 이어 붙일 수 있는 기술 수와 다음 레벨에서 열리는 기술
 function tecDesc(lv){
  const cap=CMD_CAP[lv-1],n=Object.keys(CMD_LV).filter(k=>CMD_LV[k]===lv+1).length
- return '(연결 '+(cap>9?'제한 없음':cap+'개까지')+(n?' · 다음 Lv 새 기술 '+n+'개':' · 모든 기술 해금')+')'
+ return '(연결 '+(cap>9?'제한 없음':cap+'개까지')+(n?' · 다음 Lv 새 기술 '+n+'개':DEMO?' · DEMO 전체 개방':' · 모든 기술 해금')+')'
 }
+
+// 데모 표시 배지
+function demoBadge(x,y){if(!DEMO)return;push();move(x,y);box(0,0,132,30,'#c2185bdd',6,'#ffd6ec',1.5);txt('DEMO ONLY',66,15,16,'#fff','center',.6);pop()}
 // 연습 모드: 허수아비 적 + 콤보 리스트 + 예시 자동 시연 (솔이 게임 안에서 직접 보여 준다)
 // 입력 표기는 오른쪽을 보고 있을 때 기준. ev = [틱, 키, 누르고 있는 틱]
 // 연결 예시 입력 (시연용 타이밍)
@@ -2029,6 +2033,7 @@ function control(x,y,w,t,fn,accent=false){
  txt(t,w/2,26,21,hover||accent?navy:cream,'center',.65,hover||accent?navy:cream);pop()
 }
 function topIcons(){
+ if(!G.prac)demoBadge(574,18)
  const icons=[['audio',()=>{unlock();if(mode==='game')pause();volPanel()}],['full',full]];if(mode==='game')icons.unshift(['pause',pause])
  icons.forEach(([name,fn],i)=>{
   const x=1230-(icons.length-i-1)*58,y=48;let on=ui(x-23,y-23,46,46,fn)
@@ -2067,6 +2072,7 @@ function title(){
  {const on=ui(578,518,214,64,()=>titlePress('pr',startPractice)),pr=tPress&&tPress.k==='pr'
   push();move(578+(pr?2:0),518+(pr?2:0));ctx.transform(1,0,-.18,1,10,0)
   box(0,0,204,64,on?'#3a2a58f2':'#16132ee6',6,on?'#ffd6ec':'#c9b8e0',2);txt('연습 모드',94,30,24,on?'#fff':'#f3e9ff','center',.6);box(160,18,28,28,null,4,'#c9b8e0',1.5);txt('P',174,32,16,'#f3e9ff');pop()}
+ demoBadge(1000,28);prose('데모 빌드: 기술 Lv5 전체 개방',1000,74,14,'#ffd6ec')
  spaced('BELT ACTION  PROTOTYPE',78,624,13,'#c9b8e0',5);for(let i=0;i<4;i++)poly([392+i*9,630,398+i*9,618,402+i*9,618,396+i*9,630],rose)
  prose('키보드가 반응하지 않으면 화면을 한 번 클릭하세요',78,651,15,'#d4cbe6')
  if(record){prose('♛',78,679,17,'#d4cbe6');spaced('최고 점수',100,679,14,'#d4cbe6',3);txt(String(record),190,679,17,'#ff8cc6','left')}
