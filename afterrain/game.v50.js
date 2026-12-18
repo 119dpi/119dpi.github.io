@@ -172,7 +172,7 @@ FIX:{
 }
 let DATA=JSON.parse(JSON.stringify(DATA_DEFAULT))
 // 저장된 편집값은 같은 데이터 버전일 때만 쓴다. 새 동작이 들어가 버전이 바뀌면 예전 저장값은 무시한다
-const DATA_VERSION=27
+const DATA_VERSION=28
 try{localStorage.removeItem('afterrain-belt-data-v1');let s=localStorage.getItem('afterrain-belt-data');if(s){let o=JSON.parse(s);if(o.v===DATA_VERSION)for(let k in o.data)if(DATA[k])DATA[k]=o.data[k]}}catch{}
 let TUNE=DATA.TUNE,MOVES=DATA.MOVES,EMOVES=DATA.EMOVES,ANIMS=DATA.ANIMS,FIX=DATA.FIX
 function rebindData(){TUNE=DATA.TUNE;MOVES=DATA.MOVES;EMOVES=DATA.EMOVES;ANIMS=DATA.ANIMS;FIX=DATA.FIX}
@@ -305,6 +305,8 @@ function spawn(type,side,z){
 }
 
 // ── 플레이어 ──
+// 펀치·킥 판별: 기본기는 f, 커맨드 기술은 kind
+function atkKind(key){const m=MOVES[key];if(!m)return null;if(m.kind!==undefined)return m.kind;if(m.f==='p'||m.f==='k')return m.f;return ['spin','aknee','axe','akick','dkick'].includes(key)?'k':['dpunch','upper','super'].includes(key)?'p':null}
 function startMove(key){
  if(!moveOpen(key))return  // 기술 훈련 단계에서 아직 안 열린 연속기
  if(G.prac)pracMark(key)
@@ -444,7 +446,8 @@ function updPlayer(){
    if(p.mv==='super')superTick(p)
   if(cmdCancel(p))break
   // 회피 캔슬: 기본기 중 언제든 (맞힌 직후엔 →→Z·↓↓Z 커맨드를 기다리느라 6틱 늦춘다)
-  if(dodgeReq&&p.cd<=0&&!(p.hitAny&&G.tick-dodgeReq.t<6)&&!['super','spin','rush'].includes(p.mv)){let r=dodgeReq;dodgeReq=null;startDodge(r);break}
+  // 킥은 헛치면 끝까지 못 빠진다 (펀치는 언제든 회피로 끊을 수 있다)
+  if(dodgeReq&&p.cd<=0&&!(p.hitAny&&G.tick-dodgeReq.t<6)&&!['super','spin','rush'].includes(p.mv)&&(atkKind(p.mv)!=='k'||p.hitAny)){let r=dodgeReq;dodgeReq=null;startDodge(r);break}
   if(p.mv==='upper'&&p.hitAny&&p.t>=m.hit[0]&&took('KeyC')){setSt(p,'jump');p.vy=TUNE.jumpV*.92;p.y=1;p.vx=p.face*1.5;p.vz=0;p.knees=0;p.kicked=false;sfx('leap',.6);break}
   // 대시로 붙기 (쇼케이스 회오리): 적 앞까지 잔상 남기며 미끄러진다
   if(m.dash&&p.t<m.dash.t){let e=nearest(520,p.face);p.vx=e&&abs(e.x-p.x)>m.dash.stop?p.face*m.dash.v:0;trail(p,frameOf(m.seq,p.t),'sol','sol')}
@@ -467,10 +470,13 @@ function updPlayer(){
   // X 연타: 앞차기 → 약 킥들 → 옆차기 → 하이킥 → 뒤돌려차기 (원래 킥 연타)
   if(canChain&&p.mv==='front'&&p.hitAny&&peek('KeyX')&&!keys.ArrowDown){took('KeyX');startMove('k2');break}
   if(canChain&&peek('KeyX')){took('KeyX');p.chainNext=m.f==='k'?m.next:null;p.chainT=TUNE.chainT;startMove(xMove());break}
+  // 킥을 헛치면 마지막 자세로 14틱 더 묶인다 (후딜). 그동안 연계·회피 불가
+  if(p.t>=L&&atkKind(p.mv)==='k'&&!p.hitAny&&p.y<=1&&p.t<L+14){p.vx=0;break}
   if(p.t>=L){
    if(m.chain!==undefined){p.chainNext=m.next;p.chainT=TUNE.chainT;p.linked=p.linked||p.hitAny}
    else{p.chainNext=null;p.linked=false;p.chainT=0}
-   if(p.y>1){setSt(p,'jump');p.vy=0;p.kicked=true;p.knees=2}else setSt(p,'idle')}
+   if(p.y>1){setSt(p,'jump');p.vy=0;p.kicked=true;p.knees=2}
+   else setSt(p,'idle')}
   break}
  case 'aatk':{
   let m=MOVES[p.mv]
@@ -576,7 +582,7 @@ function hitEnemy(e,m,hb){
  // 루나 가드: 앞에서 오는 일반 공격을 막는다. 공격 직후 빈틈, 뒤, 필살기, 카운터는 통한다
  let front=sign(p.x-e.x)===e.face
  if(e.type.guard&&front&&e.open<=0&&['idle','walk','guard'].includes(e.st)&&!['super','rush','spin'].includes(key)){
-  e.guardN++;setSt(e,'guard');e.vx=dir*4;fxImpact(hx,hy,0,.45,-dir);sfx('kick0',.45);fxBeat(.45)
+  const gk=atkKind(key)==='k';e.guardN+=gk?2:1;setSt(e,'guard');if(gk){e.vx=dir*7;fxTag(e,'가드 흔들기','#9fd8ff')}else e.vx=dir*4;fxImpact(hx,hy,0,.45,-dir);sfx('kick0',.45);fxBeat(.45)
   if(e.guardN>=4){e.guardN=0;e.open=80;setSt(e,'hurt');e.stun=40;say('가드 붕괴!',50);fxImpact(hx,hy,0,1.2,dir);sfx('kick1',.9);fxBeat(1.2)}
   p.hitAny=true;return
  }
@@ -585,7 +591,8 @@ function hitEnemy(e,m,hb){
   fxImpact(hx,GY+e.z-60,-.37,1.3,dir);sfx('kick3',.9);fxBeat(1.3);countHit(key,d)
   koMark(e)
   return}
- let armor=e.type.armor&&e.st==='atk'&&e.ph!=='rec'&&EMOVES[e.mvKey].heavy&&!['super','rush'].includes(key)
+ const kind=atkKind(key)
+ let armor=e.type.armor&&e.st==='atk'&&e.ph!=='rec'&&EMOVES[e.mvKey].heavy&&!['super','rush'].includes(key)&&kind!=='k'  // 킥은 버티기를 깬다
  let dmg=m.dmg*p.atk*(G.slow>0?1.35:1)
  if(key==='k6'&&p.sk.link)dmg+=p.sk.link
  if(p.mv==='super'&&p.burst)dmg*=1.5
@@ -598,15 +605,12 @@ function hitEnemy(e,m,hb){
  else{
   if(e.st!=='fall'&&!knock){e.chainHits++;if(e.chainHits>=9)knock='down'}
   if(e.hp<=0)knock=knock==='blast'?'blast':'down'
-  // 펀치와 킥의 역할: 공격을 준비하는(휘두르기 직전) 적은 펀치로만 끊긴다. 약한 킥은 버티고 그대로 공격해 온다
-  if(e.st==='atk'&&e.ph==='wind'&&!knock&&(m.big||0)<2&&e.hp>0){
-   if(m.f==='k'){e.shk=8;fxTag(e,'버팀','#9fd8ff');return}
-   if(m.f==='p'){fxTag(e,'끊기!','#ffd35a');e.intr=12}
-  }
+  // 펀치: 공격을 준비하는 적을 끊는다 (경직 더 길게)
+  if(e.st==='atk'&&e.ph==='wind'&&!knock&&e.hp>0&&kind==='p'){fxTag(e,'끊기!','#ffd35a');e.intr=16}
   if(e.st==='atk'){e.ph=null}
   if(!knock){
    if(e.st==='fall'){e.rf=null;e.vy=max(e.vy,m.jv||5);if(m.jx)e.vx=dir*m.jx;e.juggle++}
-   else{setSt(e,'hurt');e.stun=(m.stun||14)+(e.intr||0);e.intr=0;e.vx=0;e.slide={x0:e.x,d:dir*(m.push??(m.big?60:40))*FXSC};e.hk=m.big||m.dmg>=10?'stagger':(e.hitN=(e.hitN||0)+1)%2?'hurtHi':'hurtLo'}
+   else{setSt(e,'hurt');e.stun=(m.stun||14)+(e.intr||0);e.intr=0;e.vx=0;e.slide={x0:e.x,d:dir*(m.push??(m.big?60:40))*FXSC*(m.f==='c'?1:kind==='p'?.6:kind==='k'?1.6:1)};e.hk=m.big||m.dmg>=10?'stagger':(e.hitN=(e.hitN||0)+1)%2?'hurtHi':'hurtLo'}
   }else{
    if(knock==='slam'){if(e.st!=='fall'){setSt(e,'fall');e.juggle=1}e.y=max(e.y,1);e.vy=-17;e.vx=dir*1.2;e.slam=true;e.blast=false}
    else if(knock==='pop'&&e.st!=='fall'&&e.y<=0&&key!=='super'){setSt(e,'hurt');e.stun=18;e.vx=dir*2;e.hk='hurtHi'}
@@ -617,7 +621,7 @@ function hitEnemy(e,m,hb){
      let big=2;e.shk=12;G.hstop=max(G.hstop||0,5);fxHit(key,hx,hy,dir,big);countHit(key,dmg);return}
     e.rf=null
     if(!wasFall){setSt(e,'fall');e.juggle=0}
-    e.juggle++;e.y=max(e.y,1);e.vy=max(e.vy,(m.lv||6)*(e.juggle>6?.5:1));e.vx=dir*(m.lx||4);e.blast=knock==='blast';e.fin=!!m.fin;e.blastHit=new Set([e])
+    e.juggle++;e.y=max(e.y,1);e.vy=max(e.vy,(m.lv||6)*(e.juggle>6?.5:1));e.vx=dir*(m.lx||4)*(kind==='k'&&m.f!=='c'?1.35:1);e.blast=knock==='blast';e.fin=!!m.fin;e.blastHit=new Set([e])
     e.chainHits=0
     if(e.hp<=0){e.vy=max(e.vy,8);e.vx=dir*max(6,abs(e.vx))}
    }
@@ -627,8 +631,9 @@ function hitEnemy(e,m,hb){
  // 손맛
   let big=m.big||0;if(knock&&knock!=='pop')big=max(big,2);if(e.hp<=0)big=2
   // 던파식 타격감: 맞은 적이 부르르 떨고, 아주 짧게 멈춘다(경직)
-  e.shk=big>=2?12:big?9:7;G.hstop=max(G.hstop||0,big>=2?5:big?4:3)
- fxHit(key,hx,hy,dir,big)
+  // 킥은 더 무겁게: 히트스톱 +2, 불꽃 크게 / 펀치는 짧고 작게
+  e.shk=big>=2?12:big?9:7;G.hstop=max(G.hstop||0,(big>=2?5:big?4:3)+(kind==='k'?2:0))
+ fxHit(key,hx,hy,dir,big,kind)
  countHit(key,dmg)
  if(p.st==='aatk'&&key==='aknee'){p.vy=max(p.vy,4.5)}
 }
@@ -901,11 +906,13 @@ function cStretch(c,k){
  const seq=[];for(const f of nf){const l=seq[seq.length-1];if(l&&l[0]===f)l[1]++;else seq.push([f,1])}
  return {...c,seq,pos:np,hits:c.hits.map(h=>({...h,t:M(h.t)})),sfx:c.sfx.map(q=>[M(q[0]),q[1],q[2]]),evade:c.evade&&[M(c.evade[0]),M(c.evade[1])],tmap:M}
 }
+// 펀치 / 킥 구분 (역할이 다르다: 펀치는 붙어서 몰아치기, 킥은 거리 벌리기·마무리)
+const CKICK=new Set(['wake','sweep','knee','spin','dive','grab'])
 function buildCmoves(){
  for(const k in CPACK){const c=cStretch(CPACK[k],k),key='c_'+k
   const hits=c.hits.map(h=>{const a=CACT[h.act]||CACT.high,s=c.sfx.find(q=>q[0]===h.t&&q[1].startsWith('hit'))
    return {...h,...a,dmg:a.dmg*(c.sp?1.2:1),box:[h.dx-55,h.dx+45,h.y-50,h.y+50],snd:s?'c-'+s[1]:null,sv:s?s[2]:.8}})
-  MOVES[key]={f:'c',cmd:k,lvl:CMD_LV[k],nm:CNAME[k],kr:c.nm,seq:c.seq,pos:c.pos,hits,evade:c.evade,sp:c.sp,dive:k==='dive',tmap:c.tmap,
+  MOVES[key]={kind:CKICK.has(k)?'k':(k==='rain'||k==='storm'||k==='bob')?null:'p',f:'c',cmd:k,lvl:CMD_LV[k],nm:CNAME[k],kr:c.nm,seq:c.seq,pos:c.pos,hits,evade:c.evade,sp:c.sp,dive:k==='dive',tmap:c.tmap,
    snd:c.sfx.filter(s=>!s[1].startsWith('hit')&&s[1]!=='LevelUp').map(s=>[s[0],'c-'+s[1],s[2]]),style:c.sp?3:1.6,big:1}
  }
 }
@@ -1353,8 +1360,8 @@ function fxImpact(x,y,a,size,face=1,o={}){const M=13+size*7;G.fx.push({k:'impact
 // 물보라: 발밑(x 월드, z 깊이). side 1/-1 한쪽으로, 0 양쪽
 function fxSplash(x,z,size,side=0){G.fx.push({k:'splash',x,z,size,side,t:28/60,T:28/60,seed:floor(rand(0,300))})}
 function fxSpeed(s=1,len=18){G.speed={t:0,len,s}}
-function fxHit(key,hx,hy,dir,big){
- const r=HITR[key]||(big?1.1:.75)
+function fxHit(key,hx,hy,dir,big,kind){
+ const r=(HITR[key]||(big?1.1:.75))*(kind==='k'?1.2:kind==='p'?.85:1)
  fxImpact(hx,hy,HITA[key]??-.1,r,dir,{i:key==='k7'||key==='aaxe'?6:undefined})
  sfx(HITSND[key]||(big?'kick2':'kick0'),.95)
  fxBeat(r)
@@ -1878,7 +1885,7 @@ function demoBadge(x,y){if(!DEMO)return;push();move(x,y);box(0,0,132,30,'#c2185b
 // 연결 예시 입력 (시연용 타이밍)
 const R1=[[0,'KeyZ'],[14,'KeyZ'],[32,'ArrowDown',2],[35,'ArrowRight',2],[38,'KeyZ'],[58,'ArrowRight',2],[62,'ArrowRight',2],[64,'KeyZ']]
 const R2=[[0,'KeyZ'],[14,'KeyZ'],[32,'ArrowDown',2],[36,'ArrowDown',2],[39,'KeyZ'],[72,'ArrowRight',2],[75,'ArrowDown',2],[78,'KeyZ'],[104,'ArrowDown',2],[107,'ArrowRight',2],[110,'KeyX'],[142,'ArrowDown',2],[145,'ArrowUp',2],[148,'KeyZ'],[158,'ArrowDown',10],[160,'KeyX']]
-const R3=[...R2,[166,'ArrowDown',2],[168,'ArrowRight',2],[170,'ArrowDown',2],[172,'ArrowRight',2],[174,'KeyZ',3],[174,'KeyX',3]]
+const R3=[...R2,[178,'ArrowDown',2],[180,'ArrowRight',2],[182,'ArrowDown',2],[184,'ArrowRight',2],[186,'KeyZ',3],[186,'KeyX',3]]
 const COMBOS=[
  {nm:'잽 3연타',in:'Z  Z  Z',tg:['jab','jab2','jab3'],ev:[[0,'KeyZ'],[14,'KeyZ'],[28,'KeyZ']],len:80},
  {nm:'펀치 5연타',in:'Z  Z  Z  Z  Z',tg:['jab','jab2','jab3','lhook','rhook'],ev:[[0,'KeyZ'],[14,'KeyZ'],[28,'KeyZ'],[44,'KeyZ'],[64,'KeyZ']],len:140},
