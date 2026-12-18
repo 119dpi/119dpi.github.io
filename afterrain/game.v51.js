@@ -380,12 +380,16 @@ function trySpecial(){
  if(p.hp>TUNE.spinCost){p.hp-=TUNE.spinCost;startMove('spin');sfx('leap',.6);return true}
  return false
 }
+// 방향키 없이 공격: 앞에 적이 없고 바로 뒤에 있으면 돌아서 친다
+function autoFace(p){let f=null,b=null;for(const e of G.ents){if(!hittable(e)||abs(e.z-p.z)>TUNE.zr+20)continue;const d=(e.x-p.x)*p.face;if(d>=-10&&d<240)f=1;else if(d<-10&&d>-200)b=1}if(!f&&b)p.face=-p.face}
 function groundActions(ix){
  let p=G.p
  if(dodgeReq&&p.cd<=0){let r=dodgeReq;dodgeReq=null;startDodge(r);return true}
  if(trySpecial())return true
  if(took('KeyC')){setSt(p,'pre');p.jx=p.st==='run'?0:ix;return true}
  if(cmdGround())return true
+ // 방향키를 누른 채 공격하면 그쪽을 보고 친다 (대시·백스텝·착지 직후에도 바로 돌아서 때리게)
+ if(peek('KeyZ')||peek('KeyX')){if(ix&&ix!==p.face)p.face=ix;else if(!ix)autoFace(p)}
  if(took('KeyZ')){startMove(nextOf('p','jab'));return true}
  if(took('KeyX')){startMove(xMove());return true}
  return false
@@ -464,6 +468,8 @@ function updPlayer(){
   if(m.late&&p.t===L-2)lateKnock(p,m)
   // 연계: 펀치 → 다음 펀치 / 킥
   let canChain=m.chain!==undefined&&p.t>=m.chain&&(!m.chainEnd||p.t<=m.chainEnd)
+  // 연타 중 반대 방향키 + 공격: 돌아서 새로 친다 (뒤에서 오는 적 대응)
+  if(canChain&&ix&&ix!==p.face&&(peek('KeyZ')||peek('KeyX'))&&m.f!=='c'){p.face=ix;if(took('KeyZ')){startMove('jab');break}took('KeyX');startMove('front');break}
   // 펀치 2타째부터 맞힌 뒤 X: 날아차기 연출(영상 fight.js)로 이어진다. 연출을 못 걸면 발차기 연타로
   if(canChain&&['jab2','jab3','lhook','rhook'].includes(p.mv)&&p.hitAny&&peek('KeyX')&&!keys.ArrowDown){took('KeyX');if(moveOpen('cine')&&kcTry(30)){if(G.prac)pracMark('CINE');break}startMove('k2');break}
   if(canChain&&m.f!=='r'&&peek('KeyZ')){took('KeyZ');let n=m.f==='p'&&m.next?m.next:'jab';startMove(n);break}
@@ -488,6 +494,8 @@ function updPlayer(){
   p.vx=p.face*TUNE.dashX*fast*(p.t<3?.35:1-p.t/(TUNE.dashT*2.4));p.vz=iz*2;trail(p,animFrame('sol','dash',p.t),'sol','sol')
   // 대시 중 C: 바로 달리기 점프 (예전엔 대시가 끝날 때까지 점프가 밀려서, 그 사이 누른 공격이 지상기로 나갔다)
   if(took('KeyC')){setSt(p,'pre');p.running=true;break}
+  // 대시 중 반대 방향키 + 공격: 멈추며 돌아서 친다
+  if(ix&&ix!==p.face&&(peek('KeyZ')||peek('KeyX'))){p.face=ix;p.vx*=.3;if(took('KeyZ')){startMove('jab');break}took('KeyX');startMove('front');break}
   if(p.t>=3&&peek('KeyZ')&&cmdDash())break
   if(p.t>=3&&took('KeyZ')){startMove('dpunch');break}
   if(p.t>=3&&took('KeyX')){startMove('k4');p.slideV=TUNE.dashX*fast*.75;break}
@@ -885,7 +893,7 @@ function updFx(){
 // · 기술 훈련 레벨 = 새 기술 해금 + 이어 붙일 수 있는 기술 수 (Lv1 2개 … Lv5 제한 없음)
 // · 입력 표기는 오른쪽을 볼 때 기준: F 앞, B 뒤, U 위, D 아래
 const CMD_CAP=[2,3,4,5,99]
-const CMD_LV={jabstep:1,bob:1,wake:1,upper:1,rush:2,sweep:2,weave:2,pull:2,knee:3,spin:3,inside:3,dive:1,grab:4,over:4,rain:5,storm:5}
+const CMD_LV={jabstep:1,bob:1,wake:1,upper:1,rush:2,sweep:2,weave:2,pull:2,knee:3,spin:3,inside:3,dive:1,over:4,rain:5,storm:5}
 // 팩의 맞는 방식(act) → 우리 판정
 const CACT={high:{dmg:6},body:{dmg:6,stun:22},launch:{dmg:10,knock:'launch',lv:10.5,lx:2.5,big:1},up:{dmg:10,knock:'launch',lv:13.5,lx:1.2,big:1},
  bounce:{dmg:11,knock:'launch',lv:8,lx:1.5,big:2,slamAir:1},sweep:{dmg:8,knock:'launch',lv:6,lx:2},fall:{dmg:10,knock:'launch',lv:7,lx:4.5,big:1},finish:{dmg:18,knock:'blast',lv:9,lx:12,big:2},
@@ -909,7 +917,8 @@ function cStretch(c,k){
 // 펀치 / 킥 구분 (역할이 다르다: 펀치는 붙어서 몰아치기, 킥은 거리 벌리기·마무리)
 const CKICK=new Set(['wake','sweep','knee','spin','dive','grab'])
 function buildCmoves(){
- for(const k in CPACK){const c=cStretch(CPACK[k],k),key='c_'+k
+ for(const k in CPACK){if(k==='grab')continue  // 잡고 무릎: 모션이 어색해 삭제 (사용자 요청)
+const c=cStretch(CPACK[k],k),key='c_'+k
   const hits=c.hits.map(h=>{const a=CACT[h.act]||CACT.high,s=c.sfx.find(q=>q[0]===h.t&&q[1].startsWith('hit'))
    return {...h,...a,dmg:a.dmg*(c.sp?1.2:1),box:[h.dx-55,h.dx+45,h.y-50,h.y+50],snd:s?'c-'+s[1]:null,sv:s?s[2]:.8}})
   MOVES[key]={kind:CKICK.has(k)?'k':(k==='rain'||k==='storm'||k==='bob')?null:'p',f:'c',cmd:k,lvl:CMD_LV[k],nm:CNAME[k],kr:c.nm,seq:c.seq,pos:c.pos,hits,evade:c.evade,sp:c.sp,dive:k==='dive',tmap:c.tmap,
@@ -944,7 +953,7 @@ function cmdFor(btn,ctx){
  if(btn==='ZX')k=end('DFDF')?'rain':null
  else if(btn==='A')k='bob'
  else if(btn==='Z')k=end('BFBF')?'storm':end('DU')?'knee':end('DF')?'rush':end('FF')?'jabstep':end('DB')?'weave':end('DD')?'inside':end('FD')?'over':
-  end('F')&&ctx.near&&ctx.hold?'grab':end('B')&&ctx.still?'pull':(end('U')||keys.ArrowUp)?'upper':null
+  end('B')&&ctx.still?'pull':(end('U')||keys.ArrowUp)?'upper':null
  else if(btn==='X')k=end('DB')?'sweep':end('DF')?'spin':null
  if(!k||!cmdLv(k)){G.cmdFace=null;return null}
  if(MOVES['c_'+k].sp&&p.sp<100)return null
@@ -971,6 +980,8 @@ function cStart(k,link){
  return true
 }
 function nearFront(r){const p=G.p;return G.ents.find(e=>hittable(e)&&(e.x-p.x)*p.face>0&&abs(e.x-p.x)<r&&abs(e.z-p.z)<TUNE.zr+10)}
+// 풀 카운터는 앞의 적이 공격을 준비하거나 휘두를 때만 (아니면 ←Z는 그냥 돌아서 잽)
+function pullCtx(){const p=G.p;if(G.prac)return true;return G.ents.some(e=>e.st==='atk'&&e.ph!=='rec'&&abs(e.z-p.z)<TUNE.zr+20&&(e.x-p.x)*p.face>0&&abs(e.x-p.x)<220)}
 // 서 있을 때: 버튼을 누른 순간 방향 기록으로 기술을 고른다
 function cmdGround(){
  const p=G.p
@@ -980,7 +991,7 @@ function cmdGround(){
   const fwd=p.face>0?keys.ArrowRight:keys.ArrowLeft
   // 풀 카운터(←Z)는 ←와 Z를 거의 같이 눌렀을 때만: 뒤로 돌아서 바로 치려던 것과 헷갈리지 않게
  const hh=cmdHist(),lt=hh.length?G.tick-hh[hh.length-1].t:99
- const k=cmdFor(b,{near:!!nearFront(95),hold:fwd,still:lt<=6})
+ const k=cmdFor(b,{near:!!nearFront(95),hold:fwd,still:lt<=6&&pullCtx()})
   if(k){took('Key'+b);return cStart(k,false)}
  }
  return false
@@ -1907,7 +1918,6 @@ const COMBOS=[
  {lv:3,nm:'솟구치는 무릎',in:'↓ ↑  Z',tg:['c_knee'],ev:[[0,'ArrowDown',3],[4,'ArrowUp',3],[8,'KeyZ']],len:70},
  {lv:3,nm:'돌개차기 3연',in:'↓ →  X',tg:['c_spin'],ev:[[0,'ArrowDown',3],[4,'ArrowRight',3],[8,'KeyX']],len:80},
  {lv:3,nm:'보디 연타·체크 훅',in:'↓ ↓  Z',tg:['c_inside'],ev:[[0,'ArrowDown',3],[6,'ArrowDown',3],[10,'KeyZ']],len:80},
- {lv:4,nm:'잡고 무릎',in:'붙어서 → + Z',tg:['c_grab'],ev:[[0,'ArrowRight',8],[4,'KeyZ']],len:90,gap:70},
  {lv:4,nm:'잽·오버핸드',in:'→ ↓  Z',tg:['c_over'],ev:[[0,'ArrowRight',3],[4,'ArrowDown',3],[8,'KeyZ']],len:80},
  {lv:5,nm:'비 가르기',in:'↓ → ↓ →  Z+X',note:'SP 100',tg:['c_rain'],ev:[[0,'ArrowDown',2],[3,'ArrowRight',2],[6,'ArrowDown',2],[9,'ArrowRight',2],[12,'KeyZ',3],[12,'KeyX',3]],len:150,sp:100},
  {lv:5,nm:'폭우 연타',in:'← → ← →  Z',note:'SP 100',tg:['c_storm'],ev:[[0,'ArrowLeft',2],[3,'ArrowRight',2],[6,'ArrowLeft',2],[9,'ArrowRight',2],[12,'KeyZ']],len:160,sp:100},
@@ -2163,9 +2173,9 @@ function overlay(){
   txt('추천 콤보   Z×5 펀치 연타   /   X×6 킥 연타   /   쓰러진 적에게서는 떨어지기',640,598,17,mint)
   btn(513,623,254,50,'돌아가기',()=>go(returnMode))
  }else if(mode==='pause'){
-  panel(500,480,'일시 정지','솔   /   '+chapters[G.stage])
-  btn(482,292,316,60,'계속하기',pause);btn(482,377,316,60,'조작법',help,false);btn(482,462,316,60,'처음으로',home,false)
- }
+  panel(500,560,'일시 정지','솔   /   '+chapters[G.stage])
+  btn(482,262,316,60,'계속하기',pause);btn(482,342,316,60,'콤보 리스트 (L)',()=>go('clist'),false);btn(482,422,316,60,'조작법',help,false);btn(482,502,316,60,'처음으로',home,false)
+ }else if(mode==='clist')comboList()
 }
 function draw(){
  buttons=[];ctx.lineJoin=ctx.lineCap='round'
@@ -2174,7 +2184,7 @@ function draw(){
  else if(mode==='up')training()
  else if(mode==='win'||mode==='lose')result(mode==='win')
  else{world();hud();pracPanel();topIcons()}
- if(mode==='help'||mode==='pause'){buttons=[];overlay()}
+ if(mode==='help'||mode==='pause'||mode==='clist'){buttons=[];overlay()}
  cv.style.cursor=buttons.some(b=>over(...b))?'pointer':'default'
 }
 
@@ -2187,6 +2197,8 @@ function press(k){unlock()
  if(mode==='scene'){if(k==='Escape')skip();else if(['Enter','KeyZ','Space','ArrowRight'].includes(k))advance();else if(k==='ArrowLeft'&&((page>0&&page<=7)||page>10))cue(page-1);return}
  if(mode==='win'||mode==='lose'){if(k==='Escape')home();if(k==='Enter'||k==='Space')mode==='lose'?restart():(narrative?startStory():startBattle());return}
  if(mode==='help'){if(['Escape','KeyH','Enter','Space'].includes(k))go(returnMode);return}
+ if(mode==='clist'){if(['Escape','KeyL','Enter','Space','KeyP'].includes(k))go('pause');return}
+ if(k==='KeyL'&&['pause','game'].includes(mode)&&!G.prac){go('clist');return}
  if(k==='KeyH'&&['pause','game'].includes(mode)){help();return}
  if(pracKey(k))return
  if(k==='Escape'||k==='KeyP'){pause();return}
@@ -2245,6 +2257,18 @@ Promise.all(Object.values(IMG).map(im=>im.decode())).then(()=>{prepareSheets();$
 // 자동 테스트용
 window.__G=G
 window.__T={manual(v){G.manual=v},down(k){press(k)},up(k){release(k)},step(n=1){for(let i=0;i<n;i++)tick();draw()},real(dt){let a=(this.acc||0)+dt*koRate();while(a>=1/60){tick();a-=1/60}this.acc=a;draw()},spawn(t,side,z){spawn(t,side,z)},set(o){Object.assign(G.p,o)}}
+
+// 게임 중 콤보 리스트 (일시정지 → 콤보 리스트 / L): 지금 쓸 수 있는 기술과 입력
+function comboList(){
+ box(0,0,W,H,'#0a121ad8');txt('콤보 리스트',640,58,34,lemon,'center',2,lemon)
+ prose('기술 Lv '+trLv('tec')+'  ·  연결 '+(CMD_CAP[trLv('tec')-1]>9?'제한 없음':CMD_CAP[trLv('tec')-1]+'개까지')+'  ·  맞힌 직후 다음 커맨드를 넣으면 이어진다',640,98,17,ice,'center')
+ const L=COMBOS.filter(c=>!c.route||true),half=Math.ceil(L.length/2)
+ L.forEach((c,i)=>{const col=i<half?0:1,r=col?i-half:i,x=70+col*580,y=140+r*33,lock=(c.lv||1)>trLv('tec')
+  box(x,y-14,550,28,r%2?'#16263acc':'#1b2e44cc',6)
+  txt((c.lv>1?'Lv'+c.lv+'  ':'')+c.nm,x+12,y,16,lock?'#6f7f8c':c.route?rose:paper,'left')
+  txt(lock?'잠김':c.in,x+538,y,16,lock?'#6f7f8c':lemon,'right')})
+ btn(513,650,254,50,'돌아가기',()=>go('pause'))
+}
 
 // ── 터치 조작 (폰/태블릿): 반투명 조이스틱 + 버튼. 터치하면 나타난다 ──
 ;(function(){
