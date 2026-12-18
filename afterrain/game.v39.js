@@ -310,15 +310,15 @@ function xMove(){
 }
 function startDodge(r){
  let p=G.p
- // 대시/백스텝은 가장 가까운 적 쪽을 기준으로 판단 (걷다가 몸이 돌아가 있어도 적 쪽으로 두 번 = 대시)
- let ne=null,nd=1e9;for(const e of G.ents){if(['dead','enter'].includes(e.st))continue;const d=abs(e.x-p.x)+abs(e.z-p.z)*2;if(d<nd&&abs(e.x-p.x)<700){nd=d;ne=e}}
- const ref=ne?(sign(ne.x-p.x)||p.face):r.face
+ // 대시/백스텝은 첫 번째 탭을 누를 때 바라보던 방향 기준 (테스터: 적 위치 기준은 예측이 안 돼 반대로 나감)
+ // 바라보는 쪽으로 두 번 = 대시, 반대쪽으로 두 번 = 백스텝(몸 방향 유지)
+ const ref=r.face
  let kind=r.z?'side':(r.x===ref?'dash':'back')
  // 완벽 회피: 공격 직전(금색 테두리) 적이 있는가
  let threats=G.ents.filter(inWindow)
  p.hitList=new Set();p.mv=null
  if(kind==='dash'){setSt(p,'dash');p.face=r.x;p.runDir=r.x;p.inv=TUNE.dashInv}
- if(kind==='back'){setSt(p,'back');p.face=ne?ref:-r.x;p.inv=TUNE.backInv}
+ if(kind==='back'){setSt(p,'back');p.face=ref;p.inv=TUNE.backInv}
  if(kind==='side'){setSt(p,'side');p.sideDir=r.z;p.inv=TUNE.sideInv}
  p.cd=TUNE.dodgeCd*(p.sk.fast?.5:1);sfx('dash',.6);fxSplash(p.x,p.z,.6,-p.face)
  // 이동 효과: 대시는 속도선+집중선, 백스텝은 반대쪽으로 흐르는 속도선
