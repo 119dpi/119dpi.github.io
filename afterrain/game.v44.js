@@ -248,6 +248,7 @@ function fxDashLines(o,life=.3,n=28,spread=320){G.fx.push({k:'dashl',x:o.x,z:o.z
 
 // ── 새 게임 / 구역 ──
 function newRun(){
+ G.prac=null;G.demo=null
  G.score=G.best=G.perfect=G.elapsed=G.peak=0;G.lesson=true
  G.p={x:0,z:110,y:0,vx:0,vz:0,vy:0,face:1,hp:TUNE.playerHp,max:TUNE.playerHp,sp:30,atk:1,sk:{},st:'idle',t:0,inv:0,cd:0,chainT:0,linked:false,hitList:new Set(),hurtN:0,hurtT:0};growInit(G.p)
 }
@@ -267,6 +268,7 @@ function go(m){mode=m;for(let k in keys)delete keys[k];for(let k in pressAt)dele
 function stageDef(){return STAGES[G.stage]}
 function camLimit(){let s=stageDef(),w=s.waves[G.waveIdx];let lim=s.L-W;if(w&&!G.wave)lim=min(lim,w.at);if(G.wave)lim=G.wave.at;return max(0,lim)}
 function updWaves(){
+ if(G.prac)return
  let s=stageDef()
  if(!G.wave){
   let w=s.waves[G.waveIdx]
@@ -300,6 +302,7 @@ function spawn(type,side,z){
 // ── 플레이어 ──
 function startMove(key){
  if(!moveOpen(key))return  // 기술 훈련 단계에서 아직 안 열린 연속기
+ if(G.prac)pracMark(key)
  let p=G.p,m=MOVES[key];p.mv=key;p.y0=max(p.y,1);p.x0=p.x;p.adj=0;setSt(p,m.air?'aatk':'atk');p.hitList=new Set();p.hitAny=false
  if(!m.air&&!(m.pos&&m.f!=='p')){
   // 깊이 보정: 앞쪽 가까운 적에게 z를 조금 맞춰 준다
@@ -346,7 +349,7 @@ function startDodge(r){
   addStyle('dodge',4);G.comboT=110
   let target=kind==='back'&&threats.map(e=>e).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x)).find(e=>sign(e.x-p.x)===p.face&&abs(e.x-p.x)<380&&abs(e.z-p.z)<120)
   // 카운터(백스텝)와 완벽 회피(대시·옆걸음)를 색으로 확실히 구분: 금색 vs 하늘색
-  if(target){G.perfect++;setSt(p,'counter');p.ct=target;p.inv=40;say('COUNTER!',70);gainExp(8);fxSpeed(.9);G.flashC={c:'255,206,80',t:14,T:14};sfx('kick7',.5)}
+  if(target){G.perfect++;setSt(p,'counter');p.ct=target;p.inv=40;say('COUNTER!',70);gainExp(8);if(G.prac)pracMark('counter');fxSpeed(.9);G.flashC={c:'255,206,80',t:14,T:14};sfx('kick7',.5)}
   else{say('완벽 회피',55);gainExp(4);fxSpeed(.6);G.flashC={c:'140,230,255',t:12,T:12};fxDashLines(p,.35,28)}
   sound('ok')
  }
@@ -447,7 +450,7 @@ function updPlayer(){
   // 연계: 펀치 → 다음 펀치 / 킥
   let canChain=m.chain!==undefined&&p.t>=m.chain&&(!m.chainEnd||p.t<=m.chainEnd)
   // 펀치 2타째부터 맞힌 뒤 X: 날아차기 연출(영상 fight.js)로 이어진다. 연출을 못 걸면 발차기 연타로
-  if(canChain&&['jab2','jab3','lhook','rhook'].includes(p.mv)&&p.hitAny&&peek('KeyX')&&!keys.ArrowDown){took('KeyX');if(moveOpen('cine')&&kcTry(30))break;startMove('k2');break}
+  if(canChain&&['jab2','jab3','lhook','rhook'].includes(p.mv)&&p.hitAny&&peek('KeyX')&&!keys.ArrowDown){took('KeyX');if(moveOpen('cine')&&kcTry(30)){if(G.prac)pracMark('CINE');break}startMove('k2');break}
   if(canChain&&m.f!=='r'&&peek('KeyZ')){took('KeyZ');let n=m.f==='p'&&m.next?m.next:'jab';startMove(keys.ArrowUp?'upper':n);break}
   // X 연타: 앞차기 → 약 킥들 → 옆차기 → 하이킥 → 뒤돌려차기 (원래 킥 연타)
   if(canChain&&p.mv==='front'&&p.hitAny&&peek('KeyX')&&!keys.ArrowDown){took('KeyX');startMove('k2');break}
@@ -819,6 +822,7 @@ function tick(){
  if(G.hstop>0){G.hstop--;if(!G.kc)return}
  G.elapsed+=1/60
  if(G.comboT>0){G.comboT--;if(!G.comboT)resetCombo()}
+ pracTick()
  updPlayer()
  // 민첩성 훈련: 공격 동작이 빨라진다 (가끔 한 틱 더 진행, 판정은 틱마다 그대로)
  if(G.p.st==='atk'){G.aacc=(G.aacc||0)+GROW.aspd[trLv('agi')-1]-1;if(G.aacc>=1){G.aacc-=1;updPlayer()}}
@@ -1636,7 +1640,7 @@ function growInit(p){p.lv=1;p.exp=0;p.pts=0;p.tr={str:1,agi:1,vit:1,tec:1};growA
 function growApply(p,full){const t=p.tr;p.atk=GROW.atk[t.str-1];const m=GROW.hp[t.vit-1];if(full)p.hp=m;else p.hp=min(m,p.hp+max(0,m-p.max));p.max=m}
 // 경험치: 잡몹 10, 보스 100, 실력 보너스(긴 콤보, 카운터, 회피, 노히트 웨이브·스테이지)
 function gainExp(n,why){
- const p=G.p;if(!p||!p.tr||n<=0)return
+ const p=G.p;if(!p||!p.tr||n<=0||G.prac)return
  p.exp+=n;G.expPop={n,why,t:60}
  while(p.exp>=expNeed(p.lv)){p.exp-=expNeed(p.lv);p.lv++;p.pts++;G.lvT=0;sfx('levelup',.9)}
 }
@@ -1683,6 +1687,93 @@ function training(){
  txt('다음 스테이지  ▶',231,by+29,22,paper)
  prose('체력 25 회복   ·   남은 포인트는 다음에 써도 돼요',420,by+30,17,paper,'left')
  prose('↑ ↓  선택      Z / Enter  올리기      X  되돌리기',70,672,17,ice)
+}
+// 연습 모드: 허수아비 적 + 콤보 리스트 + 예시 자동 시연 (솔이 게임 안에서 직접 보여 준다)
+// 입력 표기는 오른쪽을 보고 있을 때 기준. ev = [틱, 키, 누르고 있는 틱]
+const COMBOS=[
+ {nm:'잽 3연타',in:'Z  Z  Z',tg:['jab','jab2','jab3'],ev:[[0,'KeyZ'],[14,'KeyZ'],[28,'KeyZ']],len:80},
+ {nm:'펀치 5연타',in:'Z  Z  Z  Z  Z',tg:['jab','jab2','jab3','lhook','rhook'],ev:[[0,'KeyZ'],[14,'KeyZ'],[28,'KeyZ'],[44,'KeyZ'],[64,'KeyZ']],len:140},
+ {nm:'킥 연타',in:'X  X  X  X  X  X  X',tg:['front','k2','k3','k4','k5','k6','k7'],ev:Array.from({length:16},(_,i)=>[i*9,'KeyX']),len:240},
+ {nm:'잽 → 킥 연타',in:'Z  X  X  X',tg:['jab','front','k2','k3'],ev:[[0,'KeyZ'],[14,'KeyX'],[34,'KeyX'],[52,'KeyX']],len:110},
+ {nm:'날아차기 연출',in:'Z  Z  X  (X 계속)',note:'펀치 2타째부터 맞힌 뒤 X',tg:['jab','jab2','CINE'],ev:[[0,'KeyZ'],[14,'KeyZ'],[30,'KeyX'],[40,'KeyX'],[56,'KeyX'],[80,'KeyX'],[112,'KeyX'],[136,'KeyX'],[158,'KeyX']],len:300},
+ {nm:'어퍼컷',in:'↑ + Z',tg:['upper'],ev:[[0,'ArrowUp',8],[2,'KeyZ']],len:60},
+ {nm:'대시 펀치',in:'→ →  Z',tg:['dpunch'],ev:[[0,'ArrowRight',3],[7,'ArrowRight',12],[14,'KeyZ']],len:70},
+ {nm:'대시 킥',in:'→ →  X',tg:['dkick'],ev:[[0,'ArrowRight',3],[7,'ArrowRight',12],[14,'KeyX']],len:80},
+ {nm:'점프 킥',in:'C  X',tg:['akick'],ev:[[0,'KeyC'],[16,'KeyX']],len:70},
+ {nm:'점프 무릎',in:'C  Z',tg:['aknee'],ev:[[0,'KeyC'],[16,'KeyZ']],len:70},
+ {nm:'내려찍기',in:'↓ + X',tg:['axe'],ev:[[0,'ArrowDown',10],[2,'KeyX']],len:80},
+ {nm:'회오리 차기',in:'Z + X',note:'SP 100 미만, HP 조금 소모',tg:['spin'],ev:[[0,'KeyZ',3],[0,'KeyX',3]],len:80,sp:0},
+ {nm:'필살기',in:'Z + X',note:'SP 100',tg:['super'],ev:[[0,'KeyZ',3],[0,'KeyX',3]],len:170,sp:100},
+ {nm:'카운터',in:'← ←',note:'적 발밑 금색 고리가 빛날 때',tg:['counter'],ev:[],len:150,counter:true}]
+let pracSel=0
+function startPractice(){narrative=false;newRun();beginStage(0);G.prac={hist:[],idle:0,done:{}};G.intro=0;G.lesson=false;G.p.sp=100;pracDummy()}
+function pracDummy(){G.ents=[];spawn('street','R',G.p.z);const e=G.ents[0];e.x=G.p.x+150;e.z=G.p.z;e.hp=e.maxhp=9999;setSt(e,'idle');e.face=-1;e.dummy=true}
+function pracMark(k){
+ const P=G.prac;if(!P||G.demo&&G.demo.quiet)return
+ P.hist.push(k);if(P.hist.length>12)P.hist.shift();P.idle=0
+ COMBOS.forEach((c,i)=>{const n=c.tg.length,h=P.hist.slice(-n);if(h.length===n&&h.every((v,j)=>v===c.tg[j])){
+  if(i===pracSel&&!G.demo){P.ok=90;sfx('levelup',.5)}
+  if(!G.demo)P.done[i]=true}})
+}
+// 실제 키 입력: 시연 중에는 막고, 연습 모드 전용 키를 처리한다
+function pracKey(k){
+ if(!G.prac||mode!=='game')return false
+ if(k==='Escape'){G.prac=null;G.demo=null;home();return true}
+ if(k==='KeyQ'||k==='PageUp'){pracPick(pracSel-1);return true}
+ if(k==='KeyE'||k==='PageDown'){pracPick(pracSel+1);return true}
+ if(k==='KeyR'){pracDemo();return true}
+ return !!G.demo
+}
+function pracPick(i){pracSel=(i+COMBOS.length)%COMBOS.length;G.demo=null;const c=COMBOS[pracSel];G.p.sp=c.sp??100;beep(700,900,.06,.04,'sine')}
+function pracReset(){
+ const p=G.p,c=COMBOS[pracSel]
+ for(let k in keys)delete keys[k];for(let k in pressAt)delete pressAt[k];dodgeReq=null;specialReq=0;G.kc=null
+ p.x=clamp(p.x,300,stageDef().L-500);p.z=110;p.y=p.vx=p.vy=p.vz=0;p.face=1;p.cd=0;p.inv=0;p.chainT=0;p.chainNext=null;setSt(p,'idle');p.hp=p.max;p.sp=c.sp??100
+ pracDummy();if(c.counter){const e=G.ents[0];e.x=p.x+170;e.cd=10}
+ G.prac.hist=[]
+}
+function pracDemo(){pracReset();G.demo={t:0,c:COMBOS[pracSel],up:[]}}
+function demoPress(k,hold=3){keys[k]=true;gameKey(k);G.demo.up.push([G.demo.t+hold,k])}
+// 한 틱: 시연 입력, 허수아비 관리 (tick 안에서 솔 갱신 전에 부른다)
+function pracTick(){
+ const P=G.prac;if(!P)return
+ const p=G.p,c=COMBOS[pracSel]
+ p.hp=p.max;if(c.sp===100&&p.st!=='atk'&&!G.demo)p.sp=100
+ if(!G.ents.length)pracDummy()
+ const e=G.ents[0]
+ if(e){if(e.hp<e.maxhp*.5)e.hp=e.maxhp
+  e.rest=c.counter?0:99
+  // 공격하지 않을 때는 솔 앞 150px 자리로 천천히 돌아온다
+  if(!c.counter&&['idle','walk'].includes(e.st)){const hx=p.x+(sign(e.x-p.x)||1)*150;e.x+=clamp(hx-e.x,-4,4);e.z+=clamp(p.z-e.z,-3,3);e.vx=e.vz=0;e.face=sign(p.x-e.x)||e.face}}
+ if(['idle','walk'].includes(p.st)){if(++P.idle>40)P.hist=[]}
+ if(P.ok>0)P.ok--
+ const D=G.demo;if(!D)return
+ for(const [t,k,h] of D.c.ev)if(t===D.t)demoPress(k,h||3)
+ if(D.c.counter&&e&&!D.fired&&inWindow(e)){D.fired=1;const back=sign(e.x-p.x)>0?'ArrowLeft':'ArrowRight';demoPress(back,2);D.again=D.t+4;D.back=back}
+ if(D.again===D.t)demoPress(D.back,2)
+ D.up=D.up.filter(([t,k])=>{if(t<=D.t){release(k);return false}return true})
+ if(++D.t>=D.c.len&&!G.kc){G.demo=null;for(let k in keys)delete keys[k]}
+}
+function pracPanel(){
+ const P=G.prac;if(!P)return
+ const x=900,y=140,w=350
+ box(x,y,w,520,'#0b1626e6',12,'#577080',1.5)
+ txt('콤보 리스트',x+18,y+26,20,paper,'left');prose('Q / E 선택   R 예시   Esc 나가기',x+w-16,y+27,13,ice,'right')
+ COMBOS.forEach((c,i)=>{const yy=y+58+i*27,act=i===pracSel
+  const on=ui(x+8,yy-12,w-16,24,()=>{if(pracSel===i)pracDemo();else pracPick(i)})
+  if(act||on)box(x+8,yy-12,w-16,24,act?'#24405af0':'#18293af0',6,act?rose:null,act?2:0)
+  txt((P.done[i]?'✓ ':'')+c.nm,x+20,yy,16,P.done[i]?mint:act?paper:'#cfe0ee','left')
+  txt(c.in,x+w-18,yy,15,act?lemon:'#9fc3d8','right')})
+ // 선택한 콤보 설명
+ const c=COMBOS[pracSel],by=y+50+COMBOS.length*27
+ box(x+8,by,w-16,520-(by-y)-10,'#132438f0',8)
+ txt(c.nm,x+20,by+20,18,lemon,'left');txt(c.in,x+20,by+46,22,paper,'left')
+ if(c.note)prose(c.note,x+20,by+70,14,ice,'left')
+ if(G.demo)txt('▶ 예시 재생 중',640,170,28,lemon,'center',5)
+ else if(P.ok>0)txt('성공!  '+c.nm,640,170,34,mint,'center',6)
+ // 예시 보기 버튼 (터치용)
+ const bx=x+w-120,bt=by+52,on=ui(bx,bt-16,104,32,pracDemo)
+ box(bx,bt-16,104,32,on?cream:'#2b4a3cf0',6,lemon,1.5);txt('예시 보기',bx+52,bt,15,on?navy:paper,'center')
 }
 // ───────────────────────── 이야기 · 메뉴 (데모의 장면을 그대로 옮김) ─────────────────────────
 let buttons=[],pointer={x:-1,y:-1},time=0,age=0,page=0,choices=[],sel=0
@@ -1796,6 +1887,9 @@ function title(){
  tBtn('st',72,404,484,94,'st0','st1','st2',startStory)
  tBtn('bt',62,518,250,64,'bt0','bt1',null,startBattle)
  tBtn('hp',318,518,250,64,'hp0','hp1',null,help)
+ {const on=ui(578,518,214,64,()=>titlePress('pr',startPractice)),pr=tPress&&tPress.k==='pr'
+  push();move(578+(pr?2:0),518+(pr?2:0));ctx.transform(1,0,-.18,1,10,0)
+  box(0,0,204,64,on?'#3a2a58f2':'#16132ee6',6,on?'#ffd6ec':'#c9b8e0',2);txt('연습 모드',94,30,24,on?'#fff':'#f3e9ff','center',.6);box(160,18,28,28,null,4,'#c9b8e0',1.5);txt('P',174,32,16,'#f3e9ff');pop()}
  spaced('BELT ACTION  PROTOTYPE',78,624,13,'#c9b8e0',5);for(let i=0;i<4;i++)poly([392+i*9,630,398+i*9,618,402+i*9,618,396+i*9,630],rose)
  prose('키보드가 반응하지 않으면 화면을 한 번 클릭하세요',78,651,15,'#d4cbe6')
  if(record){prose('♛',78,679,17,'#d4cbe6');spaced('최고 점수',100,679,14,'#d4cbe6',3);txt(String(record),190,679,17,'#ff8cc6','left')}
@@ -1858,7 +1952,7 @@ function draw(){
  else if(mode==='scene')scene()
  else if(mode==='up')training()
  else if(mode==='win'||mode==='lose')result(mode==='win')
- else{world();hud();topIcons()}
+ else{world();hud();pracPanel();topIcons()}
  if(mode==='help'||mode==='pause'){buttons=[];overlay()}
  cv.style.cursor=buttons.some(b=>over(...b))?'pointer':'default'
 }
@@ -1868,11 +1962,12 @@ function press(k){unlock()
  if(k==='KeyM'){mute();return}
  if(k==='KeyF'){full();return}
  if(k==='KeyT'&&(mode==='game'||mode==='pause'||mode==='title')){openEditor();return}
- if(mode==='title'){if(k==='Enter'||k==='KeyZ'||k==='Space')titlePress('st',startStory);else if(k==='KeyX')titlePress('bt',startBattle);else if(k==='KeyH')titlePress('hp',help);return}
+ if(mode==='title'){if(k==='Enter'||k==='KeyZ'||k==='Space')titlePress('st',startStory);else if(k==='KeyX')titlePress('bt',startBattle);else if(k==='KeyH')titlePress('hp',help);else if(k==='KeyP')titlePress('pr',startPractice);return}
  if(mode==='scene'){if(k==='Escape')skip();else if(['Enter','KeyZ','Space','ArrowRight'].includes(k))advance();else if(k==='ArrowLeft'&&((page>0&&page<=7)||page>10))cue(page-1);return}
  if(mode==='win'||mode==='lose'){if(k==='Escape')home();if(k==='Enter'||k==='Space')mode==='lose'?restart():(narrative?startStory():startBattle());return}
  if(mode==='help'){if(['Escape','KeyH','Enter','Space'].includes(k))go(returnMode);return}
  if(k==='KeyH'&&['pause','game'].includes(mode)){help();return}
+ if(pracKey(k))return
  if(k==='Escape'||k==='KeyP'){pause();return}
  if(mode==='up'){trainKey(k);return}
  if(k==='Enter'||k==='Space'){if(mode==='pause')pause();return}
