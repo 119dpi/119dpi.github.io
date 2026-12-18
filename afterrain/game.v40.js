@@ -88,8 +88,8 @@ const TIP={"p":{"j0":[95,42],"j1":[98,43],"j2":[106,22],"j3":[112,23],"j4":[124,
 // 단위: 시간 = 틱(1/60초), 거리 = 화면 픽셀. 히트박스 box = [앞쪽 x 시작, x 끝, 발에서 위로 y 시작, y 끝] (얼굴 기준선이 0)
 const DATA_DEFAULT={
 TUNE:{
- walkX:3.8,walkZ:2.7,runX:8.4,dashX:12.5,dashT:16,dashInv:8,backX:12,backT:13,backInv:11,sideZ:9,sideT:12,sideInv:10,
- dodgeCd:14,jumpV:14.2,grav:.86,jumpX:4.2,runJumpX:8.5,buffer:16,chainT:24,counterWin:13,assistZ:7,
+ walkX:3.8,walkZ:2.7,runX:8.4,dashX:13,dashT:12,dashInv:8,backX:12,backT:13,backInv:11,sideZ:9,sideT:12,sideInv:10,
+ dodgeCd:14,jumpV:14.2,grav:.86,jumpX:4.2,runJumpX:8.5,buffer:16,chainT:24,counterWin:24,assistZ:7,
  hurtBox:[-30,30,0,200],zr:22,depth:[0,215],playerHp:120,spinCost:7,spPerHit:4,spPerfect:25,
  maxAttackers:2,maxOnScreen:4,slowPerfect:42
 },
@@ -212,7 +212,8 @@ function gameKey(code){
  const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}
  if(dirs[code]){
   let [x,z]=dirs[code],p=G.p
-  if(tapInfo&&tapInfo.code===code&&G.tick-tapInfo.t<=16){dodgeReq={x,z,face:tapInfo.face,t:G.tick};tapInfo=null}
+  // 첫 입력을 8틱 넘게 눌렀으면(걸어서 돌아선 것) 지금 바라보는 방향 기준 → 그쪽으로 대시. 짧게 톡톡이면 처음 바라보던 방향 기준
+  if(tapInfo&&tapInfo.code===code&&G.tick-tapInfo.t<=16){const held=(tapInfo.up??G.tick)-tapInfo.t;dodgeReq={x,z,face:held>8?p.face:tapInfo.face,t:G.tick};tapInfo=null}
   else tapInfo={code,t:G.tick,face:p.face}
   return
  }
@@ -231,6 +232,7 @@ function animFrame(set,name,t){let seq=ANIMS[set][name]||ANIMS[set].idle,L=seqLe
 function say(t,d=70){G.say=t;G.sayT=d}
 function trail(o,frame,sheet,metaKey){if(G.tick%2)return;G.fx.push({k:'trail',x:o.x,z:o.z,y:o.y,face:o.face,frame,sheet,meta:metaKey,t:.2})}
 // 대시 속도선 (Tempest 팩 dash: 몸 뒤로 분홍·하늘색 가는 선 28개, lighter)
+function fxTag(e,t,c){G.fx.push({k:'tag',x:e.x,z:e.z,y:e.y,t:.7,T:.7,txt:t,c})}
 function fxDashLines(o,life=.3,n=28,spread=320){G.fx.push({k:'dashl',x:o.x,z:o.z,y:o.y,face:o.face,t:life,T:life,n,spread,seed:floor(rand(0,500))})}
 
 // ── 새 게임 / 구역 ──
@@ -330,8 +332,9 @@ function startDodge(r){
   G.slow=TUNE.slowPerfect;p.sp=min(100,p.sp+TUNE.spPerfect);if(p.sk.vamp)p.hp=min(p.max,p.hp+p.sk.vamp)
   addStyle('dodge',4);G.comboT=110
   let target=kind==='back'&&threats.map(e=>e).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x)).find(e=>sign(e.x-p.x)===p.face&&abs(e.x-p.x)<380&&abs(e.z-p.z)<120)
-  if(target){G.perfect++;setSt(p,'counter');p.ct=target;p.inv=40;say('퍼펙트 카운터!',60);fxSpeed(.8)}
-  else{say('완벽 회피!',50);fxSpeed(.6)}
+  // 카운터(백스텝)와 완벽 회피(대시·옆걸음)를 색으로 확실히 구분: 금색 vs 하늘색
+  if(target){G.perfect++;setSt(p,'counter');p.ct=target;p.inv=40;say('COUNTER!',70);fxSpeed(.9);G.flashC={c:'255,206,80',t:14,T:14};sfx('kick7',.5)}
+  else{say('완벽 회피',55);fxSpeed(.6);G.flashC={c:'140,230,255',t:12,T:12};fxDashLines(p,.35,28)}
   sound('ok')
  }
 }
@@ -556,16 +559,21 @@ function hitEnemy(e,m,hb){
  if(e.st==='fall')dmg*=max(.45,1-e.juggle*.12)
  if(armor)dmg*=.5
  dmg=max(1,round(dmg));e.hp-=dmg;e.flash=6;G.lastFoe=e;G.lastFoeT=240
- p.hitAny=true;p.sp=min(100,p.sp+(key==='super'?0:TUNE.spPerHit*(p.sk.charge?2:1)))
+ p.hitAny=true;p.sp=min(100,p.sp+(key==='super'?0:TUNE.spPerHit*(p.sk.charge?2:1)*(m.f==='p'?2:1)))  // 펀치는 SP 2배
  let knock=m.knock,heavy=!!knock&&knock!=='pop'||m.dmg>=12
  if(key==='super'&&p.t>=40)knock='launch'
  else{
   if(e.st!=='fall'&&!knock){e.chainHits++;if(e.chainHits>=9)knock='down'}
   if(e.hp<=0)knock=knock==='blast'?'blast':'down'
+  // 펀치와 킥의 역할: 공격을 준비하는(휘두르기 직전) 적은 펀치로만 끊긴다. 약한 킥은 버티고 그대로 공격해 온다
+  if(e.st==='atk'&&e.ph==='wind'&&!knock&&(m.big||0)<2&&e.hp>0){
+   if(m.f==='k'){e.shk=8;fxTag(e,'버팀','#9fd8ff');return}
+   if(m.f==='p'){fxTag(e,'끊기!','#ffd35a');e.intr=12}
+  }
   if(e.st==='atk'){e.ph=null}
   if(!knock){
    if(e.st==='fall'){e.vy=max(e.vy,m.jv||5);if(m.jx)e.vx=dir*m.jx;e.juggle++}
-   else{setSt(e,'hurt');e.stun=m.stun||14;e.vx=0;e.slide={x0:e.x,d:dir*(m.push??(m.big?60:40))*FXSC};e.hk=m.big||m.dmg>=10?'stagger':(e.hitN=(e.hitN||0)+1)%2?'hurtHi':'hurtLo'}
+   else{setSt(e,'hurt');e.stun=(m.stun||14)+(e.intr||0);e.intr=0;e.vx=0;e.slide={x0:e.x,d:dir*(m.push??(m.big?60:40))*FXSC};e.hk=m.big||m.dmg>=10?'stagger':(e.hitN=(e.hitN||0)+1)%2?'hurtHi':'hurtLo'}
   }else{
    if(knock==='slam'){if(e.st!=='fall'){setSt(e,'fall');e.juggle=1}e.y=max(e.y,1);e.vy=-17;e.vx=dir*1.2;e.slam=true;e.blast=false}
    else if(knock==='pop'&&e.st!=='fall'&&e.y<=0&&key!=='super'){setSt(e,'hurt');e.stun=18;e.vx=dir*2;e.hk='hurtHi'}
@@ -581,6 +589,8 @@ function hitEnemy(e,m,hb){
  koMark(e)
  // 손맛
   let big=m.big||0;if(knock&&knock!=='pop')big=max(big,2);if(e.hp<=0)big=2
+  // 던파식 타격감: 맞은 적이 부르르 떨고, 아주 짧게 멈춘다(경직)
+  e.shk=big>=2?12:big?9:7;G.hstop=max(G.hstop||0,big>=2?5:big?4:3)
  fxHit(key,hx,hy,dir,big)
  countHit(key,dmg)
  if(p.st==='aatk'&&key==='aknee'){p.vy=max(p.vy,4.5)}
@@ -612,6 +622,7 @@ function recTick(p){
 }
 function hurtPlayer(e,m){
  let p=G.p,dir=e.face
+ if(p.st==='kc'||G.kc)return
  p.hp=max(0,p.hp-m.dmg);p.hurtN++;p.hurtT=90;resetCombo();p.chainT=0;p.linked=false;p.mv=null
  p.face=-dir||p.face
  if(m.knock||p.hurtN>=3||p.hp<=0||p.y>0){p.hurtN=0;recStart(p,'knockdown');setSt(p,'fall');if(p.hp<=0&&!G.ko&&!p.ko){p.ko=true;koStart(p)}}
@@ -628,7 +639,7 @@ function pickMove(e){
  let near=list.filter(k=>k!=='slide'&&k!=='rush');return near[floor(random()*near.length)]||list[0]
 }
 function startEAtk(e,key){
- e.mvKey=key;setSt(e,'atk');e.ph='wind';e.pt=0;e.evaded=false;e.hitDone=false
+ e.mvKey=key;setSt(e,'atk');e.ph='wind';e.pt=0;e.evaded=false;e.hitDone=false;e.cued=false
  e.phLen=round(seqLen(EMOVES[key].wind)*e.type.wind*(G.stage===2?.85:1));e.face=sign(G.p.x-e.x)||e.face
  if(e.type.boss||key==='slide'||key==='rush')sound('warn')
 }
@@ -688,7 +699,7 @@ function updEnemy(e,i){
    e.vx*=.75
    if(e.pt>=seqLen(m.rec)){
     if(m.then&&(e.hitDone||random()<.6)){startEAtk(e,m.then);break}
-    setSt(e,'idle');e.cd=t.boss?rand(16,42):rand(35,85);e.open=t.guard?55:0
+    setSt(e,'idle');e.cd=t.boss?rand(32,60):rand(35,85);e.open=t.guard?55:0
     if(!t.boss&&random()<.5){e.tok=false;e.rest=rand(50,130)}
    }
   }else{setSt(e,'idle')}
@@ -712,7 +723,7 @@ function updEnemy(e,i){
   }
   break}
  case 'down':{e.vx*=.7;if(e.hp<=0){setSt(e,'dead');break}if(e.t>=(t.boss?30:40)){setSt(e,'getup');e.inv=22}break}
- case 'getup':{e.vx=0;if(e.t>=18){
+ case 'getup':{e.vx=0;if(e.t>=(t.boss?34:18)){
    // 기상 반격: 일어날 때 바로 붙어 있으면 무적 상태로 걷어찬다
    if(abs(p.x-e.x)<135&&abs(p.z-e.z)<34&&p.st!=='down'&&p.st!=='getup'){e.face=sign(p.x-e.x)||e.face;startEAtk(e,META[e.meta]&&META[e.meta].O3?'wake':e.type.moves[0]);e.inv=24;say('기상 반격!',40)}
    else{setSt(e,'idle');e.cd=max(e.cd,t.boss?8:30);e.inv=30}}break}
@@ -759,10 +770,16 @@ function tick(){
  if(G.intro>0){G.intro--;if(G.intro>40)return}
 
  if(G.cutin>0){G.cutin--;return}
+ for(const e of G.ents)if(e.shk>0)e.shk--
+ if(G.hstop>0){G.hstop--;if(!G.kc)return}
  G.elapsed+=1/60
  if(G.comboT>0){G.comboT--;if(!G.comboT)resetCombo()}
  updPlayer()
+ if(G.kc&&G.p.st!=='kc')kcEnd(false)
  koTick()
+ // 카운터 타이밍이 열리는 순간 '팅' 소리 (금색 테두리 + 머리 위 ! 와 함께)
+ for(const e of G.ents)if(!e.cued&&inWindow(e)){e.cued=true;beep(1480,1760,.12,.06,'sine')}
+ if(G.flashC&&--G.flashC.t<=0)G.flashC=null
  let slowStep=G.slow>0?(G.tick%4===0):true
  if(G.slow>0)G.slow--
  if(G.training>0){G.training--;slowStep=G.tick%8===0}
@@ -810,6 +827,7 @@ function recolor(img,hue,tint){
  g.putImageData(d,0,0);return c
 }
 function prepareSheets(){
+ {const c=document.createElement('canvas');c.width=IMG.strip.width;c.height=IMG.strip.height;const x=c.getContext('2d');x.filter='saturate(1.2) contrast(1.06) blur(0.4px)';x.drawImage(IMG.strip,0,0);IMG.strip=c}  // 배경: 철망 자글거림 완화 + 색감 진하게
  SHEETS.sol=IMG.sol;SHEETS.solk=IMG.solk;SHEETS.solr=IMG.solr;SHEETS.solj=IMG.solj;SHEETS.solf=IMG.solf;SHEETS.crew=IMG.crew;SHEETS.son=IMG.son;SHEETS.luna=IMG.luna
  SHEETS.g1=recolor(IMG.son,.55,[.98,.55,.0,.22])   // 붉은 교복 + 푸른 머리
  SHEETS.g2=recolor(IMG.luna,.12,[.6,.35,.45,.2])   // 보라 교복 + 연노랑 재킷
@@ -914,7 +932,7 @@ function world(){
  if(cy>0.5){push();move(0,cy*.45);drawBG();pop();let s=stageDef(),img=IMG.strip;ctx.drawImage(img,s.bg.flip?img.width-s.bg.x-G.cam-W:s.bg.x+G.cam,0,W,3,0,0,W,cy*.45+1);move(0,cy)}
  else drawBG()
  // 예시처럼 배경을 가라앉혀 효과가 돋보이게 + 바닥 빗방울 파문
- box(-W,-H,W*3,H*3,`rgba(14,16,40,${(G.dim??.14).toFixed(3)})`)
+ box(-W,-H,W*3,H*3,`rgba(14,16,40,${(G.dim??.06).toFixed(3)})`)
  drawRipples()
  let p=G.p,list=[p,...G.ents].filter(o=>o.st!=='kc').sort((a,b)=>a.z-b.z||(a===p?1:-1))
  for(let o of list)if(!(o.st==='dead'&&o.t%6<3))shadow(o)
@@ -940,9 +958,15 @@ function world(){
    if(e.st==='dead'&&e.t%6<3)continue
    if(e.st==='hurt'&&fr[0]==='C')opt.rot=-.13*min(1,e.t/3)
    if(e.inv>0&&e.st!=='atk'&&G.tick%6<3)opt.alpha=.5
-   if(e.st==='atk'&&e.ph==='wind'&&!e.evaded&&e.phLen-e.pt<=TUNE.counterWin)opt.glow=gold
+   const win=inWindow(e)
+   if(win)opt.glow=gold
    if(e.st==='idle'&&e.type.guard&&e.open<=0)opt.sy=1
-   drawSprite(e.sheet,e.meta,fr,e.x,e.z,e.y,e.face,opt)
+   const sx2=e.shk>0?((e.shk%2)*2-1)*(2+e.shk*.45):0
+   drawSprite(e.sheet,e.meta,fr,e.x+sx2,e.z,e.y,e.face,opt)
+   // 카운터 타이밍 표시: 발밑 금색 고리 + 머리 위 '!' (깜빡임 없이 확실하게)
+   if(win){const sx=e.x-G.cam,sy=GY+e.z,pu=1+.12*sin(G.tick*.5)
+    push();ctx.globalAlpha=.85;oval(sx,sy,58*pu,15*pu,null,gold,3);pop()
+    push();move(sx,sy-e.y-334);scale(pu,pu);box(-17,-24,34,48,'#1a1030e0',8,gold,3);txt('!',0,1,34,gold,'center',0);pop()}
    if(e.type.guard&&e.open>0&&e.hp>0&&e.st!=='down'&&G.tick%20<12)txt('빈틈!',e.x-G.cam,GY+e.z-262,20,lemon,'center',5)
    if(e.st==='guard'){push();move(e.x-G.cam+e.face*38,GY+e.z-130);ctx.globalAlpha=.55;oval(0,0,18,64,null,ice,4);pop()}
   }
@@ -958,9 +982,10 @@ function world(){
  drawVignette()
  koDraw()
  if(cf.light>.002)box(0,0,W,H,`rgba(255,239,208,${min(.5,cf.light).toFixed(3)})`)
+ if(G.flashC){const k=G.flashC.t/G.flashC.T;box(0,0,W,H,`rgba(${G.flashC.c},${(.32*k).toFixed(3)})`)}
 }
 function drawFx(){
- for(let f of G.fx){if(f.k==='impact')drawImpact(f);else if(f.k==='splash')drawSplash(f);else if(f.k==='dashl')drawDashLines(f)}
+ for(let f of G.fx){if(f.k==='impact')drawImpact(f);else if(f.k==='splash')drawSplash(f);else if(f.k==='dashl')drawDashLines(f);else if(f.k==='tag'){const u=1-f.t/f.T;push();ctx.globalAlpha=min(1,(1-u)*2);txt(f.txt,f.x-G.cam,GY+f.z-f.y-230-u*30,24,f.c,'center',5,navy);pop()}}
 }
 function drawDashLines(f){
  const u=1-f.t/f.T,a=sin(PI*min(1,u*1.6))*(1-u*.4),sc=FXSC,frand2=i=>frand(i+f.seed)
@@ -1122,7 +1147,7 @@ function updCam(){
  let fx=clamp(wx-G.cam,300,980),fy=clamp(GY+(e&&fight?(p.z+e.z)/2:p.z)-wy*.5-120,260,560)
  const ease=(c,t,k,mx)=>c===undefined||isNaN(c)?t:c+clamp((t-c)*k,-mx,mx)
  G.zfx=ease(G.zfx,fx,.05,5);G.zfy=ease(G.zfy,fy,.05,4)
- let d=air&&fight?.42:fight?.24:.14;G.dim=G.dim===undefined||isNaN(G.dim)?.14:G.dim+(d-G.dim)*.06
+ let d=air&&fight?.3:fight?.15:.06;G.dim=G.dim===undefined||isNaN(G.dim)?.06:G.dim+(d-G.dim)*.06
 }
 
 // ── 그리기 (fight.js 원본 함수) ──
@@ -1156,8 +1181,8 @@ function drawSplash(f){
  ctx.restore()
 }
 // 비와 바닥 파문 (원본은 월드에 그렸고, 여기선 화면 기준)
-function drawRain(){ctx.save();const f=G.tick;ctx.strokeStyle='#e1edff4a';ctx.lineWidth=.7;ctx.beginPath()
- for(let i=0;i<230;i++){let x=(frand(i)*2300+2300-f*(.52+frand(i+310)*.6))%2300-190,y=(frand(i+200)*830+f*(6+frand(i+520)*7))%830-70;ctx.moveTo(x*.56,y*.87);ctx.lineTo(x*.56-1.15,y*.87+8.5)}
+function drawRain(){ctx.save();const f=G.tick;ctx.strokeStyle='#e1edff38';ctx.lineWidth=.7;ctx.beginPath()
+ for(let i=0;i<150;i++){let x=(frand(i)*2300+2300-f*(.52+frand(i+310)*.6))%2300-190,y=(frand(i+200)*830+f*(6+frand(i+520)*7))%830-70;ctx.moveTo(x*.56,y*.87);ctx.lineTo(x*.56-1.15,y*.87+8.5)}
  ctx.stroke();ctx.restore()}
 function drawRipples(){const f=G.tick;ctx.save()
  for(let i=0;i<104;i++){let d=(frand(210+i)*55+f)%55;if(d<17)farc(frand(520+i)*1400-60,GY-40+frand(190+i)*260,d*.97*.8+.2,d*.22*.8+.2,.3,4.3,.65,'rgba(224,247,255,'+(.34-d*.02)+')')}
@@ -1595,7 +1620,7 @@ function press(k){unlock()
  if(k==='KeyG'&&G.debug){G.p.sp=100;return}
  keys[k]=true;gameKey(k)
 }
-function release(k){delete keys[k]}
+function release(k){delete keys[k];if(typeof tapInfo!=='undefined'&&tapInfo&&tapInfo.code===k&&tapInfo.up===undefined)tapInfo.up=G.tick}
 const editor=$('#editor'),edtext=$('#edtext')
 function openEditor(){
  if(editor.style.display==='flex'){closeEditor();return}
