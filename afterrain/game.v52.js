@@ -310,7 +310,7 @@ function atkKind(key){const m=MOVES[key];if(!m)return null;if(m.kind!==undefined
 function startMove(key){
  if(!moveOpen(key))return  // 기술 훈련 단계에서 아직 안 열린 연속기
  if(G.prac)pracMark(key)
- let p=G.p,m=MOVES[key];if(p.st==='atk'&&p.str)strAdd(key);else strBegin(key);p.mv=key;p.y0=max(p.y,1);p.x0=p.x;p.adj=0;p.slideV=0;setSt(p,m.air?'aatk':'atk');p.hitList=new Set();p.hitAny=false
+ let p=G.p,m=MOVES[key];if(p.st==='atk'&&p.str)strAdd(key);else strBegin(key);p.mv=key;p.y0=max(p.y,1);p.x0=p.x;p.adj=0;p.slideV=0;p.slideK=0;p.dv0=0;setSt(p,m.air?'aatk':'atk');p.hitList=new Set();p.hitAny=false
  if(!m.air&&!(m.pos&&m.f!=='p')){
   // 깊이 보정: 앞쪽 가까운 적에게 z를 조금 맞춰 준다
   let ix=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)
@@ -434,7 +434,7 @@ function updPlayer(){
   break}
  case 'jump':{
   // 점프 X: 내려찍기 강하 (사용자: 점프 킥이 허접)
-  if(took('KeyX')&&!p.kicked){p.kicked=true;p.y0=max(p.y,40);cmdSeqFake();cStart('dive',!!p.str&&p.str.n>0&&p.hitAny);break}
+  if(took('KeyX')&&!p.kicked){p.kicked=true;const vx=abs(p.vx),vy=p.vy;p.y0=max(p.y,40);cmdSeqFake();if(cStart('dive',!!p.str&&p.str.n>0&&p.hitAny)){p.dv0=clamp(vy,0,6);p.slideV=vx*.9;p.slideK=.94}break}
   if(took('KeyZ')&&p.knees<2){p.knees++;startMove('aknee');break}
   if(trySpecial())break
   break}
@@ -458,7 +458,7 @@ function updPlayer(){
   // 공중 기술: 정해 둔 높이 곡선을 따른다
   // 발차기 팩: 원본 연출의 위치·높이 궤적을 그대로 따른다
   contactAssist(p,m)
-  if(p.slideV){p.x0+=p.face*p.slideV;p.slideV*=.84;if(p.slideV<.4)p.slideV=0}
+  if(p.slideV){p.x0+=p.face*p.slideV;p.slideV*=p.slideK||.84;if(p.slideV<.4)p.slideV=0}
   if(m.pos){let q=m.pos[min(p.t,m.pos.length-1)];p.vx=0;let nx=p.x0+p.face*q[0]
    p.x=nx;p.vy=q[1]-p.y;if(q[1]<=0&&p.y<=0){p.y=0;p.vy=0}}
   if(m.f==='c')cmdTick(p,m)
@@ -909,7 +909,9 @@ function cStretch(c,k){
  const fr=[];for(const [f,d] of c.seq)for(let i=0;i<d;i++)fr.push(f)
  const T=fr.length,map=[],nf=[],np=[];let acc=0
  for(let i=0;i<T;i++){map[i]=nf.length;acc+=S;let r=floor(acc);acc-=r;if(hit.has(i))r+=i===last?hl:hm;r=max(1,r)
-  for(let j=0;j<r;j++){nf.push(fr[i]);np.push(c.pos[min(i,c.pos.length-1)])}}
+  // 늘린 틱 사이 위치는 다음 틱 쪽으로 보간한다 (같은 자리 반복 = 계단처럼 끊겨 보였다). 타격 멈춤 틱은 제자리
+  const a=c.pos[min(i,c.pos.length-1)],b=c.pos[min(i+1,c.pos.length-1)],hold=hit.has(i)?(i===last?hl:hm):0,mv=max(1,r-hold)
+  for(let j=0;j<r;j++){nf.push(fr[i]);const u=j<hold?0:(j-hold)/mv;np.push([a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u])}}
  map[T]=nf.length;const M=t=>map[min(max(0,t),T)]
  const seq=[];for(const f of nf){const l=seq[seq.length-1];if(l&&l[0]===f)l[1]++;else seq.push([f,1])}
  return {...c,seq,pos:np,hits:c.hits.map(h=>({...h,t:M(h.t)})),sfx:c.sfx.map(q=>[M(q[0]),q[1],q[2]]),evade:c.evade&&[M(c.evade[0]),M(c.evade[1])],tmap:M}
@@ -1036,7 +1038,8 @@ function cmdReach(p,m){
 function cmdTick(p,m){
  if(m.pos)cmdReach(p,m)
  if(m.evade&&p.t>=m.evade[0]&&p.t<=m.evade[1])p.inv=max(p.inv,2)
- if(m.dive&&m.pos){const q=m.pos[min(p.t,m.pos.length-1)],y0=m.pos[0][1]||1;p.vy=q[1]*(p.y0/y0)-p.y;if(q[1]<=0&&p.y<=0){p.y=0;p.vy=0}}
+ // 강하: 누른 순간 높이·상승 속도에서 시작해 타격 순간 땅에 닿는 포물선 (팩 곡선은 수직으로 뚝 떨어졌다)
+ if(m.dive){const h=m.hits[0].t,t=min(p.t,h),v0=p.dv0||0,g=2*(p.y0+v0*h)/(h*h),y=max(0,p.y0+v0*t-.5*g*t*t);p.vy=y-p.y;if(y<=0&&p.y<=0){p.y=0;p.vy=0}}
  for(const h of m.hits){
   if(h.t!==p.t)continue
   p.hitList=new Set();HITSND[p.mv]=h.snd||'kick0'
