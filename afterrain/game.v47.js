@@ -896,26 +896,27 @@ function cmdNote(code){
  const p=G.p;if(!p)return
  const h=G.dh||(G.dh=[]),now=G.tick
  while(h.length&&now-h[0].t>48)h.shift()
- h.push({k:code,t:now,face:h.length?h[0].face:p.face})
+ h.push({k:code,t:now,face:p.face})
  if(h.length>8)h.shift()
 }
-function cmdSeq(){
- const h=(G.dh||[]).filter(e=>G.tick-e.t<=48);if(!h.length||G.tick-h[h.length-1].t>15)return {s:'',face:G.p.face}
- const face=h[0].face
- return {s:h.map(e=>{const d=DIRK[e.k];return typeof d==='number'?(d===face?'F':'B'):d}).join(''),face}
-}
+// 방향 기록: 각 입력은 누를 때 보던 쪽을 기억한다. 커맨드는 그 커맨드의 첫 입력 때 보던 쪽 기준으로 읽는다
+// (예전엔 기록 전체의 첫 입력 기준이라, 걷다 돌아선 뒤 ↑Z·A를 쓰면 예전 방향으로 돌아버렸다)
+function cmdHist(){const h=(G.dh||[]).filter(e=>G.tick-e.t<=48);return !h.length||G.tick-h[h.length-1].t>15?[]:h}
+function cmdLetters(sub,face){return sub.map(e=>{const d=DIRK[e.k];return typeof d==='number'?(d===face?'F':'B'):d}).join('')}
+function cmdSeq(){const h=cmdHist();if(!h.length)return {s:'',face:G.p.face};const face=h[h.length-1].face;return {s:cmdLetters(h,face),face}}
+function cmdEnd(h,x){if(h.length<x.length)return false;const sub=h.slice(-x.length),f=sub[0].face;if(cmdLetters(sub,f)!==x)return false;G.cmdFace=f;return true}
 function cmdClear(){G.dh=[]}
 function cmdLv(k){return trLv('tec')>=(CMD_LV[k]||1)}
 // 버튼 + 방향 기록 → 기술 이름 (팩 engine.js command()와 같은 순서)
 function cmdFor(btn,ctx){
- const {s}=cmdSeq(),p=G.p,end=x=>s.endsWith(x)
- let k=null
+ const h=cmdHist(),p=G.p,end=x=>cmdEnd(h,x)
+ let k=null;G.cmdFace=null
  if(btn==='ZX')k=end('DFDF')?'rain':null
  else if(btn==='A')k='bob'
  else if(btn==='Z')k=end('BFBF')?'storm':end('DU')?'knee':end('DF')?'rush':end('FF')?'jabstep':end('DB')?'weave':end('DD')?'inside':end('FD')?'over':
   end('F')&&ctx.near&&ctx.hold?'grab':end('B')&&ctx.still?'pull':(end('U')||keys.ArrowUp)?'upper':null
  else if(btn==='X')k=end('DB')?'sweep':end('DF')?'spin':null
- if(!k||!cmdLv(k))return null
+ if(!k||!cmdLv(k)){G.cmdFace=null;return null}
  if(MOVES['c_'+k].sp&&p.sp<100)return null
  return k
 }
@@ -930,7 +931,7 @@ function strAdd(key){
 }
 // 커맨드 기술 시작 (얼굴 방향은 입력을 시작할 때 보던 쪽)
 function cStart(k,link){
- const p=G.p,key='c_'+k,m=MOVES[key],{face}=cmdSeq()
+ const p=G.p,key='c_'+k,m=MOVES[key],face=G.cmdFace;G.cmdFace=null
  if(link){if(!strCan(key))return false}
  if(m.sp){if(p.sp<100)return false;p.sp=0;if(k==='rain'){G.cutin=40}p.inv=max(p.inv,60);sfx('levelup',.45)}
  cmdClear();p.face=face||p.face
@@ -975,7 +976,7 @@ function cmdCancel(p){
 // 대시(→→) 중 Z = 더블 잽, 옆걸음(↓↓) 중 Z = 보디 연타
 function cmdDash(){if(cmdLv('jabstep')&&took('KeyZ')){cmdSeqFake('FF');return cStart('jabstep',false)}return false}
 function cmdSide(){if(cmdLv('inside')&&G.p.t<=10&&took('KeyZ')){cmdSeqFake('DD');return cStart('inside',false)}return false}
-function cmdSeqFake(){G.dh=[]}
+function cmdSeqFake(){G.dh=[];G.cmdFace=null}
 // 기술 한 틱: 맞는 순간마다 판정, 위빙 회피 무적, 강하는 뛴 높이에서 시작
 // 붙기: 다음 타격 시점에 맞는 자리로 솔을 조금씩 옮긴다 (팩은 기술마다 상대 거리를 맞춰 시연했다)
 function cmdReach(p,m){
