@@ -469,7 +469,8 @@ function updPlayer(){
   // 연계: 펀치 → 다음 펀치 / 킥
   let canChain=m.chain!==undefined&&p.t>=m.chain&&(!m.chainEnd||p.t<=m.chainEnd)
   // 연타 중 반대 방향키 + 공격: 돌아서 새로 친다 (뒤에서 오는 적 대응)
-  if(canChain&&ix&&ix!==p.face&&(peek('KeyZ')||peek('KeyX'))&&m.f!=='c'){p.face=ix;if(took('KeyZ')){startMove('jab');break}took('KeyX');startMove('front');break}
+  // (↓← 같은 커맨드를 넣는 중이면 돌지 않는다)
+  if(canChain&&ix&&ix!==p.face&&(peek('KeyZ')||peek('KeyX'))&&m.f!=='c'&&!cmdHist().some(e=>e.k==='ArrowDown'||e.k==='ArrowUp')){p.face=ix;if(took('KeyZ')){startMove('jab');break}took('KeyX');startMove('front');break}
   // 펀치 2타째부터 맞힌 뒤 X: 날아차기 연출(영상 fight.js)로 이어진다. 연출을 못 걸면 발차기 연타로
   if(canChain&&['jab2','jab3','lhook','rhook'].includes(p.mv)&&p.hitAny&&peek('KeyX')&&!keys.ArrowDown){took('KeyX');if(moveOpen('cine')&&kcTry(30)){if(G.prac)pracMark('CINE');break}startMove('k2');break}
   if(canChain&&m.f!=='r'&&peek('KeyZ')){took('KeyZ');let n=m.f==='p'&&m.next?m.next:'jab';startMove(n);break}
@@ -611,7 +612,10 @@ function hitEnemy(e,m,hb){
  let knock=m.knock,heavy=!!knock&&knock!=='pop'||m.dmg>=12
  if(key==='super'&&p.t>=40)knock='launch'
  else{
-  if(e.st!=='fall'&&!knock){e.chainHits++;if(e.chainHits>=9)knock='down'}
+  // 콤보 중(연결 2개째부터)에는 넘어뜨리지 않고 띄워서 계속 이어 칠 수 있게 (사용자: 쓰기도 전에 넘어짐)
+  const inStr=p.str&&p.str.n>=2&&e.hp>0
+  if(e.st!=='fall'&&!knock){e.chainHits++;if(e.chainHits>=(inStr?16:9))knock='down'}
+  if(inStr&&knock==='down'){knock='launch';m={...m,lv:7,lx:2}}
   if(e.hp<=0)knock=knock==='blast'?'blast':'down'
   // 펀치: 공격을 준비하는 적을 끊는다 (경직 더 길게)
   if(e.st==='atk'&&e.ph==='wind'&&!knock&&e.hp>0&&kind==='p'){fxTag(e,'끊기!','#ffd35a');e.intr=16}
@@ -954,7 +958,7 @@ function cmdFor(btn,ctx){
  let k=null;G.cmdFace=null
  if(btn==='ZX')k=end('DFDF')?'rain':null
  else if(btn==='A')k='bob'
- else if(btn==='Z')k=end('BFBF')?'storm':end('DU')?'knee':end('DF')?'rush':end('FF')?'jabstep':end('DB')?'weave':end('DD')?'inside':end('FD')?'over':
+ else if(btn==='Z')k=end('DBDF')?'storm':end('DU')?'knee':end('DF')?'rush':end('FF')?'jabstep':end('DB')?'weave':end('DD')?'inside':end('FD')?'over':
   end('B')&&ctx.still?'pull':(end('U')||keys.ArrowUp)?'upper':null
  else if(btn==='X')k=end('DB')?'sweep':end('DF')?'spin':null
  if(!k||!cmdLv(k)){G.cmdFace=null;return null}
@@ -1340,7 +1344,7 @@ function hud(){
   let t=G.sayT>0?G.say:'0'+(G.stage+1)+'  /  '+chapters[G.stage]
   push();move(640,229);ctx.transform(1,0,-.13,1,0,0);box(-300,-36,600,72,gradient(-300,0,300,0,'#150e2c00',navy,navy,navy,'#150e2c00'));txt(t,0,1,40,lemon,'center',2,lemon);pop()
  }
- let keysHelp=[['← ↑ ↓ →','이동'],['Z','펀치'],['X','킥'],['C','점프'],['→→','대시'],['←←','백스텝'],['Z+X','회오리'],['H','조작법']]
+ let keysHelp=[['← ↑ ↓ →','이동'],['Z','펀치'],['X','킥'],['C','점프'],['→→','대시'],['←←','백스텝'],['Z+X','회오리'],['L','콤보'],['H','조작법']]
  box(0,684,1280,36,gradient(0,684,0,720,'#130d3300','#130d33da'))
  let x=70;for(let [k,t] of keysHelp){let w=k.length>5?86:k.length>1?50:28;box(x,690,w,24,cream,5);txt(k,x+w/2,702,15,navy);txt(t,x+w+8,702,15,'white','left',3);x+=w+86}
  if(G.cutin>0)cutIn((46-G.cutin)/60)
@@ -1923,7 +1927,7 @@ const COMBOS=[
  {lv:3,nm:'보디 연타·체크 훅',in:'↓ ↓  Z',tg:['c_inside'],ev:[[0,'ArrowDown',3],[6,'ArrowDown',3],[10,'KeyZ']],len:80},
  {lv:4,nm:'잽·오버핸드',in:'→ ↓  Z',tg:['c_over'],ev:[[0,'ArrowRight',3],[4,'ArrowDown',3],[8,'KeyZ']],len:80},
  {lv:5,nm:'비 가르기',in:'↓ → ↓ →  Z+X',note:'SP 100',tg:['c_rain'],ev:[[0,'ArrowDown',2],[3,'ArrowRight',2],[6,'ArrowDown',2],[9,'ArrowRight',2],[12,'KeyZ',3],[12,'KeyX',3]],len:150,sp:100},
- {lv:5,nm:'폭우 연타',in:'← → ← →  Z',note:'SP 100',tg:['c_storm'],ev:[[0,'ArrowLeft',2],[3,'ArrowRight',2],[6,'ArrowLeft',2],[9,'ArrowRight',2],[12,'KeyZ']],len:160,sp:100},
+ {lv:5,nm:'폭우 연타',in:'↓ ← ↓ →  Z',note:'SP 100',tg:['c_storm'],ev:[[0,'ArrowDown',2],[3,'ArrowLeft',2],[6,'ArrowDown',2],[9,'ArrowRight',2],[12,'KeyZ']],len:160,sp:100},
  {lv:2,route:1,nm:'연결: 3단',in:'Z Z › ↓→Z › →→Z',note:'맞힌 뒤 다음 커맨드를 넣으면 끊고 이어진다',tg:['jab','jab2','c_rush','c_jabstep'],ev:R1,len:150},
  {lv:4,route:1,nm:'연결: 공중 추격',in:'Z Z › ↓↓Z › →↓Z › ↓→X › ↓↑Z › ↓X',tg:['jab','jab2','c_inside','c_over','c_spin','c_knee','c_dive'],ev:R2,len:260},
  {lv:5,route:1,nm:'연결: 초필살 마무리',in:'… › ↓↑Z › ↓X › ↓→↓→ Z+X',note:'SP 100',tg:['jab','jab2','c_inside','c_over','c_spin','c_knee','c_dive','c_rain'],ev:R3,len:360,sp:100},
@@ -2177,7 +2181,7 @@ function overlay(){
   btn(513,623,254,50,'돌아가기',()=>go(returnMode))
  }else if(mode==='pause'){
   panel(500,560,'일시 정지','솔   /   '+chapters[G.stage])
-  btn(482,262,316,60,'계속하기',pause);btn(482,342,316,60,'콤보 리스트 (L)',()=>go('clist'),false);btn(482,422,316,60,'조작법',help,false);btn(482,502,316,60,'처음으로',home,false)
+  btn(482,262,316,60,'계속하기',pause);btn(482,342,316,60,'콤보 리스트 (L)',()=>{clistFrom='pause';go('clist')},false);btn(482,422,316,60,'조작법',help,false);btn(482,502,316,60,'처음으로',home,false)
  }else if(mode==='clist')comboList()
 }
 function draw(){
@@ -2200,8 +2204,8 @@ function press(k){unlock()
  if(mode==='scene'){if(k==='Escape')skip();else if(['Enter','KeyZ','Space','ArrowRight'].includes(k))advance();else if(k==='ArrowLeft'&&((page>0&&page<=7)||page>10))cue(page-1);return}
  if(mode==='win'||mode==='lose'){if(k==='Escape')home();if(k==='Enter'||k==='Space')mode==='lose'?restart():(narrative?startStory():startBattle());return}
  if(mode==='help'){if(['Escape','KeyH','Enter','Space'].includes(k))go(returnMode);return}
- if(mode==='clist'){if(['Escape','KeyL','Enter','Space','KeyP'].includes(k))go('pause');return}
- if(k==='KeyL'&&['pause','game'].includes(mode)&&!G.prac){go('clist');return}
+ if(mode==='clist'){if(['Escape','KeyL','Enter','Space','KeyP'].includes(k))go(clistFrom);return}
+ if(k==='KeyL'&&['pause','game'].includes(mode)&&!G.prac){clistFrom=mode;go('clist');return}
  if(k==='KeyH'&&['pause','game'].includes(mode)){help();return}
  if(pracKey(k))return
  if(k==='Escape'||k==='KeyP'){pause();return}
@@ -2270,8 +2274,10 @@ function comboList(){
   box(x,y-14,550,28,r%2?'#16263acc':'#1b2e44cc',6)
   txt((c.lv>1?'Lv'+c.lv+'  ':'')+c.nm,x+12,y,16,lock?'#6f7f8c':c.route?rose:paper,'left')
   txt(lock?'잠김':c.in,x+538,y,16,lock?'#6f7f8c':lemon,'right')})
- btn(513,650,254,50,'돌아가기',()=>go('pause'))
+ btn(513,650,254,50,clistFrom==='game'?'계속하기 (L / Esc)':'돌아가기',()=>go(clistFrom))
 }
+
+let clistFrom='pause'
 
 // ── 터치 조작 (폰/태블릿): 반투명 조이스틱 + 버튼. 터치하면 나타난다 ──
 ;(function(){
