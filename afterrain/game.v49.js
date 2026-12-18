@@ -130,7 +130,7 @@ MOVES:{
  rush: {seq:[['P6',12],['P7',12]],hit:[0,6],box:[-10,100,120,192],dmg:20,knock:'blast',lv:6,lx:14,style:3,nm:'RUSH'},
  dkick:{air:true,seq:[['K10',99]],box:[10,124,10,96],dmg:14,knock:'down',lv:6,lx:9,style:2.2,nm:'DASH KICK'},
  akick:{air:true,seq:[['K10',99]],box:[8,122,8,96],dmg:12,knock:'down',lv:5,lx:6,style:1.8,nm:'AIR KICK'},
- aknee:{air:true,seq:[['O3',14]],hit:[2,9],box:[-6,62,56,140],dmg:7,knock:'pop',lv:7,lx:1.5,style:1.4,nm:'AIR KNEE'},
+ aknee:{air:true,seq:[['O3',14]],hit:[2,9],box:[-6,105,40,150],dmg:7,knock:'pop',lv:7,lx:1.5,style:1.4,nm:'AIR KNEE'},
  spin: {seq:[['S2',2],['S3',2],['S4',3],['S5',4],['S6',10],['S7',3],['S8',3],['S10',2],['S11',2]],hit:[10,23],box:[-130,160,60,225],dmg:10,knock:'down',lv:7,lx:7,inv:20,style:1,nm:'TORNADO'},
  super:{seq:[['j8',4],['H4',4],['H10',4],['M6',4],['j8',4],['H11',4],['X6',5],['O7',22]],hit:[0,44],box:[-30,330,0,260],dmg:9,knock:'pop',lv:3,lx:1,inv:60,style:2,nm:'SUPER'}
 },
@@ -172,7 +172,7 @@ FIX:{
 }
 let DATA=JSON.parse(JSON.stringify(DATA_DEFAULT))
 // 저장된 편집값은 같은 데이터 버전일 때만 쓴다. 새 동작이 들어가 버전이 바뀌면 예전 저장값은 무시한다
-const DATA_VERSION=26
+const DATA_VERSION=27
 try{localStorage.removeItem('afterrain-belt-data-v1');let s=localStorage.getItem('afterrain-belt-data');if(s){let o=JSON.parse(s);if(o.v===DATA_VERSION)for(let k in o.data)if(DATA[k])DATA[k]=o.data[k]}}catch{}
 let TUNE=DATA.TUNE,MOVES=DATA.MOVES,EMOVES=DATA.EMOVES,ANIMS=DATA.ANIMS,FIX=DATA.FIX
 function rebindData(){TUNE=DATA.TUNE;MOVES=DATA.MOVES;EMOVES=DATA.EMOVES;ANIMS=DATA.ANIMS;FIX=DATA.FIX}
@@ -480,6 +480,8 @@ function updPlayer(){
   break}
  case 'dash':{
   p.vx=p.face*TUNE.dashX*fast*(p.t<3?.35:1-p.t/(TUNE.dashT*2.4));p.vz=iz*2;trail(p,animFrame('sol','dash',p.t),'sol','sol')
+  // 대시 중 C: 바로 달리기 점프 (예전엔 대시가 끝날 때까지 점프가 밀려서, 그 사이 누른 공격이 지상기로 나갔다)
+  if(took('KeyC')){setSt(p,'pre');p.running=true;break}
   if(p.t>=3&&peek('KeyZ')&&cmdDash())break
   if(p.t>=3&&took('KeyZ')){startMove('dpunch');break}
   if(p.t>=3&&took('KeyX')){startMove('k4');p.slideV=TUNE.dashX*fast*.75;break}
@@ -541,7 +543,7 @@ function tipAt(p,m,t){const fr=frameOf(m.seq,t),tp=TIP.p[fr]||TIP.k[fr];if(!tp)r
 function reachOf(m){if(m._R!==undefined)return m._R;let R=null;if(m.hit)for(let t=m.hit[0];t<=m.hit[1];t++){const q=tipAt(G.p,m,t);if(q&&(R===null||q.ox>R))R=q.ox}return m._R=R}
 // 거리 맞추기: 휘두르기 전 몇 틱 동안 솔이 앞뒤로 살짝 움직여, 뻗은 끝이 상대 몸 표면에 닿게 한다
 function contactAssist(p,m){
- const R=reachOf(m);if(R===null||m.air||!m.hit||p.t>m.hit[1]||p.hitAny||p.y>1)return
+ const R=reachOf(m);if(R===null||p.mv==='spin'||m.air||!m.hit||p.t>m.hit[1]||p.hitAny||p.y>1)return
  let best=null,bd=1e9
  for(const e of G.ents){if(['dead','down','getup','kc','enter'].includes(e.st)||abs(e.z-p.z)>TUNE.zr+6)continue;const d=(e.x-p.x)*p.face;if(d<-10||d>R+TUNE.hurtBox[1]+90)continue;if(d<bd){bd=d;best=e}}
  if(!best)return
@@ -707,6 +709,8 @@ function updEnemy(e,i){
   break}
  case 'idle':case 'walk':case 'hover':{
   e.face=sign(dx)||e.face
+  // 연습 더미: 걸어 다니지 않고 제자리에 선다 (카운터 연습 때만 움직인다)
+  if(e.dummy&&e.rest>50){e.vx=e.vz=0;if(e.st!=='idle')setSt(e,'idle');break}
   if(e.tok){
    if(!e.next)e.next=pickMove(e)
    let r=eRange(e.next),side=e.flank||(sign(e.x-p.x)||e.slot)
@@ -1942,9 +1946,12 @@ function pracTick(){
  const e=G.ents[0]
  if(e){if(e.hp<e.maxhp*.5)e.hp=e.maxhp
   e.rest=c.counter?0:99
-  // 공격하지 않을 때는 솔 앞 150px 자리로 천천히 돌아온다
-  if(!c.counter&&['idle','walk'].includes(e.st)){const hx=p.x+(sign(e.x-p.x)||1)*(c.gap||150);e.x+=clamp(hx-e.x,-4,4);e.z+=clamp(p.z-e.z,-3,3);e.vx=e.vz=0;e.face=sign(p.x-e.x)||e.face}}
- if(['idle','walk'].includes(p.st)){if(++P.idle>40)P.hist=[]}
+  // 더미는 제자리에 서 있는다. 솔이 공격을 멈추고 0.75초 지나면 그때 솔 앞 150px 자리로 천천히 돌아온다
+  // (예전엔 솔이 기술을 내는 중에도 뒤로 걸어가서 짧은 기술이 헛나갔다)
+  if(!c.counter&&['idle','walk'].includes(e.st)){e.vx=e.vz=0;e.face=sign(p.x-e.x)||e.face
+   if(P.still>45){const hx=p.x+(sign(e.x-p.x)||1)*(c.gap||150);e.x+=clamp(hx-e.x,-4,4);e.z+=clamp(p.z-e.z,-3,3)}}}
+ if(['idle','walk'].includes(p.st)){if(++P.idle>40)P.hist=[]}else P.idle=0
+ P.still=p.st==='idle'?(P.still||0)+1:0
  if(P.ok>0)P.ok--
  const D=G.demo;if(!D)return
  for(const [t,k,h] of D.c.ev)if(t===D.t)demoPress(k,h||3)
