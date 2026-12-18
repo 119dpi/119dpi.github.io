@@ -249,11 +249,11 @@ function fxDashLines(o,life=.3,n=28,spread=320){G.fx.push({k:'dashl',x:o.x,z:o.z
 // ── 새 게임 / 구역 ──
 function newRun(){
  G.score=G.best=G.perfect=G.elapsed=G.peak=0;G.lesson=true
- G.p={x:0,z:110,y:0,vx:0,vz:0,vy:0,face:1,hp:TUNE.playerHp,max:TUNE.playerHp,sp:30,atk:1,sk:{},st:'idle',t:0,inv:0,cd:0,chainT:0,linked:false,hitList:new Set(),hurtN:0,hurtT:0}
+ G.p={x:0,z:110,y:0,vx:0,vz:0,vy:0,face:1,hp:TUNE.playerHp,max:TUNE.playerHp,sp:30,atk:1,sk:{},st:'idle',t:0,inv:0,cd:0,chainT:0,linked:false,hitList:new Set(),hurtN:0,hurtT:0};growInit(G.p)
 }
-function checkpoint(){let p=G.p;G.retry={stage:G.stage,score:G.score,elapsed:G.elapsed,best:G.best,peak:G.peak,perfect:G.perfect,max:p.max,sp:p.sp,atk:p.atk,sk:{...p.sk},hp:p.hp}}
-function restart(){let r=G.retry,p=G.p;Object.assign(G,{score:r.score,elapsed:r.elapsed,best:r.best,peak:r.peak,perfect:r.perfect});Object.assign(p,{max:r.max,sp:r.sp,atk:r.atk,sk:{...r.sk}});p.hp=p.max;beginStage(r.stage)}
-function beginStage(n){
+function checkpoint(){let p=G.p;G.retry={stage:G.stage,score:G.score,elapsed:G.elapsed,best:G.best,peak:G.peak,perfect:G.perfect,max:p.max,sp:p.sp,atk:p.atk,sk:{...p.sk},hp:p.hp,lv:p.lv,exp:p.exp,pts:p.pts,tr:{...p.tr}}}
+function restart(){let r=G.retry,p=G.p;Object.assign(G,{score:r.score,elapsed:r.elapsed,best:r.best,peak:r.peak,perfect:r.perfect});Object.assign(p,{max:r.max,sp:r.sp,atk:r.atk,sk:{...r.sk},lv:r.lv,exp:r.exp,pts:r.pts,tr:{...r.tr}});p.hp=p.max;beginStage(r.stage)}
+function beginStage(n){G.stageHurt=false;
  G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.slow=G.cutin=G.clearT=G.go=0;G.ko=G.koPend=null;G.zoom=1;G.zfx=G.zfy=undefined;G.camY=0;G.kc=null
  G.hits=G.style=G.rank=G.comboT=0;G.sayT=0;G.lastFoe=null;G.intro=70
  let p=G.p;Object.assign(p,{x:180,z:110,y:0,vx:0,vz:0,vy:0,face:1,inv:0,cd:0,chainT:0,linked:false,hurtN:0});setSt(p,'idle')
@@ -270,7 +270,7 @@ function updWaves(){
  let s=stageDef()
  if(!G.wave){
   let w=s.waves[G.waveIdx]
-  if(w&&G.cam>=w.at-0.5){G.wave=w;G.waveT=0;G.spawnQ=w.spawns.map(a=>({type:a[0],side:a[1],z:a[2],when:a[3]}));G.go=0
+  if(w&&G.cam>=w.at-0.5){G.wave=w;G.waveT=0;G.waveHurt=false;G.spawnQ=w.spawns.map(a=>({type:a[0],side:a[1],z:a[2],when:a[3]}));G.go=0
    if(w.boss){let b=w.spawns.find(a=>ETYPES[a[0]].boss);if(b)say(G.stage===2?'FINAL  /  1 vs 2':'VS  '+ETYPES[b[0]].name,90)}}
   return
  }
@@ -284,6 +284,7 @@ function updWaves(){
  if(G.spawnQ.every(q=>q.done||q.when==='half'&&!G.ents.some(e=>e.type.boss))&&!G.ents.length){
   G.spawnQ.forEach(q=>q.done=true)
   G.wave=null;G.waveIdx++
+  if(!G.waveHurt)gainExp(30,'노히트 웨이브')
   if(G.waveIdx>=s.waves.length){G.clearT=1;say('CLEAR!',120);sound('ok')}
   else{G.go=200;sound('ok')}
  }
@@ -298,6 +299,7 @@ function spawn(type,side,z){
 
 // ── 플레이어 ──
 function startMove(key){
+ if(!moveOpen(key))return  // 기술 훈련 단계에서 아직 안 열린 연속기
  let p=G.p,m=MOVES[key];p.mv=key;p.y0=max(p.y,1);p.x0=p.x;p.adj=0;setSt(p,m.air?'aatk':'atk');p.hitList=new Set();p.hitAny=false
  if(!m.air&&!(m.pos&&m.f!=='p')){
   // 깊이 보정: 앞쪽 가까운 적에게 z를 조금 맞춰 준다
@@ -315,7 +317,7 @@ function nearest(range,face){let best=null,d=1e9;for(let e of G.ents){if(!hittab
 function hittable(e){return e.st!=='dead'&&e.st!=='down'&&e.st!=='getup'&&e.st!=='enter'&&e.inv<=0}
 // X: ↓+X 면 내려찍기, 아니면 킥 연타 (약약약 중 강 강)
 // 같은 버튼 연타만 이어짐: 펀치 체인 다음은 펀치, 킥 체인 다음은 킥
-function nextOf(f,first){let p=G.p,n=p.chainT>0&&p.chainNext;return n&&MOVES[n]&&MOVES[n].f===f?n:first}
+function nextOf(f,first){let p=G.p,n=p.chainT>0&&p.chainNext;return n&&MOVES[n]&&MOVES[n].f===f&&moveOpen(n)?n:first}
 function xMove(){
  let p=G.p
  if(keys.ArrowDown)return 'axe'
@@ -344,8 +346,8 @@ function startDodge(r){
   addStyle('dodge',4);G.comboT=110
   let target=kind==='back'&&threats.map(e=>e).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x)).find(e=>sign(e.x-p.x)===p.face&&abs(e.x-p.x)<380&&abs(e.z-p.z)<120)
   // 카운터(백스텝)와 완벽 회피(대시·옆걸음)를 색으로 확실히 구분: 금색 vs 하늘색
-  if(target){G.perfect++;setSt(p,'counter');p.ct=target;p.inv=40;say('COUNTER!',70);fxSpeed(.9);G.flashC={c:'255,206,80',t:14,T:14};sfx('kick7',.5)}
-  else{say('완벽 회피',55);fxSpeed(.6);G.flashC={c:'140,230,255',t:12,T:12};fxDashLines(p,.35,28)}
+  if(target){G.perfect++;setSt(p,'counter');p.ct=target;p.inv=40;say('COUNTER!',70);gainExp(8);fxSpeed(.9);G.flashC={c:'255,206,80',t:14,T:14};sfx('kick7',.5)}
+  else{say('완벽 회피',55);gainExp(4);fxSpeed(.6);G.flashC={c:'140,230,255',t:12,T:12};fxDashLines(p,.35,28)}
   sound('ok')
  }
 }
@@ -385,11 +387,12 @@ function updPlayer(){
  if(p.chainT>0){p.chainT--;if(!p.chainT){p.chainNext=null;p.linked=false}}
  if(dodgeReq&&G.tick-dodgeReq.t>TUNE.buffer)dodgeReq=null
  let ix=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),iz=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0)
- let fast=p.sk.fast?1.15:1
+ let fast=(p.sk.fast?1.15:1)*GROW.mspd[trLv('agi')-1]  // 민첩성 훈련: 이동·달리기
+ if(p.guardT>0)p.guardT--
  switch(p.st){
  case 'idle':case 'walk':{
   if(groundActions(ix))break
-  p.vx=ix*TUNE.walkX;p.vz=iz*TUNE.walkZ;if(ix)p.face=ix
+  p.vx=ix*TUNE.walkX*fast;p.vz=iz*TUNE.walkZ*fast;if(ix)p.face=ix
   let st=ix||iz?'walk':'idle';if(st!==p.st)setSt(p,st)
   break}
  case 'run':{
@@ -444,7 +447,7 @@ function updPlayer(){
   // 연계: 펀치 → 다음 펀치 / 킥
   let canChain=m.chain!==undefined&&p.t>=m.chain&&(!m.chainEnd||p.t<=m.chainEnd)
   // 펀치 2타째부터 맞힌 뒤 X: 날아차기 연출(영상 fight.js)로 이어진다. 연출을 못 걸면 발차기 연타로
-  if(canChain&&['jab2','jab3','lhook','rhook'].includes(p.mv)&&p.hitAny&&peek('KeyX')&&!keys.ArrowDown){took('KeyX');if(kcTry(30))break;startMove('k2');break}
+  if(canChain&&['jab2','jab3','lhook','rhook'].includes(p.mv)&&p.hitAny&&peek('KeyX')&&!keys.ArrowDown){took('KeyX');if(moveOpen('cine')&&kcTry(30))break;startMove('k2');break}
   if(canChain&&m.f!=='r'&&peek('KeyZ')){took('KeyZ');let n=m.f==='p'&&m.next?m.next:'jab';startMove(keys.ArrowUp?'upper':n);break}
   // X 연타: 앞차기 → 약 킥들 → 옆차기 → 하이킥 → 뒤돌려차기 (원래 킥 연타)
   if(canChain&&p.mv==='front'&&p.hitAny&&peek('KeyX')&&!keys.ArrowDown){took('KeyX');startMove('k2');break}
@@ -618,7 +621,7 @@ function addStyle(key,v){
  if(r>G.rank)G.rankPop=1
  G.rank=r;G.peak=max(G.peak,r)
 }
-function countHit(key,dmg){G.hits++;G.lastNm=MOVES[key]?.nm||G.lastNm;G.best=max(G.best,G.hits);G.comboT=110;G.score+=dmg*10*(1+G.rank*.25);addStyle(key,(MOVES[key]?.style||1))}
+function countHit(key,dmg){G.hits++;if(G.hits>10)gainExp(2);G.lastNm=MOVES[key]?.nm||G.lastNm;G.best=max(G.best,G.hits);G.comboT=110;G.score+=dmg*10*(1+G.rank*.25);addStyle(key,(MOVES[key]?.style||1))}
 function resetCombo(){G.hits=0;G.style=0;G.rank=0;G.comboT=0;G.lastStyleKey=null}
 // 솔 피격·다운·기상: Sol-Recovery-Pack 클립을 그대로 재생 (위치·그림·소리·효과)
 function recStart(p,clip){p.clip=clip;p.rx0=p.x;p.ry0=p.y;p.vx=p.vy=p.vz=0;p.mv=null;recFx(p,0)}
@@ -638,8 +641,13 @@ function recTick(p){
 function hurtPlayer(e,m){
  let p=G.p,dir=e.face
  if(p.st==='kc'||G.kc)return
+ // 맷집 훈련: 서 있거나 걷다가 앞에서 맞으면 확률로 자동 가드
+ if(['idle','walk'].includes(p.st)&&sign(e.x-p.x)===p.face&&random()<GROW.guard[trLv('vit')-1]){p.guardT=16;p.inv=max(p.inv,10);p.vx=-p.face*3;say('가드!',40);sfx('r-step-38',.8);fxImpact(p.x+p.face*30,GY+p.z-130,0,.45,-p.face);return}
+ G.waveHurt=G.stageHurt=true
  p.hp=max(0,p.hp-m.dmg);p.hurtN++;p.hurtT=90;resetCombo();p.chainT=0;p.linked=false;p.mv=null
  p.face=-dir||p.face
+ // 민첩성 훈련: 넘어질 공격을 맞아도 확률로 낙법 (몸을 추스르고 바로 선다)
+ if((m.knock||p.hurtN>=3||p.y>0)&&p.hp>0&&random()<GROW.ukemi[trLv('agi')-1]){p.hurtN=0;recStart(p,'upper');setSt(p,'hurt');p.inv=max(p.inv,30);say('낙법!',45);fxDashLines(p,.3,20);return}
  if(m.knock||p.hurtN>=3||p.hp<=0||p.y>0){p.hurtN=0;recStart(p,'knockdown');setSt(p,'fall');if(p.hp<=0&&!G.ko&&!p.ko){p.ko=true;koStart(p)}}
  else{recStart(p,(m.box[2]+m.box[3])/2>125?'upper':'body');setSt(p,'hurt')}
 }
@@ -754,7 +762,7 @@ function updEnemy(e,i){
  case 'down':{e.vx*=.7;const R=EREC[e.meta]
   // 팩: 바닥에 닿은 뒤 hold 틱 누워 있다가 일어난다 (물리로 떨어진 경우는 착지·미끄러짐 그림부터)
   if(R)e.pose=e.dhold==null?(e.t<=5?'x7':e.t<=11?'x8':'x9'):'x9'
-  if(e.hp<=0){setSt(e,'dead');break}
+  if(e.hp<=0){setSt(e,'dead');gainExp(t.boss?100:10);break}
   if(e.t>=(R?(e.dhold??R.hold):t.boss?30:40)){e.dhold=null;setSt(e,'getup');e.gx0=e.x;e.face=sign(p.x-e.x)||e.face;e.inv=R?R.clips.rise.length:22}break}
  case 'getup':{e.vx=0
   const R=EREC[e.meta],rc=R&&R.clips.rise,rn=rc?rc.length-4:(t.boss?34:18)
@@ -812,6 +820,9 @@ function tick(){
  G.elapsed+=1/60
  if(G.comboT>0){G.comboT--;if(!G.comboT)resetCombo()}
  updPlayer()
+ // 민첩성 훈련: 공격 동작이 빨라진다 (가끔 한 틱 더 진행, 판정은 틱마다 그대로)
+ if(G.p.st==='atk'){G.aacc=(G.aacc||0)+GROW.aspd[trLv('agi')-1]-1;if(G.aacc>=1){G.aacc-=1;updPlayer()}}
+ growTick()
  if(G.kc&&G.p.st!=='kc')kcEnd(false)
  koTick()
  // 카운터 타이밍이 열리는 순간 '팅' 소리 (금색 테두리 + 머리 위 ! 와 함께)
@@ -890,6 +901,7 @@ function drawSprite(sheet,metaKey,frame,x,z,y,face,o={}){
  pop()
 }
 function playerFrame(p){
+ if(p.guardT>0&&['idle','walk'].includes(p.st))return 'g0'
  let A=(n)=>animFrame('sol',n,p.t)
  switch(p.st){
   case 'idle':return A('idle')
@@ -986,7 +998,11 @@ function world(){
    if(p.st==='idle')opt.sy=1+sin(G.tick/14)*.008
    if(p.st==='super'||p.mv==='super'&&p.st==='atk')opt.glow=p.burst?'#ff9a4a':lemon
    if(p.st==='counter'||p.st==='back'&&G.slow>0)opt.glow=gold
+   lvDraw('back')
    drawSprite('sol','sol',fr,p.x,p.z,p.y,p.face,opt)
+   // 레벨업: 솔 실루엣에 밝은 크림색 섬광 (팩 flash 곡선)
+   {const fl=lvFlash();if(fl>0)drawSprite('sol','sol',fr,p.x,p.z,p.y,p.face,{alpha:fl,tint:'brightness(6) saturate(.25) sepia(.35)'})}
+   lvDraw('front');lvDraw('label')
   }else{
    let e=o,fr=enemyFrame(e),opt={}
    let own=/^[Lx]/.test(fr)  // 전용 그림은 이미 눕거나 날아가는 자세라 돌리지 않는다
@@ -1101,6 +1117,8 @@ function hud(){
  txt('솔',130,45,19,'#fff','left',.7,'#fff');txt('0'+(G.stage+1)+'  '+chapters[G.stage],160,46,15,lemon,'left');txt(ceil(p.hp)+' / '+p.max,392,46,16,'#fff','right')
  bar(128,61,264,17,p.hp/p.max,gradient(128,0,392,0,'#61a29b','#a0d7bc'))
  bar(128,84,264,11,p.sp/100,p.sp>=100?lemon:mint)
+ bar(128,99,264,4,p.exp/expNeed(p.lv),lemon,'#2a3346');txt('Lv.'+p.lv,74,121,15,lemon,'center',4)
+ if(G.expPop&&G.expPop.why)txt('+'+G.expPop.n+' EXP  '+G.expPop.why,640,200-(60-G.expPop.t)*.4,20,lemon,'center',5)
  txt(p.sp>=100?(G.rank>=4?'Z+X  노을 폭쇄권!':'Z+X  필살기'):'SP  '+floor(p.sp)+'%',136,123,17,p.sp>=100?lemon:mint,'left',5)
  txt(p.cd>0?'회피 대기':'회피 가능',387,123,17,p.cd>0?'#bbb':'white','right',5)
  txt(String(round(G.score)).padStart(7,'0'),1058,48,34,cream,'right',5,navy,'Impact')
@@ -1146,7 +1164,7 @@ function sfx(id,v=.8){
  SFXL[id]=1;fetch('snd/'+id+'.mp3').then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(d=>{SFXB[id]=d}).catch(()=>{})
 }
 let sfxPre=0
-function sfxPreload(){if(!ac||sfxPre)return;sfxPre=1;for(const id of ['f-swing-side','f-step-19','j-swing-jab','j-step-19','j-step-38','r-hit-jab','r-hit-side','r-hit-spin','r-hit-ground','r-rumble','r-drop','r-rain','r-dash','r-swing-jab','r-swing-side','r-swing-spin','r-splash-134','r-splash-215','r-splash-270','r-splash-276','r-step-144','r-step-76','r-step-119','r-step-332','r-step-314','r-step-98','r-step-345','r-step-31','r-step-19','r-step-38','kick0','kick1','kick2','kick3','kick4','kick5','kick6','kick7','swing0','swing1','swing2','swing3','swing4','swing5','swing6','dash','leap','step','splash'])if(!SFXL[id]){SFXL[id]=1;fetch('snd/'+id+'.mp3').then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(d=>{SFXB[id]=d}).catch(()=>{})}}
+function sfxPreload(){if(!ac||sfxPre)return;sfxPre=1;for(const id of ['f-swing-side','f-step-19','j-swing-jab','j-step-19','j-step-38','r-hit-jab','r-hit-side','r-hit-spin','r-hit-ground','r-rumble','r-drop','r-rain','r-dash','r-swing-jab','r-swing-side','r-swing-spin','r-splash-134','r-splash-215','r-splash-270','r-splash-276','r-step-144','r-step-76','r-step-119','r-step-332','r-step-314','r-step-98','r-step-345','r-step-31','r-step-19','r-step-38','levelup','kick0','kick1','kick2','kick3','kick4','kick5','kick6','kick7','swing0','swing1','swing2','swing3','swing4','swing5','swing6','dash','leap','step','splash'])if(!SFXL[id]){SFXL[id]=1;fetch('snd/'+id+'.mp3').then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(d=>{SFXB[id]=d}).catch(()=>{})}}
 // ── 생성 ──
 let fxSeed=0
 function fxBeat(r){(G.beats||(G.beats=[])).push({t:G.tick,r});G.lastBeat=G.tick;G.beatR=r}
@@ -1443,6 +1461,229 @@ function koTick(){
 }
 function koLift(p){return 0}
 function koDraw(){}
+// 사용자 제공 LevelUp-Source: 필드 레벨업 이펙트 (원본 그대로, 104틱)
+// After Rain | one-shot, 60 Hz. Ground anchor (0,0), 312 px actor.
+const LevelUp=(()=>{
+const {sin,cos,PI,pow,min,max}=Math,T=2*PI
+const sat=x=>min(1,max(0,x)),out=x=>1-(1-sat(x))**3,s=x=>sat(x)**2*(3-2*sat(x))
+const seed=i=>{let k=sin(i*283.92+3.51)*25318;return k-Math.floor(k)}
+function render(c,f,layer){
+ if(f<0||f>=104)return
+ const t=f-9
+ const fade=(a,b,i=4,o=9)=>sat((f-a)/i)*sat((b-f)/o)
+ function shape(pts,col,a=1){
+ if(a<=0)return
+ c.save();c.globalAlpha*=sat(a);c.fillStyle=col;c.beginPath()
+ for(let [x,y]of pts)c.lineTo(x,y)
+ c.closePath();c.fill();c.restore()
+ }
+ function flare(x,y,w,h,color,a){
+ if(w<=0||h<=0||a<=0)return
+ c.save();c.translate(x,y);c.scale(w,h);c.globalAlpha*=sat(a)
+ const g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,color+'fc');g.addColorStop(.23,color+'9b');g.addColorStop(.63,color+'35');g.addColorStop(1,color+'00')
+ c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
+ }
+ function star(x,y,r,a,angle=0,inner='#ffffef',col='#ffb124'){
+ if(r<=0||a<=0)return
+ c.save();c.translate(x,y);c.rotate(angle)
+ flare(0,0,r*1.8,r*1.8,col,a*.75)
+ for(let k of [1,.64]){
+ let l=r*k
+ shape([[0,-1.25*l],[.15*l,-.18*l],[l,0],[.16*l,.15*l],[0,1.25*l],[-.16*l,.18*l],[-l,0],[-.14*l,-.13*l]],k===1?col:inner,a)
+ }
+ c.restore()
+ }
+ function ring(y,r,h,w,col,a,b=0,d=T){
+ if(a<=0||r<1)return
+ c.save();c.lineWidth=w;c.strokeStyle=col;c.globalAlpha*=sat(a)
+ c.beginPath();c.ellipse(0,y,r,h,0,b,d);c.stroke();c.restore()
+ }
+ const glow=fade(0,59,9,41),blast=fade(7,29,2,19),live=fade(8,83,5,43)
+ c.save()
+ if(layer==='back'){
+ flare(0,-8,262,62,'#ffac33',glow*.78)
+ flare(0,-173,229,299,'#ffd349',.48*glow)
+ flare(0,-152,112,258,'#ffedb4',.65*glow)
+ for(let i=0;i<26;i++){
+ let q=seed(i),x=(q-.5)*224,u=out((f-seed(i+45)*9)/19),w=(2+seed(i+21)**3*40)*(1-.5*u)
+ let y=-u*(213+seed(i+50)*220)
+ let g=c.createLinearGradient(0,0,0,y||-1),col=i%4?'#ffe96b':'#84fff8'
+ g.addColorStop(0,'#fffed8');g.addColorStop(.45,col+'b0');g.addColorStop(1,col+'00')
+ shape([[x-w*.46,0],[x*1.32-w,y],[x*1.32+w,y],[x+w*.46,0]],g,fade(i%7,33+q*20,8,24)*.60)
+ }
+ for(let i=0;i<19;i++){
+ let theta=T*(i+.3)/19,l=(113+seed(50+i)*161)*out((t+3)/8),w=i%3===0?8:2
+ c.save();c.translate(0,-163);c.rotate(theta)
+ shape([[14,0],[l*.55,-w],[l,0],[l*.55,w]],i%3?'#fff8ae':'#fffdeb',blast*.87)
+ c.restore()
+ }
+ for(let i=0;i<3;i++){
+ let u=sat((t+7-i*5)/32),r=28+181*out(u)
+ ring(-1,r,30*out(u)+4,1+5*(1-u),'#fff7b2',sin(PI*u))
+ ring(-1,r+10,32*out(u)+4,1.2,'#ffce56',sin(PI*u))
+ }
+ for(let i=0;i<2;i++){
+ let a=f*.038+PI*i
+ ring(-4,128,21,3,'#fff2ab',live,a,a+2.53)
+ ring(-4,138,23,1.4,'#9ffef8',live,a+.26,a+2.2)
+ }
+ for(let i=0;i<14;i++){
+ let a=T*i/14+f*.025,x=137*cos(a),y=-3+22*sin(a)
+ shape([[x-5,y],[x,y-3],[x+5,y],[x,y+3]],'#ffef9f',live)
+ }
+ }
+ if(layer==='front'){
+ flare(0,-155,266,240,'#fffddd',blast**3*.66)
+ flare(0,-155,296,9,'#fff9ae',blast)
+ flare(0,-155,12,355,'#fff5a6',blast*.85)
+ star(0,-155,69,blast**2,.24)
+ flare(0,-5,146,22,'#ffdd54',glow*.6)
+ }
+ if(layer==='front'||layer==='back'){
+ for(let k=0;k<2;k++){
+ let u=(t-k*9+8)/55
+ if(u<=0||u>=1)continue
+ let A=sin(PI*u)**.7
+ function xy(v){
+ const th=(u*1.57+v*.72+k*.5)*T,r=112+27*sin(v*PI)-22*u
+ return [cos(th)*r,-4-(max(0,u+v*.36-.36))*402+sin(th)*18,sin(th)]
+ }
+ for(let i=0;i<96;i++){
+ let v=i/96,[x,y,z]=xy(v),[xx,yy]=xy(v+1/96)
+ if((z>0)!==(layer==='front'))continue
+ let w=(k?4:7)*sin(v*PI)*A
+ shape([[x,y-w],[xx,yy-w],[xx,yy+w],[x,y+w]],k?'#7efff0':'#ffbf30',.74*A)
+ shape([[x,y-w*.43],[xx,yy-w*.43],[xx,yy+w*.2],[x,y+w*.2]],'#fffdec',A)
+ }
+ let [x,y,z]=xy(.96)
+ if((z>0)===(layer==='front'))star(x,y,12,A)
+ }
+ for(let i=0;i<92;i++){
+ if((i%3===0)!==(layer==='front'))continue
+ let q=seed(i+71),u=(f-3-38*seed(i+100)**2)/(25+49*seed(323+i))
+ if(u<=0||u>=1)continue
+ let x=(i%2?1:-1)*(24+q*115+u*67)+sin(u*5+i)*15,y=-14-u*(200+282*seed(i+4)),a=sin(PI*u)**.72
+ let col=i%5===1?'#72ffee':i%7===1?'#ff9da6':'#ffdf64'
+ if(i%4===0)star(x,y,3+11*a*seed(i+33),a,.18*sin(u*11+i),'#ffffff',col)
+ else{
+ let w=1.1+q*2,h=w*(1.6+4*seed(i+63))
+ shape([[x-w,y],[x,y-h],[x+w,y],[x,y+h*.53]],col,a)
+ flare(x,y,6,9,col,a*.42)
+ }
+ }
+ }
+ if(layer==='label'){
+ let a=fade(9,95,4,13)
+ if(a<=0){c.restore();return}
+ let u=out((f-9)/11),scale=.64+.36*u+.20*Math.sin(PI*sat((f-10)/16))
+ c.globalAlpha*=a;c.translate(0,-342-43*u-13*sat((f-20)/70)-24*s((f-79)/18));c.scale(scale,scale)
+ flare(0,0,237,66,'#ffb634',.59)
+ flare(0,-2,262,5,'#fffabb',.78)
+ c.save();c.transform(1,-.035,-.17,1,0,0)
+ const txt='LEVEL UP!'
+ c.font='900 53px "Arial Black","Arial",sans-serif';c.textAlign='center';c.textBaseline='alphabetic'
+ const m=c.measureText(txt).width;c.scale(310/m,1)
+ c.lineJoin='round';c.miterLimit=2
+ const ink=c.createLinearGradient(0,-21,0,20)
+ for(let [stop,col] of [[0,'#ffffff'],[.34,'#ffffe3'],[.48,'#fff6a2'],[.49,'#ffce37'],[1,'#ff9837']])ink.addColorStop(stop,col)
+ for(let [line,y,col]of [[12,21,'#fff2b5'],[10,21,'#412033'],[8,19,'#482131'],[6,17,'#402439'],[2,17,'#ffac35']]){
+ c.lineWidth=line;c.strokeStyle=col;c.strokeText(txt,0,y)
+ }
+ c.fillStyle=ink;c.fillText(txt,0,17)
+ c.restore()
+ for(let sign of [-1,1]){
+ c.save();c.scale(sign,1)
+ for(let k=0;k<2;k++){
+ let x=172+k*15+sin(f*.24)*2
+ shape([[x,-12],[x+14,-12],[x+5,11],[x-9,11]],k?'#ffb338':'#fff39c',1-.22*k)
+ }
+ c.restore()
+ }
+ let p=sat((f-19)/35)
+ star(-155+310*p,-12-p*10,16,sin(p*PI),.24)
+ star(-166,-16,15,.76+.23*sin(f*.26),.19)
+ star(160,15,12,.72+.28*cos(f*.23),.1)
+ }
+ c.restore()
+}
+function flash(f){return f<6||f>23?0:f<10?(f-6)/4:(1-(f-10)/13)**2}
+function draw(c,frame,x,y,scale,layer){c.save();c.translate(x,y);c.scale(scale,scale);render(c,frame,layer);c.restore()}
+return {draw,flash,frames:104,fps:60}
+})()
+if(typeof module!=='undefined')module.exports=LevelUp
+
+// 성장: 경험치 → 캐릭터 레벨 → 레벨업마다 1포인트 → 스테이지 클리어 때 훈련 4종(Lv.1~5)에 투자
+// 훈련: 근력(공격력) · 민첩성(공속·이속·낙법 확률) · 맷집(최대 HP·가드 확률) · 기술(연속 콤보·커맨드 해금)
+const TRAIN=[
+ {k:'str',name:'근력 훈련',desc:'공격력'},
+ {k:'agi',name:'민첩성 훈련',desc:'공속 · 이속 · 낙법 확률'},
+ {k:'vit',name:'맷집 훈련',desc:'최대 HP · 가드 확률'},
+ {k:'tec',name:'기술 훈련',desc:'연속 콤보 · 커맨드 해금'}]
+const GROW={
+ atk:[1,1.1,1.2,1.32,1.45],          // 근력: 피해 배율
+ aspd:[1,1/.95,1/.91,1/.87,1/.83],   // 민첩성: 공격 동작 빠르기
+ mspd:[1,1.04,1.08,1.12,1.16],       // 민첩성: 이동·달리기
+ ukemi:[0,.1,.2,.3,.4],              // 민첩성: 넘어질 때 낙법 확률
+ hp:[120,140,160,185,210],           // 맷집: 최대 HP
+ guard:[0,.08,.16,.24,.32]}          // 맷집: 서 있다가 앞에서 맞을 때 자동 가드 확률
+// 기술 훈련 단계별로 쓸 수 있는 연속기 (없는 이름은 항상 열림)
+const TEC_LOCK={lhook:2,rhook:2,k4:2,k5:2,k6:3,k7:3,cine:3}
+let TEC_GATE=true
+const expNeed=lv=>80+30*lv
+function trLv(k){return (G.p.tr||{})[k]||1}
+function moveOpen(key){return !TEC_GATE||trLv('tec')>=(TEC_LOCK[key]||1)}
+function growInit(p){p.lv=1;p.exp=0;p.pts=0;p.tr={str:1,agi:1,vit:1,tec:1};growApply(p,true)}
+function growApply(p,full){const t=p.tr;p.atk=GROW.atk[t.str-1];const m=GROW.hp[t.vit-1];if(full)p.hp=m;else p.hp=min(m,p.hp+max(0,m-p.max));p.max=m}
+// 경험치: 잡몹 10, 보스 100, 실력 보너스(긴 콤보, 카운터, 회피, 노히트 웨이브·스테이지)
+function gainExp(n,why){
+ const p=G.p;if(!p||!p.tr||n<=0)return
+ p.exp+=n;G.expPop={n,why,t:60}
+ while(p.exp>=expNeed(p.lv)){p.exp-=expNeed(p.lv);p.lv++;p.pts++;G.lvT=0;sfx('levelup',.9)}
+}
+function growTick(){if(G.lvT!=null&&++G.lvT>=LevelUp.frames)G.lvT=null;if(G.expPop&&--G.expPop.t<=0)G.expPop=null}
+// 레벨업 이펙트: 솔 발밑 기준, 배율 = 솔 표시 키(약 219px) / 312
+function lvDraw(layer){
+ const p=G.p;if(G.lvT==null||!p)return
+ LevelUp.draw(ctx,G.lvT,p.x-G.cam,GY+p.z-p.y,219/312,layer)
+}
+function lvFlash(){return G.lvT==null?0:LevelUp.flash(G.lvT)}
+
+// ── 훈련 화면 (스테이지 클리어) ──
+let trSel=0,trSpent=null
+function trainOpen(){const p=G.p;trSel=p.pts>0?0:4;trSpent={...p.tr,pts:p.pts}}
+function trainAdd(i){const p=G.p,k=TRAIN[i].k;if(p.pts<=0||p.tr[k]>=5){beep(240,180,.08,.05);return}p.tr[k]++;p.pts--;growApply(p);sfx('j-step-38',.6);beep(880,1320,.1,.05,'sine')}
+function trainUndo(){const p=G.p;if(!trSpent)return;p.tr={str:trSpent.str,agi:trSpent.agi,vit:trSpent.vit,tec:trSpent.tec};p.pts=trSpent.pts;p.max=GROW.hp[p.tr.vit-1];p.hp=min(p.hp,p.max);growApply(p);beep(520,400,.08,.05)}
+function trainKey(k){
+ if(k==='ArrowUp')trSel=(trSel+4)%5;else if(k==='ArrowDown')trSel=(trSel+1)%5
+ else if(k==='KeyX'||k==='Backspace')trainUndo()
+ else if(k==='Enter'||k==='Space'||k==='KeyZ'){if(trSel===4)pick(0);else trainAdd(trSel)}
+ else if(/^Digit[1-4]$/.test(k))trainAdd(+k.slice(-1)-1)
+}
+function training(){
+ const p=G.p
+ ctx.drawImage(IMG.meet,0,0,W,H);box(0,0,W,H,gradient(0,0,1280,0,'#061224f7','#061224ee','#0a192acc','#0b162344'))
+ small('AFTER  RAIN     /     0'+(G.stage+1)+'    CLEAR',71,66,ice,17)
+ txt('훈련',66,132,46,paper,'left')
+ txt('Lv.'+p.lv,200,134,26,lemon,'left')
+ // 남은 포인트
+ prose('남은 포인트',72,196,20,ice,'left')
+ for(let i=0;i<max(3,p.pts);i++)oval(212+i*30,196,10,10,i<p.pts?lemon:null,i<p.pts?null:'#8aa',2)
+ TRAIN.forEach((r,i)=>{
+  const y=236+i*86,lv=p.tr[r.k],act=trSel===i
+  const hover=ui(66,y,760,72,()=>{trSel=i;trainAdd(i)})
+  box(66,y,760,72,act?'#1f3547f5':'#0e2032ed',8,hover?paper:act?rose:'#577080',act?3:1.5)
+  txt(r.name,92,y+26,24,paper,'left');txt('Lv.'+lv,250,y+26,22,lv>=5?lemon:rose,'left')
+  prose('('+r.desc+')',92,y+54,16,ice,'left')
+  // 5칸 게이지
+  for(let j=0;j<5;j++){const x=470+j*66;box(x,y+20,58,32,j<lv?(lv>=5?lemon:rose):'#17283a',4,'#7d93a5',1.5)}
+  if(p.pts>0&&lv<5)txt('+',806,y+36,26,act?lemon:'#9bb','right')
+ })
+ const by=236+4*86+8,bh=ui(66,by,330,56,()=>pick(0))
+ box(66,by,330,56,trSel===4?'#2b4a3cf5':'#0e2032ed',8,bh?paper:trSel===4?lemon:'#577080',trSel===4?3:1.5)
+ txt('다음 스테이지  ▶',231,by+29,22,paper)
+ prose('체력 25 회복   ·   남은 포인트는 다음에 써도 돼요',420,by+30,17,paper,'left')
+ prose('↑ ↓  선택      Z / Enter  올리기      X  되돌리기',70,672,17,ice)
+}
 // ───────────────────────── 이야기 · 메뉴 (데모의 장면을 그대로 옮김) ─────────────────────────
 let buttons=[],pointer={x:-1,y:-1},time=0,age=0,page=0,choices=[],sel=0
 const script=[
@@ -1469,16 +1710,11 @@ function home(){go('title');age=0;beat=0;nextNote=0}
 function clearStage(){
  let p=G.p;G.score+=1000*(G.stage+1)+round(p.hp*5)
  if(G.stage===2){if(narrative)cue(10);else finish('win');return}
- sel=0
- choices=G.stage===0?[
-  ['연쇄 타격','킥 연타 마지막 뒤돌려차기 피해 +10','날려 보낸 적이 부딪친 적에게 2배 피해',()=>{p.sk.link=10;p.sk.bowl=2}],
-  ['번개 스텝','회피 대기 절반, 대시·달리기 +15%','모든 공격력 +15%',()=>{p.sk.fast=1;p.atk+=.15}]]:[
-  ['집중','즉시 SP 100 충전','공격으로 얻는 SP 2배',()=>{p.sp=100;p.sk.charge=1}],
-  ['끈기','최대 체력 +20, 체력 전부 회복','완벽 회피 시 체력 8 회복',()=>{p.max+=20;p.hp=p.max;p.sk.vamp=8}]]
- go('up');sound('ok')
+ if(!G.stageHurt)gainExp(150,'노히트 클리어')
+ G.lvT=null;trainOpen();go('up');sound('ok')
 }
 function pick(i){
- choices[i][3]();let p=G.p;p.hp=min(p.max,p.hp+25)
+ let p=G.p;p.hp=min(p.max,p.hp+25)
  let next=G.stage+1
  if(narrative)cue(7+next);else beginStage(next)
 }
@@ -1590,20 +1826,6 @@ function scene(){
  control(1035,23,186,page<10?'전투로 건너뛰기':'건너뛰기',skip)
  if(age<.25)box(0,0,W,H,'rgba(5,13,22,'+(.8*(1-age/.25))+')')
 }
-function upgrades(){
- ctx.drawImage(IMG.meet,0,0,W,H);box(0,0,W,H,gradient(0,0,1280,0,'#061224f7','#061224ee','#0a192acc','#0b162344'))
- small('AFTER  RAIN     /     0'+(G.stage+1)+'    CLEAR',71,66,ice,17)
- txt('스승의 가르침',66,140,46,paper,'left')
- prose(G.stage===0?'“주먹만 뻗지 말고 발을 써. 발은 공짜잖냐.”':'“둘이 덤빌 땐 말이야, 먼저 지치는 쪽이 져.”',68,209,24,rose,'left',700)
- for(let i=0;i<2;i++){
-  let y=270+i*134,hover=ui(70,y,634,112,()=>pick(i)),active=sel===i,[t,d,e]=choices[i]
-  box(70,y,634,112,active?'#1f3547f5':'#0e2032ed',6,hover?paper:active?rose:'#577080',active?3:1.5)
-  box(93,y+31,48,49,active?rose:ice,4);txt(i+1,117,y+55,24,navy);txt(t,163,y+56,26,paper,'left')
-  prose(d,365,y+38,18,paper,'left',600);prose(e,365,y+74,18,ice,'left',700)
- }
- prose('체력 25 회복   ·   기술 하나를 골라 다음 구역으로 이동',70,566,19,paper)
- prose('↑ ↓  선택      Enter  확정      /      1, 2  바로 선택',70,650,17,ice)
-}
 function result(win){
  back(273);box(0,0,W,H,'#071528b9')
  ctx.drawImage(IMG.solArt,0,0,887,1216,710,0,570,782)
@@ -1634,7 +1856,7 @@ function draw(){
  buttons=[];ctx.lineJoin=ctx.lineCap='round'
  if(mode==='title'||mode==='help'&&returnMode==='title')title()
  else if(mode==='scene')scene()
- else if(mode==='up')upgrades()
+ else if(mode==='up')training()
  else if(mode==='win'||mode==='lose')result(mode==='win')
  else{world();hud();topIcons()}
  if(mode==='help'||mode==='pause'){buttons=[];overlay()}
@@ -1652,7 +1874,7 @@ function press(k){unlock()
  if(mode==='help'){if(['Escape','KeyH','Enter','Space'].includes(k))go(returnMode);return}
  if(k==='KeyH'&&['pause','game'].includes(mode)){help();return}
  if(k==='Escape'||k==='KeyP'){pause();return}
- if(mode==='up'){if(k==='ArrowUp'||k==='ArrowDown')sel=1-sel;if(k==='Digit1'||k==='Digit2')pick(+k.slice(-1)-1);else if(k==='Enter'||k==='Space'||k==='KeyZ')pick(sel);return}
+ if(mode==='up'){trainKey(k);return}
  if(k==='Enter'||k==='Space'){if(mode==='pause')pause();return}
  if(mode!=='game')return
  if(k==='KeyB'){G.debug=!G.debug;return}
