@@ -272,7 +272,9 @@ function beginStage(n){G.stageHurt=false;
 function go(m){mode=m;for(let k in keys)delete keys[k];for(let k in pressAt)delete pressAt[k];G.p&&(dodgeReq=null)}
 
 // ── 웨이브 ──
-function stageDef(){return STAGES[G.stage]}
+// 연습 모드는 끝없는 옥상 (배경을 거울로 이어 붙인다): 허수아비가 밀려도 맵 끝에 닿지 않는다
+const PSTAGE={...STAGES[0],L:400000,waves:[],prac:true}
+function stageDef(){return G.prac||pracBoot?PSTAGE:STAGES[G.stage]}
 function camLimit(){let s=stageDef(),w=s.waves[G.waveIdx];let lim=s.L-W;if(w&&!G.wave)lim=min(lim,w.at);if(G.wave)lim=G.wave.at;return max(0,lim)}
 function updWaves(){
  if(G.prac)return
@@ -886,6 +888,10 @@ function tick(){
  // 카메라
  // 맵 중간의 보이지 않는 벽 없이, 카메라는 솔을 부드럽게 따라간다 (맵 양끝에서만 멈춤)
  let p=G.p,target=clamp(p.x-640+p.face*70,0,max(0,stageDef().L-W))
+ // 연습 모드: 솔과 허수아비 사이를 리스트 왼쪽 빈 화면 가운데(445)에 둔다 (사용자: 허수아비가 리스트 뒤로 숨는다)
+ // 연습 모드: 허수아비를 화면 한 자리에 고정하고 배경이 흐른다 (사용자: 밀려도 적은 제자리, 배경만 움직이는 벨트스크롤)
+ // 솔이 왼쪽이면 허수아비는 리스트 왼쪽 빈 화면의 오른쪽(560), 솔이 오른쪽이면 왼쪽(330)
+ if(G.prac&&G.ents[0]){const e=G.ents[0],F=pracFold?195:0,ax=(e.x>=p.x?560:330)+F;target=e.x-ax;G.cam=abs(target-G.cam)>900?target:G.cam+clamp(target-G.cam,-40,40);target=G.cam}
  G.cam+=clamp((target-G.cam)*.08,-16,16)
  updWaves()
  if(G.go>0)G.go--
@@ -1174,6 +1180,11 @@ function shadow(o){let h=clamp(1-o.y/300,.4,1);oval(o.x-G.cam,GY+o.z,52*h,12*h,'
 const BGM=380
 function drawBG(){
  let s=stageDef(),img=IMG.strip,base=s.bg.x+G.cam,IW=img.width
+ if(s.prac){ // 끝없는 배경: 원본과 거울 원본을 번갈아 이어 붙인다
+  const P2=IW*2;let st=Math.floor((G.cam-BGM)/IW)*IW
+  for(let wx=st;wx<G.cam+W+BGM;wx+=IW){const k=((Math.floor(wx/IW)%2)+2)%2,X=wx-G.cam
+   if(!k)ctx.drawImage(img,0,0,IW,H,X,0,IW,H);else{push();move(X+IW,0);scale(-1,1);ctx.drawImage(img,0,0,IW,H,0,0,IW,H);pop()}}
+  box(-BGM,0,W+BGM*2,H,s.bg.tint);return}
  const seg=(a,b,X)=>{ // 원본 a..b 를 화면 X 부터
   if(!s.bg.flip){ctx.drawImage(img,a,0,b-a,H,X,0,b-a,H)}
   else{push();move(X+(b-a),0);scale(-1,1);ctx.drawImage(img,IW-b,0,b-a,H,0,0,b-a,H);pop()}}
@@ -1414,7 +1425,7 @@ function updCam(){
  let since=G.lastBeat===undefined?999:G.tick-G.lastBeat,air=p.y>50
  let near=G.ents.some(e=>e.st!=='dead'&&e.st!=='enter'&&abs(e.x-p.x)<420)
  let fight=since<240&&near
- let z=fight?1.15:1,cz=G.zoom||1
+ let z=fight&&!G.prac?1.15:1,cz=G.zoom||1  // 연습 모드는 확대 없음 (리스트에 가리지 않게)
  G.zoom=cz+clamp((z-cz)*.03,-.004,.004)
  let e=G.lastFoe&&!G.lastFoe.gone?G.lastFoe:null,wx=e&&fight?(p.x+e.x)/2:p.x+p.face*60,wy=e&&fight?(p.y+e.y)/2:p.y
  let fx=clamp(wx-G.cam,300,980),fy=clamp(GY+(e&&fight?(p.z+e.z)/2:p.z)-wy*.5-120,260,560)
@@ -1952,8 +1963,8 @@ const PTAB_K=new Set(['대시 옆돌려차기','점프 내려찍기','점프 무
 const PTAB_P=new Set(['스텝 어퍼컷','더블 잽·크로스','위빙','돌진 원투','위빙·보디·어퍼','풀 카운터','보디 연타·체크 훅','잽·오버핸드','카운터'])
 COMBOS.forEach(c=>{c.tab=PTAB_P.has(c.nm)?0:PTAB_K.has(c.nm)?1:2})
 function tabList(t){return COMBOS.map((c,i)=>i).filter(i=>COMBOS[i].tab===t).sort((a,b)=>(COMBOS[a].lv||1)-(COMBOS[b].lv||1)||a-b)}
-let pracSel=0,pracTab=0
-function startPractice(){narrative=false;newRun();pracBoot=true;beginStage(0);G.prac={hist:[],idle:0,done:{}};G.p.tr={...(G.p.tr||{}),tec:5};G.intro=0;G.lesson=false;G.p.sp=100;pracDummy()}
+let pracSel=0,pracTab=0,pracFold=false
+function startPractice(){narrative=false;newRun();pracBoot=true;beginStage(0);G.prac={hist:[],idle:0,done:{}};G.p.x=200000;G.cam=G.p.x-400;G.p.tr={...(G.p.tr||{}),tec:5};G.intro=0;G.lesson=false;G.p.sp=100;pracDummy()}
 function pracDummy(){G.ents=[];spawn('street','R',G.p.z);const e=G.ents[0];e.x=G.p.x+150;e.z=G.p.z;e.hp=e.maxhp=9999;setSt(e,'idle');e.face=-1;e.dummy=true}
 function pracMark(k){
  const P=G.prac;if(!P||G.demo&&G.demo.quiet)return
@@ -1970,6 +1981,7 @@ function pracKey(k){
  if(k==='KeyE'||k==='PageDown'){pracStep(1);return true}
  if(k==='Tab'||k==='KeyW'){pracSetTab(pracTab+1);return true}
  if(k==='KeyR'){pracDemo();return true}
+ if(k==='KeyV'){pracFold=!pracFold;return true}
  return !!G.demo
 }
 function pracStep(d){const L=tabList(pracTab),j=L.indexOf(pracSel);pracPick(L[((j<0?0:j+d)+L.length)%L.length])}
@@ -1978,7 +1990,7 @@ function pracPick(i){pracSel=(i+COMBOS.length)%COMBOS.length;pracTab=COMBOS[prac
 function pracReset(){
  const p=G.p,c=COMBOS[pracSel]
  for(let k in keys)delete keys[k];for(let k in pressAt)delete pressAt[k];dodgeReq=null;specialReq=0;G.kc=null
- p.x=c.route||c.tg.some(t=>/rush|rain|storm|jabstep/.test(t))?380:clamp(p.x,300,stageDef().L-500);p.z=110;p.y=p.vx=p.vy=p.vz=0;p.face=1;p.cd=0;p.inv=0;p.chainT=0;p.chainNext=null;p.str=null;G.dh=[];setSt(p,'idle');p.hp=p.max;p.sp=c.sp??100
+ p.z=110;p.y=p.vx=p.vy=p.vz=0;p.face=1;p.cd=0;p.inv=0;p.chainT=0;p.chainNext=null;p.str=null;G.dh=[];setSt(p,'idle');p.hp=p.max;p.sp=c.sp??100
  pracDummy();if(c.down){setSt(p,'down');p.t=0}if(c.gap)G.ents[0].x=p.x+c.gap;if(c.counter){const e=G.ents[0];e.x=p.x+170;e.cd=10}
  G.prac.hist=[]
 }
@@ -1996,8 +2008,9 @@ function pracTick(){
   // 더미는 제자리에 서 있는다. 솔이 공격을 멈추고 0.75초 지나면 그때 솔 앞 150px 자리로 천천히 돌아온다
   // (예전엔 솔이 기술을 내는 중에도 뒤로 걸어가서 짧은 기술이 헛나갔다)
   if(!c.counter&&['idle','walk'].includes(e.st)){e.vx=e.vz=0;e.face=sign(p.x-e.x)||e.face
-   // 잠시 쉬면 화면 가운데로 돌아온다 (사용자: 밀려나도 시간이 지나면 항상 가운데). 솔을 넘어가지는 않고, 가운데가 솔과 너무 가까우면 솔 앞 150px
-   if(P.still>45){const sd=sign(e.x-p.x)||1;let hx=G.cam+W/2;if(c.gap||(hx-p.x)*sd<150)hx=p.x+sd*(c.gap||150);e.x+=clamp(hx-e.x,-6,6);e.z+=clamp(p.z-e.z,-3,3)}}}
+   // 잠시 쉬면 솔 앞 150px로 돌아오고, 카메라가 둘을 리스트 왼쪽 빈 화면 가운데에 둔다 (사용자: 밀려나도 시간이 지나면 항상 가운데). 솔을 넘어가지는 않고, 가운데가 솔과 너무 가까우면 솔 앞 150px
+   // 허수아비는 화면에 고정 (카메라가 따라감). 솔이 멀리 걸어가면 0.75초 뒤 솔 앞 150px로 다가온다
+   if(P.still>45){const sd=sign(e.x-p.x)||1,hx=p.x+sd*(c.gap||150);e.x+=clamp(hx-e.x,-6,6);e.z+=clamp(p.z-e.z,-3,3)}}}
  if(['idle','walk'].includes(p.st)){if(++P.idle>40)P.hist=[]}else P.idle=0
  P.still=p.st==='idle'?(P.still||0)+1:0
  if(P.ok>0)P.ok--
@@ -2011,8 +2024,11 @@ function pracTick(){
 function pracPanel(){
  const P=G.prac;if(!P)return
  const x=900,y=140,w=350
+ // 접기 (V): 오른쪽 작은 탭만 남긴다
+ if(pracFold){const on=ui(1180,y,90,40,()=>pracFold=false);box(1180,y,90,40,on?'#24405af0':'#0b1626e6',8,'#577080',1.5);txt('◀ 리스트',1225,y+14,14,paper,'center');txt('V',1225,y+31,12,ice,'center')
+  if(G.demo)txt('▶ 예시 재생 중',640,170,28,lemon,'center',5);else if(P.ok>0)txt('성공!  '+COMBOS[pracSel].nm,640,170,34,mint,'center',6);return}
  box(x,y,w,520,'#0b1626e6',12,'#577080',1.5)
- txt(PTABS[pracTab],x+18,y+26,20,paper,'left');prose('Q / E 선택   R 예시   Tab 탭   Esc 나가기',x+w-16,y+27,13,ice,'right')
+ txt(PTABS[pracTab],x+18,y+26,20,paper,'left');prose('Q/E 선택  R 예시  Tab 탭  V 접기',x+w-16,y+27,13,ice,'right')
  // 탭
  PTABS.forEach((t,i)=>{const tx=x+10+i*112,on=ui(tx,y+40,106,26,()=>pracSetTab(i)),a=i===pracTab
   box(tx,y+40,106,26,a?'#24405af0':on?'#1d3247f0':'#12202ff0',6,a?rose:'#3b5468',a?2:1);txt(t,tx+53,y+53,15,a?lemon:'#a9c2d4','center')})
@@ -2028,8 +2044,8 @@ function pracPanel(){
  box(x+8,by,w-16,520-(by-y)-10,'#132438f0',8)
  txt((c.lv?'기술 Lv.'+c.lv+'  ':'')+c.nm,x+20,by+20,18,lemon,'left');txt(c.in,x+20,by+46,c.in.length>18?16:22,paper,'left')
  if(c.note)prose(c.note,x+20,by+70,14,ice,'left')
- if(G.demo)txt('▶ 예시 재생 중',640,170,28,lemon,'center',5)
- else if(P.ok>0)txt('성공!  '+c.nm,640,170,34,mint,'center',6)
+ if(G.demo)txt('▶ 예시 재생 중',445,170,28,lemon,'center',5)
+ else if(P.ok>0)txt('성공!  '+c.nm,445,170,34,mint,'center',6)
  // 예시 보기 버튼 (터치용)
  const bx=x+w-120,bt=by+96,on=ui(bx,bt-16,104,32,pracDemo)
  box(bx,bt-16,104,32,on?cream:'#2b4a3cf0',6,lemon,1.5);txt('예시 보기',bx+52,bt,15,on?navy:paper,'center')
