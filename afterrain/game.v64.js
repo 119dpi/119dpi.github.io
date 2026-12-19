@@ -57,13 +57,18 @@ const BGMT={url:'snd/bgm-roof.v1.mp3',pad:.5,len:2872800/44100},bgmS={buf:null,l
 function music(){
  if(!ac)return
  if(typeof rainAmb==='function')rainAmb()
+ if(G.stage===2&&!G.prac){ // 마지막 스테이지: 오수진 보스전 곡
+  if(bgmS.src)musicStop0()
+  if(!opS.src){opLoad('battle');opPlay('battle')}else opS.g.gain.setTargetAtTime(mode==='pause'?.3:1,ac.currentTime,.15);return}
+ if(opS.src)opStop()
  if(!bgmS.buf){if(!bgmS.load){bgmS.load=1;fetch(BGMT.url).then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(d=>{bgmS.buf=d}).catch(()=>{bgmS.load=0})}return}
  if(bgmS.src){bgmS.g.gain.setTargetAtTime(mode==='pause'?.3:1,ac.currentTime,.15);return}
  const d=bgmS.buf,off=max(0,(d.duration-BGMT.len-2*BGMT.pad)/2) // 디코더가 남긴 여백의 절반만큼 보정
  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=d;s.loop=true;s.loopStart=BGMT.pad+off;s.loopEnd=BGMT.pad+off+BGMT.len
  g.gain.value=0;g.gain.setTargetAtTime(1,ac.currentTime,.3);s.connect(g);g.connect(bus('bgm'));s.start(0,BGMT.pad+off);bgmS.src=s;bgmS.g=g
 }
-function musicStop(){if(!bgmS.src)return;const {src,g}=bgmS;bgmS.src=null;g.gain.setTargetAtTime(0,ac.currentTime,.25);src.stop(ac.currentTime+1.2)}
+function musicStop(){if(typeof opStop==='function')opStop();musicStop0()}
+function musicStop0(){if(!bgmS.src)return;const {src,g}=bgmS;bgmS.src=null;g.gain.setTargetAtTime(0,ac.currentTime,.25);src.stop(ac.currentTime+1.2)}
 function quiet(){
  if(!ac||muted)return
  beepBus='bgm';try{quiet0()}finally{beepBus='sfx'}
@@ -301,7 +306,10 @@ function newRun(){
 }
 function checkpoint(){let p=G.p;G.retry={narrative,stage:G.stage,score:G.score,elapsed:G.elapsed,best:G.best,peak:G.peak,perfect:G.perfect,max:p.max,sp:p.sp,atk:p.atk,sk:{...p.sk},hp:p.hp,lv:p.lv,exp:p.exp,pts:p.pts,tr:{...p.tr}}}
 function restart(){let r=G.retry,p=G.p;Object.assign(G,{score:r.score,elapsed:r.elapsed,best:r.best,peak:r.peak,perfect:r.perfect});Object.assign(p,{max:r.max,sp:r.sp,atk:r.atk,sk:{...r.sk},lv:r.lv,exp:r.exp,pts:r.pts,tr:{...r.tr}});p.hp=p.max;beginStage(r.stage)}
-function beginStage(n){G.stageHurt=false;
+function beginStage(n){
+ // 데모: 마지막 스테이지(옥상 출입문) 진입 때 오수진 대화 3컷 → 소파에서 일어나 걸어오는 등장 → 보스전 곡
+ if(n===2&&!OPUS.ok&&!G.prac&&!pracBoot){opusStart(()=>{OPUS.ok=true;try{beginStage(2)}finally{OPUS.ok=false}});return}
+ G.stageHurt=false;
  G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.slow=G.cutin=G.clearT=G.go=0;G.ko=G.koPend=null;G.zoom=1;G.zfx=G.zfy=undefined;G.camY=0;G.kc=null
  G.hits=G.style=G.rank=G.comboT=0;G.sayT=0;G.lastFoe=null;G.intro=70
  let p=G.p;Object.assign(p,{x:180,z:110,y:0,vx:0,vz:0,vy:0,face:1,inv:0,cd:0,chainT:0,linked:false,hurtN:0});setSt(p,'idle')
@@ -899,7 +907,8 @@ function separate(){
 // ── 한 틱 ──
 function tick(){
  G.tick++
- if(mode==='pause'||mode==='clist'||mode==='help'&&returnMode!=='title'){if(bgmS.src)music();return}
+ if(mode==='pause'||mode==='clist'||mode==='help'&&returnMode!=='title'){if(bgmS.src||opS.src)music();return}
+if(mode==='opus'){opusTick();return}
 if(mode!=='game')musicStop()
  if(mode==='scene'||mode==='up'){quiet();return}
  if(mode!=='game')return
@@ -2110,6 +2119,113 @@ function pracPanel(){
 // 콤보 리스트 마우스 휠 스크롤
 function pracScroll(d){const P=G.prac;if(!P)return;P.top=clamp((P.top??0)+d,0,max(0,tabList(pracTab).length-11))}
 cv.addEventListener('wheel',e=>{if(!G.prac||mode!=='game')return;if(pointer.x<900||pointer.y<140||pointer.y>660)return;e.preventDefault();pracScroll(e.deltaY>0?2:-2)},{passive:false})
+// ── 오수진 보스전 진입: OPUS-Story (대화 3컷) → OPUS-Entrance (등장) → 보스전 곡 ──
+// 대화 그림·문구·글꼴은 OPUS-Story 팩 story.js frame() 그대로, 등장은 OPUS-Entrance 팩 entrance.js 그대로 옮김
+const OPUS_TALK=[
+ {speaker:'오수진',id:'OPUS',text:'학교가 소란스럽더라니..  너였구나.',seconds:3.8},
+ {speaker:'솔',id:'SOL',text:'내 친구.. 스마트폰 들고 있는게 당신이야?',seconds:3.9},
+ {speaker:'오수진',id:'OPUS',text:'글쎄? 그런건 날 굴복 시키고 나서 물어보면 알려줄지도?',seconds:5.3}]
+const OPI={talk:[0,1,2].map(i=>art(`img/opus/talk${i}.v1.jpg`)),opus:art('img/opus/entrance.v1.webp'),roof:art('img/opus/roof.v1.webp'),sofa:art('img/opus/sofa.v1.webp'),sol:art('img/opus/sol.v1.webp')}
+const OPUS={ph:'talk',page:0,t:0,then:null,cache:null,ok:false}
+const OPUS_INTRO_T=804 // 등장 곡 13.4초 (곡이 등장 틱에 맞춰져 있다: 일어남 131, 걷기 196, 멈춤 352)
+// 곡: 등장(한 번) / 보스전(반복, 앞뒤 0.5초 이음 여백)
+const OPTR={intro:{url:'snd/bgm-sujin-intro.v1.mp3'},battle:{url:'snd/bgm-sujin.v1.mp3',pad:.5,len:2257920/44100}},opS={src:null,g:null}
+function opLoad(k){const T=OPTR[k];if(T.buf||T.load||!ac)return;T.load=1;fetch(T.url).then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(d=>{T.buf=d}).catch(()=>{T.load=0})}
+function opPlay(k){opStop();const T=OPTR[k];if(!ac||!T.buf)return false
+ const s=ac.createBufferSource(),g=ac.createGain();s.buffer=T.buf;let at=0
+ if(T.len){const off=max(0,(T.buf.duration-T.len-2*T.pad)/2);s.loop=true;s.loopStart=T.pad+off;s.loopEnd=T.pad+off+T.len;at=T.pad+off}
+ g.gain.value=1;s.connect(g);g.connect(bus('bgm'));s.start(0,at);opS.src=s;opS.g=g;return true}
+function opStop(){if(!opS.src)return;const {src,g}=opS;opS.src=null;g.gain.setTargetAtTime(0,ac.currentTime,.25);src.stop(ac.currentTime+1.2)}
+// 마지막 스테이지(옥상 출입문) 진입 때 한 번: then = 스테이지 시작
+function opusStart(then){musicStop();Object.assign(OPUS,{ph:'talk',page:0,t:0,then});opLoad('intro');opLoad('battle');go('opus')}
+function opusNext(){
+ if(OPUS.ph==='talk'){if(OPUS.page<2){OPUS.page++;OPUS.t=0}else{OPUS.ph='enter';OPUS.t=0;OPUS.music=opPlay('intro')}return}
+ if(OPUS.ph==='enter'&&OPUS.t>60)opusEnd()
+}
+// 끝: 등장 곡을 멈추고 보스전 곡으로 마지막 스테이지 시작
+function opusEnd(){opStop();const f=OPUS.then;OPUS.then=null;f&&f()}
+function opusKey(k){
+ if(k==='Escape'){opusEnd();return}
+ if(['Enter','Space','KeyZ','ArrowRight'].includes(k))opusNext()
+ else if(k==='ArrowLeft'&&OPUS.ph==='talk'&&OPUS.page>0){OPUS.page--;OPUS.t=0}
+}
+function opusTick(){
+ OPUS.t++
+ if(OPUS.ph==='enter'){if(!OPUS.music&&OPUS.t<5)OPUS.music=opPlay('intro');if(OPUS.t>=OPUS_INTRO_T)opusEnd()}
+}
+// 대화: OPUS-Story story.js frame() (1280x720 기준, 글꼴 Petal = 고운바탕 Bold)
+function opusTalk(){
+ const d=OPUS_TALK[OPUS.page],c=ctx,w=1280,accent=d.id==='SOL'?'#ffb6d0':'#ffca91'
+ c.save();c.imageSmoothingQuality='high';c.drawImage(OPI.talk[OPUS.page],0,0,w,720)
+ const bg=c.createLinearGradient(0,436,0,720)
+ for(let [x,color] of [[0,'#100e2000'],[.29,'#0e0d2045'],[.59,'#0e0d20e0'],[1,'#090a19fa']])bg.addColorStop(x,color)
+ c.fillStyle=bg;c.fillRect(0,436,w,284)
+ const line=(x,y,X,Y,color,b=1)=>{c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.strokeStyle=color;c.lineWidth=b;c.stroke()}
+ const write=(s,x,y,font,color)=>{c.font=font;c.fillStyle=color;c.textAlign='left';c.textBaseline='alphabetic';c.fillText(s,x,y)}
+ const diamond=(x,y,r,color)=>{c.save();c.translate(x,y);c.rotate(PI/4);c.fillStyle=color;c.fillRect(-r,-r,2*r,2*r);c.restore()}
+ let x=87
+ c.shadowColor='#080716ed';c.shadowBlur=7;c.shadowOffsetY=2
+ write(d.speaker,x,577,'30px Petal',accent)
+ const k=x+c.measureText(d.speaker).width
+ line(k+19,561,k+19,577,accent+'a2')
+ write(d.id.split('').join('  '),k+35,575,'17px Georgia',accent)
+ c.shadowBlur=0;c.shadowOffsetY=0
+ let grad=c.createLinearGradient(76,0,1210,0)
+ grad.addColorStop(0,accent+'00');grad.addColorStop(.025,accent);grad.addColorStop(.27,accent+'a0');grad.addColorStop(1,accent+'12')
+ line(72,596,1210,596,grad,1.25);diamond(89,596,3,accent)
+ let phrase='“'+d.text+'”',size=34
+ do{c.font=size+'px Petal';if(c.measureText(phrase).width<=1050)break;size--}while(size>20)
+ c.shadowColor='#080715';c.shadowBlur=4
+ write(phrase,83,656,size+'px Petal','#fff6eb')
+ c.shadowBlur=0
+ const b=sin(time*4)*3
+ line(1173,638+b,1182,647+b,accent,2);line(1182,647+b,1191,638+b,accent,2)
+ c.restore()
+ ui(0,0,1280,720,opusNext)
+}
+// 등장: OPUS-Entrance entrance.js (1280x640 장면을 화면 가운데 y 40 에)
+function opusFrame(t){const d=OPUS_ENT;let k=min(d.duration-1,max(0,t)),i=d.timeline.findIndex(f=>f.start+f.ticks>k)
+ let f=d.timeline[i],g=d.timeline[i+1]||f,u=(k-f.start)/f.ticks
+ return {x:f.x+(g.x-f.x)*u,y:f.y+(g.y-f.y)*u,cell:f.cell,action:f.action}}
+function opusCache(){
+ const d=OPUS_ENT,cv2=document.createElement('canvas'),W2=1280,H2=640;cv2.width=W2;cv2.height=H2;const b=cv2.getContext('2d')
+ b.imageSmoothingQuality='high'
+ b.drawImage(OPI.roof,160,0,1586,793,0,0,W2,H2)
+ let grad=b.createLinearGradient(0,0,0,H2)
+ for(let [v,col] of [[0,'#20233c62'],[.21,'#49234518'],[.58,'#2c1e3830'],[.84,'#0e142227'],[1,'#10172b8c']])grad.addColorStop(v,col)
+ b.fillStyle=grad;b.fillRect(0,0,W2,H2)
+ const [sx,sy,sw,sh]=d.sofa.rect
+ opShade(b,sx+sw*.49,sy+sh-19,sw*.62,52,.86);opShade(b,sx+sw*.48,sy+sh-14,sw*.53,25,.66)
+ b.drawImage(OPI.sofa,sx,sy,sw,sh);return cv2
+}
+function opShade(c,x,y,rx,ry,strength){c.save();c.translate(x,y);c.scale(rx,ry)
+ let g=c.createRadialGradient(0,0,.1,0,0,1);g.addColorStop(0,'rgba(20,11,31,'+strength+')');g.addColorStop(1,'rgba(22,14,33,0)')
+ c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()}
+function opusEnter(){
+ const d=OPUS_ENT,c=ctx,t=min(OPUS.t,d.duration-1),W2=1280,H2=640
+ if(!OPUS.cache)OPUS.cache=opusCache()
+ box(0,0,W,H,'#0b0a16')
+ c.save();c.translate(0,40);c.drawImage(OPUS.cache,0,0)
+ const rnd=n=>{let x=Math.sin(n*97.217+27.229)*15335.1107;return x-Math.floor(x)},tt=OPUS.t
+ c.lineWidth=1
+ for(let i=0;i<65;i++){let speed=4.8+rnd(i+119)*4,x=(rnd(i+53)*W2-tt*.67+W2*5)%W2,y=(rnd(i)*H2+tt*speed)%H2
+  c.strokeStyle='rgba(222,232,255,'+(.085+rnd(i+292)*.155)+')';c.beginPath();c.moveTo(x,y);c.lineTo(x-1.35,y+speed*1.82);c.stroke()}
+ for(let i=0;i<18;i++){let u=(tt+rnd(i)*110)%110/34;if(u>1)continue;let x=rnd(i+400)*W2,y=491+rnd(i+333)*145
+  c.beginPath();c.ellipse(x,y,1+u*17,1+u*3,0,0,PI*2);c.strokeStyle='rgba(237,219,247,'+(1-u)*.31+')';c.stroke()}
+ const who=(img,cell,x,y,dir=1,shadow=1)=>{x=Math.round(x);y=Math.round(y)
+  opShade(c,x,y+1,96,14,.49*shadow);opShade(c,x,y+1,69,6,.36*shadow)
+  c.save();c.translate(x,y);c.scale(dir,1);c.drawImage(img,(cell%4)*448,Math.floor(cell/4)*384,448,384,-224,-352,448,384);c.restore()}
+ const p=opusFrame(t)
+ who(OPI.sol,0,d.sol.x,d.sol.y)
+ who(OPI.opus,p.cell,p.x,p.y,-1,p.action==='sit'?.45:1)
+ c.fillStyle='#10101ee0';c.fillRect(0,0,W2,14);c.fillRect(0,H2-14,W2,14)
+ c.restore()
+ ui(0,0,1280,720,opusNext)
+}
+function opusDraw(){if(OPUS.ph==='talk')opusTalk();else opusEnter()}
+
+// OPUS-Entrance 팩 Entrance.json (60틱, 1280x640 좌표)
+const OPUS_ENT={"walkLoop":{"first":25,"last":49,"travel":220,"ticks":72},"width":1280,"height":640,"fps":60,"duration":451,"cell":[448,384],"pivot":[224,352],"columns":4,"count":56,"flipX":true,"sol":{"x":238,"y":547},"sofa":{"rect":[741,320,490,234]},"assets":{"Roof":"art/Roof.png","Sofa":"art/Sofa.png","Sol":"art/Sol.png","Opus":"art/OPUS-Entrance.png"},"timeline":[{"action":"sit","cell":0,"ticks":62,"x":921,"y":547,"start":0},{"action":"sit","cell":1,"ticks":8,"x":921,"y":547,"start":62},{"action":"sit","cell":2,"ticks":7,"x":921,"y":547,"start":70},{"action":"sit","cell":3,"ticks":4,"x":921,"y":547,"start":77},{"action":"sit","cell":4,"ticks":6,"x":921,"y":547,"start":81},{"action":"sit","cell":5,"ticks":5,"x":921,"y":547,"start":87},{"action":"uncross","cell":6,"ticks":5,"x":921,"y":547,"start":92},{"action":"uncross","cell":7,"ticks":5,"x":921,"y":547,"start":97},{"action":"uncross","cell":8,"ticks":4,"x":921,"y":547,"start":102},{"action":"uncross","cell":9,"ticks":4,"x":921,"y":547,"start":106},{"action":"uncross","cell":10,"ticks":4,"x":921,"y":547,"start":110},{"action":"uncross","cell":11,"ticks":3,"x":921,"y":547,"start":114},{"action":"uncross","cell":12,"ticks":9,"x":921,"y":547,"start":117},{"action":"uncross","cell":13,"ticks":5,"x":921,"y":547,"start":126},{"action":"rise","cell":14,"ticks":5,"x":921,"y":547,"start":131},{"action":"rise","cell":15,"ticks":4,"x":921,"y":547,"start":136},{"action":"rise","cell":16,"ticks":4,"x":921,"y":547,"start":140},{"action":"rise","cell":17,"ticks":4,"x":921,"y":547,"start":144},{"action":"rise","cell":18,"ticks":4,"x":921,"y":547,"start":148},{"action":"rise","cell":19,"ticks":4,"x":921,"y":547,"start":152},{"action":"rise","cell":20,"ticks":4,"x":921,"y":547,"start":156},{"action":"rise","cell":21,"ticks":4,"x":921,"y":547,"start":160},{"action":"rise","cell":22,"ticks":5,"x":921,"y":547,"start":164},{"action":"rise","cell":23,"ticks":6,"x":921,"y":547,"start":169},{"action":"stand","cell":24,"ticks":21,"x":921,"y":547,"start":175},{"action":"walk","cell":34,"ticks":4,"x":916,"y":547,"start":196},{"action":"walk","cell":35,"ticks":4,"x":911,"y":547,"start":200},{"action":"walk","cell":36,"ticks":4,"x":906,"y":547,"start":204},{"action":"walk","cell":37,"ticks":2,"x":899,"y":547,"start":208},{"action":"walk","cell":38,"ticks":2,"x":891,"y":547,"start":210},{"action":"walk","cell":39,"ticks":2,"x":883,"y":547,"start":212},{"action":"walk","cell":40,"ticks":3,"x":874,"y":547,"start":214},{"action":"walk","cell":41,"ticks":4,"x":862,"y":547,"start":217},{"action":"walk","cell":42,"ticks":4,"x":847,"y":547,"start":221},{"action":"walk","cell":43,"ticks":3,"x":834,"y":547,"start":225},{"action":"walk","cell":44,"ticks":3,"x":824,"y":547,"start":228},{"action":"walk","cell":45,"ticks":3,"x":815,"y":547,"start":231},{"action":"walk","cell":46,"ticks":3,"x":807,"y":547,"start":234},{"action":"walk","cell":47,"ticks":3,"x":798,"y":547,"start":237},{"action":"walk","cell":48,"ticks":3,"x":789,"y":547,"start":240},{"action":"walk","cell":49,"ticks":4,"x":779,"y":547,"start":243},{"action":"walk","cell":25,"ticks":5,"x":770,"y":547,"start":247},{"action":"walk","cell":26,"ticks":5,"x":755,"y":547,"start":252},{"action":"walk","cell":27,"ticks":4,"x":736,"y":547,"start":257},{"action":"walk","cell":28,"ticks":3,"x":721,"y":547,"start":261},{"action":"walk","cell":29,"ticks":2,"x":715,"y":547,"start":264},{"action":"walk","cell":30,"ticks":2,"x":711,"y":547,"start":266},{"action":"walk","cell":31,"ticks":2,"x":708,"y":547,"start":268},{"action":"walk","cell":32,"ticks":2,"x":705,"y":547,"start":270},{"action":"walk","cell":33,"ticks":2,"x":701,"y":547,"start":272},{"action":"walk","cell":34,"ticks":2,"x":696,"y":547,"start":274},{"action":"walk","cell":35,"ticks":2,"x":691,"y":547,"start":276},{"action":"walk","cell":36,"ticks":2,"x":686,"y":547,"start":278},{"action":"walk","cell":37,"ticks":2,"x":679,"y":547,"start":280},{"action":"walk","cell":38,"ticks":2,"x":671,"y":547,"start":282},{"action":"walk","cell":39,"ticks":2,"x":663,"y":547,"start":284},{"action":"walk","cell":40,"ticks":3,"x":654,"y":547,"start":286},{"action":"walk","cell":41,"ticks":4,"x":642,"y":547,"start":289},{"action":"walk","cell":42,"ticks":4,"x":627,"y":547,"start":293},{"action":"walk","cell":43,"ticks":3,"x":614,"y":547,"start":297},{"action":"walk","cell":44,"ticks":3,"x":604,"y":547,"start":300},{"action":"walk","cell":45,"ticks":3,"x":595,"y":547,"start":303},{"action":"walk","cell":46,"ticks":3,"x":587,"y":547,"start":306},{"action":"walk","cell":47,"ticks":3,"x":578,"y":547,"start":309},{"action":"walk","cell":48,"ticks":3,"x":569,"y":547,"start":312},{"action":"walk","cell":49,"ticks":4,"x":559,"y":547,"start":315},{"action":"walk","cell":25,"ticks":5,"x":550,"y":547,"start":319},{"action":"walk","cell":26,"ticks":5,"x":535,"y":547,"start":324},{"action":"walk","cell":27,"ticks":4,"x":516,"y":547,"start":329},{"action":"walk","cell":28,"ticks":3,"x":501,"y":547,"start":333},{"action":"walk","cell":29,"ticks":2,"x":495,"y":547,"start":336},{"action":"walk","cell":30,"ticks":2,"x":491,"y":547,"start":338},{"action":"walk","cell":31,"ticks":4,"x":488,"y":547,"start":340},{"action":"walk","cell":32,"ticks":4,"x":485,"y":547,"start":344},{"action":"walk","cell":33,"ticks":4,"x":481,"y":547,"start":348},{"action":"stop","cell":50,"ticks":5,"x":475,"y":547,"start":352},{"action":"stop","cell":51,"ticks":6,"x":468,"y":547,"start":357},{"action":"stop","cell":52,"ticks":11,"x":464,"y":547,"start":363},{"action":"stop","cell":53,"ticks":6,"x":464,"y":547,"start":374},{"action":"stop","cell":54,"ticks":6,"x":464,"y":547,"start":380},{"action":"stop","cell":55,"ticks":65,"x":464,"y":547,"start":386}]}
 // ───────────────────────── 이야기 · 메뉴 (데모의 장면을 그대로 옮김) ─────────────────────────
 let buttons=[],pointer={x:-1,y:-1},time=0,age=0,page=0,choices=[],sel=0
 const script=[
@@ -2290,6 +2406,7 @@ function draw(){
  buttons=[];ctx.lineJoin=ctx.lineCap='round'
  if(mode!=='title'&&!TVID.paused)TVID.pause()
  if(mode==='title'||mode==='help'&&returnMode==='title')title()
+ else if(mode==='opus')opusDraw()
  else if(mode==='scene')scene()
  else if(mode==='up')training()
  else if(mode==='win'||mode==='lose')result(mode==='win')
@@ -2304,6 +2421,7 @@ function press(k){unlock()
  if(k==='KeyF'){full();return}
  if(k==='KeyT'&&(mode==='game'||mode==='pause'||mode==='title')){openEditor();return}
  if(mode==='title'){titleKey(k);return}
+ if(mode==='opus'){opusKey(k);return}
  if(mode==='scene'){if(k==='Escape')skip();else if(['Enter','KeyZ','Space','ArrowRight'].includes(k))advance();else if(k==='ArrowLeft'&&((page>0&&page<=7)||page>10))cue(page-1);return}
  if(mode==='win'||mode==='lose'){if(k==='Escape')home();if(k==='Enter'||k==='Space')mode==='lose'?restart():(narrative?startStory():startBattle());return}
  if(mode==='help'){if(['Escape','KeyH','Enter','Space'].includes(k))go(returnMode);return}
@@ -2366,7 +2484,7 @@ function recover(){const p=G.p;G.kc=null;if(p&&!['idle','walk','run'].includes(p
 // 전투용 시트는 디코딩된 ImageBitmap 으로 바꿔 둔다: 큰 webp 를 브라우저가 메모리에서 내렸다가 전투 중 다시 풀면서 끊기는 것을 막는다
 const BITMAP=['sol','solk','solc','solr','solj','solf','crew','son','luna','react','wave2','rcity','rfield']
 const toBitmap=(o,k)=>window.createImageBitmap?createImageBitmap(o[k]).then(b=>{o[k]=b}).catch(()=>{}):null
-Promise.all([...Object.values(IMG),...Object.values(KART)].map(im=>im.decode())).then(()=>Promise.all([...BITMAP.map(k=>toBitmap(IMG,k)),...Object.keys(KART).map(k=>toBitmap(KART,k))])).then(()=>{prepareSheets();$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{$('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
+Promise.all([...Object.values(IMG),...Object.values(KART)].map(im=>im.decode()).concat(document.fonts?[document.fonts.load('30px Petal').catch(()=>{})]:[])).then(()=>Promise.all([...BITMAP.map(k=>toBitmap(IMG,k)),...Object.keys(KART).map(k=>toBitmap(KART,k))])).then(()=>{prepareSheets();$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{$('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
 // 자동 테스트용
 window.__G=G
 window.__T={manual(v){G.manual=v},down(k){press(k)},up(k){release(k)},step(n=1){for(let i=0;i<n;i++)tick();draw()},real(dt){let a=(this.acc||0)+dt*koRate();while(a>=1/60){tick();a-=1/60}this.acc=a;draw()},spawn(t,side,z){spawn(t,side,z)},set(o){Object.assign(G.p,o)}}
