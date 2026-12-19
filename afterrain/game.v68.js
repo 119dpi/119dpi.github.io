@@ -2569,6 +2569,7 @@ function clock(ts){
  acc+=dt*(G.dslow&&mode==='game'?.25:1)*koRate()
  // 한 프레임에서 오류가 나도 루프는 멈추지 않는다 (오류는 콘솔에 남기고, 반복되면 상태를 되살린다)
  try{
+  padPoll()
   let n=0;if(G.manual)acc=0;while(acc>=1/60&&n<6){tick();acc-=1/60;n++}
   if(n>=6)acc=0
   draw()
@@ -2600,6 +2601,28 @@ function comboList(){
 }
 
 let clistFrom='pause'
+// 게임패드 (표준 배치: Xbox·PS·스위치 프로 등). 매 프레임 읽어서 키보드 키로 바꿔 넣는다
+// 전투: X·□ 펀치(Z) / Y·△ 킥(X) / A·× 점프(C) / B·○ 위빙(A) / LB·RB 회오리(Z+X) / START 일시정지 / SELECT 콤보 목록
+// 메뉴·대화: 방향 이동, A·× 결정(Enter), B·○ 뒤로(Esc). 연습 모드: LT·RT 기술 고르기(Q·E), SELECT 시범(R), L3 탭, R3 목록 접기
+const PAD={held:{},dir:{}}
+function padMap(b){const play=mode==='game',prac=G.prac&&play
+ if(b===9)return [play||mode==='pause'?'Escape':'Enter']
+ if(mode==='up')return {0:['Enter'],2:['Enter'],1:['KeyX']}[b]||null
+ if(!play)return {0:['Enter'],1:['Escape'],2:['KeyZ'],3:['KeyX'],8:[mode==='pause'?'KeyL':'Escape']}[b]||null
+ if(prac&&[6,7,8,10,11].includes(b))return [{6:'KeyQ',7:'KeyE',8:'KeyR',10:'Tab',11:'KeyV'}[b]]
+ return {2:['KeyZ'],3:['KeyX'],0:['KeyC'],1:['KeyA'],4:['KeyZ','KeyX'],5:['KeyZ','KeyX'],8:['KeyL']}[b]||null}
+function padPoll(){
+ const gp=navigator.getGamepads?[...navigator.getGamepads()].find(g=>g&&g.connected):null
+ if(!gp){for(const b in PAD.held){PAD.held[b].forEach(release);delete PAD.held[b]}for(const k in PAD.dir){if(PAD.dir[k])release(k);PAD.dir[k]=false}return}
+ const B=i=>{const v=gp.buttons[i];return !!v&&(v.pressed||v.value>.5)},ax=gp.axes||[],x=ax[0]||0,y=ax[1]||0
+ const want={ArrowLeft:B(14)||x<-.5,ArrowRight:B(15)||x>.5,ArrowUp:B(12)||y<-.5,ArrowDown:B(13)||y>.5}
+ for(const k in want){if(want[k]&&!PAD.dir[k])press(k);else if(!want[k]&&PAD.dir[k])release(k);PAD.dir[k]=want[k]}
+ for(let i=0;i<Math.min(gp.buttons.length,12);i++){
+  const on=B(i)
+  if(on&&!PAD.held[i]){const ks=padMap(i);if(ks){PAD.held[i]=ks;ks.forEach(press)}}
+  else if(!on&&PAD.held[i]){PAD.held[i].forEach(release);delete PAD.held[i]}}
+}
+addEventListener('gamepadconnected',()=>{try{if(mode==='game'||mode==='pause')say('게임패드 연결됨',90)}catch{}})
 
 // ── 터치 조작 (폰/태블릿): 반투명 조이스틱 + 버튼. 터치하면 나타난다 ──
 ;(function(){
