@@ -174,7 +174,7 @@ FIX:{
 }
 let DATA=JSON.parse(JSON.stringify(DATA_DEFAULT))
 // 저장된 편집값은 같은 데이터 버전일 때만 쓴다. 새 동작이 들어가 버전이 바뀌면 예전 저장값은 무시한다
-const DATA_VERSION=34
+const DATA_VERSION=35
 try{localStorage.removeItem('afterrain-belt-data-v1');let s=localStorage.getItem('afterrain-belt-data');if(s){let o=JSON.parse(s);if(o.v===DATA_VERSION)for(let k in o.data)if(DATA[k])DATA[k]=o.data[k]}}catch{}
 let TUNE=DATA.TUNE,MOVES=DATA.MOVES,EMOVES=DATA.EMOVES,ANIMS=DATA.ANIMS,FIX=DATA.FIX
 function rebindData(){TUNE=DATA.TUNE;MOVES=DATA.MOVES;EMOVES=DATA.EMOVES;ANIMS=DATA.ANIMS;FIX=DATA.FIX}
@@ -276,6 +276,10 @@ function opBuild(){
  const opTicks0=src=>{const F=src.f,out=[];F.forEach((f,i)=>{const n=F[i+1]||f;for(let t=0;t<f[1];t++){const u=t/f[1];out.push([f[0],f[2]+(n[2]-f[2])*u,f[3]+(n[3]-f[3])*u])}});return out}
  mk('opus_lance',M.lance);mk('opus_axe',M.axe);mk('opus_spin',opSpinOnly());if(OP_STORM)mk('opus_gale',M.gale)
  mk('opus_parry',M.parry);
+ // 날아드는 옆차기: 옆차기 그림 그대로, 준비 동작 동안 260px 뛰어들며 살짝 뜬다 (먼 거리 기습)
+ for(const D of [DATA,DATA_DEFAULT]){const L=D.EMOVES.opus_lance,wl=seqLen(L.wind),al=seqLen(L.act),n=L.pos.length,FLY=260,ss=u=>u*u*(3-2*u)
+  D.EMOVES.opus_fly={...L,nm:'날아차기',pos:L.pos.map((v,i)=>v+FLY*ss(min(1,i/(wl+2)))),lift:L.pos.map((v,i)=>i<wl+al?52*sin(PI*i/(wl+al)):0),rng:L.rng+FLY,dmg:L.dmg+3,knock:'down',lv:5,lx:7,travel:L.travel+FLY,fly:true}}
+
  // 대공 반격: 공중으로 달려들면 뒤꿈치 내려찍기 (같은 그림, 준비 동작을 줄이고 판정을 위로 넓힘)
  mk('opus_aa',M.axe,{nm:'대공 내려찍기'});for(const D of [DATA,DATA_DEFAULT]){const m=D.EMOVES.opus_aa;m.box=[0,175,40,430];m.aa=true}
 mk('opus_roll',M.roll);mk('opus_taunt',M.taunt);mk('opus_evade',M.evade)
@@ -287,7 +291,9 @@ const opPh=e=>e.hp<=e.maxhp*OPCFG.phaseAt?1:0
 // 기술 고르기: 멀면 긴 옆차기, 붙으면 내려찍기·회축, 상대가 다가와 때리려 하면 뒤로 흘리기, 가끔 도발
 function opPick(e){const p=G.p,d=abs(p.x-e.x),ph=opPh(e),r=random(),spin=OP_STORM?'opus_gale':'opus_spin'
  if(d<150&&p.st==='atk'&&r<.25+ph*.1)return 'opus_evade'
- if(d>330&&r<.12&&!ph)return 'opus_taunt'
+ if(d>330&&r<.06&&!ph)return 'opus_taunt'
+ // 멀면 거리를 단숨에 좁힌다: 날아차기
+ if(d>270&&r<.55+ph*.15)return 'opus_fly'
  if(d>210)return r<.75?'opus_lance':spin
  return r<.45?'opus_axe':r<.8?spin:'opus_lance'}
 // 맞을 때: 연타 2타 이후 가드·패링 (쿨다운), 기술 중에는 균형이 남아 있으면 버팀(슈퍼아머)
@@ -840,7 +846,7 @@ function pickMove(e){
 function startEAtk(e,key){
  e.mvKey=key;setSt(e,'atk');e.ph='wind';e.pt=0;e.ax0=e.x;e.evaded=false;e.hitDone=false;e.cued=false
  e.phLen=round(seqLen(EMOVES[key].wind)*e.type.wind*(e.type.opus?1:G.stage>=2?.85:1));e.face=sign(G.p.x-e.x)||e.face
- if(e.type.boss||key==='slide'||key==='rush')sound('warn')
+ if(e.type.boss||key==='slide'||key==='rush')sound('warn');if(key==='opus_fly')fxTag(e,'날아차기!','#ffd27a')
 }
 function directTokens(){
  let p=G.p;for(let e of G.ents)if(e.rest>0){e.rest--;e.tok=false}
@@ -878,7 +884,7 @@ function updEnemy(e,i){
    let lunge=e.next==='slide'||e.next==='rush'
    let inRange=lunge?abs(dx)>110&&abs(dx)<r+40:abs(abs(dx)-r*.82)<26
    if(inRange&&abs(dz)<=9&&e.cd<=0&&p.st!=='down'&&p.st!=='getup'){e.flank=0;e.vx=e.vz=0;startEAtk(e,e.next);e.next=null;break}
-   let sp=t.walk*(e.flank?1.25:1)
+   let sp=t.opus&&abs(dx)>280?t.run*1.3:t.walk*(e.flank?1.25:1)
    e.vx=clamp((tx-e.x)*.08,-sp,sp);e.vz=clamp((tz-e.z)*.1,-sp*.8,sp*.8)
    if(e.flank&&abs(tx-e.x)<30)e.flank=0
   }else{
@@ -910,7 +916,7 @@ function updEnemy(e,i){
    e.vx*=.75
    if(e.pt>=seqLen(m.rec)){
     if(m.then&&(e.hitDone||random()<.6)){startEAtk(e,m.then);break}
-    setSt(e,'idle');e.cd=t.opus?rand(48,78):t.boss?rand(32,60):rand(35,85);e.open=t.guard?55:0
+    setSt(e,'idle');e.cd=t.opus?rand(16,34)-opPh(e)*8+(e.hitDone?0:10):t.boss?rand(32,60):rand(35,85);e.open=t.guard?55:0
     if(!t.boss&&random()<.5){e.tok=false;e.rest=rand(50,130)}
    }
   }else{setSt(e,'idle')}
