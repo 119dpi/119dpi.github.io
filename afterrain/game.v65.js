@@ -6,7 +6,7 @@ const navy='#121e27',cream='#fcf5e6',hot='#e96456',lemon='#ffca85',mint='#98dad1
 const rose='#ffbdc1',ice='#afe5e6',paper='#fff7ee'
 const art=src=>{let im=new Image;im.src=src;return im}
 const IMG={friend:art('img/friend.jpg'),year:art('img/year.jpg'),meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v1.webp'),
- sol:art('img/sol.v8.webp'),solk:art('img/solk.v1.webp'),solc:art('img/solc.v1.webp'),solr:art('img/solr.v1.webp'),solj:art('img/solj.v1.webp'),solf:art('img/solf.v1.webp'),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v1.webp'),wave2:art('img/wave2.v1.webp')}
+ sol:art('img/sol.v8.webp'),solk:art('img/solk.v1.webp'),solc:art('img/solc.v1.webp'),solr:art('img/solr.v1.webp'),solj:art('img/solj.v1.webp'),solf:art('img/solf.v1.webp'),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v1.webp'),wave2:art('img/wave2.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
 function fill(c,l,w=2){if(c){ctx.fillStyle=c;ctx.fill()}if(l){ctx.strokeStyle=l;ctx.lineWidth=w;ctx.stroke()}}
@@ -174,7 +174,7 @@ FIX:{
 }
 let DATA=JSON.parse(JSON.stringify(DATA_DEFAULT))
 // 저장된 편집값은 같은 데이터 버전일 때만 쓴다. 새 동작이 들어가 버전이 바뀌면 예전 저장값은 무시한다
-const DATA_VERSION=31
+const DATA_VERSION=32
 try{localStorage.removeItem('afterrain-belt-data-v1');let s=localStorage.getItem('afterrain-belt-data');if(s){let o=JSON.parse(s);if(o.v===DATA_VERSION)for(let k in o.data)if(DATA[k])DATA[k]=o.data[k]}}catch{}
 let TUNE=DATA.TUNE,MOVES=DATA.MOVES,EMOVES=DATA.EMOVES,ANIMS=DATA.ANIMS,FIX=DATA.FIX
 function rebindData(){TUNE=DATA.TUNE;MOVES=DATA.MOVES;EMOVES=DATA.EMOVES;ANIMS=DATA.ANIMS;FIX=DATA.FIX}
@@ -199,8 +199,8 @@ const STAGES=[
    {at:150,spawns:[['fox','R',60,0],['track','L',170,0],['fox','R',180,30],['street','R',120,60],['gyaru','L',60,100],['track','R',150,140],['riot','R',90,80],['bag','L',140,120]]},
    {at:650,spawns:[['heavy','R',40,0],['street','R',180,0],['fox','L',100,30],['gyaru','L',40,70],['track','R',120,100],['street','R',70,140],['fox','L',160,180],['gyaru','R',110,220],['judo','R',90,60],['kendo','L',150,150],['taekwon','R',60,200]]},
    {at:1300,boss:true,spawns:[['luna','R',110,0],['street','L',60,30],['gyaru','R',170,70],['fox','L',60,'half'],['track','R',170,'half'],['street','R',100,'half'],['riot','L',120,'half']]}]},
- {name:'옥상 출입문',bg:{x:1300,tint:'#0b123a30'},L:1280,waves:[
-   {at:0,boss:true,spawns:[['luna','R',60,0],['sonnet','L',170,0]]}]}
+ {name:'옥상 출입문',bg:{x:1100,sofa:true},L:1280,waves:[
+   {at:0,boss:true,spawns:[['opus','R',102,0]]}]}
 ]
 const chapters=STAGES.map(s=>s.name)
 // AfterRain-Wave2 '옥상의 다섯 명' (사용자 팩): 검도부·태권도부·난투꾼·유도부·가방잡이
@@ -246,6 +246,70 @@ function w2Pick(e){const p=G.p,k=e.meta,[near]=e.type.w2,d=abs(p.x-e.x)/W2S,clos
  // 멀리서 걸어 들어올 때는 큰 기술만 쓰지 않게 가끔 작은 기술로 붙는다
  if(k!=='riot'&&random()<.35)heavy=!heavy
  return k+(heavy?'_h':'_l')}
+// 오수진 OPUS (사용자 팩 OPUS-Complete): 그림 img/opus-boss.v1.webp (tools/opuspack.py, 배율 .685)
+// 동작·타이밍·판정 수치·가드/패링/낙법 확률은 팩 Opus.json 그대로. 체력·균형만 본편 콤보 화력에 맞춰 키움
+const OPB={"meta":{"T0":[0,0,127,183,74.7,182.9,0],"T1":[129,0,124,183,73.3,182.2,0],"T2":[255,0,123,184,70.6,183.6,0],"T3":[380,0,119,185,65.1,184.3,0],"T4":[501,0,121,188,62.3,187.0,0],"T5":[624,0,120,188,63.0,187.0,0],"T6":[746,0,120,188,63.7,187.7,0],"T7":[868,0,115,188,63.7,187.7,0],"T8":[985,0,130,186,66.4,185.6,0],"T9":[1117,0,132,186,64.4,185.6,0],"T10":[1251,0,125,185,63.0,185.0,0],"T11":[1378,0,114,185,59.6,184.3,0],"T12":[1494,0,106,184,59.6,184.3,0],"T13":[1602,0,100,184,61.0,183.6,0],"T14":[1704,0,100,183,67.8,182.9,0],"T15":[1806,0,103,182,78.1,182.2,0],"E12":[0,190,138,182,98.6,182.2,0],"E14":[140,190,132,182,96.6,181.5,0],"E15":[274,190,132,182,96.6,181.5,0],"U0":[408,190,133,181,93.2,180.8,0],"U1":[543,190,127,177,91.1,176.7,0],"U2":[672,190,121,174,84.3,174.0,0],"U3":[795,190,115,171,79.5,170.6,0],"U4":[912,190,113,171,74.0,170.6,0],"U5":[1027,190,109,175,70.6,174.7,0],"U6":[1138,190,112,179,66.4,178.8,0],"U7":[1252,190,108,187,60.3,186.3,0],"U8":[1362,190,109,193,57.5,192.5,0],"U9":[1473,190,106,201,56.9,200.0,0],"U10":[1581,190,105,208,60.3,207.6,0],"U11":[1688,190,106,215,62.3,213.7,0],"U12":[1796,190,109,221,63.7,220.6,0],"U13":[1907,190,111,229,65.8,227.4,0],"U14":[0,421,114,232,67.8,230.8,0],"U15":[116,421,114,236,67.8,234.3,0],"F0":[232,421,160,232,79.5,230.8,0],"F1":[394,421,149,232,77.4,230.8,0],"F2":[545,421,125,232,77.4,230.2,0],"F3":[672,421,115,232,76.7,230.8,0],"F4":[789,421,117,233,77.4,231.5,0],"F5":[908,421,119,234,77.4,232.2,0],"F6":[1029,421,120,234,78.1,232.9,0],"F7":[1151,421,118,235,78.1,234.3,0],"F8":[1271,421,116,235,79.5,234.3,0],"F9":[1389,421,119,236,79.5,235.6,0],"F10":[1510,421,121,235,80.1,235.0,0],"F11":[1633,421,123,235,80.1,235.0,0],"F12":[1758,421,146,234,82.2,233.6,0],"F13":[0,659,168,233,80.8,232.2,0],"F14":[170,659,170,232,81.5,231.5,0],"F15":[342,659,166,232,82.2,230.8,0],"B0":[510,659,132,234,76.7,232.2,0],"B1":[644,659,128,232,77.4,230.8,0],"B2":[774,659,118,232,76.7,230.8,0],"B3":[894,659,111,232,78.1,230.8,0],"B4":[1007,659,113,233,78.1,231.5,0],"B5":[1122,659,114,234,77.4,232.2,0],"B6":[1238,659,121,234,78.8,232.9,0],"B7":[1361,659,125,234,78.8,234.3,0],"B8":[1488,659,132,234,79.5,234.3,0],"B9":[1622,659,136,236,81.5,235.6,0],"B10":[1760,659,135,236,81.5,235.6,0],"B11":[1897,659,137,236,81.5,235.0,0],"B12":[0,897,143,234,81.5,233.6,0],"B13":[145,897,150,234,81.5,233.6,0],"B14":[297,897,151,232,81.5,231.5,0],"B15":[450,897,157,232,80.8,230.8,0],"S0":[609,897,108,236,61.7,235.0,0],"S1":[719,897,108,236,61.0,235.0,0],"S2":[829,897,119,235,61.7,234.3,0],"S3":[950,897,108,236,61.7,235.0,0],"S4":[1060,897,108,235,61.7,235.0,0],"S5":[1170,897,108,236,62.3,235.6,0],"S6":[1280,897,115,236,62.3,235.6,0],"S7":[1397,897,140,235,62.3,235.0,0],"S8":[1539,897,138,235,63.0,234.3,0],"S9":[1679,897,125,232,63.0,231.5,0],"S10":[1806,897,122,230,65.1,228.8,0],"S11":[1930,897,113,227,59.6,226.1,0],"S12":[0,1135,117,226,59.6,225.4,0],"S13":[119,1135,123,228,67.8,226.7,0],"S14":[244,1135,113,231,65.8,230.2,0],"S15":[359,1135,113,234,67.1,234.3,0],"L0":[474,1135,113,236,63.7,235.0,0],"L1":[589,1135,129,232,67.1,231.5,0],"L2":[720,1135,121,231,70.6,229.5,0],"L3":[843,1135,127,232,75.4,231.5,0],"L4":[972,1135,138,234,82.2,233.6,0],"L5":[1112,1135,139,235,87.0,234.3,0],"L6":[1253,1135,136,235,95.2,235.0,0],"L7":[1391,1135,134,236,96.6,235.6,0],"L8":[1527,1135,138,234,98.6,234.3,0],"L9":[1667,1135,151,234,99.3,234.3,0],"L10":[1820,1135,191,234,98.0,232.9,0],"L11":[0,1373,215,234,102.8,232.9,0],"L12":[217,1373,171,234,100.0,233.6,0],"L13":[390,1373,155,232,94.5,232.2,0],"L14":[547,1373,132,231,78.1,230.2,0],"L15":[681,1373,122,236,73.3,235.0,0],"A0":[805,1373,108,235,58.9,235.0,0],"A1":[915,1373,119,232,61.7,231.5,0],"A2":[1036,1373,114,232,63.0,230.8,0],"A3":[1152,1373,121,232,65.1,230.8,0],"A4":[1275,1373,123,232,69.9,232.2,0],"A5":[1400,1373,153,234,72.6,233.6,0],"A6":[1555,1373,146,234,71.2,233.6,0],"A7":[1703,1373,105,238,71.9,237.7,0],"A8":[1810,1373,110,238,70.6,237.7,0],"A9":[0,1613,161,234,77.4,233.6,0],"A10":[163,1613,179,232,78.8,232.2,0],"A11":[344,1613,171,230,73.3,230.2,0],"A12":[517,1613,160,227,65.8,226.1,0],"A13":[679,1613,153,214,64.4,213.0,0],"A14":[834,1613,149,223,66.4,222.6,0],"A15":[985,1613,110,234,60.3,233.6,0],"P0":[1097,1613,116,234,65.8,233.6,0],"P1":[1215,1613,119,234,67.1,232.9,0],"P2":[1336,1613,145,233,80.8,231.5,0],"P3":[1483,1613,152,234,84.9,232.9,0],"P4":[1637,1613,158,233,91.8,231.5,0],"P5":[1797,1613,169,234,92.5,232.2,0],"P6":[0,1849,152,232,99.3,230.8,0],"P7":[154,1849,151,230,93.8,229.5,0],"P8":[307,1849,157,231,97.3,230.2,0],"P9":[466,1849,192,231,103.4,230.2,0],"P10":[660,1849,202,230,117.1,229.5,0],"P11":[864,1849,225,229,111.7,228.1,0],"P12":[1091,1849,216,229,113.0,227.4,0],"P13":[1309,1849,170,223,111.0,220.6,0],"P14":[1481,1849,166,203,93.2,201.4,0],"P15":[1649,1849,173,168,78.1,166.5,0],"R0":[1824,1849,155,151,80.1,148.6,0],"R1":[0,2083,160,167,82.9,166.5,0],"R2":[162,2083,161,190,78.8,189.1,0],"R3":[325,2083,169,197,82.2,195.9,0],"R4":[496,2083,180,182,91.8,180.2,0],"R5":[678,2083,184,169,91.8,167.8,0],"R6":[864,2083,212,175,91.1,172.6,0],"R7":[1078,2083,219,173,92.5,171.9,0],"R8":[1299,2083,216,178,88.4,177.4,0],"R9":[1517,2083,158,201,85.6,200.7,0],"R10":[1677,2083,164,199,87.7,198.0,0],"R11":[1843,2083,180,173,90.4,171.2,0],"R12":[0,2286,171,166,87.0,165.8,0],"R13":[173,2286,227,160,98.0,159.6,0],"R14":[402,2286,154,166,87.0,165.8,0],"R15":[558,2286,144,217,74.7,215.1,0],"C0":[704,2286,109,236,62.3,234.3,0],"C1":[815,2286,122,236,59.6,234.3,0],"C2":[939,2286,116,236,63.0,234.3,0],"C3":[1057,2286,116,236,63.0,234.3,0],"C4":[1175,2286,125,234,63.7,232.2,0],"C5":[1302,2286,142,232,71.2,230.8,0],"C6":[1446,2286,149,232,75.4,230.2,0],"C7":[1597,2286,187,231,78.8,229.5,0],"C8":[1786,2286,126,233,73.3,231.5,0],"C9":[1914,2286,133,235,74.7,233.6,0],"C10":[0,2524,145,235,77.4,234.3,0],"C11":[147,2524,206,234,87.7,233.6,0],"C12":[355,2524,142,234,78.1,232.9,0],"C13":[499,2524,127,233,71.9,231.5,0],"C14":[628,2524,123,234,66.4,232.9,0],"C15":[753,2524,120,236,67.1,234.3,0],"K0":[875,2524,108,236,61.0,235.0,0],"K1":[985,2524,114,235,64.4,234.3,0],"K2":[1101,2524,132,234,67.1,234.3,0],"K3":[1235,2524,132,234,74.7,233.6,0],"K4":[1369,2524,134,231,73.3,230.8,0],"K5":[1505,2524,125,225,69.9,225.4,0],"K6":[1632,2524,127,214,71.9,214.4,0],"K7":[1761,2524,138,226,80.1,225.4,0],"K8":[0,2762,151,229,87.7,228.8,0],"K9":[153,2762,169,222,106.2,221.3,0],"K10":[324,2762,210,210,123.3,208.2,0],"K11":[536,2762,229,163,126.0,161.7,0],"K12":[767,2762,230,129,116.5,127.4,0],"K13":[999,2762,223,110,112.3,108.9,0],"K14":[1224,2762,221,108,110.3,106.2,0],"K15":[1447,2762,251,53,125.4,50.7,0],"O0":[1700,2762,236,84,118.5,82.9,0],"O1":[0,2993,190,103,96.6,101.4,0],"O2":[192,2993,164,123,81.5,122.6,0],"O3":[358,2993,158,123,79.5,122.6,0],"O4":[518,2993,137,190,69.9,188.4,0],"O5":[657,2993,173,127,98.0,125.4,0],"O6":[832,2993,129,121,61.0,119.9,0],"O7":[963,2993,129,134,61.7,132.2,0],"O8":[1094,2993,112,160,57.5,158.9,0],"O9":[1208,2993,143,179,73.3,176.7,0],"O10":[1353,2993,137,201,61.0,199.3,0],"O11":[1492,2993,219,213,71.9,211.7,0],"O12":[1713,2993,199,219,69.9,217.8,0],"O13":[0,3214,137,219,65.1,218.5,0],"O14":[139,3214,114,219,57.5,217.8,0],"O15":[255,3214,110,236,60.3,235.0,0],"I0":[367,3214,207,56,102.8,55.5,0],"I1":[576,3214,220,86,110.3,84.9,0],"I2":[798,3214,216,92,106.9,90.4,0],"I3":[1016,3214,217,109,108.2,107.5,0],"I4":[1235,3214,211,125,105.5,124.0,0],"I5":[1448,3214,200,133,99.3,131.5,0],"I6":[1650,3214,182,138,93.8,136.3,0],"I7":[1834,3214,171,145,95.2,144.5,0],"I8":[0,3452,142,152,87.0,150.7,0],"I9":[144,3452,130,143,74.7,141.8,0],"I10":[276,3452,134,153,76.7,152.8,0],"I11":[412,3452,137,171,78.1,168.5,0],"I12":[551,3452,123,197,65.8,195.9,0],"I13":[676,3452,129,206,65.8,204.8,0],"I14":[807,3452,123,223,62.3,222.6,0],"I15":[932,3452,114,234,63.7,234.3,0],"x0":[815,2286,122,236,59.6,234.3,0],"x1":[985,2524,114,235,64.4,234.3,0],"x2":[0,2762,151,229,87.7,228.8,0],"x3":[1369,2524,134,231,73.3,230.8,0],"x4":[324,2762,210,210,123.3,208.2,0],"x5":[536,2762,229,163,126.0,161.7,0],"x6":[767,2762,230,129,116.5,127.4,0],"x7":[999,2762,223,110,112.3,108.9,0],"x8":[1224,2762,221,108,110.3,106.2,0],"x9":[1447,2762,251,53,125.4,50.7,0],"x10":[367,3214,207,56,102.8,55.5,0],"x11":[1235,3214,211,125,105.5,124.0,0],"x12":[0,3452,142,152,87.0,150.7,0],"x13":[551,3452,123,197,65.8,195.9,0]},"mot":{"walk":{"f":[["F0",4,0,0],["F1",5,17,0],["F2",4,40,0],["F3",3,52,0],["F4",2,58,0],["F5",2,62,0],["F6",2,65,0],["F7",1,68,0],["F8",1,70,0],["F9",1,72,0],["F10",1,73,0],["F11",2,76,0],["F12",3,80,0],["F13",4,94,0],["F14",3,114,0],["F15",2,123,0],["B0",3,130,0],["B1",3,140,0],["B2",3,150,0],["B3",2,161,0],["B4",2,165,0],["B5",2,174,0],["B6",2,181,0],["B7",2,183,0],["B8",2,186,0],["B9",2,190,0],["B10",2,193,0],["B11",2,199,0],["B12",3,204,0],["B13",3,212,0],["B14",3,219,0],["B15",2,227,0]],"hits":[],"travel":234,"name":"한 손을 넣고 걷기"},"lance":{"f":[["L0",4,0,0],["L1",4,3,0],["L2",4,12,0],["L3",3,21,0],["L4",3,27,0],["L5",3,30,0],["L6",2,31,0],["L7",2,31,0],["L8",2,31,0],["L9",2,31,0],["L10",2,31,0],["L11",5,31,0],["L12",3,31,0],["L13",3,31,0],["L14",5,31,0],["L15",7,31,0]],"hits":[{"from":29,"until":36,"reach":185,"height":201,"damage":18,"knock":54}],"travel":0,"name":"긴 옆차기"},"axe":{"f":[["A0",4,0,0],["A1",5,2,0],["A2",4,8,0],["A3",4,15,0],["A4",4,19,0],["A5",3,21,0],["A6",3,21,0],["A7",4,21,0],["A8",7,21,0],["A9",2,21,0],["A10",2,21,0],["A11",2,21,0],["A12",3,21,0],["A13",6,32,0],["A14",6,40,0],["A15",8,40,0]],"hits":[{"from":38,"until":47,"reach":170,"height":224,"damage":26,"knock":110}],"travel":0,"name":"뒤꿈치 내려찍기"},"gale":{"f":[["P0",4,0,0],["P1",4,6,0],["P2",3,13,0],["P3",3,18,0],["P4",3,22,0],["P5",3,29,0],["P6",2,36,0],["P7",2,40,0],["P8",2,40,0],["P9",2,40,0],["P10",2,40,0],["P11",4,40,0],["P12",3,40,0],["P13",3,40,0],["P14",3,42,0],["P15",3,45,0],["R0",2,46,0],["R1",2,48,0],["R2",3,53,19],["R3",3,60,50],["R4",3,71,75],["R5",2,83,92],["R6",2,96,100],["R7",3,107,102],["R8",3,123,93],["R9",2,131,64],["R10",2,137,30],["R11",3,142,0],["R12",3,146,0],["R13",5,159,0],["R14",5,163,0],["R15",6,163,0],["P1",6,163,0],["P0",8,163,0]],"hits":[{"from":28,"until":34,"reach":191,"height":246,"damage":10,"knock":22},{"from":63,"until":69,"reach":200,"height":238,"damage":12,"knock":24},{"from":79,"until":84,"reach":208,"height":61,"damage":17,"knock":92}],"travel":0,"name":"삼연 회축"},"guard":{"f":[["C1",2,0,0],["C2",2,0,0],["C3",2,-1,0],["C4",4,-3,0],["C5",4,-6,0],["C4",4,-7,0],["C3",3,-8,0],["C2",3,-8,0],["C1",3,-8,0],["C0",5,-8,0]],"hits":[],"travel":0,"name":"연타 가드"},"parry":{"f":[["C0",1,0,0],["C1",1,0,0],["C2",1,1,0],["C3",2,2,0],["C4",3,3,0],["C5",3,7,0],["C6",2,10,0],["C7",4,12,0],["C8",3,19,0],["C9",3,29,0],["C10",2,37,0],["C11",5,37,0],["C12",3,37,0],["C13",4,37,0],["C14",5,37,0],["C15",6,37,0]],"hits":[{"from":25,"until":30,"reach":185,"height":237,"damage":21,"knock":88}],"travel":0,"name":"패링과 상단 반격"},"roll":{"f":[["O0",4,0,0],["O1",3,-13,0],["O2",3,-32,0],["O4",3,-51,0],["O3",3,-72,0],["O5",3,-85,0],["O6",3,-92,0],["O7",4,-90,0],["O8",3,-84,0],["O9",3,-63,0],["O10",3,-23,15],["O11",3,26,22],["O12",4,47,8],["O13",4,49,4],["O14",4,51,0],["O15",7,54,0]],"hits":[{"from":35,"until":42,"reach":224,"height":188,"damage":23,"knock":107}],"travel":0,"name":"후방 낙법 반격"},"sit":{"f":[["T0",52,0,0],["T1",6,0,0],["T2",5,0,0],["T3",5,0,0],["T4",6,0,0],["T5",5,0,0],["T6",5,0,0],["T7",5,0,0],["T8",4,0,0],["T9",4,0,0],["T10",4,0,0],["T11",5,0,0],["T12",5,0,0],["T13",5,0,0],["T14",5,0,0],["T15",6,0,0],["E12",3,0,0],["E14",3,0,0],["E15",3,0,0]],"hits":[],"travel":0,"name":"비스듬히 앉아 다리 풀기"},"stand":{"f":[["U0",5,0,0],["U1",4,0,0],["U2",4,0,0],["U3",4,0,0],["U4",4,0,0],["U5",3,0,0],["U6",3,0,0],["U7",3,0,0],["U8",3,0,0],["U9",3,0,0],["U10",3,0,0],["U11",3,0,0],["U12",4,0,0],["U13",4,0,0],["U14",5,0,0],["U15",13,0,0]],"hits":[],"travel":0,"name":"몸을 일으키기"},"idle":{"f":[["S0",49,0,0],["S1",6,0,0],["S2",5,0,0],["S3",5,0,0],["S4",9,0,0],["S5",35,0,0],["S4",9,0,0],["S3",5,0,0],["S2",5,0,0],["S1",6,0,0]],"hits":[],"travel":0,"name":"관망"},"taunt":{"f":[["S3",4,0,0],["S4",5,0,0],["S5",7,0,0],["S6",6,0,0],["S7",12,0,0],["S8",12,0,0],["S7",6,0,0],["S6",5,0,0],["S5",6,0,0],["S4",5,0,0],["S3",5,0,0],["S2",4,0,0],["S1",4,0,0],["S0",7,0,0]],"hits":[],"travel":0,"name":"도발"},"evade":{"f":[["S8",3,0,0],["S9",3,0,0],["S10",3,-5,0],["S11",3,-17,0],["S12",4,-44,0],["S13",4,-76,0],["S14",4,-94,0],["S15",6,-98,0]],"hits":[],"travel":0,"name":"뒤로 흘리기"},"hit":{"f":[["K1",2,0,0],["K2",3,-4,0],["K3",3,-7,0],["K1",2,-9,0],["K0",2,-9,0]],"hits":[],"travel":0,"name":"상단 피격"},"body":{"f":[["K4",2,0,0],["K5",3,-2,0],["K6",4,-6,0],["K7",4,-8,0],["K4",3,-10,0],["K0",3,-10,0]],"hits":[],"travel":0,"name":"복부 피격"},"stun":{"f":[["K7",3,0,0],["K8",4,-6,0],["K9",7,-21,0],["K8",5,-26,0],["K3",4,-27,0],["K4",4,-28,0],["K0",6,-28,0]],"hits":[],"travel":0,"name":"비틀거림"},"fall":{"f":[["K8",3,0,0],["K9",3,-13,0],["K10",4,-24,14],["K11",4,-39,43],["K12",5,-57,44],["K13",4,-74,0],["K14",5,-80,13],["K15",6,-83,0]],"hits":[],"travel":0,"name":"쓰러짐"},"ko":{"f":[["K15",30,0,0]],"hits":[],"travel":0,"name":"다운"},"rise":{"f":[["I0",12,0,0],["I1",4,0,0],["I2",3,0,0],["I3",4,0,0],["I4",4,0,0],["I5",3,0,0],["I6",3,0,0],["I7",3,0,0],["I8",4,0,0],["I9",4,0,0],["I10",4,0,0],["I11",4,0,0],["I12",4,0,0],["I13",4,0,0],["I14",4,0,0],["I15",6,0,0]],"hits":[],"travel":0,"name":"일반 기상"},"entrance":{"f":[["T0",52,0,0],["T1",6,0,0],["T2",5,0,0],["T3",5,0,0],["T4",6,0,0],["T5",5,0,0],["T6",5,0,0],["T7",5,0,0],["T8",4,0,0],["T9",4,0,0],["T10",4,0,0],["T11",5,0,0],["T12",5,0,0],["T13",5,0,0],["T14",5,0,0],["T15",6,0,0],["E12",3,0,0],["E14",3,0,0],["E15",3,0,0],["U0",5,0,0],["U1",4,0,0],["U2",4,0,0],["U3",4,0,0],["U4",4,0,0],["U5",3,0,0],["U6",3,0,0],["U7",3,0,0],["U8",3,0,0],["U9",3,0,0],["U10",3,0,0],["U11",3,0,0],["U12",4,0,0],["U13",4,0,0],["U14",5,0,0],["U15",13,0,0],["F11",2,0,0],["F12",3,4,0],["F13",4,18,0],["F14",3,38,0],["F15",2,47,0],["B0",3,54,0],["B1",3,64,0],["B2",3,74,0],["B3",2,85,0],["B4",2,89,0],["B5",2,98,0],["B6",2,105,0],["B7",2,107,0],["B8",2,110,0],["B9",2,114,0],["B10",2,117,0],["B11",2,123,0],["B12",3,128,0],["B13",3,136,0],["B14",3,143,0],["B15",2,151,0],["F0",4,158,0],["F1",5,175,0],["F2",4,198,0],["F3",3,210,0],["F4",2,216,0],["F5",2,220,0],["F6",2,223,0],["F7",1,226,0],["F8",1,228,0],["F9",1,230,0],["F10",1,231,0],["F11",2,234,0],["F12",3,238,0],["F13",4,252,0],["F14",3,272,0],["F15",2,281,0],["B0",3,288,0],["B1",3,298,0],["B2",3,308,0],["B3",2,319,0],["B4",2,323,0],["B5",2,332,0],["B6",2,339,0],["B7",2,341,0],["B8",2,344,0],["B9",2,348,0],["B10",2,351,0],["B11",2,357,0],["B12",3,362,0],["B13",3,370,0],["B14",3,377,0],["B15",2,385,0],["F0",4,392,0],["F1",5,409,0],["F2",4,432,0],["F3",3,444,0],["F4",2,450,0],["F5",2,454,0],["F6",2,457,0],["F7",1,460,0],["F8",1,462,0],["F9",3,464,0],["F10",3,465,0],["F11",4,466,0],["S0",6,466,0],["S1",5,466,0],["S2",4,466,0],["S3",5,466,0],["S4",38,466,0]],"hits":[],"travel":0,"name":"옥상 등장"},"approach":{"f":[["F11",2,0,0],["F12",3,4,0],["F13",4,18,0],["F14",3,38,0],["F15",2,47,0],["B0",3,54,0],["B1",3,64,0],["B2",3,74,0],["B3",2,85,0],["B4",2,89,0],["B5",2,98,0],["B6",2,105,0],["B7",2,107,0],["B8",2,110,0],["B9",2,114,0],["B10",2,117,0],["B11",2,123,0],["B12",3,128,0],["B13",3,136,0],["B14",3,143,0],["B15",2,151,0],["F0",4,158,0],["F1",5,175,0],["F2",4,198,0],["F3",3,210,0],["F4",2,216,0],["F5",2,220,0],["F6",2,223,0],["F7",1,226,0],["F8",1,228,0],["F9",1,230,0],["F10",1,231,0],["F11",2,234,0],["F12",3,238,0],["F13",4,252,0],["F14",3,272,0],["F15",2,281,0],["B0",3,288,0],["B1",3,298,0],["B2",3,308,0],["B3",2,319,0],["B4",2,323,0],["B5",2,332,0],["B6",2,339,0],["B7",2,341,0],["B8",2,344,0],["B9",2,348,0],["B10",2,351,0],["B11",2,357,0],["B12",3,362,0],["B13",3,370,0],["B14",3,377,0],["B15",2,385,0],["F0",4,392,0],["F1",5,409,0],["F2",4,432,0],["F3",3,444,0],["F4",2,450,0],["F5",2,454,0],["F6",2,457,0],["F7",1,460,0],["F8",1,462,0],["F9",3,464,0],["F10",3,465,0],["F11",4,466,0],["S0",6,466,0],["S1",5,466,0],["S2",4,466,0],["S3",5,466,0],["S4",38,466,0]],"hits":[],"travel":0,"name":"첫걸음과 멈춤"}},"cfg":{"phaseAt":0.5,"health":420,"guardCooldown":112,"parryCooldown":156,"rollCooldown":300,"comboWindow":44,"guard":[0.23,0.28],"parry":[0.13,0.19],"roll":[0.46,0.64]}}
+META.opus=OPB.meta
+const OPS=.685,OP_STORM=false // Storm 시트(점프 회축·쓸기)는 그림 확인 전까지 뺀다: 회축은 Spin 시트 한 바퀴만
+const OPCFG={hp:1800,bal:95,...OPB.cfg}
+function opTicks(k){const F=OPB.mot[k].f,out=[];F.forEach((f,i)=>{const n=F[i+1]||f;for(let t=0;t<f[1];t++){const u=t/f[1];out.push([f[0],f[2]+(n[2]-f[2])*u,f[3]+(n[3]-f[3])*u])}});return out}
+function opSeq(T,a,b){const s=[];for(let t=a;t<b;t++){const f=T[t][0],l=s[s.length-1];if(l&&l[0]===f)l[1]++;else s.push([f,1])}return s}
+// 회축 (Storm 없이): Spin 0~15 한 바퀴 + 복귀, 첫 타만
+function opSpinOnly(){const g=OPB.mot.gale,f=g.f.filter(v=>v[0][0]==='P');f.push(['P1',6,f[f.length-1][2],0],['P0',8,f[f.length-1][2],0]);return {f,hits:[g.hits[0]],name:'회축'}}
+function opBuild(){
+ const M=OPB.mot
+ for(const D of [DATA,DATA_DEFAULT])D.ANIMS.opus={idle:M.idle.f.map(f=>[f[0],f[1]]),walk:M.walk.f.map(f=>[f[0],f[1]]),run:M.walk.f.map(f=>[f[0],max(1,round(f[1]*.7))])}
+ const clip=k=>opTicks(k).map(([f,x,z])=>[f,x*OPS,z*OPS])
+ const fall=clip('fall'),gi=fall.findIndex(v=>v[0]==='K13')
+ EREC.opus={ground:gi,hold:30,clips:{guard:clip('guard'),high:clip('hit'),body:clip('body'),stagger:clip('stun'),fall,down:[['K15',0,0]],ko:[['K15',0,0]],rise:[...clip('rise').map(v=>[v[0],0,0]),...Array.from({length:4},()=>['S0',0,0])]}}
+ const mk=(key,src,o={})=>{const T=opTicks0(src),H=src.hits
+  let m
+  if(!H.length){m={wind:opSeq(T,0,T.length),act:[],rec:[],box:[-9999,-9998,0,0],dmg:0}}
+  else{const h0=H[0],hl=H[H.length-1],reach=max(...H.map(h=>h.reach))*OPS,hy=H.map(h=>h.height*OPS),xh=T[h0.from][1]*OPS
+   const eff=h=>h.knock>=85?{knock:'down',lv:5,lx:7}:{}
+   m={wind:opSeq(T,0,h0.from),act:opSeq(T,h0.from,hl.until),rec:opSeq(T,hl.until,T.length),box:[max(10,reach-95),reach,max(0,min(...hy)-60),max(...hy)+35],dmg:round(h0.damage*.9),...eff(h0),rng:(reach+xh-5)/.82,heavy:true}
+   if(H.length>1){m.hits=H.map(h=>({at:h.from-h0.from,dmg:round(h.damage*.9),...eff(h)}))}}
+  Object.assign(m,{pos:T.map(v=>v[1]*OPS),lift:T.some(v=>v[2])?T.map(v=>v[2]*OPS):null,nm:src.name||null,travel:(T[T.length-1][1]-T[0][1])*OPS},o)
+  for(const D of [DATA,DATA_DEFAULT])D.EMOVES[key]=m}
+ const opTicks0=src=>{const F=src.f,out=[];F.forEach((f,i)=>{const n=F[i+1]||f;for(let t=0;t<f[1];t++){const u=t/f[1];out.push([f[0],f[2]+(n[2]-f[2])*u,f[3]+(n[3]-f[3])*u])}});return out}
+ mk('opus_lance',M.lance);mk('opus_axe',M.axe);mk('opus_spin',opSpinOnly());if(OP_STORM)mk('opus_gale',M.gale)
+ mk('opus_parry',M.parry);mk('opus_roll',M.roll);mk('opus_taunt',M.taunt);mk('opus_evade',M.evade)
+ ETYPES.opus={sheet:'opusb',meta:'opus',name:'오수진',hp:OPCFG.hp,walk:M.walk.travel/78*OPS,run:M.walk.travel/78*OPS*1.4,moves:['opus_lance','opus_axe',OP_STORM?'opus_gale':'opus_spin'],wind:1,score:5000,boss:true,opus:true}
+}
+opBuild()
+{const rb=rebindData;rebindData=function(){rb();opBuild()}}
+const opPh=e=>e.hp<=e.maxhp*OPCFG.phaseAt?1:0
+// 기술 고르기: 멀면 긴 옆차기, 붙으면 내려찍기·회축, 상대가 다가와 때리려 하면 뒤로 흘리기, 가끔 도발
+function opPick(e){const p=G.p,d=abs(p.x-e.x),ph=opPh(e),r=random(),spin=OP_STORM?'opus_gale':'opus_spin'
+ if(d<150&&p.st==='atk'&&r<.25+ph*.1)return 'opus_evade'
+ if(d>330&&r<.12&&!ph)return 'opus_taunt'
+ if(d>210)return r<.75?'opus_lance':spin
+ return r<.45?'opus_axe':r<.8?spin:'opus_lance'}
+// 맞을 때: 연타 2타 이후 가드·패링 (쿨다운), 기술 중에는 균형이 남아 있으면 버팀(슈퍼아머)
+function opDefend(e,key,dir,hx,hy){
+ const ph=opPh(e),now=G.tick
+ if(now-(e.opLast||-999)>OPCFG.comboWindow)e.opHits=0
+ e.opLast=now;e.opHits=(e.opHits||0)+1
+ if(e.opHits<3||!['idle','walk','hurt','guard'].includes(e.st)||['super','rain','storm'].includes(key)||sign(G.p.x-e.x)!==e.face&&e.st!=='hurt')return false
+ const r=random()
+ // 콤보 끊기: 오래 맞고 있으면 뒤로 흘려 빠져나간다
+ if(e.st==='hurt'&&e.opHits>=6&&random()<.22+opPh(e)*.13){e.opHits=0;e.face=sign(G.p.x-e.x)||e.face;startEAtk(e,'opus_evade');e.inv=24;fxTag(e,'흘리기','#ffca91');resetCombo();return true}
+ if(now>=(e.pcd||0)&&r<OPCFG.parry[ph]){e.pcd=now+OPCFG.parryCooldown;e.gcd=now+40;e.face=sign(G.p.x-e.x)||e.face;startEAtk(e,'opus_parry');e.phLen=max(4,round(e.phLen*.6));e.inv=12;e.opHits=0
+  fxImpact(hx,hy,0,1,-dir);sfx('kick0',.8);fxBeat(.8);fxTag(e,'패링!','#69cfff');resetCombo();return true}
+ if(now>=(e.gcd||0)&&r<OPCFG.parry[ph]+OPCFG.guard[ph]){e.gcd=now+OPCFG.guardCooldown;setSt(e,'guard');e.vx=dir*4;e.opHits=0
+  fxImpact(hx,hy,0,.5,-dir);sfx('kick0',.5);fxBeat(.45);fxTag(e,'가드','#9fd8ff');G.p.hitAny=true;return true}
+ return false}
+// 균형: 쌓인 피해가 bal 이 될 때까지 넘어지지 않는다. 다 차면 자세 붕괴 → 넘어짐
+function opPoise(e,knock,dmg){
+ e.bal=(e.bal||0)+dmg
+ if(e.hp<=0)return knock||'down'
+ if(e.bal>=OPCFG.bal+opPh(e)*25){e.bal=0;say('자세 붕괴!',50);return knock&&knock!=='pop'?knock:'down'}
+ if(e.st==='atk'&&e.ph!=='rec'&&!['opus_taunt','opus_evade'].includes(e.mvKey))return 'armor'
+ return knock==='pop'?knock:null}
+// 다운에서 일어날 때: 확률로 후방 낙법 반격
+function opRoll(e){const now=G.tick,ph=opPh(e)
+ if(e.hp<=0||now<(e.rcd||0)||random()>=OPCFG.roll[ph])return false
+ e.rcd=now+OPCFG.rollCooldown;e.face=sign(G.p.x-e.x)||e.face;startEAtk(e,'opus_roll');e.inv=40;say('낙법 반격!',45);return true}
 // 사용자 제공 Sol-Recovery-Pack: Sol-Reactions.json 클립(60fps, [그림, x, y] 시작 위치 기준, 오른쪽 보는 솔) 그대로
 const SOLREC={"upper":[["h1",0,0],["h1",0,0],["h2",0,0],["h2",0,0],["h3",-5.9,0],["h3",-11.4,0],["h3",-16.3,0],["h3",-20.8,0],["h4",-24.9,0],["h4",-28.4,0],["h4",-31.5,0],["h4",-34.1,0],["h4",-36.2,0],["h5",-37.9,0],["h5",-39.1,0],["h5",-39.8,0],["h5",-40,0],["h6",-40,0],["h6",-40,0],["h6",-40,0],["h6",-40,0],["g0",-40,0],["g0",-40,0],["g0",-40,0],["g0",-40,0],["g0",-40,0]],"body":[["h9",0,0],["h9",0,0],["h10",-3.1,0],["h10",-6.1,0],["h11",-8.9,0],["h11",-11.5,0],["h11",-13.9,0],["h12",-16.1,0],["h12",-18.2,0],["h12",-20,0],["h12",-21.7,0],["h12",-23.3,0],["h13",-24.6,0],["h13",-25.8,0],["h13",-26.8,0],["h13",-27.6,0],["h14",-28.2,0],["h14",-28.6,0],["h14",-28.9,0],["h14",-29,0],["h14",-29,0],["h14",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0]],"knockdown":[["h1",0,0],["h1",0,0],["h2",0,0],["h2",0,0],["h3",0,0],["h3",0,0],["h3",0,0],["h3",-0.7,0],["f1",-2.7,0],["f1",-6.1,0],["f1",-10.8,-8.2],["f2",-16.8,-15.4],["f2",-24.2,-21.7],["f2",-33,-27],["f2",-45.5,-31.3],["f3",-58,-34.7],["f3",-70.5,-37.1],["f3",-83,-38.5],["f3",-95.5,-39],["f4",-108,-71],["f4",-120.5,-70.4],["f4",-133,-68.5],["f4",-145.5,-65.4],["f4",-158,-61],["f5",-170.5,-94],["f5",-183,-92.5],["f5",-195.5,-87.9],["f5",-208,-80.3],["f5",-220.5,-69.7],["f6",-233,-56],["f6",-245.5,-42],["f6",-258,-28],["f6",-270.5,-14],["f7",-283,0],["f7",-288.4,-5],["f7",-293.6,-9],["f7",-298.5,-11.8],["f7",-303.2,-13.4],["f8",-307.6,-14],["f8",-311.7,-13.6],["f8",-315.6,-12.4],["f8",-319.3,-10.5],["f8",-322.7,-7.8],["f8",-325.9,-4.3],["f8",-328.7,0],["f9",-331.4,0],["f9",-333.8,0],["f9",-335.9,0],["f9",-337.8,0],["f9",-339.5,0],["f9",-340.8,0],["f10",-342,0],["f10",-342.9,0],["f10",-343.5,0],["f10",-343.9,0],["f10",-344,0],["f10",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0]],"down":[["f11",0,0]],"rise":[["r0",0,0],["r0",0,0],["r0",0,0],["r0",0,0],["r0",0,0],["r0",0,0],["r1",0,0],["r1",0,0],["r1",0,0],["r1",0,0],["r1",0,0],["r2",0.8,0],["r2",2.9,0],["r2",5.5,0],["r2",8.1,0],["r2",10.2,0],["r3",11,0],["r3",13.3,0],["r3",18.7,0],["r3",25.3,0],["r3",30.7,0],["r4",33,0],["r4",38.3,0],["r4",51,0],["r4",66,0],["r4",78.7,0],["r5",84,0],["r5",85.4,0],["r5",88.6,0],["r5",92.4,0],["r5",95.6,0],["r6",97,0],["r6",97.1,0],["r6",97.5,0],["r6",98.1,0],["r6",98.8,0],["r6",99.6,0],["r7",100.5,0],["r7",101.5,0],["r7",102.4,0],["r7",103.2,0],["r7",103.9,0],["r7",104.5,0],["r7",104.9,0],["r7",105,0],["r7",105.7,0],["r8",107.4,0],["r8",109.9,0],["r8",112.9,0],["r8",116.1,0],["r8",119.1,0],["r8",121.6,0],["r8",123.3,0],["r9",124,0],["r9",124,0],["r9",124,0],["r9",124,0],["r9",124,0],["r9",124,0],["r9",124,0],["r10",124,0],["r10",124,0],["r10",124,0],["r10",124,0],["r10",124,0],["r10",124,0],["r10",124,0],["r11",124,0],["r11",124,0],["r11",124,0],["r11",124,0],["r11",124,0],["r11",124,0],["r11",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0]]}
 // 효과음: 팩의 mix.cjs 큐(데모 프레임)를 각 클립 시작 기준으로 옮긴 것
@@ -353,6 +417,8 @@ function spawn(type,side,z){
  let x=side==='R'?G.cam+W+70:G.cam-70
  let e={type,typeKey:type,sheet:t.sheet,meta:t.meta,x,z,y:0,vx:0,vz:0,vy:0,face:side==='R'?-1:1,hp,maxhp:hp,st:'enter',t:0,cd:rand(20,60),hitN:0,inv:0,flash:0,
   tok:false,slot:rand(0,1)<.5?1:-1,seed:rand(0,99),open:0,guardN:0,chainHits:0,juggle:0}
+ // 오수진: 등장 연출이 끝난 자리(화면 x 419, 왼쪽을 봄)에 서 있는 채로 시작
+ if(t.opus){e.x=G.cam+419;e.st='idle';e.face=-1;e.cd=40}
  e.type=t;G.ents.push(e)
 }
 
@@ -647,12 +713,14 @@ function hitEnemy(e,m,hb){
   if(e.y<=0&&!e.type.boss){const tx=p.tipW.x+dir*(TUNE.hurtBox[1]-CONTACT_IN);e.x+=dir*clamp((tx-e.x)*dir,-22,18)}}
  // 루나 가드: 앞에서 오는 일반 공격을 막는다. 공격 직후 빈틈, 뒤, 필살기, 카운터는 통한다
  let front=sign(p.x-e.x)===e.face
+ if(e.type.opus&&e.st!=='down'&&e.st!=='fall'&&e.st!=='getup'&&opDefend(e,key,dir,hx,hy))return
  if(e.type.guard&&front&&e.open<=0&&['idle','walk','guard'].includes(e.st)&&!['super','rush','spin'].includes(key)){
   const gk=atkKind(key)==='k';e.guardN+=gk?2:1;setSt(e,'guard');if(gk){e.vx=dir*7;fxTag(e,'가드 흔들기','#9fd8ff')}else e.vx=dir*4;fxImpact(hx,hy,0,.45,-dir);sfx('kick0',.45);fxBeat(.45)
   if(e.guardN>=4){e.guardN=0;e.open=80;setSt(e,'hurt');e.stun=40;say('가드 붕괴!',50);fxImpact(hx,hy,0,1.2,dir);sfx('kick1',.9);fxBeat(1.2)}
   p.hitAny=true;return
  }
  if(e.st==='down'){ // 내려찍기: 쓰러진 적 추가타
+  if(e.type.opus&&(e.otg=(e.otg||0)+1)>1){p.hitAny=true;return} // 오수진: 다운 추가타는 한 번만
   let d=max(1,round(m.dmg*.6*p.atk));e.hp-=d;e.flash=6;e.t=0;e.y=1;e.vy=3;setSt(e,'fall');e.juggle=9;G.lastFoe=e;G.lastFoeT=240;p.hitAny=true
   fxImpact(hx,GY+e.z-60,-.37,1.3,dir);sfx('kick3',.9);fxBeat(1.3);countHit(key,d)
   koMark(e)
@@ -674,12 +742,14 @@ function hitEnemy(e,m,hb){
   if(e.st!=='fall'&&!knock){e.chainHits++;if(e.chainHits>=(inStr?16:9))knock='down'}
   if(inStr&&knock==='down'){knock='launch';m={...m,lv:7,lx:2}}
   if(e.hp<=0)knock=knock==='blast'?'blast':'down'
+  // 오수진: 균형이 무너지기 전에는 넘어지지 않고, 기술 중에는 버틴다
+  if(e.type.opus&&e.st!=='fall'){const o=opPoise(e,knock,dmg);if(o==='armor'){e.shk=7;G.hstop=max(G.hstop||0,3);fxHit(key,hx,hy,dir,0,kind);countHit(key,dmg);koMark(e);return}knock=o}
   // 펀치: 공격을 준비하는 적을 끊는다 (경직 더 길게)
   if(e.st==='atk'&&e.ph==='wind'&&!knock&&e.hp>0&&kind==='p'){fxTag(e,'끊기!','#ffd35a');e.intr=16}
   if(e.st==='atk'){e.ph=null}
   if(!knock){
    if(e.st==='fall'){e.rf=null;e.vy=max(e.vy,m.jv||5);if(m.jx)e.vx=dir*m.jx;e.juggle++}
-   else{setSt(e,'hurt');e.stun=(m.stun||14)+(e.intr||0);e.intr=0;e.vx=0;e.slide={x0:e.x,d:dir*(m.push??(m.f==='c'?30:m.big?60:40))*FXSC*(m.f==='c'?1:kind==='p'?.6:kind==='k'?1.6:1)};e.hk=m.f==='c'?(m.act==='body'?'hurtLo':m.act==='high'?((e.hitN=(e.hitN||0)+1)%2?'hurtHi':'stagger'):'stagger'):m.big||m.dmg>=10?'stagger':(e.hitN=(e.hitN||0)+1)%2?'hurtHi':'hurtLo'}
+   else{setSt(e,'hurt');e.stun=round(((m.stun||14)+(e.intr||0))*(e.type.opus?.65:1));e.intr=0;e.vx=0;e.slide={x0:e.x,d:dir*(m.push??(m.f==='c'?30:m.big?60:40))*FXSC*(m.f==='c'?1:kind==='p'?.6:kind==='k'?1.6:1)};e.hk=m.f==='c'?(m.act==='body'?'hurtLo':m.act==='high'?((e.hitN=(e.hitN||0)+1)%2?'hurtHi':'stagger'):'stagger'):m.big||m.dmg>=10?'stagger':(e.hitN=(e.hitN||0)+1)%2?'hurtHi':'hurtLo'}
   }else{
    if(knock==='slam'){if(e.st!=='fall'){setSt(e,'fall');e.juggle=1}e.y=max(e.y,1);e.vy=-17;e.vx=dir*1.2;e.slam=true;e.blast=false}
    else if(knock==='pop'&&e.st!=='fall'&&e.y<=0&&key!=='super'){setSt(e,'hurt');e.stun=18;e.vx=dir*2;e.hk='hurtHi'}
@@ -750,6 +820,7 @@ function eRange(k){if(EMOVES[k]&&EMOVES[k].rng)return EMOVES[k].rng;return {jab:
 function pickMove(e){
  let p=G.p,t=e.type,dx=abs(p.x-e.x)
  if(t.w2)return w2Pick(e)
+ if(t.opus)return opPick(e)
  if(t.boss&&p.y>40&&dx<160)return 'upper'
  let list=t.moves
  if(dx>200){let far=list.filter(k=>k==='slide'||k==='rush');if(far.length&&random()<.7)return far[floor(random()*far.length)]}
@@ -864,14 +935,14 @@ function updEnemy(e,i){
   // 팩: 바닥에 닿은 뒤 hold 틱 누워 있다가 일어난다 (물리로 떨어진 경우는 착지·미끄러짐 그림부터)
   if(R)e.pose=e.dhold==null?(e.t<=5?'x7':e.t<=11?'x8':'x9'):'x9'
   if(e.hp<=0){setSt(e,'dead');gainExp(t.boss?100:10);break}
-  if(e.t>=(R?(e.dhold??R.hold):t.boss?30:40)){e.dhold=null;setSt(e,'getup');e.gx0=e.x;e.face=sign(p.x-e.x)||e.face;e.inv=R?R.clips.rise.length:22}break}
+  if(e.t>=(R?(e.dhold??R.hold):t.boss?30:40)){e.dhold=null;if(t.opus&&opRoll(e))break;setSt(e,'getup');e.otg=0;e.gx0=e.x;e.face=sign(p.x-e.x)||e.face;e.inv=R?R.clips.rise.length:22}break}
  case 'getup':{e.vx=0
   const R=EREC[e.meta],rc=R&&R.clips.rise,rn=rc?rc.length-4:(t.boss?34:18)
   if(rc){const i=e.t-1,v=rc[min(i,rc.length-1)];e.pose=v[0]||null;e.x=e.gx0+e.face*v[1]
    if(i===17)sfx('r-step-31',.48);if(i===rc.length-6)sfx('r-step-119',.61)}
   if(e.t>=rn){
    // 기상 반격: 일어날 때 바로 붙어 있으면 무적 상태로 걷어찬다
-   if(!e.dummy&&abs(p.x-e.x)<135&&abs(p.z-e.z)<34&&p.st!=='down'&&p.st!=='getup'){e.face=sign(p.x-e.x)||e.face;startEAtk(e,META[e.meta]&&META[e.meta].O3?'wake':e.type.moves[0]);e.inv=24;say('기상 반격!',40)}
+   if(!e.dummy&&abs(p.x-e.x)<135&&abs(p.z-e.z)<34&&p.st!=='down'&&p.st!=='getup'){e.face=sign(p.x-e.x)||e.face;startEAtk(e,e.type.opus?'opus_axe':META[e.meta]&&META[e.meta].O3?'wake':e.type.moves[0]);e.inv=24;say('기상 반격!',40)}
    else{setSt(e,'idle');e.cd=max(e.cd,t.boss?8:30);e.inv=30}}break}
  case 'dead':{e.vx*=.8;if(EREC[e.meta])e.pose='x9';break}
  }
@@ -1158,7 +1229,7 @@ function recolor(img,hue,tint){
 function prepareSheets(){
  // 원경은 화면 배율(1700x680)로 한 번만 줄여 둔다 (매 프레임 축소 그리기 방지)
  {const c=document.createElement('canvas');c.width=RF.cw;c.height=RF.ch;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(IMG.rcity,0,0,RF.cw,RF.ch);IMG.rcityS=c}
- SHEETS.sol=IMG.sol;SHEETS.solk=IMG.solk;SHEETS.solc=IMG.solc;SHEETS.solr=IMG.solr;SHEETS.solj=IMG.solj;SHEETS.solf=IMG.solf;SHEETS.crew=IMG.crew;SHEETS.son=IMG.son;SHEETS.luna=IMG.luna;SHEETS.react=IMG.react;SHEETS.wave2=IMG.wave2
+ SHEETS.sol=IMG.sol;SHEETS.solk=IMG.solk;SHEETS.solc=IMG.solc;SHEETS.solr=IMG.solr;SHEETS.solj=IMG.solj;SHEETS.solf=IMG.solf;SHEETS.crew=IMG.crew;SHEETS.son=IMG.son;SHEETS.luna=IMG.luna;SHEETS.react=IMG.react;SHEETS.wave2=IMG.wave2;SHEETS.opusb=IMG.opusb
 }
 frameInfo.miss={}
 function frameInfo(metaKey,frame){
@@ -1168,7 +1239,7 @@ function frameInfo(metaKey,frame){
  return {sx:m[0],sy:m[1],w:m[2],h:m[3],ax:m[4]-(f.dx||0),fy:(f.air?m[3]-4:m[5])+(f.dy||0)}
 }
 function drawSprite(sheet,metaKey,frame,x,z,y,face,o={}){
- let f=frameInfo(metaKey,frame),img=SHEETS[sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&sheet!=='wave2'?'react':sheet]
+ let f=frameInfo(metaKey,frame),img=SHEETS[sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&sheet!=='wave2'&&sheet!=='opusb'?'react':sheet]
  let sx=x-G.cam,sy=o.reflect?GY+z+y*.47:GY+z-y
  push();move(sx,sy)
  if(o.alpha!==undefined)ctx.globalAlpha=o.alpha
@@ -1238,6 +1309,14 @@ function shadow(o){let h=clamp(1-o.y/300,.4,1);oval(o.x-G.cam,GY+o.z,52*h,12*h,'
 const BGM=380
 // AfterRain-Rooftop 팩: 원경(서울, 시차 .25) + 옥상 필드. 팩 기준 카메라 0~1300 (1·2·3구역 = 0, 650, 1300)
 const RF={cx:-66,cy:-154,cw:1700,ch:680,fx:-54,fy:-40,a:480,b:2006} // a..b = 연습용 반복 구간 (펜스 기둥 중심)
+// 오수진 소파 (OPUS-Complete stage.js behind/arm, 393x262)
+function opShade0(c,x,y,rx,ry,a){c.save();c.translate(x,y);c.scale(rx,ry);let g=c.createRadialGradient(0,0,.05,0,0,1);g.addColorStop(0,'rgba(22,13,32,'+a+')');g.addColorStop(1,'rgba(22,13,32,0)');c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()}
+function drawSofa(x,y){const w=393,h=262;opShade0(ctx,x+w*.47,y+h*.85,w*.57,58,.62);opShade0(ctx,x+w*.46,y+h*.83,w*.46,36,.77)
+ for(let [l,b] of [[44,249],[294,369],[488,320]])opShade0(ctx,x+w*l/560,y+h*b/373,27,7,.54)
+ ctx.drawImage(IMG.sofa,x,y,w,h)}
+function drawSofaArm(x,y){const w=393,h=262;ctx.save();ctx.translate(x,y);ctx.scale(w/560,h/373)
+ ctx.beginPath();ctx.moveTo(265,180);ctx.bezierCurveTo(270,110,296,123,347,110);ctx.lineTo(440,127);ctx.lineTo(409,282);ctx.lineTo(264,290);ctx.closePath();ctx.clip()
+ ctx.drawImage(IMG.sofa,0,0,560,373);ctx.restore()}
 // 1:1 그림에서 화면(L..R)에 보이는 부분만 그린다
 function blit(I,X,Y,L,R){const a=max(0,L-X),b=min(I.width,R-X);if(b>a)ctx.drawImage(I,a,0,b-a,I.height,X+a,Y,b-a,I.height)}
 function drawBG(){
@@ -1258,6 +1337,7 @@ function drawBG(){
   if(fx>L0)ctx.drawImage(F,0,0,2,F.height,L0,RF.fy,fx-L0+1,F.height)
   if(fx+F.width<R0)ctx.drawImage(F,F.width-2,0,2,F.height,fx+F.width-1,RF.fy,R0-fx-F.width+1,F.height)
  }
+ if(s.bg.sofa&&!s.prac)drawSofa(780-G.cam,352)
  if(s.bg.tint)box(L0,0,R0-L0,H,s.bg.tint)
  if(G.stage===2&&!s.prac)box(L0,0,R0-L0,H,gradient(0,0,0,H,'#0a0f2a55','#0a0f2a10'))
 }
@@ -2119,15 +2199,17 @@ function pracPanel(){
 // 콤보 리스트 마우스 휠 스크롤
 function pracScroll(d){const P=G.prac;if(!P)return;P.top=clamp((P.top??0)+d,0,max(0,tabList(pracTab).length-11))}
 cv.addEventListener('wheel',e=>{if(!G.prac||mode!=='game')return;if(pointer.x<900||pointer.y<140||pointer.y>660)return;e.preventDefault();pracScroll(e.deltaY>0?2:-2)},{passive:false})
-// ── 오수진 보스전 진입: OPUS-Story (대화 3컷) → OPUS-Entrance (등장) → 보스전 곡 ──
-// 대화 그림·문구·글꼴은 OPUS-Story 팩 story.js frame() 그대로, 등장은 OPUS-Entrance 팩 entrance.js 그대로 옮김
+// ── 오수진: 진입 대화 3컷(OPUS-Story) → 옥상 소파 등장(OPUS-Complete entrance) → 보스전 → 엔딩 13장(OPUS-Ending-v2) ──
+// 대화 화면은 팩 story.js frame() 그대로 (글꼴 Petal = 고운바탕 Bold), 등장은 게임 옥상 위에 팩 entrance 동작 그대로
 const OPUS_TALK=[
- {speaker:'오수진',id:'OPUS',text:'학교가 소란스럽더라니..  너였구나.',seconds:3.8},
- {speaker:'솔',id:'SOL',text:'내 친구.. 스마트폰 들고 있는게 당신이야?',seconds:3.9},
- {speaker:'오수진',id:'OPUS',text:'글쎄? 그런건 날 굴복 시키고 나서 물어보면 알려줄지도?',seconds:5.3}]
-const OPI={talk:[0,1,2].map(i=>art(`img/opus/talk${i}.v1.jpg`)),opus:art('img/opus/entrance.v1.webp'),roof:art('img/opus/roof.v1.webp'),sofa:art('img/opus/sofa.v1.webp'),sol:art('img/opus/sol.v1.webp')}
-const OPUS={ph:'talk',page:0,t:0,then:null,cache:null,ok:false}
-const OPUS_INTRO_T=804 // 등장 곡 13.4초 (곡이 등장 틱에 맞춰져 있다: 일어남 131, 걷기 196, 멈춤 352)
+ {speaker:'오수진',id:'OPUS',img:'img/opus/talk0.v1.jpg',text:'학교가 소란스럽더라니..  너였구나.'},
+ {speaker:'솔',id:'SOL',img:'img/opus/talk1.v1.jpg',text:'내 친구.. 스마트폰 들고 있는게 당신이야?'},
+ {speaker:'오수진',id:'OPUS',img:'img/opus/talk2.v1.jpg',text:'글쎄? 그런건 날 굴복 시키고 나서 물어보면 알려줄지도?'}]
+const OPUS_END=[{"speaker": "오수진", "id": "OPUS", "img": 0, "text": "너 재밌네. 내 앞까지 운 좋게 온 건 아니구나.", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 1, "text": "그런데… 그 전투 스타일… XXX… 그 여자와 무슨 관계지?", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 2, "text": "네가 알 바가 아니야. 스마트폰은 어딨지?", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 3, "text": "흠… 뭐 됐다. 그런데 그깟 스마트폰 찾자고 이런 일을 벌인 건 아닐 텐데?", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 4, "text": "??....", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 5, "text": "니 친구와 관련된 자들을 찾는 거겠지.", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 6, "text": "어차피 당신도 연관 있는 거 아니야?", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 7, "text": "흠… 글쎄? 말했을 텐데. 나를 굴복시키면 말해 줄 수도 있다고.", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 8, "text": "뭐, 오늘은 이만 지겨우니 다음에 다시 기회가 되면 보자고?", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 9, "text": "기다려!!", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 10, "text": "!!!!!!!?", "kind": null}, {"speaker": "", "id": "", "img": 11, "text": "", "kind": "reveal"}, {"speaker": "", "id": "", "img": 11, "text": "에피소드 1 끝", "kind": "title"}].map(d=>({...d,img:`img/opus/end${d.img}.v1.jpg`}))
+const OPIMG={}
+const opImg=src=>OPIMG[src]||(OPIMG[src]=art(src))
+const OPUS={ph:'talk',list:OPUS_TALK,page:0,t:0,then:null,ok:false}
+const OPUS_ENTER_T=560 // 등장 동작 426틱 + 멈춘 뒤 잠깐 (등장 곡은 그 뒤 보스전 곡으로 넘어간다)
 // 곡: 등장(한 번) / 보스전(반복, 앞뒤 0.5초 이음 여백)
 const OPTR={intro:{url:'snd/bgm-sujin-intro.v1.mp3'},battle:{url:'snd/bgm-sujin.v1.mp3',pad:.5,len:2257920/44100}},opS={src:null,g:null}
 function opLoad(k){const T=OPTR[k];if(T.buf||T.load||!ac)return;T.load=1;fetch(T.url).then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(d=>{T.buf=d}).catch(()=>{T.load=0})}
@@ -2136,27 +2218,49 @@ function opPlay(k){opStop();const T=OPTR[k];if(!ac||!T.buf)return false
  if(T.len){const off=max(0,(T.buf.duration-T.len-2*T.pad)/2);s.loop=true;s.loopStart=T.pad+off;s.loopEnd=T.pad+off+T.len;at=T.pad+off}
  g.gain.value=1;s.connect(g);g.connect(bus('bgm'));s.start(0,at);opS.src=s;opS.g=g;return true}
 function opStop(){if(!opS.src)return;const {src,g}=opS;opS.src=null;g.gain.setTargetAtTime(0,ac.currentTime,.25);src.stop(ac.currentTime+1.2)}
-// 마지막 스테이지(옥상 출입문) 진입 때 한 번: then = 스테이지 시작
-function opusStart(then){musicStop();Object.assign(OPUS,{ph:'talk',page:0,t:0,then});opLoad('intro');opLoad('battle');go('opus')}
+// 마지막 스테이지 진입 때 한 번: 대화 → 등장(스테이지를 미리 깔아 두고 그 위에서) → 전투
+function opusStart(then){musicStop();Object.assign(OPUS,{ph:'talk',list:OPUS_TALK,page:0,t:0,then,music:false});OPUS_TALK.forEach(d=>opImg(d.img));opLoad('intro');opLoad('battle');go('opus')}
+// 보스전 승리 뒤: 엔딩 13장 → then
+function opusEnding(then){musicStop();Object.assign(OPUS,{ph:'end',list:OPUS_END,page:0,t:0,then});OPUS_END.forEach(d=>opImg(d.img));go('opus')}
 function opusNext(){
- if(OPUS.ph==='talk'){if(OPUS.page<2){OPUS.page++;OPUS.t=0}else{OPUS.ph='enter';OPUS.t=0;OPUS.music=opPlay('intro')}return}
- if(OPUS.ph==='enter'&&OPUS.t>60)opusEnd()
+ if(OPUS.ph==='talk'||OPUS.ph==='end'){if(OPUS.page<OPUS.list.length-1){OPUS.page++;OPUS.t=0;return}
+  if(OPUS.ph==='end'){opusEnd();return}
+  // 등장: 스테이지를 깔고 (솔·오수진 위치 고정) 모드는 연출 유지
+  OPUS.ok=true;try{beginStage(2)}finally{OPUS.ok=false}
+  const p=G.p;p.x=G.cam+208;p.z=102;p.face=1;p.inv=0;setSt(p,'idle')
+  go('opus');OPUS.ph='enter';OPUS.t=0;OPUS.music=opPlay('intro');return}
+ if(OPUS.ph==='enter'&&OPUS.t>60)opusFight()
 }
-// 끝: 등장 곡을 멈추고 보스전 곡으로 마지막 스테이지 시작
+function opusFight(){opStop();OPUS.ph='done';go('game')}
 function opusEnd(){opStop();const f=OPUS.then;OPUS.then=null;f&&f()}
 function opusKey(k){
- if(k==='Escape'){opusEnd();return}
+ if(k==='Escape'){if(OPUS.ph==='talk'){OPUS.page=OPUS.list.length-1;opusNext()}else if(OPUS.ph==='enter')opusFight();else opusEnd();return}
  if(['Enter','Space','KeyZ','ArrowRight'].includes(k))opusNext()
- else if(k==='ArrowLeft'&&OPUS.ph==='talk'&&OPUS.page>0){OPUS.page--;OPUS.t=0}
+ else if(k==='ArrowLeft'&&OPUS.ph!=='enter'&&OPUS.page>0){OPUS.page--;OPUS.t=0}
 }
 function opusTick(){
  OPUS.t++
- if(OPUS.ph==='enter'){if(!OPUS.music&&OPUS.t<5)OPUS.music=opPlay('intro');if(OPUS.t>=OPUS_INTRO_T)opusEnd()}
+ if(OPUS.ph==='enter'){if(!OPUS.music&&OPUS.t<5)OPUS.music=opPlay('intro');if(OPUS.t>=OPUS_ENTER_T)opusFight()}
 }
-// 대화: OPUS-Story story.js frame() (1280x720 기준, 글꼴 Petal = 고운바탕 Bold)
+// 대화 화면: 팩 story.js frame() (reveal = 그림만, title = 에피소드 끝 제목)
 function opusTalk(){
- const d=OPUS_TALK[OPUS.page],c=ctx,w=1280,accent=d.id==='SOL'?'#ffb6d0':'#ffca91'
- c.save();c.imageSmoothingQuality='high';c.drawImage(OPI.talk[OPUS.page],0,0,w,720)
+ const d=OPUS.list[OPUS.page],c=ctx,w=1280,h=720,accent=d.id==='SOL'?'#ffb6d0':'#ffca91',im=opImg(d.img)
+ c.save();c.imageSmoothingQuality='high'
+ if(im.complete&&im.naturalWidth)c.drawImage(im,0,0,w,h);else{c.fillStyle='#0b0a16';c.fillRect(0,0,w,h)}
+ if(d.kind==='reveal'){c.restore();ui(0,0,w,h,opusNext);return}
+ if(d.kind==='title'){
+  const u=min(1,OPUS.t/40)
+  c.fillStyle='rgba(12,10,27,'+(.49*u)+')';c.fillRect(0,0,w,h)
+  const sh=c.createLinearGradient(0,335,0,720);sh.addColorStop(0,'#100e2000');sh.addColorStop(1,'#080614ff')
+  c.globalAlpha=u;c.fillStyle=sh;c.fillRect(0,335,w,385)
+  c.textAlign='center';c.textBaseline='alphabetic';c.shadowColor='#040615';c.shadowBlur=12
+  c.font='italic 17px Georgia';c.fillStyle='#f5c2b4';c.fillText('A F T E R     R A I N',640,512)
+  c.fillStyle='#fff5e8';c.font='44px Petal';c.fillText(d.text,640,580)
+  let line=c.createLinearGradient(385,0,895,0)
+  for(let [v,col] of [[0,'#ffb8a100'],[.5,'#ffdbb4'],[1,'#ffb8a100']])line.addColorStop(v,col)
+  c.fillStyle=line;c.fillRect(385,618,510,1)
+  c.translate(640,618);c.rotate(PI/4);c.fillStyle='#ffddbe';c.fillRect(-4,-4,8,8)
+  c.restore();ui(0,0,w,h,opusNext);return}
  const bg=c.createLinearGradient(0,436,0,720)
  for(let [x,color] of [[0,'#100e2000'],[.29,'#0e0d2045'],[.59,'#0e0d20e0'],[1,'#090a19fa']])bg.addColorStop(x,color)
  c.fillStyle=bg;c.fillRect(0,436,w,284)
@@ -2166,9 +2270,6 @@ function opusTalk(){
  let x=87
  c.shadowColor='#080716ed';c.shadowBlur=7;c.shadowOffsetY=2
  write(d.speaker,x,577,'30px Petal',accent)
- const k=x+c.measureText(d.speaker).width
- line(k+19,561,k+19,577,accent+'a2')
- write(d.id.split('').join('  '),k+35,575,'17px Georgia',accent)
  c.shadowBlur=0;c.shadowOffsetY=0
  let grad=c.createLinearGradient(76,0,1210,0)
  grad.addColorStop(0,accent+'00');grad.addColorStop(.025,accent);grad.addColorStop(.27,accent+'a0');grad.addColorStop(1,accent+'12')
@@ -2181,51 +2282,26 @@ function opusTalk(){
  const b=sin(time*4)*3
  line(1173,638+b,1182,647+b,accent,2);line(1182,647+b,1191,638+b,accent,2)
  c.restore()
+ ui(0,0,w,h,opusNext)
+}
+// 등장: 팩 entrance (소파에 기대 앉음 → 다리 풀기 → 일어나 → 한 손 넣고 걸어와 멈춤). 오수진 시작점 화면 (885,572), 왼쪽을 본다
+function opusEnterDraw(){
+ const t=min(OPUS.t,425),p=G.p
+ world()
+ // 팩 behind(): 장면 색 보정
+ const v=ctx.createLinearGradient(0,0,0,720)
+ for(let [a,col] of [[0,'#21123059'],[.35,'#26193720'],[.8,'#150d2224'],[1,'#130d29a5']])v.addColorStop(a,col)
+ ctx.fillStyle=v;ctx.fillRect(0,0,1280,720)
+ const T=opEntT||(opEntT=opTicks('entrance')),f=T[t]
+ if(t<154)opShade0(ctx,932,488,69,10,.46*min(1,(154-t)/12))
+ if(!'TEU'.includes(f[0][0]))shadow({x:G.cam+885-f[1]*OPS,z:102,y:f[2]*OPS})
+ drawSprite('opusb','opus',f[0],G.cam+885-f[1]*OPS,102,f[2]*OPS,-1,{})
+ drawSofaArm(780,352)
+ ctx.fillStyle='#10101ee0';ctx.fillRect(0,0,1280,14);ctx.fillRect(0,706,1280,14)
  ui(0,0,1280,720,opusNext)
 }
-// 등장: OPUS-Entrance entrance.js (1280x640 장면을 화면 가운데 y 40 에)
-function opusFrame(t){const d=OPUS_ENT;let k=min(d.duration-1,max(0,t)),i=d.timeline.findIndex(f=>f.start+f.ticks>k)
- let f=d.timeline[i],g=d.timeline[i+1]||f,u=(k-f.start)/f.ticks
- return {x:f.x+(g.x-f.x)*u,y:f.y+(g.y-f.y)*u,cell:f.cell,action:f.action}}
-function opusCache(){
- const d=OPUS_ENT,cv2=document.createElement('canvas'),W2=1280,H2=640;cv2.width=W2;cv2.height=H2;const b=cv2.getContext('2d')
- b.imageSmoothingQuality='high'
- b.drawImage(OPI.roof,160,0,1586,793,0,0,W2,H2)
- let grad=b.createLinearGradient(0,0,0,H2)
- for(let [v,col] of [[0,'#20233c62'],[.21,'#49234518'],[.58,'#2c1e3830'],[.84,'#0e142227'],[1,'#10172b8c']])grad.addColorStop(v,col)
- b.fillStyle=grad;b.fillRect(0,0,W2,H2)
- const [sx,sy,sw,sh]=d.sofa.rect
- opShade(b,sx+sw*.49,sy+sh-19,sw*.62,52,.86);opShade(b,sx+sw*.48,sy+sh-14,sw*.53,25,.66)
- b.drawImage(OPI.sofa,sx,sy,sw,sh);return cv2
-}
-function opShade(c,x,y,rx,ry,strength){c.save();c.translate(x,y);c.scale(rx,ry)
- let g=c.createRadialGradient(0,0,.1,0,0,1);g.addColorStop(0,'rgba(20,11,31,'+strength+')');g.addColorStop(1,'rgba(22,14,33,0)')
- c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()}
-function opusEnter(){
- const d=OPUS_ENT,c=ctx,t=min(OPUS.t,d.duration-1),W2=1280,H2=640
- if(!OPUS.cache)OPUS.cache=opusCache()
- box(0,0,W,H,'#0b0a16')
- c.save();c.translate(0,40);c.drawImage(OPUS.cache,0,0)
- const rnd=n=>{let x=Math.sin(n*97.217+27.229)*15335.1107;return x-Math.floor(x)},tt=OPUS.t
- c.lineWidth=1
- for(let i=0;i<65;i++){let speed=4.8+rnd(i+119)*4,x=(rnd(i+53)*W2-tt*.67+W2*5)%W2,y=(rnd(i)*H2+tt*speed)%H2
-  c.strokeStyle='rgba(222,232,255,'+(.085+rnd(i+292)*.155)+')';c.beginPath();c.moveTo(x,y);c.lineTo(x-1.35,y+speed*1.82);c.stroke()}
- for(let i=0;i<18;i++){let u=(tt+rnd(i)*110)%110/34;if(u>1)continue;let x=rnd(i+400)*W2,y=491+rnd(i+333)*145
-  c.beginPath();c.ellipse(x,y,1+u*17,1+u*3,0,0,PI*2);c.strokeStyle='rgba(237,219,247,'+(1-u)*.31+')';c.stroke()}
- const who=(img,cell,x,y,dir=1,shadow=1)=>{x=Math.round(x);y=Math.round(y)
-  opShade(c,x,y+1,96,14,.49*shadow);opShade(c,x,y+1,69,6,.36*shadow)
-  c.save();c.translate(x,y);c.scale(dir,1);c.drawImage(img,(cell%4)*448,Math.floor(cell/4)*384,448,384,-224,-352,448,384);c.restore()}
- const p=opusFrame(t)
- who(OPI.sol,0,d.sol.x,d.sol.y)
- who(OPI.opus,p.cell,p.x,p.y,-1,p.action==='sit'?.45:1)
- c.fillStyle='#10101ee0';c.fillRect(0,0,W2,14);c.fillRect(0,H2-14,W2,14)
- c.restore()
- ui(0,0,1280,720,opusNext)
-}
-function opusDraw(){if(OPUS.ph==='talk')opusTalk();else opusEnter()}
-
-// OPUS-Entrance 팩 Entrance.json (60틱, 1280x640 좌표)
-const OPUS_ENT={"walkLoop":{"first":25,"last":49,"travel":220,"ticks":72},"width":1280,"height":640,"fps":60,"duration":451,"cell":[448,384],"pivot":[224,352],"columns":4,"count":56,"flipX":true,"sol":{"x":238,"y":547},"sofa":{"rect":[741,320,490,234]},"assets":{"Roof":"art/Roof.png","Sofa":"art/Sofa.png","Sol":"art/Sol.png","Opus":"art/OPUS-Entrance.png"},"timeline":[{"action":"sit","cell":0,"ticks":62,"x":921,"y":547,"start":0},{"action":"sit","cell":1,"ticks":8,"x":921,"y":547,"start":62},{"action":"sit","cell":2,"ticks":7,"x":921,"y":547,"start":70},{"action":"sit","cell":3,"ticks":4,"x":921,"y":547,"start":77},{"action":"sit","cell":4,"ticks":6,"x":921,"y":547,"start":81},{"action":"sit","cell":5,"ticks":5,"x":921,"y":547,"start":87},{"action":"uncross","cell":6,"ticks":5,"x":921,"y":547,"start":92},{"action":"uncross","cell":7,"ticks":5,"x":921,"y":547,"start":97},{"action":"uncross","cell":8,"ticks":4,"x":921,"y":547,"start":102},{"action":"uncross","cell":9,"ticks":4,"x":921,"y":547,"start":106},{"action":"uncross","cell":10,"ticks":4,"x":921,"y":547,"start":110},{"action":"uncross","cell":11,"ticks":3,"x":921,"y":547,"start":114},{"action":"uncross","cell":12,"ticks":9,"x":921,"y":547,"start":117},{"action":"uncross","cell":13,"ticks":5,"x":921,"y":547,"start":126},{"action":"rise","cell":14,"ticks":5,"x":921,"y":547,"start":131},{"action":"rise","cell":15,"ticks":4,"x":921,"y":547,"start":136},{"action":"rise","cell":16,"ticks":4,"x":921,"y":547,"start":140},{"action":"rise","cell":17,"ticks":4,"x":921,"y":547,"start":144},{"action":"rise","cell":18,"ticks":4,"x":921,"y":547,"start":148},{"action":"rise","cell":19,"ticks":4,"x":921,"y":547,"start":152},{"action":"rise","cell":20,"ticks":4,"x":921,"y":547,"start":156},{"action":"rise","cell":21,"ticks":4,"x":921,"y":547,"start":160},{"action":"rise","cell":22,"ticks":5,"x":921,"y":547,"start":164},{"action":"rise","cell":23,"ticks":6,"x":921,"y":547,"start":169},{"action":"stand","cell":24,"ticks":21,"x":921,"y":547,"start":175},{"action":"walk","cell":34,"ticks":4,"x":916,"y":547,"start":196},{"action":"walk","cell":35,"ticks":4,"x":911,"y":547,"start":200},{"action":"walk","cell":36,"ticks":4,"x":906,"y":547,"start":204},{"action":"walk","cell":37,"ticks":2,"x":899,"y":547,"start":208},{"action":"walk","cell":38,"ticks":2,"x":891,"y":547,"start":210},{"action":"walk","cell":39,"ticks":2,"x":883,"y":547,"start":212},{"action":"walk","cell":40,"ticks":3,"x":874,"y":547,"start":214},{"action":"walk","cell":41,"ticks":4,"x":862,"y":547,"start":217},{"action":"walk","cell":42,"ticks":4,"x":847,"y":547,"start":221},{"action":"walk","cell":43,"ticks":3,"x":834,"y":547,"start":225},{"action":"walk","cell":44,"ticks":3,"x":824,"y":547,"start":228},{"action":"walk","cell":45,"ticks":3,"x":815,"y":547,"start":231},{"action":"walk","cell":46,"ticks":3,"x":807,"y":547,"start":234},{"action":"walk","cell":47,"ticks":3,"x":798,"y":547,"start":237},{"action":"walk","cell":48,"ticks":3,"x":789,"y":547,"start":240},{"action":"walk","cell":49,"ticks":4,"x":779,"y":547,"start":243},{"action":"walk","cell":25,"ticks":5,"x":770,"y":547,"start":247},{"action":"walk","cell":26,"ticks":5,"x":755,"y":547,"start":252},{"action":"walk","cell":27,"ticks":4,"x":736,"y":547,"start":257},{"action":"walk","cell":28,"ticks":3,"x":721,"y":547,"start":261},{"action":"walk","cell":29,"ticks":2,"x":715,"y":547,"start":264},{"action":"walk","cell":30,"ticks":2,"x":711,"y":547,"start":266},{"action":"walk","cell":31,"ticks":2,"x":708,"y":547,"start":268},{"action":"walk","cell":32,"ticks":2,"x":705,"y":547,"start":270},{"action":"walk","cell":33,"ticks":2,"x":701,"y":547,"start":272},{"action":"walk","cell":34,"ticks":2,"x":696,"y":547,"start":274},{"action":"walk","cell":35,"ticks":2,"x":691,"y":547,"start":276},{"action":"walk","cell":36,"ticks":2,"x":686,"y":547,"start":278},{"action":"walk","cell":37,"ticks":2,"x":679,"y":547,"start":280},{"action":"walk","cell":38,"ticks":2,"x":671,"y":547,"start":282},{"action":"walk","cell":39,"ticks":2,"x":663,"y":547,"start":284},{"action":"walk","cell":40,"ticks":3,"x":654,"y":547,"start":286},{"action":"walk","cell":41,"ticks":4,"x":642,"y":547,"start":289},{"action":"walk","cell":42,"ticks":4,"x":627,"y":547,"start":293},{"action":"walk","cell":43,"ticks":3,"x":614,"y":547,"start":297},{"action":"walk","cell":44,"ticks":3,"x":604,"y":547,"start":300},{"action":"walk","cell":45,"ticks":3,"x":595,"y":547,"start":303},{"action":"walk","cell":46,"ticks":3,"x":587,"y":547,"start":306},{"action":"walk","cell":47,"ticks":3,"x":578,"y":547,"start":309},{"action":"walk","cell":48,"ticks":3,"x":569,"y":547,"start":312},{"action":"walk","cell":49,"ticks":4,"x":559,"y":547,"start":315},{"action":"walk","cell":25,"ticks":5,"x":550,"y":547,"start":319},{"action":"walk","cell":26,"ticks":5,"x":535,"y":547,"start":324},{"action":"walk","cell":27,"ticks":4,"x":516,"y":547,"start":329},{"action":"walk","cell":28,"ticks":3,"x":501,"y":547,"start":333},{"action":"walk","cell":29,"ticks":2,"x":495,"y":547,"start":336},{"action":"walk","cell":30,"ticks":2,"x":491,"y":547,"start":338},{"action":"walk","cell":31,"ticks":4,"x":488,"y":547,"start":340},{"action":"walk","cell":32,"ticks":4,"x":485,"y":547,"start":344},{"action":"walk","cell":33,"ticks":4,"x":481,"y":547,"start":348},{"action":"stop","cell":50,"ticks":5,"x":475,"y":547,"start":352},{"action":"stop","cell":51,"ticks":6,"x":468,"y":547,"start":357},{"action":"stop","cell":52,"ticks":11,"x":464,"y":547,"start":363},{"action":"stop","cell":53,"ticks":6,"x":464,"y":547,"start":374},{"action":"stop","cell":54,"ticks":6,"x":464,"y":547,"start":380},{"action":"stop","cell":55,"ticks":65,"x":464,"y":547,"start":386}]}
+let opEntT=null
+function opusDraw(){if(OPUS.ph==='enter')opusEnterDraw();else opusTalk()}
 // ───────────────────────── 이야기 · 메뉴 (데모의 장면을 그대로 옮김) ─────────────────────────
 let buttons=[],pointer={x:-1,y:-1},time=0,age=0,page=0,choices=[],sel=0
 const script=[
@@ -2251,7 +2327,8 @@ function startBattle(){narrative=false;newRun();beginStage(0)}
 function home(){go('title');age=0;beat=0;nextNote=0}
 function clearStage(){
  let p=G.p;G.score+=1000*(G.stage+1)+round(p.hp*5)
- if(G.stage===2){if(narrative)cue(10);else finish('win');return}
+ // 에피소드 1 마지막: 오수진을 이기면 엔딩 13장 (OPUS-Ending-v2) 뒤 결과 화면
+ if(G.stage===2){opusEnding(()=>finish('win'));return}
  if(!G.stageHurt)gainExp(150,'노히트 클리어')
  G.lvT=null;trainOpen();go('up');sound('ok')
 }
@@ -2482,7 +2559,7 @@ function clock(ts){
 // 멈춤 복구: 연출·상태가 꼬인 채 남지 않게 기본 상태로 되돌린다
 function recover(){const p=G.p;G.kc=null;if(p&&!['idle','walk','run'].includes(p.st)){p.mv=null;p.y=0;p.vy=0;setSt(p,'idle')}for(const e of G.ents){if(e.st==='kc'){e.y=0;setSt(e,'idle')}if(!isFinite(e.x)||!isFinite(e.y)){e.x=G.cam+640;e.y=0;e.vx=e.vy=0}}if(p&&(!isFinite(p.x)||!isFinite(p.y))){p.x=G.cam+300;p.y=0}G.fx=[]}
 // 전투용 시트는 디코딩된 ImageBitmap 으로 바꿔 둔다: 큰 webp 를 브라우저가 메모리에서 내렸다가 전투 중 다시 풀면서 끊기는 것을 막는다
-const BITMAP=['sol','solk','solc','solr','solj','solf','crew','son','luna','react','wave2','rcity','rfield']
+const BITMAP=['sol','solk','solc','solr','solj','solf','crew','son','luna','react','wave2','rcity','rfield','opusb','sofa']
 const toBitmap=(o,k)=>window.createImageBitmap?createImageBitmap(o[k]).then(b=>{o[k]=b}).catch(()=>{}):null
 Promise.all([...Object.values(IMG),...Object.values(KART)].map(im=>im.decode()).concat(document.fonts?[document.fonts.load('30px Petal').catch(()=>{})]:[])).then(()=>Promise.all([...BITMAP.map(k=>toBitmap(IMG,k)),...Object.keys(KART).map(k=>toBitmap(KART,k))])).then(()=>{prepareSheets();$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{$('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
 // 자동 테스트용
