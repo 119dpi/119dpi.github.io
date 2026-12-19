@@ -51,22 +51,19 @@ function sound(s){
  if(s==='hurt'){beep(240,60,.2,.18,'square');beep(90,40,.2,.15)}
  if(s==='fall')beep(90,35,.28,.25)
 }
+// 스테이지 곡: snd/bgm-roof.v1.mp3 = [끝 0.5초] + 반복 구간 65.142857초 + [처음 0.5초]
+// 앞뒤에 이어지는 소리를 붙여 두어서, 디코더가 앞에 여백을 넣어도 반복 길이는 정확하고 이음새가 없다
+const BGMT={url:'snd/bgm-roof.v1.mp3',pad:.5,len:2872800/44100},bgmS={buf:null,load:0,src:null,g:null}
 function music(){
- if(!ac||muted)return
- beepBus='bgm';try{music0()}finally{beepBus='sfx'}
-}
-function music0(){
+ if(!ac)return
  if(typeof rainAmb==='function')rainAmb()
- let now=ac.currentTime
- if(nextNote<now-.2)nextNote=now
- if(nextNote>now+.04)return
- let d=max(0,nextNote-now), i=beat++%64,r=[53,55,52,57][floor(i/16)],hz=n=>440*2**((n-69)/12)
- if(i%4===0)beep(134,40,.19,.12,'sine',d)
- if(i%4===2)beep(6500,1500,.038,.013,'square',d)
- if([0,3,6].includes(i%8))beep(hz(r-12),hz(r-12),.24,.06,'triangle',d)
- if(i%2===0||i%8===5){let f=hz(r+[12,19,24,19,26,24,19,14][floor(i/2)%8]);beep(f,f,.19,.019,'square',d)}
- nextNote+=G.stage===2?.111:.124
+ if(!bgmS.buf){if(!bgmS.load){bgmS.load=1;fetch(BGMT.url).then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(d=>{bgmS.buf=d}).catch(()=>{bgmS.load=0})}return}
+ if(bgmS.src){bgmS.g.gain.setTargetAtTime(mode==='pause'?.3:1,ac.currentTime,.15);return}
+ const d=bgmS.buf,off=max(0,(d.duration-BGMT.len-2*BGMT.pad)/2) // 디코더가 남긴 여백의 절반만큼 보정
+ const s=ac.createBufferSource(),g=ac.createGain();s.buffer=d;s.loop=true;s.loopStart=BGMT.pad+off;s.loopEnd=BGMT.pad+off+BGMT.len
+ g.gain.value=0;g.gain.setTargetAtTime(1,ac.currentTime,.3);s.connect(g);g.connect(bus('bgm'));s.start(0,BGMT.pad+off);bgmS.src=s;bgmS.g=g
 }
+function musicStop(){if(!bgmS.src)return;const {src,g}=bgmS;bgmS.src=null;g.gain.setTargetAtTime(0,ac.currentTime,.25);src.stop(ac.currentTime+1.2)}
 function quiet(){
  if(!ac||muted)return
  beepBus='bgm';try{quiet0()}finally{beepBus='sfx'}
@@ -902,6 +899,8 @@ function separate(){
 // ── 한 틱 ──
 function tick(){
  G.tick++
+ if(mode==='pause'||mode==='clist'||mode==='help'&&returnMode!=='title'){if(bgmS.src)music();return}
+if(mode!=='game')musicStop()
  if(mode==='scene'||mode==='up'){quiet();return}
  if(mode!=='game')return
  music()
