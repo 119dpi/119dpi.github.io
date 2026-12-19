@@ -181,13 +181,13 @@ function rebindData(){TUNE=DATA.TUNE;MOVES=DATA.MOVES;EMOVES=DATA.EMOVES;ANIMS=D
 
 // 적 종류. 패거리 두 종은 소네트·루나 시트를 색만 바꾼 임시 대역
 const ETYPES={
- sonnet:{sheet:'son',meta:'son',name:'소네트',hp:600,walk:2.8,run:6,moves:['jab2','kick','slide','jab2'],boss:true,wind:.85,score:3000,armor:true},
+ sonnet:{sheet:'son',meta:'son',name:'소지현',hp:600,walk:2.8,run:6,moves:['jab2','kick','slide','jab2'],boss:true,wind:.85,score:3000,armor:true},
  street:{sheet:'crew',meta:'street',name:'일진',hp:80,walk:2.3,run:5.2,moves:['shove'],wind:1,score:300},
  gyaru: {sheet:'crew',meta:'gyaru',name:'갸루',hp:75,walk:2.6,run:5.6,moves:['stepkick'],wind:1,score:320},
  fox:   {sheet:'crew',meta:'fox',name:'여우상',hp:70,walk:3,run:6,moves:['claw','claw'],wind:.9,score:350},
  track: {sheet:'crew',meta:'track',name:'체육부원',hp:90,walk:2.8,run:6.2,moves:['straight','straight'],wind:.9,score:380},
  heavy: {sheet:'crew',meta:'heavy',name:'야구부',hp:210,walk:1.8,run:4,moves:['swing'],wind:1,score:500,armor:true},
- luna:  {sheet:'luna',meta:'luna',name:'루나',hp:680,walk:3.2,run:6.6,moves:['rush','kick','jab2','rush'],boss:true,wind:.8,score:3500,guard:true}
+ luna:  {sheet:'luna',meta:'luna',name:'우나현',hp:680,walk:3.2,run:6.6,moves:['rush','kick','jab2','rush'],boss:true,wind:.8,score:3500,guard:true}
 }
 // 구역: L = 구역 길이, waves.at = 화면이 멈추는 카메라 위치. spawns = [종류, 등장 방향, 깊이, 대기 틱 또는 'half'(보스 체력 절반)]
 const STAGES=[
@@ -2222,9 +2222,9 @@ cv.addEventListener('wheel',e=>{if(!G.prac||mode!=='game')return;if(pointer.x<90
 // 대화 화면은 팩 story.js frame() 그대로 (글꼴 Petal = 고운바탕 Bold), 등장은 게임 옥상 위에 팩 entrance 동작 그대로
 const OPUS_TALK=[
  {speaker:'오수진',id:'OPUS',img:'img/opus/talk0.v1.jpg',text:'학교가 소란스럽더라니..  너였구나.'},
- {speaker:'솔',id:'SOL',img:'img/opus/talk1.v1.jpg',text:'내 친구.. 스마트폰 들고 있는게 당신이야?'},
+ {speaker:'솔',id:'SOL',img:'img/opus/talk1.v1.jpg',text:'사진 속 그 사람… 당신이지?'},
  {speaker:'오수진',id:'OPUS',img:'img/opus/talk2.v1.jpg',text:'글쎄? 그런건 날 굴복 시키고 나서 물어보면 알려줄지도?'}]
-const OPUS_END=[{"speaker": "오수진", "id": "OPUS", "img": 0, "text": "너 재밌네. 내 앞까지 운 좋게 온 건 아니구나.", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 1, "text": "그런데… 그 전투 스타일… XXX… 그 여자와 무슨 관계지?", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 2, "text": "네가 알 바가 아니야. 스마트폰은 어딨지?", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 3, "text": "흠… 뭐 됐다. 그런데 그깟 스마트폰 찾자고 이런 일을 벌인 건 아닐 텐데?", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 4, "text": "??....", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 5, "text": "니 친구와 관련된 자들을 찾는 거겠지.", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 6, "text": "어차피 당신도 연관 있는 거 아니야?", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 7, "text": "흠… 글쎄? 말했을 텐데. 나를 굴복시키면 말해 줄 수도 있다고.", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 8, "text": "뭐, 오늘은 이만 지겨우니 다음에 다시 기회가 되면 보자고?", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 9, "text": "기다려!!", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 10, "text": "!!!!!!!?", "kind": null}, {"speaker": "", "id": "", "img": 11, "text": "", "kind": "reveal"}, {"speaker": "", "id": "", "img": 11, "text": "에피소드 1 끝", "kind": "title"}].map(d=>({...d,img:`img/opus/end${d.img}.v${d.img===9?2:1}.jpg`}))
+const OPUS_END=[{"speaker": "오수진", "id": "OPUS", "img": 0, "text": "너 재밌네. 내 앞까지 운 좋게 온 건 아니구나.", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 1, "text": "그런데… 그 발놀림… 설마… 그 여자한테 배운 거야?", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 2, "text": "당신이 알 바가 아니야. 스마트폰은 어딨지?", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 3, "text": "흠… 뭐 됐다. 그런데 그깟 스마트폰 찾자고 이런 일을 벌인 건 아닐 텐데?", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 4, "text": "??....", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 5, "text": "니 친구와 관련된 자들을 찾는 거겠지.", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 6, "text": "어차피 당신도 연관 있는 거 아니야?", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 7, "text": "흠… 글쎄? 말했을 텐데. 나를 굴복시키면 말해 줄 수도 있다고.", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 8, "text": "뭐, 오늘은 이만 지겨우니 다음에 다시 기회가 되면 보자고?", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 9, "text": "기다려!!", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 10, "text": "!!!!!!!?", "kind": null}, {"speaker": "", "id": "", "img": 11, "text": "", "kind": "reveal"}, {"speaker": "", "id": "", "img": 11, "text": "에피소드 1 끝", "kind": "title"}].map(d=>({...d,img:`img/opus/end${d.img}.v${d.img===9?2:1}.jpg`}))
 const OPIMG={}
 const opImg=src=>OPIMG[src]||(OPIMG[src]=art(src))
 const OPUS={ph:'talk',list:OPUS_TALK,page:0,t:0,then:null,ok:false}
@@ -2324,23 +2324,23 @@ function opusDraw(){if(OPUS.ph==='enter')opusEnterDraw();else opusTalk()}
 // ───────────────────────── 이야기 · 메뉴 (데모의 장면을 그대로 옮김) ─────────────────────────
 let buttons=[],pointer={x:-1,y:-1},time=0,age=0,page=0,choices=[],sel=0
 const script=[
- ['past','작년 3월  ·  새 학기','솔','내 책이 또 옥상에 버려져 있었다.','반으로 돌아가면 다들 내 젖은 꼴을 보고 웃겠지.'],
- ['past','작년 4월  ·  전학생','솔','그때 네가 전학을 왔다. 초등학생 때처럼 딸기우유를 내밀면서.','“야, 솔. 오늘부터 같이 집에 가자.”'],
+ ['past','작년 3월  ·  새 학기','솔','내 책이 또 옥상에 버려져 있었다.','괴롭힘은 날로 심해지는 것 같다.'],
+ ['past','작년 4월  ·  전학생','솔','어느날 네가 전학을 왔다. 초등학생 때처럼 딸기우유를 내밀면서.','“야, 솔. 오늘부터 같이 집에 가자.”'],
  ['rain','작년 6월  ·  장례식이 끝난 날','솔','나를 감싸다 그 애들 표적이 된 네가, 끝내 돌아오지 못했다.','그날 옥상으로 불려 간 건 원래 나였다는 걸, 뒤늦게 알았다.'],
- ['meet','그날 저녁  ·  옥상','낯선 여자','“어이, 학생. 그렇게 앉아 있으면 감기밖에 더 걸려?”','“그 주먹에 힘은 잔뜩 들어갔는데, 쓸 줄은 알고?”'],
- ['meet','그날 저녁  ·  옥상','솔','“……그럼 가르쳐 주세요. 다신 가만히 서 있고 싶지 않아요.”','그 여자가 피식 웃었다. “새벽 다섯 시에 운동장으로 와. 늦으면 1분에 열 바퀴다.”'],
- ['now','1년 후  ·  오후 6시 12분','솔','새벽 다섯 시를 꼬박 일 년. 스승님은 아직도 내 발이 느리단다.','오늘, 모르는 번호로 사진 한 장이 왔다.'],
- ['phone','발신자 미상  ·  첨부 사진 1장','문자 메시지','「네 친구가 마지막으로 남긴 사진이야.」','「원본이 필요하면 지금 옥상으로 와. 혼자.」'],
- ['sonnet','옥상 입구  ·  소네트','소네트','“안경 벗으니까 못 알아보겠네, 솔.”','“그 폰은 루나한테 있어. 정말 가져갈 거면 나부터 넘어 봐.”'],
- ['luna','옥상 서편  ·  루나','루나','“그 사진, 누가 너한테 보냈어?”','“……됐다. 먼저 네가 그 애가 남긴 걸 지킬 수 있는지 보자.”'],
- ['pair','옥상 출입문  ·  마지막 시험','소네트','“일 대 일은 여기까지. 그날 옥상엔 여럿이 있었거든.”','“이번엔 우리 둘을 지나가 봐.”'],
- ['luna','오후 6시 26분  ·  돌아온 휴대폰','루나','“가져가. 사진은 확대해서 봐. 유리창에 비친 사람.”','“그 사람, 네가 아는 얼굴이지?”'],
- ['meet','1년 전  ·  사진 속 반사된 모습','솔','붉은 우산. 저 코트. 틀림없다.','네가 마지막 사진을 찍던 그 순간, 스승님도 옥상에 있었다.'],
- ['rain','오후 6시 27분  ·  수신 전화','스승님','“……봤냐?”','“그럼 내려와. 오늘은 내가 얘기할 차례네.”']
+ ['meet','그날 저녁  ·  옥상','낯선 여자','“어이, 학생. 그렇게 비맞고 있으면 감기밖에 더 걸려?”','“그 주먹에 힘은 잔뜩 들어갔는데, 쓸 줄은 알고?”'],
+ ['meet','그날 저녁  ·  옥상','솔','“……그럼 가르쳐 주세요. 다신 가만히 서 있고 싶지 않아요.”','그 여자가 피식 웃었다. “새벽 다섯 시에 뒷산으로 와.”'],
+ ['now','1년 후  ·  오후 6시 12분','솔','새벽 다섯 시를 꼬박 일 년. 스승님은 나를 아직 약하니 까불지 말라고 하셨다.','오늘, 모르는 번호로 사진 한 장이 왔다.'],
+ ['phone','발신자 미상  ·  첨부 사진 1장','문자 메시지','「네 친구가 마지막으로 남긴 사진이야.」','「진실이 알고 싶다면 지금 옥상으로 와. 혼자.」'],
+ ['sonnet','옥상 입구  ·  소지현','소지현','“안경 벗으니까 못 알아보겠네, 솔.”','“그 애 스마트폰을 되찾으면 진실의 실마리를 알 수 있을 거야. 그러려면 나부터 넘어 봐.”'],
+ ['luna','옥상 서편  ·  우나현','우나현','“그 사진, 누가 너한테 보냈어?”','“……됐다. 먼저 네가 그 애가 남긴 것에 닿을 수 있는지 보자.”'],
+ ['pair','옥상 출입문  ·  마지막 시험','소지현','“애들 뒤에 서 있는 건 여기까지. 그날 옥상엔 여럿이 있었거든.”','“이번엔 우리 둘을 지나가 봐.”'],
+ ['luna','오후 6시 26분  ·  원본 사진','우나현','“강해졌네.. 사진은 보내줄게. 확대해서 봐. 유리창에 비친 사람.”',''],
+ ['meet','1년 전  ·  사진 속 반사된 모습','솔','사진 속 그 사람, 금발에 주황색 교복 라인.','학생회다.'],
+ ['rain','오후 6시 27분  ·  발신자 미상','????','“사진의 그 사람.. 출입문 너머, 옥상 맨 끝에 있어.”','“찾아가 봐.”']
 ]
 function cue(n){page=n;age=0;go('scene');nextNote=0;beat=0;beep(n===6||n===12?922:490,638,.16,.04,'sine')}
-function advance(){if(page===7)beginStage(0);else if(page===8)beginStage(1);else if(page===9)beginStage(2);else if(page===12)finish('win');else cue(page+1)}
-function skip(){if(page<=7)beginStage(0);else if(page===8)beginStage(1);else if(page===9)beginStage(2);else finish('win')}
+function advance(){if(page===7)beginStage(0);else if(page===8)beginStage(1);else if(page===9)beginStage(2);else if(page===12)beginStage(3);else cue(page+1)}
+function skip(){if(page<=7)beginStage(0);else if(page===8)beginStage(1);else if(page===9)beginStage(2);else beginStage(3)}
 function startStory(){narrative=true;newRun();cue(0)}
 function startBattle(){narrative=false;newRun();beginStage(0)}
 function home(){go('title');age=0;beat=0;nextNote=0}
@@ -2354,7 +2354,7 @@ function clearStage(){
 function pick(i){
  let p=G.p;p.hp=min(p.max,p.hp+25)
  let next=G.stage+1
- if(narrative&&next<3)cue(7+next);else beginStage(next)
+ if(narrative)cue(7+next);else beginStage(next)
 }
 function finish(m){if(m==='win')saveClear();record=max(round(G.score),record);try{localStorage.afterRain_belt_01=record}catch{}go(m);if(m==='win')sound('ok');else beep(295,45,.7,.18)}
 function pause(){if(mode==='game')go('pause');else if(mode==='pause')go('game')}
@@ -2466,7 +2466,7 @@ function scene(){
  }
  box(0,0,W,125,gradient(0,0,0,125,'#061427cc','#05131a00'));box(0,399,W,321,gradient(0,399,0,720,'#06132100','#081523ed','#050e1aff'))
  prose(where,64,47,21,paper,'left',700)
- let col=speaker==='솔'?rose:speaker==='소네트'?lemon:ice
+ let col=speaker==='솔'?rose:speaker==='소지현'?lemon:ice
  box(67,526,4,41,col);txt(speaker,89,546,26,col,'left');prose(l1,68,601,25);prose(l2,68,644,25)
  ui(0,90,1280,630,advance);small('ENTER',1152,658,cream,16,'center');poly([1200,653,1214,653,1207,663+sin(time*5)*3],rose)
  control(1035,23,186,page<10?'전투로 건너뛰기':'건너뛰기',skip)
