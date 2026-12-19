@@ -172,7 +172,7 @@ FIX:{
 }
 let DATA=JSON.parse(JSON.stringify(DATA_DEFAULT))
 // 저장된 편집값은 같은 데이터 버전일 때만 쓴다. 새 동작이 들어가 버전이 바뀌면 예전 저장값은 무시한다
-const DATA_VERSION=30
+const DATA_VERSION=31
 try{localStorage.removeItem('afterrain-belt-data-v1');let s=localStorage.getItem('afterrain-belt-data');if(s){let o=JSON.parse(s);if(o.v===DATA_VERSION)for(let k in o.data)if(DATA[k])DATA[k]=o.data[k]}}catch{}
 let TUNE=DATA.TUNE,MOVES=DATA.MOVES,EMOVES=DATA.EMOVES,ANIMS=DATA.ANIMS,FIX=DATA.FIX
 function rebindData(){TUNE=DATA.TUNE;MOVES=DATA.MOVES;EMOVES=DATA.EMOVES;ANIMS=DATA.ANIMS;FIX=DATA.FIX}
@@ -233,7 +233,7 @@ function w2Build(){
     pos:T.map(v=>v[1]*W2S),lift:T.some(v=>v[2])?T.map(v=>v[2]*W2S):null,heavy:ck==='heavy',nm:c.name||null,travel:(T[hl.end-1][1]-T[0][1])*W2S,rng:(reach+xh-5)/.82}
    if(H.length>1){m.rehit=H[1].start-h0.start;m.h2={dmg:round(H[1].damage*.75),...eff(H[1])}}
    for(const D of [DATA,DATA_DEFAULT])D.EMOVES[k+'_'+mk]=m}
-  ETYPES[k]={sheet:'wave2',meta:k,name:P.name,hp:{kendo:95,taekwon:90,riot:95,judo:150,bag:90}[k],walk:P.speed*.5,run:P.speed*1.15,moves:[k+'_l',k+'_h'],wind:1,score:420,w2:P.range}
+  ETYPES[k]={sheet:'wave2',meta:k,name:P.name,hp:{kendo:95,taekwon:90,riot:95,judo:150,bag:90}[k],walk:P.speed*.685,run:P.speed*1.15,moves:[k+'_l',k+'_h'],wind:1,score:420,w2:P.range}
  }
 }
 w2Build()
@@ -766,6 +766,8 @@ function directTokens(){
  let at=cands.filter(e=>e.tok&&e.st!=='atk')
  if(at.length===2&&sign(at[0].x-p.x)===sign(at[1].x-p.x)){let far=abs(at[0].x-p.x)>abs(at[1].x-p.x)?at[0]:at[1];far.flank=-sign(far.x-p.x)}
 }
+// 걷기 그림은 실제로 움직인 거리만큼 넘긴다 (설계 걷기 속도 = 원래 재생 속도). 제자리면 멈춘다
+function walkAdv(e){if(e.st!=='walk'&&e.st!=='enter'){e.wt=0;return}const d=Math.hypot(e.x-e.px0,(e.z-e.pz0)*1.3);e.wt=(e.wt||0)+d/max(.5,e.type.walk)}
 function updEnemy(e,i){
  let p=G.p;e.t++
  if(e.st==='kc')return
@@ -926,7 +928,7 @@ function tick(){
  let slowStep=G.slow>0?(G.tick%4===0):true
  if(G.slow>0)G.slow--
  if(G.training>0){G.training--;slowStep=G.tick%8===0}
- if(slowStep){directTokens();G.ents.forEach(updEnemy);separate()}
+ if(slowStep){for(const e of G.ents){e.px0=e.x;e.pz0=e.z}directTokens();G.ents.forEach(updEnemy);separate();for(const e of G.ents)walkAdv(e)}
  for(let e of G.ents)if(e.st==='dead'&&e.t>46)e.gone=true
  if(G.lastFoe?.gone)G.lastFoe=null
  G.ents=G.ents.filter(e=>!e.gone)
@@ -1146,7 +1148,8 @@ function recolor(img,hue,tint){
  g.putImageData(d,0,0);return c
 }
 function prepareSheets(){
- {const c=document.createElement('canvas');c.width=IMG.strip.width;c.height=IMG.strip.height;const x=c.getContext('2d');x.filter='saturate(1.2) contrast(1.06) blur(0.4px)';x.drawImage(IMG.strip,0,0);IMG.strip=c}  // 배경: 철망 자글거림 완화 + 색감 진하게
+ // 원경은 화면 배율(1700x680)로 한 번만 줄여 둔다 (매 프레임 축소 그리기 방지)
+ {const c=document.createElement('canvas');c.width=RF.cw;c.height=RF.ch;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(IMG.rcity,0,0,RF.cw,RF.ch);IMG.rcityS=c}
  SHEETS.sol=IMG.sol;SHEETS.solk=IMG.solk;SHEETS.solc=IMG.solc;SHEETS.solr=IMG.solr;SHEETS.solj=IMG.solj;SHEETS.solf=IMG.solf;SHEETS.crew=IMG.crew;SHEETS.son=IMG.son;SHEETS.luna=IMG.luna;SHEETS.react=IMG.react;SHEETS.wave2=IMG.wave2
 }
 frameInfo.miss={}
@@ -1201,7 +1204,7 @@ function enemyFrame(e){
   let B=n=>frameOf(S[n],e.t)
   switch(e.st){
    case 'idle':if(S.idle)return B('idle');break
-   case 'enter':case 'walk':if(S.walk)return B(abs(e.vx)>e.type.walk*1.1&&S.run?'run':'walk');break
+   case 'enter':case 'walk':if(S.walk){const run=abs(e.vx)>e.type.walk*1.1&&S.run,q=S[run?'run':'walk'];return frameOf(q,(run?e.t:e.wt||0)%seqLen(q))}break
    case 'guard':return e.t<10?B('guardHit'):B('guard')
    case 'hurt':return B(e.hk||'hurtHi')
    case 'fall':return e.bounced?B('bounce'):e.juggle>=2?B('juggle'):e.vy>3?B('fallUp'):e.vy>-3?B('fallTop'):B('fallDown')
@@ -1212,9 +1215,9 @@ function enemyFrame(e){
  }
  let A=n=>animFrame('enemy',n,e.t)
  switch(e.st){
-  case 'enter':return A('run')
+  case 'enter':return abs(e.vx)>e.type.walk*1.1?A('run'):animFrame('enemy','walk',e.wt||0)
   case 'idle':return A('idle')
-  case 'walk':return abs(e.vx)>e.type.walk*1.1?A('run'):A('walk')
+  case 'walk':return abs(e.vx)>e.type.walk*1.1?A('run'):animFrame('enemy','walk',e.wt||0)
   case 'atk':{let m=EMOVES[e.mvKey];if(e.ph==='wind'){let L=seqLen(m.wind);return frameOf(m.wind,floor(e.pt*L/e.phLen))}return frameOf(e.ph==='act'?m.act:m.rec,e.pt)}
   case 'guard':return A('guard')
   case 'hurt':case 'fall':case 'down':case 'dead':return A('hurt')
@@ -1227,21 +1230,23 @@ function shadow(o){let h=clamp(1-o.y/300,.4,1);oval(o.x-G.cam,GY+o.z,52*h,12*h,'
 const BGM=380
 // AfterRain-Rooftop 팩: 원경(서울, 시차 .25) + 옥상 필드. 팩 기준 카메라 0~1300 (1·2·3구역 = 0, 650, 1300)
 const RF={cx:-66,cy:-154,cw:1700,ch:680,fx:-54,fy:-40,a:480,b:2006} // a..b = 연습용 반복 구간 (펜스 기둥 중심)
+// 1:1 그림에서 화면(L..R)에 보이는 부분만 그린다
+function blit(I,X,Y,L,R){const a=max(0,L-X),b=min(I.width,R-X);if(b>a)ctx.drawImage(I,a,0,b-a,I.height,X+a,Y,b-a,I.height)}
 function drawBG(){
  const s=stageDef(),C=IMG.rcity,F=IMG.rfield,L0=-BGM,R0=W+BGM
  if(s.prac){ // 끝없는 옥상: 벤치·문 없는 구간을 원본/거울로 번갈아 잇는다
   const cw=RF.cw,co=G.cam*.25,ci=Math.floor((co+L0-RF.cx)/cw)
   for(let i=ci;i*cw+RF.cx-co<R0;i++){const X=i*cw+RF.cx-co
-   if(!(i&1))ctx.drawImage(C,X,RF.cy,cw,RF.ch);else{push();move(X+cw,0);scale(-1,1);ctx.drawImage(C,0,RF.cy,cw,RF.ch);pop()}}
+   if(!(i&1))ctx.drawImage(IMG.rcityS,X,RF.cy);else{push();move(X+cw,0);scale(-1,1);ctx.drawImage(IMG.rcityS,0,RF.cy);pop()}}
   const sw=RF.b-RF.a,fi=Math.floor((G.cam+L0)/sw)
   for(let i=fi;i*sw-G.cam<R0;i++){const X=i*sw-G.cam
    if(!(i&1))ctx.drawImage(F,RF.a,0,sw,800,X,RF.fy,sw,800);else{push();move(X+sw,0);scale(-1,1);ctx.drawImage(F,RF.a,0,sw,800,0,RF.fy,sw,800);pop()}}
  }else{
-  const x=s.bg.x+G.cam,cx=RF.cx-x*.25,fx=RF.fx-x,k=RF.cw/C.width
-  ctx.drawImage(C,cx,RF.cy,RF.cw,RF.ch)
-  if(cx>L0)ctx.drawImage(C,0,0,2,C.height,L0,RF.cy,cx-L0+1,RF.ch)
-  if(cx+RF.cw<R0)ctx.drawImage(C,C.width-2,0,2,C.height,cx+RF.cw-1,RF.cy,R0-cx-RF.cw+1,RF.ch)
-  ctx.drawImage(F,fx,RF.fy,F.width,F.height)
+  const x=s.bg.x+G.cam,cx=RF.cx-x*.25,fx=RF.fx-x,CS=IMG.rcityS
+  blit(CS,cx,RF.cy,L0,R0)
+  if(cx>L0)ctx.drawImage(CS,0,0,1,RF.ch,L0,RF.cy,cx-L0+1,RF.ch)
+  if(cx+RF.cw<R0)ctx.drawImage(CS,RF.cw-1,0,1,RF.ch,cx+RF.cw-1,RF.cy,R0-cx-RF.cw+1,RF.ch)
+  blit(F,fx,RF.fy,L0,R0)
   if(fx>L0)ctx.drawImage(F,0,0,2,F.height,L0,RF.fy,fx-L0+1,F.height)
   if(fx+F.width<R0)ctx.drawImage(F,F.width-2,0,2,F.height,fx+F.width-1,RF.fy,R0-fx-F.width+1,F.height)
  }
@@ -1261,7 +1266,7 @@ function world(){
  if(cy>0.5){push();move(0,cy*.45);drawBG();pop();move(0,cy)}
  else drawBG()
  // 예시처럼 배경을 가라앉혀 효과가 돋보이게 + 바닥 빗방울 파문
- box(-W,-H,W*3,H*3,`rgba(14,16,40,${(G.dim??.06).toFixed(3)})`)
+ box(-BGM,-H,W+BGM*2,H*3,`rgba(14,16,40,${(G.dim??.06).toFixed(3)})`)
  drawRipples()
  let p=G.p,list=[p,...G.ents].filter(o=>o.st!=='kc').sort((a,b)=>a.z-b.z||(a===p?1:-1))
  for(let o of list)if(!(o.st==='dead'&&o.t%6<3))shadow(o)
@@ -1522,7 +1527,8 @@ function drawRain(){ctx.save();const f=G.tick;ctx.strokeStyle='#e1edff38';ctx.li
 function drawRipples(){const f=G.tick;ctx.save()
  for(let i=0;i<104;i++){let d=(frand(210+i)*55+f)%55;if(d<17)farc(frand(520+i)*1400-60,GY-40+frand(190+i)*260,d*.97*.8+.2,d*.22*.8+.2,.3,4.3,.65,'rgba(224,247,255,'+(.34-d*.02)+')')}
  ctx.restore()}
-function drawVignette(){let g=ctx.createRadialGradient(640,354,230,640,354,764);g.addColorStop(0,'#080c2100');g.addColorStop(1,'#0a0c23a1');ctx.fillStyle=g;ctx.fillRect(0,0,1280,720)}
+let VIG=null // 비네트는 한 번 그려 두고 재사용
+function drawVignette(){if(!VIG){VIG=document.createElement('canvas');VIG.width=1280;VIG.height=720;const c=VIG.getContext('2d'),g=c.createRadialGradient(640,354,230,640,354,764);g.addColorStop(0,'#080c2100');g.addColorStop(1,'#0a0c23a1');c.fillStyle=g;c.fillRect(0,0,1280,720)}ctx.drawImage(VIG,0,0)}
 function drawSpeed(){const s=G.speed;if(!s)return;s.t++;if(s.t>s.len*2){G.speed=null;return}
  const k=Math.max(0,1-abs(s.t-s.len*.6)/(s.len*.7))*s.s;if(k<=0)return;const f=G.tick
  ctx.save();ctx.globalAlpha=k
@@ -2358,7 +2364,10 @@ function clock(ts){
 }
 // 멈춤 복구: 연출·상태가 꼬인 채 남지 않게 기본 상태로 되돌린다
 function recover(){const p=G.p;G.kc=null;if(p&&!['idle','walk','run'].includes(p.st)){p.mv=null;p.y=0;p.vy=0;setSt(p,'idle')}for(const e of G.ents){if(e.st==='kc'){e.y=0;setSt(e,'idle')}if(!isFinite(e.x)||!isFinite(e.y)){e.x=G.cam+640;e.y=0;e.vx=e.vy=0}}if(p&&(!isFinite(p.x)||!isFinite(p.y))){p.x=G.cam+300;p.y=0}G.fx=[]}
-Promise.all(Object.values(IMG).map(im=>im.decode())).then(()=>{prepareSheets();$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{$('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
+// 전투용 시트는 디코딩된 ImageBitmap 으로 바꿔 둔다: 큰 webp 를 브라우저가 메모리에서 내렸다가 전투 중 다시 풀면서 끊기는 것을 막는다
+const BITMAP=['sol','solk','solc','solr','solj','solf','crew','son','luna','react','wave2','rcity','rfield']
+const toBitmap=(o,k)=>window.createImageBitmap?createImageBitmap(o[k]).then(b=>{o[k]=b}).catch(()=>{}):null
+Promise.all([...Object.values(IMG),...Object.values(KART)].map(im=>im.decode())).then(()=>Promise.all([...BITMAP.map(k=>toBitmap(IMG,k)),...Object.keys(KART).map(k=>toBitmap(KART,k))])).then(()=>{prepareSheets();$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{$('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
 // 자동 테스트용
 window.__G=G
 window.__T={manual(v){G.manual=v},down(k){press(k)},up(k){release(k)},step(n=1){for(let i=0;i<n;i++)tick();draw()},real(dt){let a=(this.acc||0)+dt*koRate();while(a>=1/60){tick();a-=1/60}this.acc=a;draw()},spawn(t,side,z){spawn(t,side,z)},set(o){Object.assign(G.p,o)}}
