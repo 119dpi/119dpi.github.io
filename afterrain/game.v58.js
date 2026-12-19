@@ -131,7 +131,7 @@ MOVES:{
  dkick:{air:true,seq:[['K10',99]],box:[10,124,10,96],dmg:14,knock:'down',lv:6,lx:9,style:2.2,nm:'DASH KICK'},
  akick:{air:true,seq:[['K10',99]],box:[8,122,8,96],dmg:12,knock:'down',lv:5,lx:6,style:1.8,nm:'AIR KICK'},
  aknee:{air:true,seq:[['O3',14]],hit:[2,9],box:[-6,105,40,150],dmg:7,knock:'pop',lv:7,lx:1.5,style:1.4,nm:'AIR KNEE'},
- spin: {seq:[['S2',2],['S3',2],['S4',3],['S5',4],['S6',10],['S7',3],['S8',3],['S10',2],['S11',2]],hit:[10,23],box:[-130,160,60,225],dmg:10,knock:'down',lv:7,lx:7,inv:20,style:1,nm:'TORNADO'},
+ spin: {seq:[['S0',2],['S1',2],['S2',2],['S3',2],['S4',3],['S5',4],['S6',8],['S7',3],['S8',3],['S9',2],['S10',2],['S11',2]],hit:[14,25],box:[-130,160,60,225],dmg:10,knock:'down',lv:7,lx:7,inv:20,style:1,nm:'TORNADO'},
  super:{seq:[['j8',4],['H4',4],['H10',4],['M6',4],['j8',4],['H11',4],['X6',5],['O7',22]],hit:[0,44],box:[-30,330,0,260],dmg:9,knock:'pop',lv:3,lx:1,inv:60,style:2,nm:'SUPER'}
 },
 EMOVES:{
@@ -172,7 +172,7 @@ FIX:{
 }
 let DATA=JSON.parse(JSON.stringify(DATA_DEFAULT))
 // 저장된 편집값은 같은 데이터 버전일 때만 쓴다. 새 동작이 들어가 버전이 바뀌면 예전 저장값은 무시한다
-const DATA_VERSION=28
+const DATA_VERSION=29
 try{localStorage.removeItem('afterrain-belt-data-v1');let s=localStorage.getItem('afterrain-belt-data');if(s){let o=JSON.parse(s);if(o.v===DATA_VERSION)for(let k in o.data)if(DATA[k])DATA[k]=o.data[k]}}catch{}
 let TUNE=DATA.TUNE,MOVES=DATA.MOVES,EMOVES=DATA.EMOVES,ANIMS=DATA.ANIMS,FIX=DATA.FIX
 function rebindData(){TUNE=DATA.TUNE;MOVES=DATA.MOVES;EMOVES=DATA.EMOVES;ANIMS=DATA.ANIMS;FIX=DATA.FIX}
@@ -432,11 +432,13 @@ function updPlayer(){
   if(p.t>=seqLen(ANIMS.sol[p.bk||'brake']))setSt(p,'idle');break}
  case 'pre':{
   p.vx*=.5;p.vz*=.5
-  if(p.t>=3){let run=p.running;p.running=false;setSt(p,'jump');p.vy=TUNE.jumpV;p.y=1;p.vx=run?p.face*TUNE.runJumpX:ix*TUNE.jumpX;p.vz=iz*1.8;p.knees=0;p.kicked=false;sfx('leap',.6);if(ix)p.face=ix}
+  if(p.t>=3){let run=p.running;p.running=false;setSt(p,'jump');p.vy=TUNE.jumpV;p.y=1;p.vx=run?p.face*TUNE.runJumpX:ix*TUNE.jumpX;p.vz=iz*1.8;p.knees=0;p.kicked=false;p.jHit=false;sfx('leap',.6);if(ix)p.face=ix}
   break}
  case 'jump':{
   // 점프 X: 내려찍기 강하 (사용자: 점프 킥이 허접)
-  if(took('KeyX')&&!p.kicked){p.kicked=true;const vx=abs(p.vx),vy=p.vy;p.y0=max(p.y,40);cmdSeqFake();if(cStart('dive',!!p.str&&p.str.n>0&&p.hitAny)){p.dv0=clamp(vy,0,6);p.slideV=vx*.9;p.slideK=.94}break}
+  // 이어 치기(연결)는 이번 점프에서 맞힌 게 있을 때만. 예전 콤보 기록이 남아 연결 판정에 막히면 X가 먹히고 안 나갔다
+  if(peek('KeyX')&&!p.kicked){const vx=abs(p.vx),vy=p.vy,y0=p.y;p.y0=max(p.y,40);cmdSeqFake();const lk=!!p.str&&p.str.n>0&&p.hitAny&&p.jHit
+   if(cStart('dive',lk)||lk&&cStart('dive',false)){took('KeyX');p.kicked=true;p.dv0=clamp(vy,0,6);p.slideV=vx*.9;p.slideK=.94;break}took('KeyX')}
   if(took('KeyZ')&&p.knees<2){p.knees++;startMove('aknee');break}
   if(trySpecial())break
   break}
@@ -457,7 +459,7 @@ function updPlayer(){
   // 회피 캔슬: 기본기 중 언제든 (맞힌 직후엔 →→Z·↓↓Z 커맨드를 기다리느라 6틱 늦춘다)
   // 킥은 헛치면 끝까지 못 빠진다 (펀치는 언제든 회피로 끊을 수 있다)
   if(dodgeReq&&p.cd<=0&&!(p.hitAny&&G.tick-dodgeReq.t<6)&&!['super','spin','rush'].includes(p.mv)&&(atkKind(p.mv)!=='k'||p.hitAny)){let r=dodgeReq;dodgeReq=null;startDodge(r);break}
-  if(p.mv==='upper'&&p.hitAny&&p.t>=m.hit[0]&&took('KeyC')){setSt(p,'jump');p.vy=TUNE.jumpV*.92;p.y=1;p.vx=p.face*1.5;p.vz=0;p.knees=0;p.kicked=false;sfx('leap',.6);break}
+  if(p.mv==='upper'&&p.hitAny&&p.t>=m.hit[0]&&took('KeyC')){setSt(p,'jump');p.vy=TUNE.jumpV*.92;p.y=1;p.vx=p.face*1.5;p.vz=0;p.knees=0;p.kicked=false;p.jHit=true;sfx('leap',.6);break}
   // 대시로 붙기 (쇼케이스 회오리): 적 앞까지 잔상 남기며 미끄러진다
   if(m.dash&&p.t<m.dash.t){let e=nearest(520,p.face);p.vx=e&&abs(e.x-p.x)>m.dash.stop?p.face*m.dash.v:0;trail(p,frameOf(m.seq,p.t),'sol','sol')}
   // 공중 기술: 정해 둔 높이 곡선을 따른다
@@ -613,7 +615,7 @@ function hitEnemy(e,m,hb){
  if(e.st==='fall')dmg*=max(.45,1-e.juggle*.12)
  if(armor)dmg*=.5
  dmg=max(1,round(dmg));e.hp-=dmg;e.flash=6;G.lastFoe=e;G.lastFoeT=240
- p.hitAny=true;p.lastHitT=p.t;p.sp=min(100,p.sp+(key==='super'?0:TUNE.spPerHit*(p.sk.charge?2:1)*(m.f==='p'?2:1)))  // 펀치는 SP 2배
+ p.hitAny=true;p.lastHitT=p.t;if(p.y>1)p.jHit=true;p.sp=min(100,p.sp+(key==='super'?0:TUNE.spPerHit*(p.sk.charge?2:1)*(m.f==='p'?2:1)))  // 펀치는 SP 2배
  let knock=m.knock,heavy=!!knock&&knock!=='pop'||m.dmg>=12
  if(key==='super'&&p.t>=40)knock='launch'
  else{
