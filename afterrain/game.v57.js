@@ -227,8 +227,9 @@ function gameKey(code){
  const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}
  if(dirs[code]){
   let [x,z]=dirs[code],p=G.p
+  // 가까운 적 쪽으로 두 번 = 항상 대시 (등지고 있다가 적 쪽으로 →→ 하면 백스텝이 나가던 문제)
   // 첫 입력을 8틱 넘게 눌렀으면(걸어서 돌아선 것) 지금 바라보는 방향 기준 → 그쪽으로 대시. 짧게 톡톡이면 처음 바라보던 방향 기준
-  if(tapInfo&&tapInfo.code===code&&G.tick-tapInfo.t<=16){const held=(tapInfo.up??G.tick)-tapInfo.t;dodgeReq={x,z,face:held>8?p.face:tapInfo.face,t:G.tick};tapInfo=null}
+  if(tapInfo&&tapInfo.code===code&&G.tick-tapInfo.t<=16){const held=(tapInfo.up??G.tick)-tapInfo.t;dodgeReq={x,z,face:x&&cmdRef(0)===x?x:held>8?p.face:tapInfo.face,t:G.tick};tapInfo=null}
   else tapInfo={code,t:G.tick,face:p.face}
   cmdNote(code)
   return
@@ -443,7 +444,8 @@ function updPlayer(){
  case 'land':{p.vx*=.6;p.vz=0;if(p.t>=5)setSt(p,'idle');else if(p.t>=2&&groundActions(ix))break;break}
  case 'atk':{
   // Z와 X를 거의 같이 눌렀는데 한쪽이 먼저 들어가 잽/앞차기가 막 시작됐으면 회오리로 바꾼다
-  if(specialReq&&p.t<=6&&(p.mv==='jab'||p.mv==='front')&&!p.hitAny&&trySpecial())break
+  // 커맨드 기술이 Z 먼저 들어가 막 시작된 경우도 같다 (↓→↓→ Z+X 가 돌진 원투로 새던 것)
+  if(specialReq&&p.t<=6&&!p.hitAny&&(p.mv==='jab'||p.mv==='front'||MOVES[p.mv].f==='c'&&!MOVES[p.mv].sp)){const h=G.dh;if(MOVES[p.mv].f==='c'&&G.dhOld)G.dh=G.dhOld;if(trySpecial())break;G.dh=h}
   {const m0=MOVES[p.mv];if(m0&&m0.snd)for(const [t,id,v] of m0.snd)if(p.t===t)sfx(id,v)}
   let m=MOVES[p.mv],L=seqLen(m.seq)
   p.vx*=.7;p.vz=0
@@ -954,8 +956,10 @@ function cmdNote(code){
 function cmdHist(){const h=(G.dh||[]).filter(e=>G.tick-e.t<=CMD_WIN);return !h.length||G.tick-h[h.length-1].t>CMD_LAST?[]:h}
 function cmdLetters(sub,face){return sub.map(e=>{const d=DIRK[e.k];return typeof d==='number'?(d===face?'F':'B'):d}).join('')}
 function cmdSeq(){const h=cmdHist();if(!h.length)return {s:'',face:G.p.face};const face=h[h.length-1].face;return {s:cmdLetters(h,face),face}}
-function cmdEnd(h,x){if(h.length<x.length)return false;const sub=h.slice(-x.length),f=sub[0].face;if(cmdLetters(sub,f)!==x)return false;G.cmdFace=f;return true}
-function cmdClear(){G.dh=[]}
+// 커맨드의 앞(F)은 가까운 적 쪽 (격투 게임처럼). 걷다가 등진 채 적 쪽으로 ↓→Z 를 넣으면 뒤로 돌아 엉뚱한 기술이 나가던 문제
+function cmdRef(def){const p=G.p;let best=null,bd=1e9;for(const e of G.ents){if(!hittable(e)&&e.st!=='fall'||abs(e.z-p.z)>TUNE.zr+40)continue;const d=abs(e.x-p.x);if(d<380&&d<bd){bd=d;best=e}}return best?(sign(best.x-p.x)||p.face):def}
+function cmdEnd(h,x){if(h.length<x.length)return false;const sub=h.slice(-x.length),f=cmdRef(sub[0].face);if(cmdLetters(sub,f)!==x)return false;G.cmdFace=f;return true}
+function cmdClear(){G.dhOld=G.dh;G.dh=[]}
 function cmdLv(k){return trLv('tec')>=(CMD_LV[k]||1)}
 // 버튼 + 방향 기록 → 기술 이름 (팩 engine.js command()와 같은 순서)
 function cmdFor(btn,ctx){
@@ -1031,7 +1035,7 @@ function cmdCancel(p){
 }
 // 대시(→→) 중 Z = 더블 잽, 옆걸음(↓↓) 중 Z = 보디 연타
 function cmdDash(){if(cmdLv('jabstep')&&took('KeyZ')){cmdSeqFake('FF');return cStart('jabstep',false)}return false}
-function cmdSide(){if(cmdLv('inside')&&G.p.t<=10&&took('KeyZ')){cmdSeqFake('DD');return cStart('inside',false)}return false}
+function cmdSide(){if(cmdLv('inside')&&G.p.t<=10&&took('KeyZ')){cmdSeqFake('DD');G.cmdFace=cmdRef(G.p.face);return cStart('inside',false)}return false}
 function cmdSeqFake(){G.dh=[];G.cmdFace=null}
 // 기술 한 틱: 맞는 순간마다 판정, 위빙 회피 무적, 강하는 뛴 높이에서 시작
 // 붙기: 다음 타격 시점에 맞는 자리로 솔을 조금씩 옮긴다 (팩은 기술마다 상대 거리를 맞춰 시연했다)
@@ -1990,7 +1994,8 @@ function pracTick(){
   // 더미는 제자리에 서 있는다. 솔이 공격을 멈추고 0.75초 지나면 그때 솔 앞 150px 자리로 천천히 돌아온다
   // (예전엔 솔이 기술을 내는 중에도 뒤로 걸어가서 짧은 기술이 헛나갔다)
   if(!c.counter&&['idle','walk'].includes(e.st)){e.vx=e.vz=0;e.face=sign(p.x-e.x)||e.face
-   if(P.still>45){const hx=p.x+(sign(e.x-p.x)||1)*(c.gap||150);e.x+=clamp(hx-e.x,-4,4);e.z+=clamp(p.z-e.z,-3,3)}}}
+   // 잠시 쉬면 화면 가운데로 돌아온다 (사용자: 밀려나도 시간이 지나면 항상 가운데). 솔을 넘어가지는 않고, 가운데가 솔과 너무 가까우면 솔 앞 150px
+   if(P.still>45){const sd=sign(e.x-p.x)||1;let hx=G.cam+W/2;if(c.gap||(hx-p.x)*sd<150)hx=p.x+sd*(c.gap||150);e.x+=clamp(hx-e.x,-6,6);e.z+=clamp(p.z-e.z,-3,3)}}}
  if(['idle','walk'].includes(p.st)){if(++P.idle>40)P.hist=[]}else P.idle=0
  P.still=p.st==='idle'?(P.still||0)+1:0
  if(P.ok>0)P.ok--
