@@ -5,7 +5,7 @@ const {sin,cos,abs,max,min,sqrt,floor,round,sign,random,hypot}=Math,clamp=(n,a,b
 const navy='#121e27',cream='#fcf5e6',hot='#e96456',lemon='#ffca85',mint='#98dad1',gold='#ffd25a'
 const rose='#ffbdc1',ice='#afe5e6',paper='#fff7ee'
 const art=src=>{let im=new Image;im.src=src;return im}
-const IMG={friend:art('img/friend.jpg'),year:art('img/year.jpg'),meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v1.webp'),
+const IMG={friend:art('img/friend.jpg'),year:art('img/year.jpg'),meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v1.webp'),
  sol:art('img/sol.v8.webp'),solk:art('img/solk.v1.webp'),solc:art('img/solc.v1.webp'),solr:art('img/solr.v1.webp'),solj:art('img/solj.v1.webp'),solf:art('img/solf.v1.webp'),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v1.webp'),wave2:art('img/wave2.v1.webp')}
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
@@ -189,15 +189,15 @@ const ETYPES={
 }
 // 구역: L = 구역 길이, waves.at = 화면이 멈추는 카메라 위치. spawns = [종류, 등장 방향, 깊이, 대기 틱 또는 'half'(보스 체력 절반)]
 const STAGES=[
- {name:'옥상 입구',bg:{x:0,flip:false,tint:'#2a1c4a22'},L:3300,waves:[
-   {at:240,spawns:[['street','R',70,0],['gyaru','R',160,0],['street','R',120,20],['fox','L',100,60],['gyaru','R',40,90],['street','L',170,120]]},
-   {at:1120,spawns:[['street','R',40,0],['fox','L',150,0],['gyaru','R',180,30],['street','R',110,50],['track','L',60,90],['fox','R',150,130],['gyaru','L',90,170],['street','R',60,210],['kendo','R',90,150],['taekwon','L',130,190]]},
-   {at:2020,boss:true,spawns:[['sonnet','R',110,0],['street','R',50,20],['gyaru','L',170,60],['street','L',40,'half'],['gyaru','R',180,'half'],['fox','R',110,'half']]}]},
- {name:'옥상 서편',bg:{x:0,flip:true,tint:'#ff6a3a26'},L:3300,waves:[
-   {at:240,spawns:[['fox','R',60,0],['track','L',170,0],['fox','R',180,30],['street','R',120,60],['gyaru','L',60,100],['track','R',150,140],['riot','R',90,80],['bag','L',140,120]]},
-   {at:1120,spawns:[['heavy','R',40,0],['street','R',180,0],['fox','L',100,30],['gyaru','L',40,70],['track','R',120,100],['street','R',70,140],['fox','L',160,180],['gyaru','R',110,220],['judo','R',90,60],['kendo','L',150,150],['taekwon','R',60,200]]},
-   {at:2020,boss:true,spawns:[['luna','R',110,0],['street','L',60,30],['gyaru','R',170,70],['fox','L',60,'half'],['track','R',170,'half'],['street','R',100,'half'],['riot','L',120,'half']]}]},
- {name:'옥상 출입문',bg:{x:3010,flip:false,tint:'#0b123a40'},L:1280,waves:[
+ {name:'옥상 입구',bg:{x:0},L:2580,waves:[
+   {at:150,spawns:[['street','R',70,0],['gyaru','R',160,0],['street','R',120,20],['fox','L',100,60],['gyaru','R',40,90],['street','L',170,120]]},
+   {at:650,spawns:[['street','R',40,0],['fox','L',150,0],['gyaru','R',180,30],['street','R',110,50],['track','L',60,90],['fox','R',150,130],['gyaru','L',90,170],['street','R',60,210],['kendo','R',90,150],['taekwon','L',130,190]]},
+   {at:1300,boss:true,spawns:[['sonnet','R',110,0],['street','R',50,20],['gyaru','L',170,60],['street','L',40,'half'],['gyaru','R',180,'half'],['fox','R',110,'half']]}]},
+ {name:'옥상 서편',bg:{x:0},L:2580,waves:[
+   {at:150,spawns:[['fox','R',60,0],['track','L',170,0],['fox','R',180,30],['street','R',120,60],['gyaru','L',60,100],['track','R',150,140],['riot','R',90,80],['bag','L',140,120]]},
+   {at:650,spawns:[['heavy','R',40,0],['street','R',180,0],['fox','L',100,30],['gyaru','L',40,70],['track','R',120,100],['street','R',70,140],['fox','L',160,180],['gyaru','R',110,220],['judo','R',90,60],['kendo','L',150,150],['taekwon','R',60,200]]},
+   {at:1300,boss:true,spawns:[['luna','R',110,0],['street','L',60,30],['gyaru','R',170,70],['fox','L',60,'half'],['track','R',170,'half'],['street','R',100,'half'],['riot','L',120,'half']]}]},
+ {name:'옥상 출입문',bg:{x:1300,tint:'#0b123a30'},L:1280,waves:[
    {at:0,boss:true,spawns:[['luna','R',60,0],['sonnet','L',170,0]]}]}
 ]
 const chapters=STAGES.map(s=>s.name)
@@ -1225,24 +1225,28 @@ function enemyFrame(e){
 function shadow(o){let h=clamp(1-o.y/300,.4,1);oval(o.x-G.cam,GY+o.z,52*h,12*h,'#14102a66');oval(o.x-G.cam,GY+o.z,34*h,8*h,'#0a061a55')}
 // 배경: 확대 카메라가 화면 밖까지 따라가도 빈 곳이 없게 좌우로 BGM 만큼 더 그린다 (그림 끝은 가장자리 색을 늘려 채움)
 const BGM=380
+// AfterRain-Rooftop 팩: 원경(서울, 시차 .25) + 옥상 필드. 팩 기준 카메라 0~1300 (1·2·3구역 = 0, 650, 1300)
+const RF={cx:-66,cy:-154,cw:1700,ch:680,fx:-54,fy:-40,a:480,b:2006} // a..b = 연습용 반복 구간 (펜스 기둥 중심)
 function drawBG(){
- let s=stageDef(),img=IMG.strip,base=s.bg.x+G.cam,IW=img.width
- if(s.prac){ // 끝없는 배경: 원본과 거울 원본을 번갈아 이어 붙인다
-  const P2=IW*2;let st=Math.floor((G.cam-BGM)/IW)*IW
-  for(let wx=st;wx<G.cam+W+BGM;wx+=IW){const k=((Math.floor(wx/IW)%2)+2)%2,X=wx-G.cam
-   if(!k)ctx.drawImage(img,0,0,IW,H,X,0,IW,H);else{push();move(X+IW,0);scale(-1,1);ctx.drawImage(img,0,0,IW,H,0,0,IW,H);pop()}}
-  box(-BGM,0,W+BGM*2,H,s.bg.tint);return}
- const seg=(a,b,X)=>{ // 원본 a..b 를 화면 X 부터
-  if(!s.bg.flip){ctx.drawImage(img,a,0,b-a,H,X,0,b-a,H)}
-  else{push();move(X+(b-a),0);scale(-1,1);ctx.drawImage(img,IW-b,0,b-a,H,0,0,b-a,H);pop()}}
- // s.bg.flip 이면 원본을 거울로: 화면 X 는 원본 IW-(base+X)
- let a=base-BGM,b=base+W+BGM,ca=max(0,a),cb=min(IW,b)
- if(cb>ca)seg(ca,cb,ca-base)
- if(a<0)ctx.drawImage(img,s.bg.flip?IW-2:0,0,2,H,-BGM,0,-a,H)
- if(b>IW)ctx.drawImage(img,s.bg.flip?0:IW-2,0,2,H,IW-base,0,b-IW,H)
- box(-BGM,0,W+BGM*2,H,s.bg.tint)
- if(G.stage===1)box(-BGM,0,W+BGM*2,300,gradient(0,0,0,300,'#ff8a4a30','#ff8a4a00'))
- if(G.stage===2)box(-BGM,0,W+BGM*2,H,gradient(0,0,0,H,'#0a0f2a55','#0a0f2a10'))
+ const s=stageDef(),C=IMG.rcity,F=IMG.rfield,L0=-BGM,R0=W+BGM
+ if(s.prac){ // 끝없는 옥상: 벤치·문 없는 구간을 원본/거울로 번갈아 잇는다
+  const cw=RF.cw,co=G.cam*.25,ci=Math.floor((co+L0-RF.cx)/cw)
+  for(let i=ci;i*cw+RF.cx-co<R0;i++){const X=i*cw+RF.cx-co
+   if(!(i&1))ctx.drawImage(C,X,RF.cy,cw,RF.ch);else{push();move(X+cw,0);scale(-1,1);ctx.drawImage(C,0,RF.cy,cw,RF.ch);pop()}}
+  const sw=RF.b-RF.a,fi=Math.floor((G.cam+L0)/sw)
+  for(let i=fi;i*sw-G.cam<R0;i++){const X=i*sw-G.cam
+   if(!(i&1))ctx.drawImage(F,RF.a,0,sw,800,X,RF.fy,sw,800);else{push();move(X+sw,0);scale(-1,1);ctx.drawImage(F,RF.a,0,sw,800,0,RF.fy,sw,800);pop()}}
+ }else{
+  const x=s.bg.x+G.cam,cx=RF.cx-x*.25,fx=RF.fx-x,k=RF.cw/C.width
+  ctx.drawImage(C,cx,RF.cy,RF.cw,RF.ch)
+  if(cx>L0)ctx.drawImage(C,0,0,2,C.height,L0,RF.cy,cx-L0+1,RF.ch)
+  if(cx+RF.cw<R0)ctx.drawImage(C,C.width-2,0,2,C.height,cx+RF.cw-1,RF.cy,R0-cx-RF.cw+1,RF.ch)
+  ctx.drawImage(F,fx,RF.fy,F.width,F.height)
+  if(fx>L0)ctx.drawImage(F,0,0,2,F.height,L0,RF.fy,fx-L0+1,F.height)
+  if(fx+F.width<R0)ctx.drawImage(F,F.width-2,0,2,F.height,fx+F.width-1,RF.fy,R0-fx-F.width+1,F.height)
+ }
+ if(s.bg.tint)box(L0,0,R0-L0,H,s.bg.tint)
+ if(G.stage===2&&!s.prac)box(L0,0,R0-L0,H,gradient(0,0,0,H,'#0a0f2a55','#0a0f2a10'))
 }
 function world(){
  push()
@@ -1254,7 +1258,7 @@ function world(){
  else if(Z>1.0005){let fx=G.zfx??640,fy=G.zfy??400;move(fx,fy);scale(Z,Z);move(-fx,-fy)}
  // 공중 콤보 때 카메라가 위로 따라간다 (배경은 덜 움직여 깊이감)
  let cy=G.camY||0
- if(cy>0.5){push();move(0,cy*.45);drawBG();pop();let s=stageDef(),img=IMG.strip;ctx.drawImage(img,s.bg.flip?img.width-s.bg.x-G.cam-W:s.bg.x+G.cam,0,W,3,0,0,W,cy*.45+1);move(0,cy)}
+ if(cy>0.5){push();move(0,cy*.45);drawBG();pop();move(0,cy)}
  else drawBG()
  // 예시처럼 배경을 가라앉혀 효과가 돋보이게 + 바닥 빗방울 파문
  box(-W,-H,W*3,H*3,`rgba(14,16,40,${(G.dim??.06).toFixed(3)})`)
