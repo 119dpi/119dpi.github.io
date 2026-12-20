@@ -2800,9 +2800,40 @@ function overlay(){
   txt('추천 콤보   Z×5 펀치 연타   /   X×6 킥 연타   /   쓰러진 적에게서는 떨어지기',640,598,17,mint)
   btn(513,623,254,50,'돌아가기',()=>go(returnMode))
  }else if(mode==='pause'){
-  panel(500,560,'일시 정지','솔   /   '+chapters[G.stage])
-  btn(482,262,316,60,'계속하기',pause);btn(482,342,316,60,'콤보 리스트 (L)',()=>{clistFrom='pause';go('clist')},false);btn(482,422,316,60,'조작법',help,false);btn(482,502,316,60,'처음으로',home,false)
+  pauseMenu()
  }else if(mode==='clist')comboList()
+}
+// 일시 정지 메뉴 (재도전·설정 화면 스타일). ↑↓ 선택, Enter·Z 결정, Esc·P 계속 (패드: 방향 / A / B·START)
+let pSel=0,pPt={x:-1,y:-1}
+function pauseItems(){return [['계속하기',pause],...(G.prac?[]:[['콤보 리스트',()=>{clistFrom='pause';go('clist')}]]),['조작법',help],['설정',()=>volPanel()],['처음으로',home]]}
+function pauseKey(k){const it=pauseItems();pSel=min(pSel,it.length-1)
+ if(k==='ArrowUp'||k==='ArrowDown'){pSel=(pSel+(k==='ArrowUp'?it.length-1:1))%it.length;beep(570,710,.04,.03,'sine');return true}
+ if(k==='Enter'||k==='Space'||k==='KeyZ'||k==='NumpadEnter'){const f=it[pSel][1];pSel=0;f();return true}
+ return false}
+function pauseMenu(){
+ const it=pauseItems();pSel=min(pSel,it.length-1)
+ const moved=pointer.x!==pPt.x||pointer.y!==pPt.y;pPt={x:pointer.x,y:pointer.y}
+ push();ctx.fillStyle='#0a0c1ccc';ctx.fillRect(0,0,W,H)
+ const g=ctx.createLinearGradient(0,0,W,0);g.addColorStop(0,'#101327f2');g.addColorStop(.55,'#101327c0');g.addColorStop(1,'#10132700');ctx.fillStyle=g;ctx.fillRect(0,0,W,H)
+ // 머리: PAUSE 꽃 라벨 + 제목 + 분홍 붓선
+ ctx.textBaseline='middle';ctx.textAlign='left'
+ ctx.font='italic 600 21px RRE,serif';ctx.fillStyle='#ffb5ce';ctx.fillText('✿   P A U S E',96,104)
+ ctx.strokeStyle='#ffbfd88a';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(270,104);ctx.lineTo(560,104);ctx.stroke()
+ ctx.font='700 18px Petal,serif';ctx.fillStyle='#fff1f4';ctx.fillText(('0'+(G.stage+1)).slice(-2)+'  '+(chapters[G.stage]||''),580,104)
+ ctx.save();ctx.translate(92,168);ctx.transform(1,0,-.14,1,0,0);ctx.font='700 60px Petal,serif';ctx.fillStyle='#fff5f2';ctx.shadowColor='#0f091cf0';ctx.shadowBlur=15;ctx.fillText('잠시 숨 고르기',0,0);ctx.restore()
+ ctx.fillStyle='#ff95bb';ctx.beginPath();ctx.moveTo(84,222);ctx.quadraticCurveTo(250,198,600,200);ctx.quadraticCurveTo(290,206,84,222);ctx.fill()
+ it.forEach(([t,f],i)=>{const x=96,y=262+i*76,w=420,h=60,c=15
+  const hov=ui(x,y,w,h,f);if(hov&&moved)pSel=i
+  const on=pSel===i
+  ctx.beginPath();ctx.moveTo(x+c,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w,y+h-c);ctx.lineTo(x+w-c,y+h);ctx.lineTo(x,y+h);ctx.lineTo(x,y+c);ctx.closePath()
+  if(on){const gg=ctx.createLinearGradient(x,y,x+w,y+h);gg.addColorStop(0,'#ff9bbe');gg.addColorStop(.45,'#ffd0d9');gg.addColorStop(1,'#ff8fb7');ctx.fillStyle=gg;ctx.shadowColor='#ff619a80';ctx.shadowBlur=16}
+  else{const gg=ctx.createLinearGradient(x,y,x+w,y);gg.addColorStop(0,'#30334a');gg.addColorStop(1,'#1d2137');ctx.fillStyle=gg;ctx.shadowBlur=0}
+  ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle=on?'#fff8f8':'#a4accb99';ctx.lineWidth=1.4;ctx.stroke()
+  ctx.font='700 25px Petal,serif';ctx.fillStyle=on?'#331832':'#efebfa';ctx.textAlign='left';ctx.fillText(t,x+40,y+h/2+1)
+  if(on){ctx.fillStyle='#331832';ctx.beginPath();ctx.moveTo(x+w-44,y+h/2-8);ctx.lineTo(x+w-34,y+h/2);ctx.lineTo(x+w-44,y+h/2+8);ctx.lineWidth=2.4;ctx.strokeStyle='#331832';ctx.stroke()}})
+ ctx.font='500 15px Arial,sans-serif';ctx.fillStyle='#c4bfd8';ctx.textAlign='left'
+ ctx.fillText('↑ ↓  선택      Enter · Z  결정      Esc  계속하기',100,262+it.length*76+18)
+ pop()
 }
 function draw(){
  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.filter='none'
@@ -2832,8 +2863,9 @@ function press(k){unlock()
  if(mode==='clist'){if(['Escape','KeyL','Enter','Space','KeyP'].includes(k))go(clistFrom);return}
  if(k==='KeyL'&&['pause','game'].includes(mode)&&!G.prac){clistFrom=mode;go('clist');return}
  if(k==='KeyH'&&['pause','game'].includes(mode)){help();return}
+ if(mode==='pause'&&pauseKey(k))return
  if(pracKey(k))return
- if(k==='Escape'||k==='KeyP'){pause();return}
+ if(k==='Escape'||k==='KeyP'){pSel=0;pause();return}
  if(mode==='up'){growOpen()?growKey(k):trainKey(k);return}
  if(k==='Enter'||k==='Space'){if(mode==='pause')pause();return}
  if(mode!=='game')return
