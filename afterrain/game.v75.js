@@ -2420,7 +2420,7 @@ function volPanel(){
  let el=document.getElementById('vol')
  if(!el){
   el=document.createElement('div');el.id='vol'
-  el.innerHTML=`<b>설정</b>${[['sfx','효과음'],['rain','빗소리'],['bgm','음악']].map(([k,n])=>`<label>${n}<input type=range min=0 max=100 data-k=${k}><span></span></label>`).join('')}<div class=row><button id=volrumble></button><button id=volmute></button><button id=volclose>닫기</button></div><b>키 설정</b><div class=khead><span></span><span>키보드</span><span>패드</span></div><div id=keytab></div><div class=row><button id=keyreset>기본값으로</button></div>`
+  el.innerHTML=`<div class=vhead><b>설정</b><button id=volclose>닫기 (Esc)</button></div><div class=vbody><section><h3>소리 · 진동</h3>${[['sfx','효과음'],['rain','빗소리'],['bgm','음악']].map(([k,n])=>`<label>${n}<input type=range min=0 max=100 data-k=${k}><span></span></label>`).join('')}<div class=row><button id=volrumble></button><button id=volmute></button></div></section><section><h3>키 설정 <small>칸을 누르고 원하는 키·버튼을 누르세요</small></h3><div class=khead><span></span><span>키보드</span><span>패드</span></div><div id=keytab></div><div class=row><button id=keyreset>기본값으로</button></div></section></div>`
   document.querySelector('main').appendChild(el)
   el.querySelectorAll('input[type=range]').forEach(r=>{r.oninput=()=>{VOL[r.dataset.k]=r.value/100;if(muted&&r.value>0)muted=false;volApply();volSync()};r.onchange=()=>{if(r.dataset.k==='sfx')sfx('kick0',.9)}})
   el.querySelector('#volmute').onclick=()=>{mute()}
@@ -2428,6 +2428,7 @@ function volPanel(){
   el.querySelector('#volclose').onclick=()=>{el.style.display='none';KCAP=null;cv.focus()}
   el.querySelector('#keyreset').onclick=()=>{bindDefault();bindSave();KCAP=null;keyTable()}
   for(const ev of ['pointerdown','touchstart','keydown'])el.addEventListener(ev,e=>e.stopPropagation())
+  el.addEventListener('keydown',e=>{if(e.code==='Escape'&&!KCAP){el.style.display='none';cv.focus()}})
  }
  el.style.display=el.style.display==='flex'?'none':'flex';volSync();keyTable()
 }
