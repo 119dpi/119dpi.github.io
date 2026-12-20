@@ -401,7 +401,7 @@ function stamUse(n,quiet){if(!INPUT2)return true;const p=G.p;if(p.sp<n){if(!quie
 function stamTick(p){if(!INPUT2)return
  if(p.st==='run'){p.sp=max(0,p.sp-STAM.run);p.stamT=G.tick;if(p.sp<=0){G.stamFail=G.tick;say('기력 부족',40);setSt(p,'brake');p.bk='brake'}}
  else if(G.tick-(p.stamT??-99)>STAM.wait)p.sp=min(100,p.sp+STAM.regen)}
-function inCombat(){const p=G.p;if(!p)return false;if(['atk','aatk','counter'].includes(p.st))p.atkT=G.tick;return G.tick-(p.atkT??-99)<=20}
+function inCombat(){const p=G.p;if(!p)return false;if(['atk','aatk','counter'].includes(p.st))p.atkT=G.tick;return G.tick-(p.atkT??-99)<=8}
 function zDir(){if(!INPUT2)return (keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);if(inCombat())return 0;const h=c=>keys[c]&&G.tick-(dirT[c]??-99)>=6;return (h('ArrowDown')?1:0)-(h('ArrowUp')?1:0)}
 function downAxe(){if(!INPUT2)return !!keys.ArrowDown;const p=G.p,h=cmdHist()
  // 사용자: 내려찍기 = ↑↓X (↓→X 돌개차기가 자꾸 내려찍기로 나와서). 쓰러진 적 근처에서 ↓만 누르고 X도 내려찍기
