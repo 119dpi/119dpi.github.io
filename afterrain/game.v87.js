@@ -2626,6 +2626,7 @@ function title(){
  demoBadge(1112,86)
  prose('↑ ↓  선택     Enter  결정',72,690,15,'#e7ddea')
  if(record)prose('최고 점수  '+record,1240,690,14,'#d4cbe6','right')
+ if(INSTALL.ev)control(1030,612,210,'앱으로 설치',appInstall)
  if(tPress&&time-tPress.t>.16){const f=tPress.fn;tPress=null;f()}
  if(age<.35)box(0,0,W,H,'rgba(8,9,26,'+(1-age/.35)+')')
 }
@@ -2764,6 +2765,13 @@ function comboList(){
 }
 
 let clistFrom='pause'
+
+// 앱 설치 (안드로이드 크롬·PC 크롬/엣지): 브라우저가 설치 가능하다고 알려 주면 로비에 '앱으로 설치' 버튼
+const INSTALL={ev:null}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL.ev=e})
+addEventListener('appinstalled',()=>{INSTALL.ev=null})
+function appInstall(){const e=INSTALL.ev;if(!e)return;INSTALL.ev=null;e.prompt();e.userChoice&&e.userChoice.catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})
 // 키 설정: 키보드·패드 버튼을 바꿀 수 있다 (설정 화면). 게임 안은 늘 기본 키 이름(KeyZ 등)으로 돌아간다
 const KACTS=[['left','← 왼쪽','ArrowLeft',null],['right','→ 오른쪽','ArrowRight',null],['up','↑ 위','ArrowUp',null],['down','↓ 아래','ArrowDown',null],
  ['punch','펀치','KeyZ',2],['kick','킥','KeyX',3],['jump','점프','KeyC',0],['weave','위빙','KeyA',1],['spin','회오리 (Z+X)','',4],['list','콤보 목록','KeyL',8]]
