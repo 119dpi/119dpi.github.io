@@ -562,6 +562,7 @@ function startDodge(r){
  }
 }
 function inWindow(e){
+ if(e.st==='mp')return mpWindow(e)
  if(e.st!=='atk'||e.ph!=='wind'||e.evaded)return false
  let left=e.phLen-e.pt
  return left<=TUNE.counterWin&&danger(e)
@@ -799,6 +800,7 @@ function attackCheck(p,m){
 }
 function hitEnemy(e,m,hb){
  let p=G.p,key=p.mv,dir=key==='spin'||key==='super'&&p.burst?sign(e.x-p.x)||1:p.face
+ if(mpHit(e,key))return
  let hx=(max(hb[0],e.x-30)+min(hb[1],e.x+30))/2,hy=GY+e.z-((max(hb[2],e.y)+min(hb[3],e.y+200))/2)
  // 끝이 있으면: 불꽃은 몸 표면의 닿은 자리, 상대는 끝이 표면에 닿도록 조금만 맞춰 선다
  if(p.tipW&&e.st!=='down'){const surf=e.x-dir*TUNE.hurtBox[1];hx=(dir>0?min(p.tipW.x,surf+CONTACT_IN):max(p.tipW.x,surf-CONTACT_IN));hy=GY+e.z-p.tipW.y
@@ -979,6 +981,7 @@ function updEnemy(e,i){
   let moving=abs(e.vx)+abs(e.vz)>.4
   if(e.st!=='walk'&&moving)setSt(e,'walk');else if(e.st==='walk'&&!moving)setSt(e,'idle')
   break}
+ case 'mp':mpStep(e);break
  case 'atk':{
   let m=EMOVES[e.mvKey];e.pt++;e.vz=0
   // 팩 동작(풀스윙): 전체 틱 위치·소리를 팩 그대로
@@ -1367,6 +1370,84 @@ const MOB_EXTRA=[
   [['street','L',130,250],['track','R',50,270],['gyaru','L',110,300],['riot','R',160,330]],
   [['gyaru','L',150,'half'],['fox','R',40,'half'],['street','L',100,'half']]]]
 if(INPUT2)MOB_EXTRA.forEach((st,i)=>st.forEach((add,j)=>STAGES[i].waves[j].spawns.push(...add)))
+;(function(api){
+'use strict'
+// offsets use 1280x720 stage pixels. The simulated clock is 60 Hz.
+const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
+const defs={
+ SonnetRush:{name:'파고들기 · 상단차기',last:81,travel:270,stand:76,open:36,
+ keys:[0,6,12,18,22,26,30,33,39,44,49,54,60,65,70,76],xs:[[0,0],[18,.07],[27,.48],[33,.81],[39,.83],[54,1]],air:[22,30,9],
+ hits:[[33,139,41,128,10,99],[54,179,49,164,16,170]]},
+ SonnetCounter:{name:'위빙 · 보디 어퍼',last:75,travel:182,stand:14,open:34,
+ keys:[0,6,11,18,23,27,31,37,42,49,52,64],xs:[[0,0],[12,-.55],[18,-.55],[31,.53],[38,.53],[49,1],[65,.84]],
+ hits:[[31,137,47,108,9,113],[49,99,48,210,17,168]]},
+ SonnetStep:{name:'무릎 페인트 · 도약 펀치',last:78,travel:317,stand:107,open:43,
+ keys:[0,5,12,17,27,32,38,42,48,56,63,72],xs:[[0,0],[15,-.12],[25,-.12],[31,.17],[40,.94],[44,1],[63,.9]],air:[27,42,43],
+ hits:[[40,146,39,163,20,168]]},
+ LunaSlam:{name:'양손 내려찍기',last:93,travel:262,stand:115,open:53,
+ keys:[0,6,11,17,21,25,29,34,40,47,52,56,63,74,81,87],xs:[[0,0],[20,0],[56,1]],air:[20,56,146],
+ hits:[[56,138,82,58,24,6,63]]},
+ LunaSweep:{name:'낮은 미끄럼 쓸기',last:72,travel:112,stand:133,open:39,
+ keys:[0,6,10,15,19,23,27,32,39,49,57,66],xs:[[0,0],[20,.02],[25,.18],[32,1],[40,1],[52,.95]],
+ hits:[[32,178,60,45,14,20]]},
+ LunaFlight:{name:'비상 옆차기',last:79,travel:328,stand:116,open:40,
+ keys:[0,8,17,22,27,31,35,39,44,49,54,69],xs:[[0,0],[14,0],[20,.12],[37,.89],[46,1],[52,1]],air:[17,51,79],
+ hits:[[38,167,44,185,19,143]]}
+}
+function fraction(xs,t){
+ for(let j=1;j<xs.length;j++){
+  let [a,b]=xs[j-1],[c,d]=xs[j]
+  if(t<=c)return b+(d-b)*clamp((t-a)/(c-a),0,1)
+ }
+ return xs[xs.length-1][1]
+}
+function start(id,x,y,dir,target,left=65,right=1215){
+ const d=defs[id],travel=clamp((target-x)*dir-d.stand,0,d.travel)
+ return {id,d,x,y,dir,travel,left,right,t:0,n:0}
+}
+function pose(m,t=m.t){
+ const d=m.d,[a,b,h]=d.air||[0,1,0],u=clamp((t-a)/(b-a),0,1)
+ const step=fraction(d.xs,t)
+ return {x:clamp(m.x+m.dir*(step<0?step*d.travel:step*m.travel),m.left,m.right),y:m.y,z:4*h*u*(1-u),frame:d.keys.filter(k=>k<=t).length-1}
+}
+function zone(m,i=m.n){
+ const hit=m.d.hits[i];if(!hit)return null
+ const [t,rx,ry,height,damage,level,center]=hit,v=pose(m,t)
+ const circle=center!=null
+ return {x:v.x+(center||0)*m.dir,y:m.y,dir:m.dir,t,rx,ry,height,damage,level,circle,from:-31}
+}
+function touches(r,p){
+ if(!r||p.z>=r.height)return false
+ const dx=(p.x-r.x)*r.dir,dy=p.y-r.y
+ return r.circle?(dx/r.rx)**2+(dy/r.ry)**2<=1:dx>=r.from&&dx<=r.rx&&Math.abs(dy)<=r.ry
+}
+function choose(skin,distance,last,rand=Math.random){
+ const ids=skin===2?['SonnetCounter','SonnetRush','SonnetStep']:['LunaSweep','LunaSlam','LunaFlight']
+ let weights=distance<157?[7,2,1]:distance<260?[2,5,3]:distance<353?[0,5,5]:[0,2,7]
+ let candidates=ids.map((id,i)=>[id,weights[i]]).filter(([id,w])=>w&&distance<=defs[id].travel+defs[id].stand)
+ if(candidates.length>1)candidates=candidates.filter(([id])=>id!==last)
+ let k=rand()*candidates.reduce((v,a)=>v+a[1],0)
+ return candidates.find(a=>(k-=a[1])<=0)?.[0]
+}
+function draw(c,im,v,face,scale=222/312){
+ c.save();c.translate(v.x,v.y-v.z);c.scale(face*scale,scale)
+ c.drawImage(im,(v.frame%4)*448,(v.frame>>2)*384,448,384,-224,-352,448,384);c.restore()
+}
+function warning(c,m,gold=false){
+ const r=zone(m);if(!r)return
+ const q=clamp((m.t-(m.d.hits[m.n-1]?.[0]||0))/(r.t-(m.d.hits[m.n-1]?.[0]||0)),0,1)
+ c.save();c.translate(r.x,r.y);c.scale(r.dir,1)
+ c.strokeStyle=gold?'#ffe079':'#ffd1cb';c.fillStyle=gold?'#ffbd343d':'#ff2a493f';c.lineWidth=gold?4:2
+ c.beginPath()
+ if(r.circle)c.ellipse(0,0,r.rx,r.ry,0,0,Math.PI*2)
+ else c.rect(r.from,-r.ry,r.rx-r.from,r.ry*2)
+ c.fill();c.stroke();c.clip();c.fillStyle=gold?'#ffd84a44':'#ff3c685c'
+ if(r.circle){c.beginPath();c.ellipse(0,0,r.rx*q,r.ry*q,0,0,Math.PI*2);c.fill();c.stroke()}
+ else{c.fillRect(r.from,-r.ry,(r.rx-r.from)*q,2*r.ry);for(let a=8;a<r.rx-12;a+=38){c.beginPath();c.moveTo(a,-8);c.lineTo(a+9,0);c.lineTo(a,8);c.stroke()}}
+ c.restore()
+}
+Object.assign(api,{defs,start,pose,zone,touches,choose,draw,warning})
+})(typeof module==='undefined'?window.Midboss={}:module.exports)
 // ── 중간보스 개편 (소지현·우나현, 테스트 빌드 INPUT2 전용) ──
 // 지금 있는 그림(정지 포즈)으로 행동만 바꾼다. 새 공격 시트가 오면 EMOVES의 wind/act/rec만 바꿔 끼우면 된다.
 // 소지현: 아머를 낀 3연타 (맞아도 안 멈춤, 킥에는 깨짐) / 우나현: 가드 뒤 바로 반격 킥
@@ -1389,16 +1470,71 @@ function mbPick(e){if(!isMid(e))return null;const p=G.p,dx=abs(p.x-e.x),son=e.ty
 function mbTick(e){if(!isMid(e))return false;const p=G.p,o=mbPartner(e),dx=p.x-e.x,dz=p.z-e.z
  e.gcT=0
  if(!e.rage&&e.hp<=e.maxhp*.5){e.rage=1;fxTag(e,'분노!','#ff6b8a');sound('warn')}
- if(!o)return false
+ if(!o)return mbMove(e)
  // 구출: 동료가 콤보를 맞고 있으면 달려와 끊는다
  if(['hurt','fall'].includes(o.st)&&G.hits>=MB.rescueHits&&!(e.resT>G.tick)&&!['down','getup'].includes(p.st)){e.resT=G.tick+MB.rescueCd;e.rescue=1;e.next='rush';e.tok=true;e.cd=0;e.flank=0;fxTag(e,'구출!','#ffd27a')}
  // 협공: 동료의 공격이 맞으면 바로 이어 친다
- if(o.st==='atk'&&o.hitDone&&p.st==='hurt'&&o.fuId!==o.t0&&abs(dx)<210&&abs(dz)<22&&e.cd<=14){o.fuId=o.t0
+ if((o.st==='atk'&&o.hitDone||o.st==='mp'&&o.mp&&o.mp.n>0)&&p.st==='hurt'&&o.fuId!==o.t0&&abs(dx)<210&&abs(dz)<22&&e.cd<=14){o.fuId=o.t0
   e.face=sign(dx)||e.face;e.vx=e.vz=0;startEAtk(e,abs(dx)<150?(e.typeKey==='sonnet'?'son_c3':'luna_ck'):'rush');fxTag(e,'협공!','#ffd27a');return true}
  // 포위: 같은 쪽에 있으면 먼 쪽이 뒤로 돌아간다 (동료가 공격 중이어도)
  if(!e.flank&&!e.rescue&&sign(e.x-p.x)===sign(o.x-p.x)&&abs(e.x-p.x)>abs(o.x-p.x)+20)e.flank=-sign(e.x-p.x)
- return false}
+ return mbMove(e)}
 function mbGuarded(e){if(TESTB&&e.typeKey==='luna'&&!e.gcT&&random()<MB.guardCounter[e.rage?1:0])e.gcT=G.tick+MB.guardDelay}
+function mbMove(e){if(e.rescue||e.flank)return false;mpSelect(e);return true}
+// ── 중간보스 새 모션 (사용자 팩 AfterRain-Midboss, 테스트판 TESTB 전용) ──
+// 팩 patterns.js(src/mbpatterns.js, 그대로)의 start/pose/zone/touches/choose/warning을 그대로 쓴다.
+// 소지현(소네트): 파고들기·상단차기 / 위빙·보디 어퍼 / 무릎 페인트·도약 펀치
+// 우나현(루나): 양손 내려찍기 / 낮은 미끄럼 쓸기 / 비상 옆차기
+// 시트는 0.71875배(셀 322×276, 발 161,253)로 줄여 img/mb/*.v1.webp
+const MP={S:.71875,cw:322,ch:276,px:161,py:253,dmg:.75,
+ approach:1.15,   // 인식 범위: 팩 접근 거리 × 1.15 (사용자: 인식범위 증가)
+ cool:[.8,8],     // 공격 뒤 쉬는 틱 = 팩 빈틈 × .8 + 8 (팩: 빈틈 + 13) → 더 호전적
+ c1:.22,          // 가까울 때 소지현이 대신 아머 3연타를 쓸 확률
+ art:Object.fromEntries(Object.keys(Midboss.defs).map(id=>[id,art('img/mb/'+id+'.v1.webp')]))}
+const mpSkin=e=>e.typeKey==='sonnet'?2:0
+function mpStart(e,id){const p=G.p
+ e.face=sign(p.x-e.x)||e.face
+ e.mp=Midboss.start(id,e.x,e.z,e.face,p.x,G.cam+65,G.cam+W-65);e.lastMp=id;e.approach=null;e.evaded=false;e.vx=e.vz=0;e.y=0
+ setSt(e,'mp');e.t0=G.tick;sound('warn')}
+function mpStop(e){e.mp=null;e.y=0;e.evaded=false;e.cd=max(e.cd,25)}
+function mpWindow(e){const m=e.mp,r=m&&Midboss.zone(m),p=G.p;if(!r||e.evaded)return false
+ const left=r.t-m.t;return left>0&&left<=TUNE.counterWin&&Midboss.touches(r,{x:p.x,y:p.z,z:p.y})}
+// 대기·걷기: 팩 midSelect (거리 맞춰 걷다가 사거리에 들어오면 기술 선택, 둘이 동시에 예고하지 않는다)
+function mpSelect(e){const p=G.p,dx=p.x-e.x,dz=p.z-e.z,range=abs(dx),skin=mpSkin(e)
+ const busy=G.ents.some(b=>b!==e&&b.st==='mp'&&b.mp&&Midboss.zone(b.mp))
+ e.face=sign(dx)||e.face
+ if(e.approach==null){const far=skin===2?'SonnetStep':'LunaFlight';e.approach=(e.lastMp===far?315:random()<.46?(skin===2?420:440):random()<.55?320:175)*MP.approach}
+ if(e.cd<=0&&range<=e.approach&&abs(dz)<39&&!busy&&!['down','getup'].includes(p.st)){
+  if(skin===2&&range<160&&random()<MP.c1){e.approach=null;startEAtk(e,'son_c1');return}
+  const id=Midboss.choose(skin,range,e.lastMp);if(id){mpStart(e,id);return}}
+ const keep=busy?290:e.cd>0?205:122,sp=((skin===2?226:196)+(e.rage?36:0))/60
+ e.vx=range>keep+24?e.face*sp:0
+ e.vz=abs(dz)>21?clamp(dz*.2,-2.5,2.5):0
+ for(const b of G.ents)if(b!==e&&b.hp>0&&abs(b.z-e.z)<49&&abs(b.x-e.x)<110)e.vx+=(sign(e.x-b.x)||e.face)*1.5
+ const moving=abs(e.vx)+abs(e.vz)>.4;if(e.st!=='walk'&&moving)setSt(e,'walk');else if(e.st==='walk'&&!moving)setSt(e,'idle')}
+// 기술 진행: 팩 midStep
+function mpStep(e){const p=G.p,m=e.mp;m.t++
+ const v=Midboss.pose(m);e.x=v.x;e.y=v.z;e.vx=e.vz=0
+ const r=Midboss.zone(m)
+ if(r&&m.t>=r.t){
+  if(r.circle){fxSplash(r.x,r.y,1.1,e.face);G.shake=max(G.shake||0,8);sfx('r-hit-ground',.7)}else sfx(e.mp.id==='LunaSweep'?'r-swing-side':'r-swing-spin',.55)
+  if(!e.evaded&&p.inv<=0&&!['down','getup','fall'].includes(p.st)&&Midboss.touches(r,{x:p.x,y:p.z,z:p.y})){
+   const last=m.n===m.d.hits.length-1,dmg=r.damage*MP.dmg
+   hurtPlayer(e,last&&r.damage>=14?{dmg,knock:'down',lv:6,lx:7}:{dmg,stun:20,kb:3})
+   if(!last)p.inv=max(p.inv,16)}  // 팩: 첫 타에 맞으면 두 번째 전에 피할 틈 (.275초)
+  m.n++;e.evaded=false
+  if(!Midboss.zone(m)){e.open=m.d.open;e.cd=round(m.d.open*MP.cool[0]+(e.rage?0:MP.cool[1]))}}
+ if(m.t>=m.d.last){e.mp=null;e.y=0;setSt(e,'idle')}}
+// 바닥 경고(팩 warning) + 기술 이름, 그리고 셀 그리기
+function mpDraw(e){const m=e.mp;if(!m)return;const v=Midboss.pose(m),img=MP.art[m.id]
+ if(!e.evaded&&Midboss.zone(m)){push();ctx.translate(-G.cam,GY);Midboss.warning(ctx,m,inWindow(e));pop()}
+ push();move(e.x-G.cam,GY+e.z-v.z);scale(e.face,1);if(e.flash>0)ctx.filter='brightness(1.6)'
+ if(img.complete)ctx.drawImage(img,(v.frame%4)*MP.cw,(v.frame>>2)*MP.ch,MP.cw,MP.ch,-MP.px,-MP.py,MP.cw,MP.ch);pop()
+ if(Midboss.zone(m))txt(m.d.name,e.x-G.cam,GY+e.z-v.z-262,18,lemon,'center',5)}
+// 피격: 팩처럼 맞으면 기술이 끊긴다. 소지현 위빙(10~23틱)은 펀치를 흘린다
+function mpHit(e,key){if(e.st!=='mp'||!e.mp)return false
+ if(e.mp.id==='SonnetCounter'&&e.mp.t>=10&&e.mp.t<24&&atkKind(key)==='p'){fxTag(e,'위빙','#ffd27a');G.p.hitAny=true;return true}
+ mpStop(e);setSt(e,'idle');return false}
 // ───────────────────────── 그리기 ─────────────────────────
 const SHEETS={}
 // 패거리 대역: 피부색은 두고 나머지 색만 돌려 다른 인물처럼 보이게 한다 (임시)
@@ -1581,6 +1717,7 @@ function world(){
    {const fl=lvFlash();if(fl>0)drawSprite('sol','sol',fr,p.x,p.z,p.y,p.face,{alpha:fl,tint:'brightness(6) saturate(.25) sepia(.35)'})}
    lvDraw('front');lvDraw('label')
   }else{
+   if(o.st==='mp'){mpDraw(o);continue}
    let e=o,fr=enemyFrame(e),opt={}
    let own=/^[Lx]/.test(fr)  // 전용 그림은 이미 눕거나 날아가는 자세라 돌리지 않는다
    if(e.st==='fall'&&!own)opt.rot=-clamp(.25+(6-e.vy)*.05,.1,.95)
