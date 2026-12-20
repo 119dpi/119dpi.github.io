@@ -1043,13 +1043,13 @@ function separate(){
 // ── 한 틱 ──
 function tick(){
  G.tick++
- if(!['title','story','up'].includes(mode)&&!(mode==='help'&&returnMode==='title'))lobbyMusic(false)
+ if(mode!=='title'&&!(mode==='help'&&returnMode==='title'))lobbyMusic(false)
  if(mode==='pause'||mode==='clist'||mode==='help'&&returnMode!=='title'){if(bgmS.src||opS.src)music();return}
 if(mode==='opus'){opusTick();return}
 if(mode!=='game')musicStop()
-// 로비 곡: 로비 · 이야기 컷 · 훈련 화면에서 끊기지 않고 이어진다 (컷을 넘겨도 처음으로 돌아가지 않음)
-lobbyMusic(mode==='title'||mode==='story'||mode==='up'||mode==='help'&&returnMode==='title')
- if(mode==='scene'||mode==='up')return
+// 로비 곡은 로비에서만. 이야기 컷 · 훈련 화면은 원래 이야기 음악(quiet)을 컷을 넘겨도 끊지 않고 이어서 튼다
+lobbyMusic(mode==='title'||mode==='help'&&returnMode==='title')
+ if(mode==='story'||mode==='up'){quiet();return}
  if(mode!=='game')return
  music()
  updFx();updCam()
