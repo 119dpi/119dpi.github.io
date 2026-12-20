@@ -2416,21 +2416,22 @@ function help(){returnMode=mode;go('help')}
 function full(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})}
 function mute(){muted=!muted;volApply();volSync();beep(620,760)}
 // 볼륨 창: 스피커 아이콘을 누르면 열린다 (PC·폰 공용 DOM 슬라이더)
+// 설정 창: 사용자 팩 AfterRain-Settings (settings/settings.js, Shadow DOM). 열 때마다 지금 게임 값으로 채운다
+let SETUI=null
+const SKEYS=['up','left','down','right','punch','kick','jump','weave','spin','list'],SPAD=['punch','kick','jump','weave','spin','list']
+function setValue(){const dk={up:'ArrowUp',left:'ArrowLeft',down:'ArrowDown',right:'ArrowRight',punch:'KeyZ',kick:'KeyX',jump:'KeyC',weave:'KeyA',spin:null,list:'KeyL'},dp={punch:2,kick:3,jump:0,weave:1,spin:4,list:8}
+ return {fx:round(VOL.sfx*100),rain:round(VOL.rain*100),music:round(VOL.bgm*100),mute:!!muted,vibration:!!RUMBLE,
+  keys:SKEYS.map(a=>BIND.k[a]||(a==='spin'?null:dk[a])),pad:SPAD.map(a=>Number.isInteger(BIND.p[a])?BIND.p[a]:dp[a])}}
+function setApply(v){VOL.sfx=v.fx/100;VOL.rain=v.rain/100;VOL.bgm=v.music/100;muted=!!v.mute;volApply()
+ RUMBLE=!!v.vibration;try{localStorage['afterrain-rumble']=RUMBLE?'1':'0'}catch{}
+ BIND={k:{},p:{}};SKEYS.forEach((a,i)=>BIND.k[a]=v.keys[i]||'');SPAD.forEach((a,i)=>BIND.p[a]=v.pad[i]);bindSave()}
+function settingsOpen(){return !!(SETUI&&!SETUI.element.hidden)}
 function volPanel(){
- let el=document.getElementById('vol')
- if(!el){
-  el=document.createElement('div');el.id='vol'
-  el.innerHTML=`<div class=vhead><b>설정</b><button id=volclose>닫기 (Esc)</button></div><div class=vbody><section><h3>소리 · 진동</h3>${[['sfx','효과음'],['rain','빗소리'],['bgm','음악']].map(([k,n])=>`<label>${n}<input type=range min=0 max=100 data-k=${k}><span></span></label>`).join('')}<div class=row><button id=volrumble></button><button id=volmute></button></div></section><section><h3>키 설정 <small>칸을 누르고 원하는 키·버튼을 누르세요</small></h3><div class=khead><span></span><span>키보드</span><span>패드</span></div><div id=keytab></div><div class=row><button id=keyreset>기본값으로</button></div></section></div>`
-  document.querySelector('main').appendChild(el)
-  el.querySelectorAll('input[type=range]').forEach(r=>{r.oninput=()=>{VOL[r.dataset.k]=r.value/100;if(muted&&r.value>0)muted=false;volApply();volSync()};r.onchange=()=>{if(r.dataset.k==='sfx')sfx('kick0',.9)}})
-  el.querySelector('#volmute').onclick=()=>{mute()}
-  el.querySelector('#volrumble').onclick=()=>{rumbleToggle();volSync()}
-  el.querySelector('#volclose').onclick=()=>{el.style.display='none';KCAP=null;cv.focus()}
-  el.querySelector('#keyreset').onclick=()=>{bindDefault();bindSave();KCAP=null;keyTable()}
-  for(const ev of ['pointerdown','touchstart','keydown'])el.addEventListener(ev,e=>e.stopPropagation())
-  el.addEventListener('keydown',e=>{if(e.code==='Escape'&&!KCAP){el.style.display='none';cv.focus()}})
- }
- el.style.display=el.style.display==='flex'?'none':'flex';volSync();keyTable()
+ if(typeof AfterRainSettings!=='function')return
+ if(settingsOpen())return
+ if(SETUI)SETUI.destroy()
+ SETUI=AfterRainSettings({parent:document.querySelector('main'),storeKey:'afterrain.settings.v1',value:setValue(),onApply:setApply,onClose:()=>cv.focus()})
+ SETUI.open()
 }
 function volSync(){const el=document.getElementById('vol');if(!el)return
  {const b=el.querySelector('#volrumble');if(b)b.textContent='패드 진동 '+(RUMBLE?'켜짐':'꺼짐')}
@@ -2664,7 +2665,7 @@ const KACTS=[['left','← 왼쪽','ArrowLeft',null],['right','→ 오른쪽','Ar
  ['punch','펀치','KeyZ',2],['kick','킥','KeyX',3],['jump','점프','KeyC',0],['weave','위빙','KeyA',1],['spin','회오리 (Z+X)','',4],['list','콤보 목록','KeyL',8]]
 const KINT={left:['ArrowLeft'],right:['ArrowRight'],up:['ArrowUp'],down:['ArrowDown'],punch:['KeyZ'],kick:['KeyX'],jump:['KeyC'],weave:['KeyA'],spin:['KeyZ','KeyX'],list:['KeyL']}
 const PADNAME=['A / ×','B / ○','X / □','Y / △','LB / L1','RB / R1','LT / L2','RT / R2','SELECT','START','L3','R3']
-let BIND={k:{},p:{}},KCAP=null
+let BIND={k:{},p:{}}
 function bindDefault(){BIND={k:{},p:{}};for(const [a,,k,p] of KACTS){BIND.k[a]=k;if(p!==null)BIND.p[a]=p}}
 bindDefault();try{const o=JSON.parse(localStorage['afterrain-keys-v1']||'null');if(o){Object.assign(BIND.k,o.k||{});Object.assign(BIND.p,o.p||{})}}catch{}
 function bindSave(){try{localStorage['afterrain-keys-v1']=JSON.stringify(BIND)}catch{}}
@@ -2677,15 +2678,6 @@ function kbMap(code){
  return [code]}
 function keyLabel(c){if(!c)return '—';return {ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Space:'Space',Enter:'Enter',ShiftLeft:'Shift',ShiftRight:'Shift',ControlLeft:'Ctrl'}[c]||c.replace(/^Key|^Digit|^Numpad/,'')}
 function padLabel(i){return i===undefined||i===null?'—':PADNAME[i]||('버튼 '+i)}
-function keyCapture(e){if(!KCAP||KCAP.type!=='k')return false
- e.preventDefault();e.stopPropagation()
- if(e.code!=='Escape'){for(const a in BIND.k)if(BIND.k[a]===e.code)BIND.k[a]='';BIND.k[KCAP.act]=e.code;bindSave()}
- KCAP=null;keyTable();return true}
-function padCapture(i){if(i===9)return;for(const a in BIND.p)if(BIND.p[a]===i)delete BIND.p[a];BIND.p[KCAP.act]=i;bindSave();KCAP=null;keyTable()}
-function keyTable(){const el=document.getElementById('keytab');if(!el)return
- el.innerHTML=KACTS.map(([a,n,,pd])=>`<div class=krow><span>${n}</span><button data-t=k data-a=${a}>${KCAP&&KCAP.type==='k'&&KCAP.act===a?'키를 누르세요':keyLabel(BIND.k[a])}</button><button data-t=p data-a=${a} ${pd===null?'disabled':''}>${pd===null?'방향키·스틱':KCAP&&KCAP.type==='p'&&KCAP.act===a?'버튼을 누르세요':padLabel(BIND.p[a])}</button></div>`).join('')
- el.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.disabled)return;KCAP={type:b.dataset.t,act:b.dataset.a};keyTable()})}
-addEventListener('keydown',e=>{if(keyCapture(e))e.stopImmediatePropagation()},true)
 // 게임패드 (표준 배치: Xbox·PS·스위치 프로 등). 매 프레임 읽어서 키보드 키로 바꿔 넣는다
 // 전투: X·□ 펀치(Z) / Y·△ 킥(X) / A·× 점프(C) / B·○ 위빙(A) / LB·RB 회오리(Z+X) / START 일시정지 / SELECT 콤보 목록
 // 메뉴·대화: 방향 이동, A·× 결정(Enter), B·○ 뒤로(Esc). 연습 모드: LT·RT 기술 고르기(Q·E), SELECT 시범(R), L3 탭, R3 목록 접기
@@ -2698,12 +2690,13 @@ function padMap(b){const play=mode==='game',prac=G.prac&&play
  for(const a in BIND.p)if(BIND.p[a]===b)return KINT[a]
  return null}
 function padPoll(){
+ // 설정 창이 열려 있으면 패드는 설정 창이 직접 읽는다 (눌려 있던 것만 풀어 준다)
+ if(typeof settingsOpen==='function'&&settingsOpen()){for(const k in PAD.held){PAD.held[k].forEach(release);delete PAD.held[k]}for(const k in PAD.dir){if(PAD.dir[k])release(k);PAD.dir[k]=false}return}
  const gp=navigator.getGamepads?[...navigator.getGamepads()].find(g=>g&&g.connected):null
  if(!gp){for(const b in PAD.held){PAD.held[b].forEach(release);delete PAD.held[b]}for(const k in PAD.dir){if(PAD.dir[k])release(k);PAD.dir[k]=false}return}
  const B=i=>{const v=gp.buttons[i];return !!v&&(v.pressed||v.value>.5)},ax=gp.axes||[],x=ax[0]||0,y=ax[1]||0
  const want={ArrowLeft:B(14)||x<-.5,ArrowRight:B(15)||x>.5,ArrowUp:B(12)||y<-.5,ArrowDown:B(13)||y>.5}
  for(const k in want){if(want[k]&&!PAD.dir[k])press(k);else if(!want[k]&&PAD.dir[k])release(k);PAD.dir[k]=want[k]}
- if(KCAP&&KCAP.type==='p'){for(let i=0;i<Math.min(gp.buttons.length,12);i++){const on=B(i);if(on&&!PAD.held[i]&&!PAD.cap[i]){padCapture(i);break}PAD.cap[i]=on}return}else PAD.cap={}
  for(let i=0;i<Math.min(gp.buttons.length,12);i++){
   const on=B(i)
   if(on&&!PAD.held[i]){const ks=padMap(i);if(ks){PAD.held[i]=ks;ks.forEach(press)}}
