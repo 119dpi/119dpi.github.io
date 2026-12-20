@@ -2874,7 +2874,8 @@ function rumbleToggle(){RUMBLE=!RUMBLE;try{localStorage['afterrain-rumble']=RUMB
  const show=()=>{tc.classList.add('on');tc.classList.remove('padhide')}
  addEventListener('touchstart',show,{passive:true})
  // 폰 브라우저의 두 번 탭 확대, 핀치 확대, 길게 눌러 메뉴, 스크롤을 게임 화면에서는 막는다 (편집 창은 제외)
- const game=e=>!e.target.closest||!e.target.closest('#editor,#vol')
+ // 설정 창(.ar-settings)은 터치 기본 동작을 막지 않는다 (막으면 아이폰에서 버튼 클릭이 사라짐)
+ const game=e=>!e.target.closest||!e.target.closest('#editor,#vol,.ar-settings')
  for(const ev of ['touchstart','touchmove','touchend'])document.addEventListener(ev,e=>{if(game(e)&&e.cancelable)e.preventDefault()},{passive:false})
  for(const ev of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,e=>{if(game(e))e.preventDefault()},{passive:false})
  document.addEventListener('contextmenu',e=>{if(game(e))e.preventDefault()})

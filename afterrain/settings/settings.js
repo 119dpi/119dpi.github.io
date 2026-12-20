@@ -20,7 +20,7 @@ function symbols(n){
  return padlabels[n].split(' / ').map(a=>btn(a)).join(sep)
 }
 function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApply=()=>{},onClose=()=>{}}={}){
- const host=document.createElement('div')
+ const host=document.createElement('div');host.className='ar-settings'
  parent.append(host);host.hidden=true
  const dom=host.attachShadow({mode:'open'}),$=s=>dom.querySelector(s),$$=s=>[...dom.querySelectorAll(s)]
  const read=()=>{
