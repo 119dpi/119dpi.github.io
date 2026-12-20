@@ -1605,8 +1605,35 @@ function comboHud(){ // fight.js display(): 큰 분홍 숫자 + HIT(S) + 기술 
  pop()
 }
 function bar(x,y,w,h,v,c,bgc='#574264'){box(x,y,w,h,bgc,4);box(x,y,w*clamp(v,0,1),h,c,4)}
+// 테스트판: 사용자 팩 AfterRain-HUD-Glass (hud/hud.js, DOM). SP 자리는 기력. 본 베타는 예전 캔버스 HUD
+let SHUD=null
+function hudDom(){
+ if(!INPUT2||typeof AfterRainHUD==='undefined')return false
+ if(mode!=='game'){if(SHUD)SHUD.hide();return true}
+ if(!SHUD)SHUD=AfterRainHUD.create(document.querySelector('main'),{pause:()=>{unlock();pause()},sound:()=>{unlock();mute()},full},{spLabel:'기력',spPct:false,spReady:false,opacity:.52,demo:DEMO&&!G.prac})
+ const p=G.p,bs=G.ents.filter(e=>e.type.boss&&e.hp>0)
+ SHUD.update({stage:G.stage+1,area:chapters[G.stage],level:p.lv,exp:p.exp/expNeed(p.lv),hp:max(0,p.hp),max:p.max,sp:p.sp,cd:p.cd/60,canDodge:p.sp>=12,
+  score:round(G.score),paused:mode==='pause',muted:!!muted,special:G.tick<(p.supCd||0)?'초필살 '+ceil((p.supCd-G.tick)/60)+'초':'',
+  boss:bs.length?{name:bs.map(e=>e.type.name).join(' · '),hp:bs.reduce((a,e)=>a+e.hp,0),max:bs.reduce((a,e)=>a+e.maxhp,0)}:null})
+ SHUD.root.classList.toggle('sh-empty',G.tick-(G.stamFail??-99)<40)
+ return true
+}
+// 테스트판: 맞으면 화면 가장자리가 붉게 번쩍 (큰 타격·넘어짐은 더 세게), 체력 25% 이하는 약한 붉은 맥박
+function hurtVignette(){
+ if(!INPUT2)return;const p=G.p
+ if(G.vHp!=null&&p.hp<G.vHp&&!G.manual){const d=G.vHp-p.hp;G.vFl=max(G.vFl||0,min(1,.35+d/30+(['down','fall','air'].includes(p.st)?.35:0)))}
+ G.vHp=p.hp
+ let a=(G.vFl||0)*.55;if(G.vFl)G.vFl=max(0,G.vFl-.06)
+ const r=p.hp/p.max;if(r<=.25&&p.hp>0)a=max(a,.16+.09*sin(G.tick*.12))
+ if(a<=.01)return
+ push();const g=ctx.createRadialGradient(640,360,260,640,360,780);g.addColorStop(0,'rgba(255,30,60,0)');g.addColorStop(.6,'rgba(255,30,60,'+(a*.45)+')');g.addColorStop(1,'rgba(200,0,30,'+a+')')
+ ctx.fillStyle=g;ctx.fillRect(0,0,W,H);pop()
+}
 function hud(){
  let p=G.p
+ const dom=hudDom()
+ hurtVignette()
+ if(!dom){
  box(0,0,W,127,gradient(0,0,0,127,'#1817319c','#18173100'))
  box(51,29,357,78,'#111c27ed',16,navy,3)
  push();oval(74,68,48,48,lemon,navy,5);ctx.clip();portrait(1,25,19,98,98);pop();oval(74,68,48,48,null,navy,4)
@@ -1619,9 +1646,10 @@ function hud(){
  if(INPUT2)txt('기력  '+floor(p.sp),136,123,17,sc,'left',5);else txt('SP  '+floor(p.sp)+'%',136,123,17,p.sp>=100?lemon:mint,'left',5)
  txt(p.cd>0?'회피 대기':'회피 가능',387,123,17,p.cd>0?'#bbb':'white','right',5)
  txt(String(round(G.score)).padStart(7,'0'),1058,48,34,cream,'right',5,navy,'Impact')
+ }
  // 보스 체력 / 마지막으로 때린 적
  let bosses=G.ents.filter(e=>e.type.boss)
- bosses.forEach((b,i)=>{let y=650-i*42;box(330,y,620,30,navy,10);bar(336,y+5,608,20,b.hp/b.maxhp,hot,'#3a2238');txt(b.type.name+(b.type.guard?'  ·  가드':b.type.armor?'  ·  공격 중 아머':''),346,y+15,16,'#fff','left',4)})
+ if(!dom)bosses.forEach((b,i)=>{let y=650-i*42;box(330,y,620,30,navy,10);bar(336,y+5,608,20,b.hp/b.maxhp,hot,'#3a2238');txt(b.type.name+(b.type.guard?'  ·  가드':b.type.armor?'  ·  공격 중 아머':''),346,y+15,16,'#fff','left',4)})
  let f=G.lastFoe
  if(f&&G.lastFoeT>0&&!f.type.boss&&G.ents.includes(f)){box(860,80,330,40,'#111c27d8',8);txt(f.type.name,875,100,17,'#fff','left',3);bar(990,92,186,14,f.hp/f.maxhp,hot,'#3a2238')}
  if(G.hits>0&&G.comboT>0)comboHud()
@@ -2729,6 +2757,7 @@ function control(x,y,w,t,fn,accent=false){
  txt(t,w/2,26,21,hover||accent?navy:cream,'center',.65,hover||accent?navy:cream);pop()
 }
 function topIcons(){
+ if(SHUD&&!SHUD.root.hidden)return
  if(!G.prac)demoBadge(574,18)
  const icons=[['audio',()=>{unlock();if(mode==='game')pause();volPanel()}],['full',full]];if(mode==='game')icons.unshift(['pause',pause])
  icons.forEach(([name,fn],i)=>{
@@ -2841,6 +2870,7 @@ function pauseMenu(){
  prose('↑ ↓  선택     Enter  결정     Esc  계속하기',72,690,15,'#e7ddea')
 }
 function draw(){
+ if(SHUD&&mode!=='game')SHUD.hide()
  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.filter='none'
  buttons=[];ctx.lineJoin=ctx.lineCap='round'
  if(mode!=='title'&&!TVID.paused)TVID.pause()
