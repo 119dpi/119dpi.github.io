@@ -392,7 +392,7 @@ const keys={},pressAt={}
 let tapInfo=null,dodgeReq=null,specialReq=0,lastTap={}
 // 입력 v2 (테스트판 전용: 주소에 afterrain-test 또는 ?input2): ↑↓ 짧게 톡 = 커맨드 입력만, 6틱 이상 눌러야 위아래로 걷는다.
 // 옆걸음은 ↑↑/↓↓ (공격 중·직후 제외) 또는 A+↑/↓, ↓↓Z 는 옆걸음을 취소하고 원래 줄에서 기술. 내려찍기는 ↑↓X (쓰러진 적 근처에서는 ↓X도)
-const TESTB=/afterrain-test|[?&]input2/.test(location.pathname+location.search),INPUT2=true,dirT={}  // INPUT2: 테스트판 규칙, 2026-12-20 본 베타에도 적용 (사용자). TESTB: 테스트판 전용 실험
+const TESTB=/afterrain-test|[?&]input2/.test(location.pathname+location.search),INPUT2=true,MB2=true,dirT={}  // INPUT2: 테스트판 규칙, 2026-12-20 본 베타에도 적용 (사용자). TESTB: 테스트판 전용 실험
 // 사용자: 타격 중에는 ↑↓가 이동보다 커맨드 우선 — 공격 중과 공격이 끝난 뒤 20틱은 ↑↓로 걷지 않고 옆걸음도 안 나간다
 // 기력 (테스트판): SP를 기술에서 떼고 이동·방어 스태미나로. 사용자: 달리기가 무한인 게 말이 안 됨
 // 달리기 초당 21, 대시 12, 백스텝 15, 옆걸음 12, 위빙 10, 자동 가드 8, 낙법 20. 0.5초 쉬면 초당 30 회복. 완벽 회피·카운터는 +25
@@ -1460,7 +1460,7 @@ Object.assign(EMOVES,{
  luna_ck:{wind:[['O3',5]],act:[['O6',7]],rec:[['O0',16]],box:[18,140,110,196],dmg:12,knock:'down',lv:6,lx:7,tag:'반격!',nm:'COUNTER'}
 })
 const MB={rescueHits:3,rescueCd:300,guardCounter:[.45,.7],guardDelay:7,rageWind:.75,rageWalk:1.3,rageCd:.6}
-const isMid=e=>TESTB&&e.type.boss&&!e.type.opus&&!e.type.w2
+const isMid=e=>MB2&&e.type.boss&&!e.type.opus&&!e.type.w2
 const mbPartner=e=>G.ents.find(o=>o!==e&&isMid(o)&&o.hp>0&&o.st!=='dead')
 function mbPick(e){if(!isMid(e))return null;const p=G.p,dx=abs(p.x-e.x),son=e.typeKey==='sonnet'
  if(dx>200)return random()<.6?'rush':son?'slide':null
@@ -1479,9 +1479,9 @@ function mbTick(e){if(!isMid(e))return false;const p=G.p,o=mbPartner(e),dx=p.x-e
  // 포위: 같은 쪽에 있으면 먼 쪽이 뒤로 돌아간다 (동료가 공격 중이어도)
  if(!e.flank&&!e.rescue&&sign(e.x-p.x)===sign(o.x-p.x)&&abs(e.x-p.x)>abs(o.x-p.x)+20)e.flank=-sign(e.x-p.x)
  return mbMove(e)}
-function mbGuarded(e){if(TESTB&&e.typeKey==='luna'&&!e.gcT&&random()<MB.guardCounter[e.rage?1:0])e.gcT=G.tick+MB.guardDelay}
+function mbGuarded(e){if(MB2&&e.typeKey==='luna'&&!e.gcT&&random()<MB.guardCounter[e.rage?1:0])e.gcT=G.tick+MB.guardDelay}
 function mbMove(e){if(e.rescue||e.flank)return false;mpSelect(e);return true}
-// ── 중간보스 새 모션 (사용자 팩 AfterRain-Midboss, 테스트판 TESTB 전용) ──
+// ── 중간보스 새 모션 (사용자 팩 AfterRain-Midboss, MB2, 2026-12-20 본 베타에도 적용) ──
 // 팩 patterns.js(src/mbpatterns.js, 그대로)의 start/pose/zone/touches/choose/warning을 그대로 쓴다.
 // 소지현(소네트): 파고들기·상단차기 / 위빙·보디 어퍼 / 무릎 페인트·도약 펀치
 // 우나현(루나): 양손 내려찍기 / 낮은 미끄럼 쓸기 / 비상 옆차기
@@ -1707,7 +1707,7 @@ function world(){
  let p=G.p,list=[p,...G.ents].filter(o=>o.st!=='kc').sort((a,b)=>a.z-b.z||(a===p?1:-1))
  for(let o of list)if(!(o.st==='dead'&&o.t%6<3))shadow(o)
  // 바닥 가이드는 그림자와 같이 먼저 깐다 (캐릭터 발을 덮지 않게)
- if(TESTB)for(const e of G.ents){if(e.st==='atk'&&e.ph==='wind'&&!e.evaded&&e.phLen>0&&danger(e))zoneGuide(e,inWindow(e));if(e.st==='mp'&&e.mp&&!e.evaded&&Midboss.zone(e.mp)){push();ctx.translate(-G.cam,GY);Midboss.warning(ctx,e.mp,inWindow(e));pop()}}
+ if(MB2)for(const e of G.ents){if(e.st==='atk'&&e.ph==='wind'&&!e.evaded&&e.phLen>0&&danger(e))zoneGuide(e,inWindow(e));if(e.st==='mp'&&e.mp&&!e.evaded&&Midboss.zone(e.mp)){push();ctx.translate(-G.cam,GY);Midboss.warning(ctx,e.mp,inWindow(e));pop()}}
  // 젖은 바닥 반사 (예시처럼 아래로 뒤집어 흐리게)
  for(let o of list){if(o.y>=186||o.st==='down'||o.st==='dead')continue;let a=.157*(1-o.y/186)
   if(o===p)drawSprite('sol','sol',playerFrame(p),p.x,p.z,p.y,p.face,{alpha:a,reflect:1})
@@ -1741,7 +1741,7 @@ function world(){
    drawSprite(e.sheet,e.meta,fr,e.x+sx2,e.z,e.y+(e.st==='atk'&&e.lift||0),e.face,opt)
    // 카운터 타이밍 표시: 발밑 금색 고리 + 머리 위 '!' (깜빡임 없이 확실하게)
    // 카운터 게이지: 공격 준비 동안 발밑에 옅게 차오른다. 끝의 금색 구간에 백대쉬(←←) 또는 위빙(A)
-   if(!TESTB&&e.st==='atk'&&e.ph==='wind'&&!e.evaded&&e.phLen>0&&danger(e))ctrGauge(e,win)
+   if(!MB2&&e.st==='atk'&&e.ph==='wind'&&!e.evaded&&e.phLen>0&&danger(e))ctrGauge(e,win)
    if(e.type.guard&&e.open>0&&e.hp>0&&e.st!=='down'&&G.tick%20<12)txt('빈틈!',e.x-G.cam,GY+e.z-262,20,lemon,'center',5)
    if(e.st==='guard'){push();move(e.x-G.cam+e.face*38,GY+e.z-130);ctx.globalAlpha=.55;oval(0,0,18,64,null,ice,4);pop()}
   }
