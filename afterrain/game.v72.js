@@ -316,7 +316,7 @@ function opDefend(e,key,dir,hx,hy){
 function opPoise(e,knock,dmg,key){
  e.bal=(e.bal||0)+dmg
  if(e.hp<=0)return knock||'down'
- if(e.bal>=OPCFG.bal+opPh(e)*30){e.bal=0;say('자세 붕괴!',50);return knock&&knock!=='pop'?knock:'down'}
+ if(e.bal>=OPCFG.bal+opPh(e)*30){e.bal=0;say('자세 붕괴!',50);rumble(.9,.6,300);return knock&&knock!=='pop'?knock:'down'}
  // 가벼운 주먹은 서 있을 때 확률로 그냥 버틴다 (잽 연타로는 안 무너짐)
  if(knock!=='pop'&&['idle','walk'].includes(e.st)&&key&&!/^c_/.test(key)&&atkKind(key)==='p'&&random()<[.5,.7][opPh(e)]){if(G.tick-(e.armT||-99)>40){e.armT=G.tick;fxTag(e,'버팀','#ffd27a')}return 'armor'}
  if(e.st==='atk'&&e.ph!=='rec'&&!['opus_taunt','opus_evade'].includes(e.mvKey)){if(G.tick-(e.armT||-99)>40){e.armT=G.tick;fxTag(e,'버팀','#ffd27a')}return 'armor'}
@@ -508,7 +508,7 @@ function startDodge(r){
   addStyle('dodge',4);G.comboT=110
   let target=kind==='back'&&threats.map(e=>e).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x)).find(e=>sign(e.x-p.x)===p.face&&abs(e.x-p.x)<380&&abs(e.z-p.z)<120)
   // 카운터(백스텝)와 완벽 회피(대시·옆걸음)를 색으로 확실히 구분: 금색 vs 하늘색
-  if(target){G.perfect++;setSt(p,'counter');p.ct=target;p.inv=40;say('COUNTER!',70);gainExp(8);if(G.prac)pracMark('counter');fxSpeed(.9);G.flashC={c:'255,206,80',t:14,T:14};sfx('kick7',.5)}
+  if(target){G.perfect++;setSt(p,'counter');p.ct=target;p.inv=40;say('COUNTER!',70);rumble(.7,.5,180);gainExp(8);if(G.prac)pracMark('counter');fxSpeed(.9);G.flashC={c:'255,206,80',t:14,T:14};sfx('kick7',.5)}
   else{say('완벽 회피',55);gainExp(4);fxSpeed(.6);G.flashC={c:'140,230,255',t:12,T:12};fxDashLines(p,.35,28)}
   sound('ok')
  }
@@ -847,7 +847,7 @@ function hurtPlayer(e,m){
  // 맷집 훈련: 서 있거나 걷다가 앞에서 맞으면 확률로 자동 가드
  if(['idle','walk'].includes(p.st)&&sign(e.x-p.x)===p.face&&random()<GROW.guard[trLv('vit')-1]){p.guardT=16;p.inv=max(p.inv,10);p.vx=-p.face*3;say('가드!',40);sfx('r-step-38',.8);fxImpact(p.x+p.face*30,GY+p.z-130,0,.45,-p.face);return}
  G.waveHurt=G.stageHurt=true
- p.hp=max(0,p.hp-m.dmg);p.hurtN++;p.hurtT=90;resetCombo();p.chainT=0;p.linked=false;p.mv=null
+ p.hp=max(0,p.hp-m.dmg);p.hurtN++;rumble(m.knock?.9:.45,m.knock?1:.7,m.knock?280:140);p.hurtT=90;resetCombo();p.chainT=0;p.linked=false;p.mv=null
  p.face=-dir||p.face
  // 민첩성 훈련: 넘어질 공격을 맞아도 확률로 낙법 (몸을 추스르고 바로 선다)
  if((m.knock||p.hurtN>=3||p.y>0)&&p.hp>0&&random()<GROW.ukemi[trLv('agi')-1]){p.hurtN=0;recStart(p,'upper');setSt(p,'hurt');p.inv=max(p.inv,30);say('낙법!',45);fxDashLines(p,.3,20);return}
@@ -1089,7 +1089,7 @@ function weaveTarget(){const p=G.p;return G.ents.filter(e=>inWindow(e)&&abs(e.x-
 function weaveCounter(e){const p=G.p
  e.evaded=true;p.face=sign(e.x-p.x)||p.face;p.inv=max(p.inv,34);p.wc={e,t:0};p.cd=0
  G.perfect++;G.slow=24;gainExp(8);addStyle('dodge',4);G.comboT=110;p.sp=min(100,p.sp+TUNE.spPerfect)
- say('위빙 카운터!',60);G.flashC={c:'255,170,210',t:12,T:12};fxSpeed(.6);sound('ok');if(G.prac)pracMark('counter')}
+ say('위빙 카운터!',60);rumble(.3,.7,120);G.flashC={c:'255,170,210',t:12,T:12};fxSpeed(.6);sound('ok');if(G.prac)pracMark('counter')}
 function weaveTick(p){const w=p.wc,e=w.e;w.t++
  if(!e||!G.ents.includes(e)||e.st==='dead'||['hurt','fall','down'].includes(p.st)){p.wc=null;p.wcJab=false;return}
  if(w.jab){if(p.mv!=='jab'||w.t>w.jab+24){p.wc=null;p.wcJab=false;return}
@@ -1611,7 +1611,7 @@ let sfxPre=0
 function sfxPreload(){if(!ac||sfxPre)return;sfxPre=1;for(const id of ['f-swing-side','f-step-19','j-swing-jab','j-step-19','j-step-38','r-hit-jab','r-hit-side','r-hit-spin','r-hit-ground','r-rumble','r-drop','r-rain','r-dash','r-swing-jab','r-swing-side','r-swing-spin','r-splash-134','r-splash-215','r-splash-270','r-splash-276','r-step-144','r-step-76','r-step-119','r-step-332','r-step-314','r-step-98','r-step-345','r-step-31','r-step-19','r-step-38','levelup','kick0','kick1','kick2','kick3','kick4','kick5','kick6','kick7','swing0','swing1','swing2','swing3','swing4','swing5','swing6','dash','leap','step','splash'])if(!SFXL[id]){SFXL[id]=1;fetch('snd/'+id+'.mp3').then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(d=>{SFXB[id]=d}).catch(()=>{})}}
 // ── 생성 ──
 let fxSeed=0
-function fxBeat(r){(G.beats||(G.beats=[])).push({t:G.tick,r});G.lastBeat=G.tick;G.beatR=r}
+function fxBeat(r){if(r>=1&&typeof rumble==='function')rumble(min(1,r*.45),min(1,r*.3),50+r*40);(G.beats||(G.beats=[])).push({t:G.tick,r});G.lastBeat=G.tick;G.beatR=r}
 // 불꽃: x 월드, y 화면 세로. a 각도, size 세기, face 방향
 function fxImpact(x,y,a,size,face=1,o={}){const M=13+size*7;G.fx.push({k:'impact',x,y,a,size,face,t:M/60,T:M/60,i:o.i??(fxSeed++%7),floor:!!o.floor})}
 // 물보라: 발밑(x 월드, z 깊이). side 1/-1 한쪽으로, 0 양쪽
@@ -1894,7 +1894,7 @@ function koMark(e){
  e.koMarked=true;G.score+=e.type.score
  if(!G.ko&&(e.type.boss||!G.spawnQ.length&&!G.ents.some(o=>o!==e&&o.hp>0&&!o.gone)))G.koPend=e
 }
-function koStart(o){G.ko={o,t:0}}
+function koStart(o){G.ko={o,t:0};rumble(1,1,600)}
 // 시간 배율: 0.35배로 30틱 → 20틱 동안 원래 속도로
 function koRate(){
  const k=G.ko;if(!k||mode!=='game')return 1
@@ -2419,16 +2419,18 @@ function volPanel(){
  let el=document.getElementById('vol')
  if(!el){
   el=document.createElement('div');el.id='vol'
-  el.innerHTML=`<b>설정</b>${[['sfx','효과음'],['rain','빗소리'],['bgm','음악']].map(([k,n])=>`<label>${n}<input type=range min=0 max=100 data-k=${k}><span></span></label>`).join('')}<div class=row><button id=volmute></button><button id=volclose>닫기</button></div>`
+  el.innerHTML=`<b>설정</b>${[['sfx','효과음'],['rain','빗소리'],['bgm','음악']].map(([k,n])=>`<label>${n}<input type=range min=0 max=100 data-k=${k}><span></span></label>`).join('')}<div class=row><button id=volrumble></button><button id=volmute></button><button id=volclose>닫기</button></div>`
   document.querySelector('main').appendChild(el)
   el.querySelectorAll('input[type=range]').forEach(r=>{r.oninput=()=>{VOL[r.dataset.k]=r.value/100;if(muted&&r.value>0)muted=false;volApply();volSync()};r.onchange=()=>{if(r.dataset.k==='sfx')sfx('kick0',.9)}})
   el.querySelector('#volmute').onclick=()=>{mute()}
+  el.querySelector('#volrumble').onclick=()=>{rumbleToggle();volSync()}
   el.querySelector('#volclose').onclick=()=>{el.style.display='none';cv.focus()}
   for(const ev of ['pointerdown','touchstart','keydown'])el.addEventListener(ev,e=>e.stopPropagation())
  }
  el.style.display=el.style.display==='flex'?'none':'flex';volSync()
 }
 function volSync(){const el=document.getElementById('vol');if(!el)return
+ {const b=el.querySelector('#volrumble');if(b)b.textContent='패드 진동 '+(RUMBLE?'켜짐':'꺼짐')}
  el.querySelectorAll('input[type=range]').forEach(r=>{r.value=Math.round(VOL[r.dataset.k]*100);r.nextElementSibling.textContent=r.value})
  el.querySelector('#volmute').textContent=muted?'소리 켜기':'전체 음소거'}
 
@@ -2676,6 +2678,16 @@ function padPoll(){
   else if(!on&&PAD.held[i]){PAD.held[i].forEach(release);delete PAD.held[i]}}
 }
 addEventListener('gamepadconnected',()=>{try{if(mode==='game'||mode==='pause')say('게임패드 연결됨',90)}catch{}})
+
+// 진동 (Chrome·Edge + Xbox·PS 패드. 지원 안 하는 브라우저·패드는 조용히 넘어감). 설정에서 끌 수 있다
+let RUMBLE=true;try{RUMBLE=localStorage['afterrain-rumble']!=='0'}catch{}
+let rumbleT=0
+function rumble(strong,weak,ms){
+ if(!RUMBLE||G.manual)return
+ const now=performance.now();if(now<rumbleT&&strong<.8)return;rumbleT=now+ms*.6
+ try{const gp=[...navigator.getGamepads()].find(g=>g&&g.connected),a=gp&&gp.vibrationActuator
+  if(a&&a.playEffect)a.playEffect('dual-rumble',{duration:ms,strongMagnitude:min(1,strong),weakMagnitude:min(1,weak)}).catch(()=>{})}catch{}}
+function rumbleToggle(){RUMBLE=!RUMBLE;try{localStorage['afterrain-rumble']=RUMBLE?'1':'0'}catch{};if(RUMBLE)rumble(.6,.6,200)}
 
 // ── 터치 조작 (폰/태블릿): 반투명 조이스틱 + 버튼. 터치하면 나타난다 ──
 ;(function(){
