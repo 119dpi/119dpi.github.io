@@ -5,7 +5,7 @@ const {sin,cos,abs,max,min,sqrt,floor,round,sign,random,hypot}=Math,clamp=(n,a,b
 const navy='#121e27',cream='#fcf5e6',hot='#e96456',lemon='#ffca85',mint='#98dad1',gold='#ffd25a'
 const rose='#ffbdc1',ice='#afe5e6',paper='#fff7ee'
 const art=src=>{let im=new Image;im.src=src;return im}
-const IMG={friend:art('img/friend.jpg'),year:art('img/year.jpg'),meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
+const IMG={friend:art('img/friend.jpg'),year:art('img/year.jpg'),meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
  sol:art('img/sol.v8.webp'),solk:art('img/solk.v1.webp'),solc:art('img/solc.v1.webp'),solr:art('img/solr.v1.webp'),solj:art('img/solj.v1.webp'),solf:art('img/solf.v1.webp'),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v1.webp'),wave2:art('img/wave2.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
@@ -2631,11 +2631,16 @@ function title(){
 }
 function result(win){
  back(273);box(0,0,W,H,'#071528b9')
- ctx.drawImage(IMG.solArt,0,0,887,1216,710,0,570,782)
- box(0,0,W,H,gradient(0,0,W,0,'#091326ed','#0b1c32fa','#0b1c32e0','#0b1c3200','#0b1c3200'))
+ if(win){ctx.drawImage(IMG.solArt,0,0,887,1216,710,0,570,782)
+  box(0,0,W,H,gradient(0,0,W,0,'#091326ed','#0b1c32fa','#0b1c32e0','#0b1c3200','#0b1c3200'))}
+ else{ // 리트라이: 상처 입고 웅크린 솔 (사용자 그림), 빗줄기와 붉은 기운
+  const R=IMG.solRetry;if(R.complete&&R.naturalWidth)ctx.drawImage(R,0,0,900,1125,665,-16,615,769);box(600,0,340,H,gradient(600,0,940,0,'#0b1730ff','#0b1730c0','#0b173000'))
+  box(0,0,W,H,gradient(0,0,0,H,'#2a061200','#2a061200','#1c040c66'));rainlines(90)
+  box(0,0,W,H,gradient(0,0,W,0,'#0a1124f2','#0b1730f7','#0b1730e6','#0b173000','#0b173000','#0b173000'))}
  spaced(win?'CHAPTER   01   /   CLEAR':'RETRY   /   0'+(G.stage+1),78,83,17,rose)
  txt(win?'잘못된 옥상의 진실':'다시 일어설 시간',75,156,48,paper,'left')
- prose(win?(narrative?'“선생님, 그날 옥상에서 뭘 보셨어요?”':'세 구역을 모두 통과했어.'):'금색 테두리가 보일 때 뒤로 두 번 눌러 봐. 둘러싸이면 Z+X 회오리 차기.',79,224,21,ice)
+ if(win)prose(narrative?'“선생님, 그날 옥상에서 뭘 보셨어요?”':'세 구역을 모두 통과했어.',79,224,21,ice)
+ else{prose('적 발밑 원이 줄어들어 금색이 되는 순간, ←← 백대시나 A 위빙으로 카운터.',79,216,20,ice);prose('둘러싸이면 Z+X 회오리 차기.',79,248,20,ice)}
  let data=[['점수',round(G.score)],['최고 기록',record],['최대 콤보',G.best+' HIT'],['퍼펙트 카운터',G.perfect+' 회'],['최고 등급',ranks[G.peak]],['전투 시간',floor(G.elapsed)+' 초']]
  data.forEach(([k,v],i)=>{let x=81+(i%2)*335,y=313+floor(i/2)*76;prose(k,x,y,19,'#c9daea');txt(v,x+285,y,26,paper,'right');path([x,y+32,x+285,y+32],'#577a9277',1)})
  control(78,575,302,win?'다시 플레이':'이 구역에서 재도전',win?(narrative?startStory:startBattle):restart,true)
