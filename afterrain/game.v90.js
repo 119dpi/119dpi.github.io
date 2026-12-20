@@ -435,7 +435,7 @@ function beginStage(n){
  checkpoint();if(!pracBoot)savePut(G.retry);pracBoot=false;for(let k in pressAt)delete pressAt[k];dodgeReq=null;specialReq=0
  go('game');sound('ok');nextNote=0;beat=0
 }
-function go(m){mode=m;for(let k in keys)delete keys[k];for(let k in pressAt)delete pressAt[k];G.p&&(dodgeReq=null)}
+function go(m){if(m!=='lose'&&typeof retryOpen==='function'&&retryOpen())RETRY.close();mode=m;for(let k in keys)delete keys[k];for(let k in pressAt)delete pressAt[k];G.p&&(dodgeReq=null)}
 
 // ── 웨이브 ──
 // 연습 모드는 끝없는 옥상 (배경을 거울로 이어 붙인다): 허수아비가 밀려도 맵 끝에 닿지 않는다
@@ -2534,7 +2534,14 @@ function pick(i){
  const pre=narrative&&{1:['S2-1'],2:['S3-1'],3:['B1','B2','B3']}[next]
  if(pre)storyPlay(pre,()=>beginStage(next));else beginStage(next)
 }
-function finish(m){if(m==='win')saveClear();record=max(round(G.score),record);try{localStorage.afterRain_belt_01=record}catch{}go(m);if(m==='win')sound('ok');else beep(295,45,.7,.18)}
+// 재도전 화면: 사용자 팩 AfterRain-Retry (retry/retry.js, DOM). 진짜 전투 기록을 넣어 연다
+let RETRY=null
+function retryUI(){if(!RETRY&&typeof AfterRainRetry!=='undefined')RETRY=AfterRainRetry.create(document.querySelector('main'),{retry:()=>{restart();cv.focus()},home:()=>{home();cv.focus()},move:()=>beep(570,710,.04,.03,'sine')});return RETRY}
+function retryOpen(){return !!(RETRY&&!RETRY.root.hidden)}
+const RTIPS=['발밑 원이 금색이 되는 순간 ←← 백대시나 A 위빙으로 카운터.','둘러싸이면 Z+X 회오리 차기로 한 번에 밀어내.']
+function finish(m){if(m==='win')saveClear();record=max(round(G.score),record);try{localStorage.afterRain_belt_01=record}catch{}go(m);if(m==='win')sound('ok');else{beep(295,45,.7,.18)
+ const r=retryUI();if(r){const st=G.stage|0,tips=st===3?[RTIPS[0],'오수진은 쓰러지면 바로 일어나 반격해. 넘어뜨리면 바로 피해.']:RTIPS
+  r.open({stage:st+1,area:(STAGES[st]||{}).name||'',score:round(G.score),record,combo:G.best|0,counter:G.perfect|0,rank:ranks[G.peak]||'D',seconds:G.elapsed|0,tip:tips[(G.rtry=(G.rtry|0)+1)%2?0:1]})}}}
 function pause(){if(mode==='game')go('pause');else if(mode==='pause')go('game')}
 function help(){returnMode=mode;go('help')}
 function full(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})}
@@ -2676,7 +2683,7 @@ function draw(){
  else if(mode==='opus')opusDraw()
  else if(mode==='story')storyDraw()
  else if(mode==='up')training()
- else if(mode==='win'||mode==='lose')result(mode==='win')
+ else if(mode==='win'||mode==='lose'&&!retryOpen())result(mode==='win')
  else{world();hud();pracPanel();topIcons()}
  if(mode==='help'||mode==='pause'||mode==='clist'){buttons=[];overlay()}
  cv.style.cursor=buttons.some(b=>over(...b))?'pointer':'default'
@@ -2686,6 +2693,7 @@ function draw(){
 function press(k){unlock()
  if(k==='KeyM'){mute();return}
  if(k==='KeyF'){full();return}
+ if(retryOpen()){RETRY.key(k);return}
  if(k==='KeyT'&&(mode==='game'||mode==='pause'||mode==='title')){openEditor();return}
  if(mode==='title'){titleKey(k);return}
  if(mode==='opus'){opusKey(k);return}
@@ -2875,7 +2883,7 @@ function rumbleToggle(){RUMBLE=!RUMBLE;try{localStorage['afterrain-rumble']=RUMB
  addEventListener('touchstart',show,{passive:true})
  // 폰 브라우저의 두 번 탭 확대, 핀치 확대, 길게 눌러 메뉴, 스크롤을 게임 화면에서는 막는다 (편집 창은 제외)
  // 설정 창(.ar-settings)은 터치 기본 동작을 막지 않는다 (막으면 아이폰에서 버튼 클릭이 사라짐)
- const game=e=>!e.target.closest||!e.target.closest('#editor,#vol,.ar-settings')
+ const game=e=>!e.target.closest||!e.target.closest('#editor,#vol,.ar-settings,.rr-ui')
  for(const ev of ['touchstart','touchmove','touchend'])document.addEventListener(ev,e=>{if(game(e)&&e.cancelable)e.preventDefault()},{passive:false})
  for(const ev of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,e=>{if(game(e))e.preventDefault()},{passive:false})
  document.addEventListener('contextmenu',e=>{if(game(e))e.preventDefault()})
