@@ -387,7 +387,9 @@ let tapInfo=null,dodgeReq=null,specialReq=0,lastTap={}
 // 입력 v2 (테스트판 전용: 주소에 afterrain-test 또는 ?input2): ↑↓ 짧게 톡 = 커맨드 입력만, 6틱 이상 눌러야 위아래로 걷는다.
 // 옆걸음은 A+↑/↓, 내려찍기는 ↑↓X (쓰러진 적 근처에서는 ↓X도)
 const INPUT2=/afterrain-test|[?&]input2/.test(location.pathname+location.search),dirT={}
-function zDir(){if(!INPUT2)return (keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);const h=c=>keys[c]&&G.tick-(dirT[c]??-99)>=6;return (h('ArrowDown')?1:0)-(h('ArrowUp')?1:0)}
+// 사용자: 타격 중에는 ↑↓가 이동보다 커맨드 우선 — 공격 중과 공격이 끝난 뒤 20틱은 ↑↓로 걷지 않고 옆걸음도 안 나간다
+function inCombat(){const p=G.p;if(!p)return false;if(['atk','aatk','counter'].includes(p.st))p.atkT=G.tick;return G.tick-(p.atkT??-99)<=20}
+function zDir(){if(!INPUT2)return (keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);if(inCombat())return 0;const h=c=>keys[c]&&G.tick-(dirT[c]??-99)>=6;return (h('ArrowDown')?1:0)-(h('ArrowUp')?1:0)}
 function downAxe(){if(!INPUT2)return !!keys.ArrowDown;const p=G.p,h=cmdHist()
  // 사용자: 내려찍기 = ↑↓X (↓→X 돌개차기가 자꾸 내려찍기로 나와서). 쓰러진 적 근처에서 ↓만 누르고 X도 내려찍기
  if(cmdEnd(h,'UD')){G.cmdFace=null;return true}
@@ -400,7 +402,7 @@ function gameKey(code){
  if(dirs[code]){
   let [x,z]=dirs[code],p=G.p
   dirT[code]=G.tick
-  if(INPUT2&&z){if(keys.KeyA){dodgeReq={x:0,z,face:p.face,t:G.tick};tapInfo=null;cmdNote(code);return}if(tapInfo&&tapInfo.code===code)tapInfo=null}
+  if(INPUT2&&z){if(keys.KeyA&&!inCombat()){dodgeReq={x:0,z,face:p.face,t:G.tick};tapInfo=null;cmdNote(code);return}if(tapInfo&&tapInfo.code===code)tapInfo=null}
   // 가까운 적 쪽으로 두 번 = 항상 대시 (등지고 있다가 적 쪽으로 →→ 하면 백스텝이 나가던 문제)
   // 첫 입력을 8틱 넘게 눌렀으면(걸어서 돌아선 것) 지금 바라보는 방향 기준 → 그쪽으로 대시. 짧게 톡톡이면 처음 바라보던 방향 기준
   if(tapInfo&&tapInfo.code===code&&G.tick-tapInfo.t<=16){const held=(tapInfo.up??G.tick)-tapInfo.t;dodgeReq={x,z,face:x&&cmdRef(0)===x?x:held>8?p.face:tapInfo.face,t:G.tick};tapInfo=null}
@@ -408,7 +410,7 @@ function gameKey(code){
   cmdNote(code)
   return
  }
- if(INPUT2&&code==='KeyA'&&(keys.ArrowUp||keys.ArrowDown)){dodgeReq={x:0,z:keys.ArrowDown?1:-1,face:G.p.face,t:G.tick};return}
+ if(INPUT2&&code==='KeyA'&&(keys.ArrowUp||keys.ArrowDown)&&!inCombat()){dodgeReq={x:0,z:keys.ArrowDown?1:-1,face:G.p.face,t:G.tick};return}
  if(code==='KeyZ'||code==='KeyX'){
   let other=code==='KeyZ'?'KeyX':'KeyZ'
   if(keys[other]&&lastTap[other]!==undefined&&G.tick-lastTap[other]<=6){delete pressAt[other];delete lastTap[other];specialReq=G.tick;return}
