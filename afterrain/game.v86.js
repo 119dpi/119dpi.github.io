@@ -2799,6 +2799,8 @@ function padPoll(){
  const gp=navigator.getGamepads?[...navigator.getGamepads()].find(g=>g&&g.connected):null
  if(!gp){for(const b in PAD.held){PAD.held[b].forEach(release);delete PAD.held[b]}for(const k in PAD.dir){if(PAD.dir[k])release(k);PAD.dir[k]=false}return}
  const B=i=>{const v=gp.buttons[i];return !!v&&(v.pressed||v.value>.5)},ax=gp.axes||[],x=ax[0]||0,y=ax[1]||0
+ // 패드를 쓰면 화면 터치 조이스틱·버튼을 숨긴다 (화면을 터치하면 다시 보임)
+ if(gp.buttons.some((v,i)=>B(i))||Math.abs(x)>.5||Math.abs(y)>.5)padHideTouch(true)
  const want={ArrowLeft:B(14)||x<-.5,ArrowRight:B(15)||x>.5,ArrowUp:B(12)||y<-.5,ArrowDown:B(13)||y>.5}
  for(const k in want){if(want[k]&&!PAD.dir[k])press(k);else if(!want[k]&&PAD.dir[k])release(k);PAD.dir[k]=want[k]}
  for(let i=0;i<Math.min(gp.buttons.length,12);i++){
@@ -2806,7 +2808,9 @@ function padPoll(){
   if(on&&!PAD.held[i]){const ks=padMap(i);if(ks){PAD.held[i]=ks;ks.forEach(press)}}
   else if(!on&&PAD.held[i]){PAD.held[i].forEach(release);delete PAD.held[i]}}
 }
-addEventListener('gamepadconnected',()=>{try{if(mode==='game'||mode==='pause')say('게임패드 연결됨',90)}catch{}})
+function padHideTouch(on){const t=document.getElementById('tc');if(t)t.classList.toggle('padhide',on)}
+addEventListener('gamepaddisconnected',()=>padHideTouch(false))
+addEventListener('gamepadconnected',()=>{padHideTouch(true);try{if(mode==='game'||mode==='pause')say('게임패드 연결됨',90)}catch{}})
 
 // 진동 (Chrome·Edge + Xbox·PS 패드. 지원 안 하는 브라우저·패드는 조용히 넘어감). 설정에서 끌 수 있다
 let RUMBLE=true;try{RUMBLE=localStorage['afterrain-rumble']!=='0'}catch{}
@@ -2834,6 +2838,7 @@ function rumbleToggle(){RUMBLE=!RUMBLE;try{localStorage['afterrain-rumble']=RUMB
 ;(function(){
  const css=`#tc{position:fixed;inset:0;pointer-events:none;z-index:4;display:none;touch-action:none}
 #tc.on{display:block}
+#tc.on.padhide{display:none}
 #tc .stick{position:absolute;left:max(18px,3vw);bottom:max(18px,4vh);width:min(34vmin,190px);aspect-ratio:1;border-radius:50%;background:#ffffff1c;border:2px solid #ffffff55;pointer-events:auto;touch-action:none}
 #tc .knob{position:absolute;left:50%;top:50%;width:42%;aspect-ratio:1;margin:-21% 0 0 -21%;border-radius:50%;background:#ffffff40;border:2px solid #ffffff88;}
 #tc .pad{position:absolute;right:max(14px,2.5vw);bottom:max(14px,3.5vh);width:min(46vmin,260px);aspect-ratio:1;pointer-events:none}
@@ -2848,7 +2853,7 @@ function rumbleToggle(){RUMBLE=!RUMBLE;try{localStorage['afterrain-rumble']=RUMB
  const B=[['펀치','Z',4,62],['킥','X',36,40],['점프','C',68,18],['회오리\nZ+X','ZX',68,62,1],['대시','DASH',6,30,1],['백스텝','BACK',40,82,1],['내려\n찍기','AXE',38,6,1],['위빙','A',10,4,1]]
  tc.innerHTML=`<div class=stick><div class=knob></div></div><div class=pad>${B.map((b,i)=>`<div class="b${b[4]?' s':''}" data-i=${i} style="left:${b[2]}%;top:${b[3]}%">${b[0].replace('\n','<br>')}</div>`).join('')}</div>`
  document.body.appendChild(tc)
- const show=()=>tc.classList.add('on')
+ const show=()=>{tc.classList.add('on');tc.classList.remove('padhide')}
  addEventListener('touchstart',show,{passive:true})
  // 폰 브라우저의 두 번 탭 확대, 핀치 확대, 길게 눌러 메뉴, 스크롤을 게임 화면에서는 막는다 (편집 창은 제외)
  const game=e=>!e.target.closest||!e.target.closest('#editor,#vol')
