@@ -13,7 +13,7 @@ img{width:23px;height:23px;display:block;pointer-events:none}
 header,footer,.line,.between,.label,.volhead,.bindlabel,h2{display:flex;align-items:center}
 header,footer,.between,.volhead{justify-content:space-between}
 header{height:78px;padding:0 36px}
-h1,h2{margin:0;font-family:Petal,serif;font-weight:400;line-height:1.15}
+h1,h2{margin:0;font-family:Diph,Petal,serif;font-weight:400;line-height:1.15}
 h1{font-size:34px;letter-spacing:3px;color:#fff5f4}
 header .line{gap:14px}
 header img{width:33px;height:33px}
@@ -89,7 +89,7 @@ footer .actions{display:flex;gap:12px}
 #feedback{margin-right:auto;color:#ffd2e3;font-size:15px;max-width:500px}
 #veil{position:absolute;inset:0;background:#050916b8;display:grid;place-items:center}
 .modal{width:485px;padding:35px;text-align:center;border:1px solid #f2c2da;border-radius:9px;background:linear-gradient(135deg,#27304e,#111a30);box-shadow:0 14px 50px #0007}
-.modal h3{font:26px Petal;margin:0;color:#ffd8e7}
+.modal h3{font:26px Diph,Petal;margin:0;color:#ffd8e7}
 .modal p{white-space:pre-line;line-height:1.7;font-size:17px}
 .modal .line{justify-content:center;gap:15px;margin-top:26px}
 @keyframes buzz{0%,100%{transform:none}33%{transform:translateX(-2px) rotate(-2deg)}67%{transform:translateX(2px) rotate(2deg)}}
