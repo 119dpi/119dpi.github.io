@@ -396,7 +396,7 @@ const INPUT2=/afterrain-test|[?&]input2/.test(location.pathname+location.search)
 // 사용자: 타격 중에는 ↑↓가 이동보다 커맨드 우선 — 공격 중과 공격이 끝난 뒤 20틱은 ↑↓로 걷지 않고 옆걸음도 안 나간다
 // 기력 (테스트판): SP를 기술에서 떼고 이동·방어 스태미나로. 사용자: 달리기가 무한인 게 말이 안 됨
 // 달리기 초당 21, 대시 12, 백스텝 15, 옆걸음 12, 위빙 10, 자동 가드 8, 낙법 20. 0.5초 쉬면 초당 30 회복. 완벽 회피·카운터는 +25
-const STAM={run:.35,dash:12,back:15,side:12,weave:10,guard:8,ukemi:20,regen:.5,wait:30}
+const STAM={run:.35,dash:12,back:15,side:12,weave:INPUT2?16:10,guard:8,ukemi:20,regen:.5,wait:30}
 function stamUse(n,quiet){if(!INPUT2)return true;const p=G.p;if(p.sp<n){if(!quiet&&G.tick-(G.stamFail??-99)>20){say('기력 부족',40);beep(240,180,.08,.05)}G.stamFail=G.tick;return false}p.sp-=n;p.stamT=G.tick;return true}
 function stamTick(p){if(!INPUT2)return
  if(p.st==='run'){p.sp=max(0,p.sp-STAM.run);p.stamT=G.tick;if(p.sp<=0){G.stamFail=G.tick;say('기력 부족',40);setSt(p,'brake');p.bk='brake'}}
@@ -462,7 +462,7 @@ function beginStage(n){
  checkpoint();if(!pracBoot)savePut(G.retry);pracBoot=false;for(let k in pressAt)delete pressAt[k];dodgeReq=null;specialReq=0
  go('game');sound('ok');nextNote=0;beat=0
 }
-function go(m){if(m!=='lose'&&typeof retryOpen==='function'&&retryOpen())RETRY.close();if(m!=='up'&&typeof growOpen==='function'&&growOpen())growClose();mode=m;for(let k in keys)delete keys[k];for(let k in pressAt)delete pressAt[k];G.p&&(dodgeReq=null)}
+function go(m){if(m!=='lose'&&typeof retryOpen==='function'&&retryOpen())RETRY.close();if(m!=='win'&&typeof clearOpen==='function'&&clearOpen())CLEAR.close();if(m!=='up'&&typeof growOpen==='function'&&growOpen())growClose();mode=m;for(let k in keys)delete keys[k];for(let k in pressAt)delete pressAt[k];G.p&&(dodgeReq=null)}
 
 // ── 웨이브 ──
 // 연습 모드는 끝없는 옥상 (배경을 거울로 이어 붙인다): 허수아비가 밀려도 맵 끝에 닿지 않는다
@@ -826,6 +826,7 @@ function hitEnemy(e,m,hb){
  if(p.mv==='super'&&p.burst)dmg*=DMG.counter.burst
  if(e.st==='fall')dmg*=INPUT2?max(DMG.air.min,1-e.juggle*DMG.air.per):max(.45,1-e.juggle*.12)
  if(armor)dmg*=DMG.enemy.armor
+ if(INPUT2&&e.type.boss)dmg*=DMG.enemy.boss
  dmg=max(1,round(dmg));e.hp-=dmg;e.flash=6;G.lastFoe=e;G.lastFoeT=240
  p.hitAny=true;p.lastHitT=p.t;if(p.y>1)p.jHit=true;rumble(min(1,.18+dmg/45),.5,45+min(60,dmg*2));p.sp=min(100,p.sp+(key==='super'||INPUT2?0:TUNE.spPerHit*(p.sk.charge?2:1)*(m.f==='p'?2:1)))  // 펀치는 SP 2배
  let knock=m.knock,heavy=!!knock&&knock!=='pop'||m.dmg>=12
@@ -1139,7 +1140,7 @@ function updFx(){
 // 백대쉬 카운터: 뒤로 빠졌다 돌진. 일반몹은 날아가 쓰러지고, 보스·큰 상대는 뒤로 크게 밀려난다 (콤보는 이어지지 않음)
 function ctrPush(e,m,dir,hx,hy){
  const p=G.p;if(!(e.type.boss||e.typeKey==='heavy'))return false
- const dmg=max(1,round(dmgBase('rush',m)*p.atk*(INPUT2?DMG.counter.backdash:1.2)));e.hp-=dmg;e.flash=6;G.lastFoe=e;G.lastFoeT=240
+ const dmg=max(1,round(dmgBase('rush',m)*p.atk*(INPUT2?DMG.counter.backdash*(e.type.boss?DMG.enemy.boss:1):1.2)));e.hp-=dmg;e.flash=6;G.lastFoe=e;G.lastFoeT=240
  if(e.hp<=0)return false
  if(e.st==='atk')e.ph=null
  setSt(e,'hurt');e.stun=14;e.vx=0;e.hk='stagger';e.slide={x0:e.x,d:dir*170*FXSC};e.shk=12;e.bal=(e.bal||0)+dmg
@@ -1148,6 +1149,8 @@ function ctrPush(e,m,dir,hx,hy){
 // 위빙 카운터: 같은 타이밍에 A. 피하면서 파고들어 가볍게 잽 → 붙은 채로 바로 콤보를 이어 갈 수 있다
 function weaveTarget(){const p=G.p;return G.ents.filter(e=>inWindow(e)&&abs(e.x-p.x)<300&&abs(e.z-p.z)<TUNE.zr+30).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x))[0]||null}
 function weaveCounter(e){const p=G.p
+ if(INPUT2&&e.type.boss){e.wcN=G.tick-(e.wcT??-999)<DMG.weaveRead.window?(e.wcN||0)+1:1;e.wcT=G.tick
+  if(e.wcN>=DMG.weaveRead.n){fxTag(e,'읽혔다!','#ffd27a');e.cd=0;e.wcRead=1;return}}  // 보스는 같은 위빙을 연달아 당하면 읽어낸다: 보상 없음, 바로 반격
  e.evaded=true;p.face=sign(e.x-p.x)||p.face;p.inv=max(p.inv,34);p.wc={e,t:0};p.cd=0
  G.perfect++;G.slow=24;gainExp(8);addStyle('dodge',4);G.comboT=110;p.sp=min(100,p.sp+TUNE.spPerfect)
  say('위빙 카운터!',60);rumble(.3,.7,120);G.flashC={c:'255,170,210',t:12,T:12};fxSpeed(.6);sound('ok');if(G.prac)pracMark('counter')}
@@ -1348,10 +1351,20 @@ const DMG={
  // 카운터 배율
  counter:{perfect:1.35,backdash:1.3,weave:1.2,burst:1.5},
  // 적 보정
- enemy:{armor:.5}
+ enemy:{armor:.5,boss:.75},       // 보스(소지현·우나현·오수진)는 v103 전과 비슷한 시간에 쓰러지게
+ weaveRead:{n:3,window:360}        // 보스에게 6초 안에 위빙 카운터 3번째 → 읽힘 (무적·자동 잽·슬로 없음, 보스 즉시 반격)
 }
 function dmgBase(key,m){if(!INPUT2)return m.dmg;const M=MOVES[key];if(M?.f==='c'){const t=DMG.cmd[M.cmd];return t?.[m.hi]??m.dmg}return DMG.base[key]??m.dmg}
 function dmgCombo(){let r=1;for(const [n,v] of DMG.combo)if(G.hits>=n)r=v;return INPUT2?r:1}
+// ── 잡몹 추가 등장 (테스트 빌드 전용): 데미지가 세진 만큼 수를 늘린다 ──
+const MOB_EXTRA=[
+ [[['fox','R',130,150],['street','L',60,180],['gyaru','R',90,220]],
+  [['street','L',100,240],['gyaru','R',140,260],['track','R',70,290],['fox','L',170,320]],
+  [['street','R',150,'half'],['fox','L',80,'half']]],
+ [[['street','L',110,170],['fox','R',40,200],['gyaru','L',150,230],['taekwon','R',100,260]],
+  [['street','L',130,250],['track','R',50,270],['gyaru','L',110,300],['riot','R',160,330]],
+  [['gyaru','L',150,'half'],['fox','R',40,'half'],['street','L',100,'half']]]]
+if(INPUT2)MOB_EXTRA.forEach((st,i)=>st.forEach((add,j)=>STAGES[i].waves[j].spawns.push(...add)))
 // ───────────────────────── 그리기 ─────────────────────────
 const SHEETS={}
 // 패거리 대역: 피부색은 두고 나머지 색만 돌려 다른 인물처럼 보이게 한다 (임시)
@@ -2739,9 +2752,13 @@ function pick(i){
 // 재도전 화면: 사용자 팩 AfterRain-Retry (retry/retry.js, DOM). 진짜 전투 기록을 넣어 연다
 let RETRY=null
 function retryUI(){if(!RETRY&&typeof AfterRainRetry!=='undefined')RETRY=AfterRainRetry.create(document.querySelector('main'),{retry:()=>{restart();cv.focus()},home:()=>{home();cv.focus()},move:()=>beep(570,710,.04,.03,'sine')});return RETRY}
+// 클리어 화면: 사용자 팩 AfterRain-Clear (clear/clear.js, DOM). 테스트 빌드에서 에피소드 클리어 때 연다
+let CLEAR=null
+function clearUI(){if(!CLEAR&&typeof AfterRainClear!=='undefined')CLEAR=AfterRainClear.create(document.querySelector('main'),{replay:()=>{startStory();cv.focus()},home:()=>{home();cv.focus()},move:()=>beep(570,710,.04,.03,'sine')});return CLEAR}
+function clearOpen(){return !!(CLEAR&&!CLEAR.root.hidden)}
 function retryOpen(){return !!(RETRY&&!RETRY.root.hidden)}
 const RTIPS=['발밑 원이 금색이 되는 순간 ←← 백대시나 A 위빙으로 카운터.','둘러싸이면 Z+X 회오리 차기로 한 번에 밀어내.']
-function finish(m){if(m==='win')saveClear();record=max(round(G.score),record);try{localStorage.afterRain_belt_01=record}catch{}go(m);if(m==='win')sound('ok');else{beep(295,45,.7,.18)
+function finish(m){if(m==='win')saveClear();record=max(round(G.score),record);try{localStorage.afterRain_belt_01=record}catch{}go(m);if(m==='win'){sound('ok');const c=INPUT2&&clearUI();if(c)c.open({chapter:1,title:'잘못된 옥상의 진실',score:round(G.score),record,rank:ranks[G.peak]||'D',combo:G.best|0,counter:G.perfect|0,seconds:G.elapsed|0})}else{beep(295,45,.7,.18)
  const r=retryUI();if(r){const st=G.stage|0,tips=st===3?[RTIPS[0],'오수진은 쓰러지면 바로 일어나 반격해. 넘어뜨리면 바로 피해.']:RTIPS
   r.open({stage:st+1,area:(STAGES[st]||{}).name||'',score:round(G.score),record,combo:G.best|0,counter:G.perfect|0,rank:ranks[G.peak]||'D',seconds:G.elapsed|0,tip:tips[(G.rtry=(G.rtry|0)+1)%2?0:1]})}}}
 function pause(){if(mode==='game')go('pause');else if(mode==='pause')go('game')}
@@ -2912,7 +2929,7 @@ function draw(){
  else if(mode==='opus')opusDraw()
  else if(mode==='story')storyDraw()
  else if(mode==='up'&&!growOpen())training()
- else if(mode==='win'||mode==='lose'&&!retryOpen())result(mode==='win')
+ else if(mode==='win'&&!clearOpen()||mode==='lose'&&!retryOpen())result(mode==='win')
  else{world();hud();pracPanel();topIcons()}
  if(mode==='help'||mode==='pause'||mode==='clist'){buttons=[];overlay()}
  cv.style.cursor=buttons.some(b=>over(...b))?'pointer':'default'
@@ -2923,6 +2940,7 @@ function press(k){unlock()
  if(k==='KeyM'){mute();return}
  if(k==='KeyF'){full();return}
  if(retryOpen()){RETRY.key(k);return}
+ if(clearOpen()){CLEAR.key(k);return}
  if(k==='KeyT'&&(mode==='game'||mode==='pause'||mode==='title')){openEditor();return}
  if(mode==='title'){titleKey(k);return}
  if(mode==='opus'){opusKey(k);return}
@@ -3113,7 +3131,7 @@ function rumbleToggle(){RUMBLE=!RUMBLE;try{localStorage['afterrain-rumble']=RUMB
  addEventListener('touchstart',show,{passive:true})
  // 폰 브라우저의 두 번 탭 확대, 핀치 확대, 길게 눌러 메뉴, 스크롤을 게임 화면에서는 막는다 (편집 창은 제외)
  // 설정 창(.ar-settings)은 터치 기본 동작을 막지 않는다 (막으면 아이폰에서 버튼 클릭이 사라짐)
- const game=e=>!e.target.closest||!e.target.closest('#editor,#vol,.ar-settings,.rr-ui,.gr-ui')
+ const game=e=>!e.target.closest||!e.target.closest('#editor,#vol,.ar-settings,.rr-ui,.gr-ui,.rc-ui')
  for(const ev of ['touchstart','touchmove','touchend'])document.addEventListener(ev,e=>{if(game(e)&&e.cancelable)e.preventDefault()},{passive:false})
  for(const ev of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,e=>{if(game(e))e.preventDefault()},{passive:false})
  document.addEventListener('contextmenu',e=>{if(game(e))e.preventDefault()})
