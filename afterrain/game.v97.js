@@ -388,6 +388,13 @@ let tapInfo=null,dodgeReq=null,specialReq=0,lastTap={}
 // 옆걸음은 A+↑/↓, 내려찍기는 ↑↓X (쓰러진 적 근처에서는 ↓X도)
 const INPUT2=/afterrain-test|[?&]input2/.test(location.pathname+location.search),dirT={}
 // 사용자: 타격 중에는 ↑↓가 이동보다 커맨드 우선 — 공격 중과 공격이 끝난 뒤 20틱은 ↑↓로 걷지 않고 옆걸음도 안 나간다
+// 기력 (테스트판): SP를 기술에서 떼고 이동·방어 스태미나로. 사용자: 달리기가 무한인 게 말이 안 됨
+// 달리기 초당 21, 대시 12, 백스텝 15, 옆걸음 12, 위빙 10, 자동 가드 8, 낙법 20. 0.5초 쉬면 초당 30 회복. 완벽 회피·카운터는 +25
+const STAM={run:.35,dash:12,back:15,side:12,weave:10,guard:8,ukemi:20,regen:.5,wait:30}
+function stamUse(n,quiet){if(!INPUT2)return true;const p=G.p;if(p.sp<n){if(!quiet&&G.tick-(G.stamFail??-99)>20){say('기력 부족',40);beep(240,180,.08,.05)}G.stamFail=G.tick;return false}p.sp-=n;p.stamT=G.tick;return true}
+function stamTick(p){if(!INPUT2)return
+ if(p.st==='run'){p.sp=max(0,p.sp-STAM.run);p.stamT=G.tick;if(p.sp<=0){G.stamFail=G.tick;say('기력 부족',40);setSt(p,'brake');p.bk='brake'}}
+ else if(G.tick-(p.stamT??-99)>STAM.wait)p.sp=min(100,p.sp+STAM.regen)}
 function inCombat(){const p=G.p;if(!p)return false;if(['atk','aatk','counter'].includes(p.st))p.atkT=G.tick;return G.tick-(p.atkT??-99)<=20}
 function zDir(){if(!INPUT2)return (keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);if(inCombat())return 0;const h=c=>keys[c]&&G.tick-(dirT[c]??-99)>=6;return (h('ArrowDown')?1:0)-(h('ArrowUp')?1:0)}
 function downAxe(){if(!INPUT2)return !!keys.ArrowDown;const p=G.p,h=cmdHist()
@@ -441,7 +448,7 @@ function restart(){let r=G.retry,p=G.p;Object.assign(G,{score:r.score,elapsed:r.
 function beginStage(n){
  // 데모: 마지막 스테이지(옥상 출입문) 진입 때 오수진 대화 3컷 → 소파에서 일어나 걸어오는 등장 → 보스전 곡
  if(n===3&&!OPUS.ok&&!G.prac&&!pracBoot){opusStart(()=>{OPUS.ok=true;try{beginStage(3)}finally{OPUS.ok=false}});return}
- G.stageHurt=false;G.stExp=0;
+ G.stageHurt=false;G.stExp=0;if(INPUT2&&G.p){G.p.sp=100;G.p.supCd=0}
  G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.slow=G.cutin=G.clearT=G.go=0;G.ko=G.koPend=null;G.zoom=1;G.zret=0;G.warmI=0;G.zfx=G.zfy=undefined;G.camY=0;G.kc=null
  G.hits=G.style=G.rank=G.comboT=0;G.sayT=0;G.lastFoe=null;G.intro=70
  let p=G.p;Object.assign(p,{x:180,z:110,y:0,vx:0,vz:0,vy:0,face:1,inv:0,cd:0,chainT:0,linked:false,hurtN:0});setSt(p,'idle')
@@ -525,6 +532,7 @@ function startDodge(r){
  // 바라보는 쪽으로 두 번 = 대시, 반대쪽으로 두 번 = 백스텝(몸 방향 유지)
  const ref=r.face
  let kind=r.z?'side':(r.x===ref?'dash':'back')
+ if(!stamUse(STAM[kind]))return
  // 완벽 회피: 공격 직전(금색 테두리) 적이 있는가
  let threats=G.ents.filter(inWindow)
  p.hitList=new Set();p.mv=null
@@ -561,7 +569,7 @@ function trySpecial(){
  let p=G.p
  if(!specialReq||G.tick-specialReq>TUNE.buffer)return false
  specialReq=0
- if(p.sp>=100&&cmdLv('rain')&&cmdSeq().s.endsWith('DFDF')){cStart('rain',false);return true}
+ if((INPUT2?(G.prac||G.tick>=(p.supCd||0)):p.sp>=100)&&cmdLv('rain')&&cmdSeq().s.endsWith('DFDF')){cStart('rain',false);return true}
  // 예전 Z+X 필살기는 뺐다 (사용자: 지금은 허접하니 빼자). SP 100 기술은 커맨드 초필살(비 가르기·폭우 연타)만
  if(p.hp>TUNE.spinCost){p.hp-=TUNE.spinCost;startMove('spin');sfx('leap',.6);return true}
  return false
@@ -587,9 +595,9 @@ function updPlayer(){
  let p=G.p;p.t++
  if(p.wc)weaveTick(p)
  // 위빙 카운터는 공격 중에도 바로 (게이지 끝 타이밍에 A)
- if(!p.wc&&p.y<=0&&peek('KeyA')&&['idle','walk','run','atk','brake','land'].includes(p.st)&&cmdLv('bob')){const wt=weaveTarget();if(wt){took('KeyA');p.mv=null;setSt(p,'idle');cStart('bob',false);weaveCounter(wt)}}
+ if(!p.wc&&p.y<=0&&peek('KeyA')&&['idle','walk','run','atk','brake','land'].includes(p.st)&&cmdLv('bob')){const wt=weaveTarget();if(wt&&stamUse(STAM.weave)){took('KeyA');p.mv=null;setSt(p,'idle');cStart('bob',false);weaveCounter(wt)}}
  if(p.ctr&&p.mv!=='rush')p.ctr=false
- if(p.inv>0)p.inv--;if(p.cd>0)p.cd--;if(p.hurtT>0)p.hurtT--;else p.hurtN=0
+ stamTick(p);if(p.inv>0)p.inv--;if(p.cd>0)p.cd--;if(p.hurtT>0)p.hurtT--;else p.hurtN=0
  if(p.chainT>0){p.chainT--;if(!p.chainT){p.chainNext=null;p.linked=false}}
  if(dodgeReq&&G.tick-dodgeReq.t>TUNE.buffer)dodgeReq=null
  let ix=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),iz=zDir()
@@ -695,7 +703,7 @@ function updPlayer(){
   if(p.t>=3&&peek('KeyZ')&&cmdDash())break
   if(p.t>=3&&took('KeyZ')){startMove('dpunch');break}
   if(p.t>=3&&took('KeyX')){startMove('k4');p.slideV=TUNE.dashX*fast*.75;break}
-  if(p.t>=TUNE.dashT){if(ix===p.runDir)setSt(p,'run');else{setSt(p,'brake');p.bk='dstop'}}
+  if(p.t>=TUNE.dashT){if(ix===p.runDir&&(!INPUT2||p.sp>3))setSt(p,'run');else{setSt(p,'brake');p.bk='dstop'}}
   break}
  case 'back':{
   p.vx=-p.face*TUNE.backX*(1-p.t/TUNE.backT);p.vz=0;trail(p,'O1','sol','sol')
@@ -807,7 +815,7 @@ function hitEnemy(e,m,hb){
  if(e.st==='fall')dmg*=max(.45,1-e.juggle*.12)
  if(armor)dmg*=.5
  dmg=max(1,round(dmg));e.hp-=dmg;e.flash=6;G.lastFoe=e;G.lastFoeT=240
- p.hitAny=true;p.lastHitT=p.t;if(p.y>1)p.jHit=true;rumble(min(1,.18+dmg/45),.5,45+min(60,dmg*2));p.sp=min(100,p.sp+(key==='super'?0:TUNE.spPerHit*(p.sk.charge?2:1)*(m.f==='p'?2:1)))  // 펀치는 SP 2배
+ p.hitAny=true;p.lastHitT=p.t;if(p.y>1)p.jHit=true;rumble(min(1,.18+dmg/45),.5,45+min(60,dmg*2));p.sp=min(100,p.sp+(key==='super'||INPUT2?0:TUNE.spPerHit*(p.sk.charge?2:1)*(m.f==='p'?2:1)))  // 펀치는 SP 2배
  let knock=m.knock,heavy=!!knock&&knock!=='pop'||m.dmg>=12
  if(key==='super'&&p.t>=40)knock='launch'
  else{
@@ -879,12 +887,12 @@ function hurtPlayer(e,m){
  let p=G.p,dir=e.face
  if(p.st==='kc'||G.kc)return
  // 맷집 훈련: 서 있거나 걷다가 앞에서 맞으면 확률로 자동 가드
- if(['idle','walk'].includes(p.st)&&sign(e.x-p.x)===p.face&&random()<GROW.guard[trLv('vit')-1]){p.guardT=16;p.inv=max(p.inv,10);p.vx=-p.face*3;say('가드!',40);sfx('r-step-38',.8);fxImpact(p.x+p.face*30,GY+p.z-130,0,.45,-p.face);return}
+ if(['idle','walk'].includes(p.st)&&sign(e.x-p.x)===p.face&&random()<GROW.guard[trLv('vit')-1]&&stamUse(STAM.guard,1)){p.guardT=16;p.inv=max(p.inv,10);p.vx=-p.face*3;say('가드!',40);sfx('r-step-38',.8);fxImpact(p.x+p.face*30,GY+p.z-130,0,.45,-p.face);return}
  G.waveHurt=G.stageHurt=true
  p.hp=max(0,p.hp-m.dmg);p.hurtN++;rumble(m.knock?.7:.5,m.knock?.8:.6,m.knock?150:80);p.hurtT=90;resetCombo();p.chainT=0;p.linked=false;p.mv=null
  p.face=-dir||p.face
  // 민첩성 훈련: 넘어질 공격을 맞아도 확률로 낙법 (몸을 추스르고 바로 선다)
- if((m.knock||p.hurtN>=3||p.y>0)&&p.hp>0&&random()<GROW.ukemi[trLv('agi')-1]){p.hurtN=0;recStart(p,'upper');setSt(p,'hurt');p.inv=max(p.inv,30);say('낙법!',45);fxDashLines(p,.3,20);return}
+ if((m.knock||p.hurtN>=3||p.y>0)&&p.hp>0&&random()<GROW.ukemi[trLv('agi')-1]&&stamUse(STAM.ukemi,1)){p.hurtN=0;recStart(p,'upper');setSt(p,'hurt');p.inv=max(p.inv,30);say('낙법!',45);fxDashLines(p,.3,20);return}
  if(m.knock||p.hurtN>=3||p.hp<=0||p.y>0){p.hurtN=0;recStart(p,'knockdown');setSt(p,'fall');if(p.hp<=0&&!G.ko&&!p.ko){p.ko=true;koStart(p)}}
  else{recStart(p,(m.box[2]+m.box[3])/2>125?'upper':'body');setSt(p,'hurt')}
 }
@@ -1214,7 +1222,7 @@ function cmdFor(btn,ctx){
   end('B')&&ctx.still?'pull':(end('U')||keys.ArrowUp)?'upper':null
  else if(btn==='X')k=end('DB')?'sweep':end('DF')?'spin':null
  if(!k||!cmdLv(k)){G.cmdFace=null;return null}
- if(MOVES['c_'+k].sp&&p.sp<100)return null
+ if(MOVES['c_'+k].sp&&(INPUT2?(!G.prac&&G.tick<(p.supCd||0)):p.sp<100))return null
  return k
 }
 // 연결 상태: p.str = {n: 이어 붙인 기술 수, used: 쓴 기술}
@@ -1232,7 +1240,7 @@ function cStart(k,link){
  // 맞힌 뒤 끊고 이어질 때만 빠른 판 (단독으로 쓸 때는 묵직하게)
  const fast=link&&(p.st==='atk'||p.st==='aatk')&&p.hitAny&&!MOVES['c_'+k].sp,key='c_'+k+(fast?'~':''),m=MOVES[key]
  if(link){if(!strCan(key))return false}
- if(m.sp){if(p.sp<100)return false;p.sp=0;if(k==='rain'){G.cutin=40}p.inv=max(p.inv,60);sfx('levelup',.45)}
+ if(m.sp){if(INPUT2){if((!G.prac&&G.tick<(p.supCd||0)))return false;p.supCd=G.tick+600}else{if(p.sp<100)return false;p.sp=0}if(k==='rain'){G.cutin=40}p.inv=max(p.inv,60);sfx('levelup',.45)}
  // 입력 v2: 커맨드를 넣는 동안 조금 위아래로 움직였으면 처음 자리로 되돌린다
  if(INPUT2&&!link&&p.y<=0){const h=cmdHist();if(h.length&&h[0].z!=null&&abs(p.z-h[0].z)<=24)p.z=h[0].z}
  cmdClear();tapInfo=null;dodgeReq=null;p.face=face||p.face
@@ -1247,7 +1255,7 @@ function pullCtx(){const p=G.p;if(G.prac)return true;return G.ents.some(e=>e.st=
 // 서 있을 때: 버튼을 누른 순간 방향 기록으로 기술을 고른다
 function cmdGround(){
  const p=G.p
- if(took('KeyA')){if(cmdLv('bob')){const wt=weaveTarget();cStart('bob',false);if(wt)weaveCounter(wt);return true}return false}
+ if(took('KeyA')){if(cmdLv('bob')&&stamUse(STAM.weave)){const wt=weaveTarget();cStart('bob',false);if(wt)weaveCounter(wt);return true}return false}
  for(const b of ['Z','X']){
   if(!peek('Key'+b))continue
   const fwd=p.face>0?keys.ArrowRight:keys.ArrowLeft
@@ -1604,10 +1612,11 @@ function hud(){
  push();oval(74,68,48,48,lemon,navy,5);ctx.clip();portrait(1,25,19,98,98);pop();oval(74,68,48,48,null,navy,4)
  txt('솔',130,45,19,'#fff','left',.7,'#fff');txt('0'+(G.stage+1)+'  '+chapters[G.stage],160,46,15,lemon,'left');txt(ceil(p.hp)+' / '+p.max,392,46,16,'#fff','right')
  bar(128,61,264,17,p.hp/p.max,gradient(128,0,392,0,'#61a29b','#a0d7bc'))
- bar(128,84,264,11,p.sp/100,p.sp>=100?lemon:mint)
+ const sf=INPUT2&&G.tick-(G.stamFail??-99)<40&&(G.tick>>2)%2,sc=INPUT2?(sf?'#ff5c7a':p.sp<25?'#ff9a6b':'#8fd8ff'):p.sp>=100?lemon:mint
+ bar(128,84,264,11,p.sp/100,sc,sf?'#7a2440':'#574264')
  bar(128,99,264,4,p.exp/expNeed(p.lv),lemon,'#2a3346');txt('Lv.'+p.lv,74,121,15,lemon,'center',4)
  if(G.expPop&&G.expPop.why)txt('+'+G.expPop.n+' EXP  '+G.expPop.why,640,200-(60-G.expPop.t)*.4,20,lemon,'center',5)
- txt('SP  '+floor(p.sp)+'%',136,123,17,p.sp>=100?lemon:mint,'left',5)
+ if(INPUT2)txt('기력  '+floor(p.sp),136,123,17,sc,'left',5);else txt('SP  '+floor(p.sp)+'%',136,123,17,p.sp>=100?lemon:mint,'left',5)
  txt(p.cd>0?'회피 대기':'회피 가능',387,123,17,p.cd>0?'#bbb':'white','right',5)
  txt(String(round(G.score)).padStart(7,'0'),1058,48,34,cream,'right',5,navy,'Impact')
  // 보스 체력 / 마지막으로 때린 적
@@ -2798,8 +2807,8 @@ function overlay(){
  if(mode==='help'){
   dimLeft()
   dtxt('조작법',84,86,58,'#fff');dtxt('적 발밑 원이 금색이 되는 순간  ←← 백대시  또는  A 위빙  =  카운터',90,140,22,'#ffc2d6')
-  let rows=[['방향키','이동 (위아래로 깊이를 맞춰야 맞는다)'+(INPUT2?'  ·  ↑↓는 조금 눌러야 걷는다':'')],['Z  펀치','잽 잽 잽 → 레프트 훅 → 라이트 훅 (5연타)  /  ↑+Z 어퍼컷 (적중 후 C로 공중 추격)'],['X  킥','약 약 약 → 옆차기 → 상단차기 → 뒤돌려차기 (6연타)  /  '+(INPUT2?'↑↓X':'↓+X')+' 내려찍기'],['C  점프','공중 Z 무릎 2번  /  공중 X 내려찍기'],['→→  대시','누르고 있으면 달리기  /  달리며 X 옆돌려차기'],['←←  백스텝','무적 회피. 금색 순간에 쓰면 반격  /  '+(INPUT2?'A + ↑↓ 옆걸음':'↑↑ ↓↓ 옆 회피')],['A  위빙','몸을 숙여 피하기. 금색 순간 = 위빙 카운터, 이어서 Z'],['Z + X','회오리 차기 (체력 소모)  /  ↓→↓→ Z+X 초필살 (SP 100)'],['Esc  M  F','일시정지  /  소리  /  전체 화면']]
-  rows.forEach(([k,t],i)=>{let y=196+i*50;dtxt(k,300,y,25,'#ffc2d6','right');prose(t,330,y,18,'#f4f0f8')})
+  let rows=[['방향키','이동 (위아래로 깊이를 맞춰야 맞는다)'+(INPUT2?'  ·  ↑↓는 조금 눌러야 걷는다':'')],['Z  펀치','잽 잽 잽 → 레프트 훅 → 라이트 훅 (5연타)  /  ↑+Z 어퍼컷 (적중 후 C로 공중 추격)'],['X  킥','약 약 약 → 옆차기 → 상단차기 → 뒤돌려차기 (6연타)  /  '+(INPUT2?'↑↓X':'↓+X')+' 내려찍기'],['C  점프','공중 Z 무릎 2번  /  공중 X 내려찍기'],['→→  대시','누르고 있으면 달리기  /  달리며 X 옆돌려차기'],['←←  백스텝','무적 회피. 금색 순간에 쓰면 반격  /  '+(INPUT2?'A + ↑↓ 옆걸음':'↑↑ ↓↓ 옆 회피')],['A  위빙','몸을 숙여 피하기. 금색 순간 = 위빙 카운터, 이어서 Z'],['Z + X','회오리 차기 (체력 소모)  /  ↓→↓→ Z+X 초필살 '+(INPUT2?'(10초에 한 번)':'(SP 100)')],['Esc  M  F','일시정지  /  소리  /  전체 화면'],...(INPUT2?[['기력','달리기·대시·백스텝·옆걸음·위빙·가드·낙법에 쓰임. 쉬면 차고, 완벽 회피·카운터로 되찾는다']]:[])]
+  rows.forEach(([k,t],i)=>{let y=190+i*(rows.length>9?46:50);dtxt(k,300,y,25,'#ffc2d6','right');prose(t,330,y,18,'#f4f0f8')})
   backLink(returnMode==='title'?'처음 화면으로':'돌아가기',()=>go(returnMode))
  }else if(mode==='pause'){
   pauseMenu()
