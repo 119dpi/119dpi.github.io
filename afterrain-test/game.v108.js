@@ -1527,7 +1527,6 @@ function mpStep(e){const p=G.p,m=e.mp;m.t++
  if(m.t>=m.d.last){e.mp=null;e.y=0;setSt(e,'idle')}}
 // 바닥 경고(팩 warning) + 기술 이름, 그리고 셀 그리기
 function mpDraw(e){const m=e.mp;if(!m)return;const v=Midboss.pose(m),img=MP.art[m.id]
- if(!e.evaded&&Midboss.zone(m)){push();ctx.translate(-G.cam,GY);Midboss.warning(ctx,m,inWindow(e));pop()}
  push();move(e.x-G.cam,GY+e.z-v.z);scale(e.face,1);if(e.flash>0)ctx.filter='brightness(1.6)'
  if(img.complete)ctx.drawImage(img,(v.frame%4)*MP.cw,(v.frame>>2)*MP.ch,MP.cw,MP.ch,-MP.px,-MP.py,MP.cw,MP.ch);pop()
  if(Midboss.zone(m))txt(m.d.name,e.x-G.cam,GY+e.z-v.z-262,18,lemon,'center',5)}
@@ -1535,6 +1534,15 @@ function mpDraw(e){const m=e.mp;if(!m)return;const v=Midboss.pose(m),img=MP.art[
 function mpHit(e,key){if(e.st!=='mp'||!e.mp)return false
  if(e.mp.id==='SonnetCounter'&&e.mp.t>=10&&e.mp.t<24&&atkKind(key)==='p'){fxTag(e,'위빙','#ffd27a');G.p.hitAny=true;return true}
  mpStop(e);setSt(e,'idle');return false}
+// 모든 적의 공격 예고를 팩과 같은 바닥 가이드로 (사용자: 예시처럼 바닥에 패턴 가이드). 테스트판 전용
+// 범위 = 공격 판정 + 돌진 거리, 차오르는 정도 = 준비 동작 진행, 카운터 타이밍이면 금색
+function zoneGuide(e,gold){const m=EMOVES[e.mvKey];if(!m||!m.box)return
+ const reach=m.box[1]+(m.travel||0)+(m.lunge?m.lunge*seqLen(m.act)*.8:0),from=-31,ry=TUNE.zr+8,q=clamp(e.pt/max(1,e.phLen),0,1)
+ push();move(e.x-G.cam,GY+e.z);scale(e.face,1)
+ ctx.strokeStyle=gold?'#ffe079':'#ffd1cb';ctx.fillStyle=gold?'#ffbd343d':'#ff2a493f';ctx.lineWidth=gold?4:2
+ ctx.beginPath();ctx.rect(from,-ry,reach-from,ry*2);ctx.fill();ctx.stroke();ctx.clip();ctx.fillStyle=gold?'#ffd84a44':'#ff3c685c'
+ ctx.fillRect(from,-ry,(reach-from)*q,2*ry);for(let a=8;a<reach-12;a+=38){ctx.beginPath();ctx.moveTo(a,-8);ctx.lineTo(a+9,0);ctx.lineTo(a,8);ctx.stroke()}
+ pop()}
 // ───────────────────────── 그리기 ─────────────────────────
 const SHEETS={}
 // 패거리 대역: 피부색은 두고 나머지 색만 돌려 다른 인물처럼 보이게 한다 (임시)
@@ -1698,6 +1706,8 @@ function world(){
  drawRipples()
  let p=G.p,list=[p,...G.ents].filter(o=>o.st!=='kc').sort((a,b)=>a.z-b.z||(a===p?1:-1))
  for(let o of list)if(!(o.st==='dead'&&o.t%6<3))shadow(o)
+ // 바닥 가이드는 그림자와 같이 먼저 깐다 (캐릭터 발을 덮지 않게)
+ if(TESTB)for(const e of G.ents){if(e.st==='atk'&&e.ph==='wind'&&!e.evaded&&e.phLen>0&&danger(e))zoneGuide(e,inWindow(e));if(e.st==='mp'&&e.mp&&!e.evaded&&Midboss.zone(e.mp)){push();ctx.translate(-G.cam,GY);Midboss.warning(ctx,e.mp,inWindow(e));pop()}}
  // 젖은 바닥 반사 (예시처럼 아래로 뒤집어 흐리게)
  for(let o of list){if(o.y>=186||o.st==='down'||o.st==='dead')continue;let a=.157*(1-o.y/186)
   if(o===p)drawSprite('sol','sol',playerFrame(p),p.x,p.z,p.y,p.face,{alpha:a,reflect:1})
@@ -1731,7 +1741,7 @@ function world(){
    drawSprite(e.sheet,e.meta,fr,e.x+sx2,e.z,e.y+(e.st==='atk'&&e.lift||0),e.face,opt)
    // 카운터 타이밍 표시: 발밑 금색 고리 + 머리 위 '!' (깜빡임 없이 확실하게)
    // 카운터 게이지: 공격 준비 동안 발밑에 옅게 차오른다. 끝의 금색 구간에 백대쉬(←←) 또는 위빙(A)
-   if(e.st==='atk'&&e.ph==='wind'&&!e.evaded&&e.phLen>0&&danger(e))ctrGauge(e,win)
+   if(!TESTB&&e.st==='atk'&&e.ph==='wind'&&!e.evaded&&e.phLen>0&&danger(e))ctrGauge(e,win)
    if(e.type.guard&&e.open>0&&e.hp>0&&e.st!=='down'&&G.tick%20<12)txt('빈틈!',e.x-G.cam,GY+e.z-262,20,lemon,'center',5)
    if(e.st==='guard'){push();move(e.x-G.cam+e.face*38,GY+e.z-130);ctx.globalAlpha=.55;oval(0,0,18,64,null,ice,4);pop()}
   }
