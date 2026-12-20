@@ -384,12 +384,21 @@ const ranks=['D','C','B','A','S','SS','SSS'],rankColors=['#fff','#91d9ff',mint,'
 // ── 입력 ──
 const keys={},pressAt={}
 let tapInfo=null,dodgeReq=null,specialReq=0,lastTap={}
+// 입력 v2 (테스트판 전용: 주소에 afterrain-test 또는 ?input2): ↑↓ 짧게 톡 = 커맨드 입력만, 6틱 이상 눌러야 위아래로 걷는다.
+// 옆걸음은 A+↑/↓, ↓X 내려찍기는 ↓를 막 누른 직후(걷기 전)나 쓰러진 적 근처에서만
+const INPUT2=/afterrain-test|[?&]input2/.test(location.pathname+location.search),dirT={}
+function zDir(){if(!INPUT2)return (keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);const h=c=>keys[c]&&G.tick-(dirT[c]??-99)>=6;return (h('ArrowDown')?1:0)-(h('ArrowUp')?1:0)}
+function downAxe(){if(!keys.ArrowDown)return false;if(!INPUT2)return true;const p=G.p
+ if(G.tick-(dirT.ArrowDown??-99)<=10)return true
+ return G.ents.some(e=>(e.st==='down'||e.st==='fall')&&abs(e.x-p.x)<170&&abs(e.z-p.z)<TUNE.zr+30)}
 function took(code){let t=pressAt[code];if(t!==undefined&&G.tick-t<=TUNE.buffer){delete pressAt[code];return true}return false}
 function peek(code){let t=pressAt[code];return t!==undefined&&G.tick-t<=TUNE.buffer}
 function gameKey(code){
  const dirs={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}
  if(dirs[code]){
   let [x,z]=dirs[code],p=G.p
+  dirT[code]=G.tick
+  if(INPUT2&&z){if(keys.KeyA){dodgeReq={x:0,z,face:p.face,t:G.tick};tapInfo=null;cmdNote(code);return}if(tapInfo&&tapInfo.code===code)tapInfo=null}
   // 가까운 적 쪽으로 두 번 = 항상 대시 (등지고 있다가 적 쪽으로 →→ 하면 백스텝이 나가던 문제)
   // 첫 입력을 8틱 넘게 눌렀으면(걸어서 돌아선 것) 지금 바라보는 방향 기준 → 그쪽으로 대시. 짧게 톡톡이면 처음 바라보던 방향 기준
   if(tapInfo&&tapInfo.code===code&&G.tick-tapInfo.t<=16){const held=(tapInfo.up??G.tick)-tapInfo.t;dodgeReq={x,z,face:x&&cmdRef(0)===x?x:held>8?p.face:tapInfo.face,t:G.tick};tapInfo=null}
@@ -397,6 +406,7 @@ function gameKey(code){
   cmdNote(code)
   return
  }
+ if(INPUT2&&code==='KeyA'&&(keys.ArrowUp||keys.ArrowDown)){dodgeReq={x:0,z:keys.ArrowDown?1:-1,face:G.p.face,t:G.tick};return}
  if(code==='KeyZ'||code==='KeyX'){
   let other=code==='KeyZ'?'KeyX':'KeyZ'
   if(keys[other]&&lastTap[other]!==undefined&&G.tick-lastTap[other]<=6){delete pressAt[other];delete lastTap[other];specialReq=G.tick;return}
@@ -502,7 +512,7 @@ function hittable(e){return e.st!=='dead'&&e.st!=='down'&&e.st!=='getup'&&e.st!=
 function nextOf(f,first){let p=G.p,n=p.chainT>0&&p.chainNext;return n&&MOVES[n]&&MOVES[n].f===f&&moveOpen(n)?n:first}
 function xMove(){
  let p=G.p
- if(keys.ArrowDown)return 'axe'
+ if(downAxe())return 'axe'
  return nextOf('k','front')
 }
 function startDodge(r){
@@ -578,7 +588,7 @@ function updPlayer(){
  if(p.inv>0)p.inv--;if(p.cd>0)p.cd--;if(p.hurtT>0)p.hurtT--;else p.hurtN=0
  if(p.chainT>0){p.chainT--;if(!p.chainT){p.chainNext=null;p.linked=false}}
  if(dodgeReq&&G.tick-dodgeReq.t>TUNE.buffer)dodgeReq=null
- let ix=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),iz=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0)
+ let ix=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),iz=zDir()
  let fast=(p.sk.fast?1.15:1)*GROW.mspd[trLv('agi')-1]  // 민첩성 훈련: 이동·달리기
  if(p.guardT>0)p.guardT--
  switch(p.st){
@@ -653,10 +663,10 @@ function updPlayer(){
   // (↓← 같은 커맨드를 넣는 중이면 돌지 않는다)
   if(canChain&&ix&&ix!==p.face&&(peek('KeyZ')||peek('KeyX'))&&m.f!=='c'&&!cmdHist().some(e=>e.k==='ArrowDown'||e.k==='ArrowUp')){p.face=ix;if(took('KeyZ')){startMove('jab');break}took('KeyX');startMove('front');break}
   // 펀치 2타째부터 맞힌 뒤 X: 날아차기 연출(영상 fight.js)로 이어진다. 연출을 못 걸면 발차기 연타로
-  if(canChain&&['jab2','jab3','lhook','rhook'].includes(p.mv)&&p.hitAny&&peek('KeyX')&&!keys.ArrowDown){took('KeyX');if(moveOpen('cine')&&kcTry(30)){if(G.prac)pracMark('CINE');break}startMove('k2');break}
+  if(canChain&&['jab2','jab3','lhook','rhook'].includes(p.mv)&&p.hitAny&&peek('KeyX')&&!downAxe()){took('KeyX');if(moveOpen('cine')&&kcTry(30)){if(G.prac)pracMark('CINE');break}startMove('k2');break}
   if(canChain&&m.f!=='r'&&peek('KeyZ')){took('KeyZ');let n=m.f==='p'&&m.next?m.next:'jab';startMove(n);break}
   // X 연타: 앞차기 → 약 킥들 → 옆차기 → 하이킥 → 뒤돌려차기 (원래 킥 연타)
-  if(canChain&&p.mv==='front'&&p.hitAny&&peek('KeyX')&&!keys.ArrowDown){took('KeyX');startMove('k2');break}
+  if(canChain&&p.mv==='front'&&p.hitAny&&peek('KeyX')&&!downAxe()){took('KeyX');startMove('k2');break}
   if(canChain&&peek('KeyX')){took('KeyX');p.chainNext=m.f==='k'?m.next:null;p.chainT=TUNE.chainT;startMove(xMove());break}
   // 킥을 헛치면 마지막 자세로 14틱 더 묶인다 (후딜). 그동안 연계·회피 불가
   if(p.t>=L&&atkKind(p.mv)==='k'&&!p.hitAny&&p.y<=1&&p.t<L+14){p.vx=0;break}
@@ -1177,7 +1187,7 @@ function cmdNote(code){
  const p=G.p;if(!p)return
  const h=G.dh||(G.dh=[]),now=G.tick
  while(h.length&&now-h[0].t>CMD_WIN)h.shift()
- h.push({k:code,t:now,face:p.face})
+ h.push({k:code,t:now,face:p.face,z:p.z})
  if(h.length>8)h.shift()
 }
 // 방향 기록: 각 입력은 누를 때 보던 쪽을 기억한다. 커맨드는 그 커맨드의 첫 입력 때 보던 쪽 기준으로 읽는다
@@ -1219,6 +1229,8 @@ function cStart(k,link){
  const fast=link&&(p.st==='atk'||p.st==='aatk')&&p.hitAny&&!MOVES['c_'+k].sp,key='c_'+k+(fast?'~':''),m=MOVES[key]
  if(link){if(!strCan(key))return false}
  if(m.sp){if(p.sp<100)return false;p.sp=0;if(k==='rain'){G.cutin=40}p.inv=max(p.inv,60);sfx('levelup',.45)}
+ // 입력 v2: 커맨드를 넣는 동안 조금 위아래로 움직였으면 처음 자리로 되돌린다
+ if(INPUT2&&!link&&p.y<=0){const h=cmdHist();if(h.length&&h[0].z!=null&&abs(p.z-h[0].z)<=24)p.z=h[0].z}
  cmdClear();tapInfo=null;dodgeReq=null;p.face=face||p.face
  startMove(key);p.face=face||p.face
  if(k==='rush'||k==='rain'){fxSplash(p.x,p.z,1.2,-p.face);fxDashLines(p,.3,20)}
@@ -1256,7 +1268,7 @@ function cmdCancel(p){
  if(!btn)return false
  const k=cmdFor(btn,{near:false,hold:false,still:false})
  // 커맨드가 아니면: 커맨드 기술 뒤의 Z / X 는 기본 펀치·킥 연타로 이어진다
- if(!k){if(m.f!=='c'||btn==='ZX')return false;const base=btn==='Z'?'jab':(keys.ArrowDown?'axe':'front');if(!strCan(base))return false;took('Key'+btn);cmdClear();startMove(base);return true}
+ if(!k){if(m.f!=='c'||btn==='ZX')return false;const base=btn==='Z'?'jab':(downAxe()?'axe':'front');if(!strCan(base))return false;took('Key'+btn);cmdClear();startMove(base);return true}
  if(k===MOVES[p.mv].cmd||!strCan('c_'+k))return false
  if(btn==='ZX')specialReq=0;else took('Key'+btn)
  dodgeReq=null
