@@ -392,7 +392,7 @@ const keys={},pressAt={}
 let tapInfo=null,dodgeReq=null,specialReq=0,lastTap={}
 // 입력 v2 (테스트판 전용: 주소에 afterrain-test 또는 ?input2): ↑↓ 짧게 톡 = 커맨드 입력만, 6틱 이상 눌러야 위아래로 걷는다.
 // 옆걸음은 ↑↑/↓↓ (공격 중·직후 제외) 또는 A+↑/↓, ↓↓Z 는 옆걸음을 취소하고 원래 줄에서 기술. 내려찍기는 ↑↓X (쓰러진 적 근처에서는 ↓X도)
-const INPUT2=/afterrain-test|[?&]input2/.test(location.pathname+location.search),dirT={}
+const TESTB=/afterrain-test|[?&]input2/.test(location.pathname+location.search),INPUT2=true,dirT={}  // INPUT2: 테스트판 규칙, 2026-12-20 본 베타에도 적용 (사용자). TESTB: 테스트판 전용 실험
 // 사용자: 타격 중에는 ↑↓가 이동보다 커맨드 우선 — 공격 중과 공격이 끝난 뒤 20틱은 ↑↓로 걷지 않고 옆걸음도 안 나간다
 // 기력 (테스트판): SP를 기술에서 떼고 이동·방어 스태미나로. 사용자: 달리기가 무한인 게 말이 안 됨
 // 달리기 초당 21, 대시 12, 백스텝 15, 옆걸음 12, 위빙 10, 자동 가드 8, 낙법 20. 0.5초 쉬면 초당 30 회복. 완벽 회피·카운터는 +25
@@ -809,7 +809,7 @@ function hitEnemy(e,m,hb){
  if(e.type.opus&&!p.wcJab&&e.st!=='down'&&e.st!=='fall'&&e.st!=='getup'&&opDefend(e,key,dir,hx,hy))return
  if(e.type.opus&&e.st==='fall'&&(e.jug=(e.jug||0)+1)>3){if(e.jug===4){fxTag(e,'공중 낙법','#9fd8ff');resetCombo()}e.inv=max(e.inv,8);p.hitAny=true;return} // 오수진: 띄운 뒤 공중 추가타는 세 번까지
  if(e.type.guard&&front&&e.open<=0&&['idle','walk','guard'].includes(e.st)&&!['super','rush','spin'].includes(key)){
-  const gk=atkKind(key)==='k';e.guardN+=gk?2:1;setSt(e,'guard');if(gk){e.vx=dir*7;fxTag(e,'가드 흔들기','#9fd8ff')}else e.vx=dir*4;fxImpact(hx,hy,0,.45,-dir);sfx('kick0',.45);fxBeat(.45)
+  const gk=atkKind(key)==='k';e.guardN+=gk?2:1;setSt(e,'guard');mbGuarded(e);if(gk){e.vx=dir*7;fxTag(e,'가드 흔들기','#9fd8ff')}else e.vx=dir*4;fxImpact(hx,hy,0,.45,-dir);sfx('kick0',.45);fxBeat(.45)
   if(e.guardN>=4){e.guardN=0;e.open=80;setSt(e,'hurt');e.stun=40;say('가드 붕괴!',50);fxImpact(hx,hy,0,1.2,dir);sfx('kick1',.9);fxBeat(1.2)}
   p.hitAny=true;return
  }
@@ -916,6 +916,7 @@ function pickMove(e){
  let p=G.p,t=e.type,dx=abs(p.x-e.x)
  if(t.w2)return w2Pick(e)
  if(t.opus)return opPick(e)
+ {const k=mbPick(e);if(k)return k}
  if(t.boss&&p.y>40&&dx<160)return 'upper'
  let list=t.moves
  if(dx>200){let far=list.filter(k=>k==='slide'||k==='rush');if(far.length&&random()<.7)return far[floor(random()*far.length)]}
@@ -923,7 +924,7 @@ function pickMove(e){
 }
 function startEAtk(e,key){
  e.mvKey=key;setSt(e,'atk');e.ph='wind';e.pt=0;e.ax0=e.x;e.evaded=false;e.hitDone=false;e.cued=false
- e.phLen=round(seqLen(EMOVES[key].wind)*e.type.wind*(e.type.opus?1:G.stage>=2?.85:1));e.face=sign(G.p.x-e.x)||e.face
+ e.phLen=round(seqLen(EMOVES[key].wind)*e.type.wind*(e.type.opus?1:G.stage>=2?.85:1)*(e.rage?MB.rageWind:1));e.rescue=0;e.t0=G.tick;if(EMOVES[key].tag)fxTag(e,EMOVES[key].tag,'#ffd27a');e.face=sign(G.p.x-e.x)||e.face
  if(e.type.boss||key==='slide'||key==='rush')sound('warn');if(key==='opus_fly')fxTag(e,'날아차기!','#ffd27a')
 }
 function directTokens(){
@@ -958,6 +959,7 @@ function updEnemy(e,i){
   // 연습 더미: 걸어 다니지 않고 제자리에 선다 (카운터 연습 때만 움직인다)
   if(e.dummy&&e.rest>50){e.vx=e.vz=0;if(e.st!=='idle')setSt(e,'idle');break}
   if(t.opus&&(opAA(e)||opPounce(e)))break
+  if(mbTick(e))break
   if(e.tok){
    if(!e.next)e.next=pickMove(e)
    let r=eRange(e.next),side=e.flank||(sign(e.x-p.x)||e.slot)
@@ -965,7 +967,7 @@ function updEnemy(e,i){
    let lunge=e.next==='slide'||e.next==='rush'
    let inRange=lunge?abs(dx)>110&&abs(dx)<r+40:abs(abs(dx)-r*.82)<26
    if(inRange&&abs(dz)<=9&&e.cd<=0&&p.st!=='down'&&p.st!=='getup'){e.flank=0;e.vx=e.vz=0;startEAtk(e,e.next);e.next=null;break}
-   let sp=t.opus&&abs(dx)>280?t.run*1.3:t.walk*(e.flank?1.25:1)
+   let sp=t.opus&&abs(dx)>280?t.run*1.3:e.rescue?t.run:t.walk*(e.flank?1.25:1)*(e.rage?MB.rageWalk:1)
    e.vx=clamp((tx-e.x)*.08,-sp,sp);e.vz=clamp((tz-e.z)*.1,-sp*.8,sp*.8)
    if(e.flank&&abs(tx-e.x)<30)e.flank=0
   }else{
@@ -996,13 +998,13 @@ function updEnemy(e,i){
   }else if(e.ph==='rec'){
    e.vx*=.75
    if(e.pt>=seqLen(m.rec)){
-    if(m.then&&(e.hitDone||random()<.6)){startEAtk(e,m.then);break}
-    setSt(e,'idle');e.cd=t.opus?rand(10,26)-opPh(e)*6+(e.hitDone?0:8):t.boss?rand(32,60):rand(35,85);e.open=t.guard?55:0
+    if(m.then&&(m.always||e.hitDone||random()<.6)){startEAtk(e,m.then);break}
+    setSt(e,'idle');e.cd=(t.opus?rand(10,26)-opPh(e)*6+(e.hitDone?0:8):t.boss?rand(32,60):rand(35,85))*(e.rage?MB.rageCd:1);e.open=t.guard?55:0
     if(!t.boss&&random()<.5){e.tok=false;e.rest=rand(50,130)}
    }
   }else{setSt(e,'idle')}
   break}
- case 'guard':{e.vx*=.8;e.vz=0;const R=EREC[e.meta];if(R){const c=R.clips.guard;e.pose=c[min(e.t-1,c.length-1)][0]||null}if(e.t>=(R?R.clips.guard.length-3:12))setSt(e,'idle');break}
+ case 'guard':{e.vx*=.8;e.vz=0;if(e.gcT&&G.tick>=e.gcT){e.gcT=0;e.face=sign(p.x-e.x)||e.face;startEAtk(e,'luna_ck');break}const R=EREC[e.meta];if(R){const c=R.clips.guard;e.pose=c[min(e.t-1,c.length-1)][0]||null}if(e.t>=(R?R.clips.guard.length-3:12))setSt(e,'idle');break}
  case 'hurt':{e.vx*=.82;e.vz=0
   // Enemy-Reactions-Pack 피격 클립: 상단(high)·몸통(body)·비틀(stagger). 경직이 클립보다 길면 맞은 자세를 그만큼 더 붙잡는다
   {const R=EREC[e.meta],c=R&&R.clips[e.hk==='stagger'?'stagger':e.hk==='hurtLo'?'body':'high']
@@ -1365,6 +1367,38 @@ const MOB_EXTRA=[
   [['street','L',130,250],['track','R',50,270],['gyaru','L',110,300],['riot','R',160,330]],
   [['gyaru','L',150,'half'],['fox','R',40,'half'],['street','L',100,'half']]]]
 if(INPUT2)MOB_EXTRA.forEach((st,i)=>st.forEach((add,j)=>STAGES[i].waves[j].spawns.push(...add)))
+// ── 중간보스 개편 (소지현·우나현, 테스트 빌드 INPUT2 전용) ──
+// 지금 있는 그림(정지 포즈)으로 행동만 바꾼다. 새 공격 시트가 오면 EMOVES의 wind/act/rec만 바꿔 끼우면 된다.
+// 소지현: 아머를 낀 3연타 (맞아도 안 멈춤, 킥에는 깨짐) / 우나현: 가드 뒤 바로 반격 킥
+// 둘이 같이: 협공(한 명이 맞히면 다른 한 명이 바로 이어 침), 구출(동료가 콤보를 맞으면 달려와 끊음), 포위(같은 쪽이면 한 명은 뒤로)
+// 체력 절반 이하: 분노 (준비 동작 ×0.75, 걷기 ×1.3, 공격 간격 ×0.6)
+Object.assign(EMOVES,{
+ son_c1:{wind:[['N9',10]],act:[['N10',4]],rec:[['N11',4]],box:[10,96,128,186],dmg:6,stun:18,kb:2,heavy:true,then:'son_c2',always:1,tag:'3연타!',nm:'JAB'},
+ son_c2:{wind:[['N8',6]],act:[['O2',5]],rec:[['N11',4]],box:[0,100,108,196],dmg:7,stun:18,kb:3,heavy:true,then:'son_c3',always:1,lunge:5,nm:'BODY'},
+ son_c3:{wind:[['O3',10]],act:[['O6',7]],rec:[['O0',22]],box:[18,140,110,196],dmg:12,knock:'down',lv:6,lx:7,heavy:true,nm:'KICK'},
+ luna_ck:{wind:[['O3',5]],act:[['O6',7]],rec:[['O0',16]],box:[18,140,110,196],dmg:12,knock:'down',lv:6,lx:7,tag:'반격!',nm:'COUNTER'}
+})
+const MB={rescueHits:3,rescueCd:300,guardCounter:[.45,.7],guardDelay:7,rageWind:.75,rageWalk:1.3,rageCd:.6}
+const isMid=e=>TESTB&&e.type.boss&&!e.type.opus&&!e.type.w2
+const mbPartner=e=>G.ents.find(o=>o!==e&&isMid(o)&&o.hp>0&&o.st!=='dead')
+function mbPick(e){if(!isMid(e))return null;const p=G.p,dx=abs(p.x-e.x),son=e.typeKey==='sonnet'
+ if(dx>200)return random()<.6?'rush':son?'slide':null
+ if(son)return random()<.5?'son_c1':random()<.5?'kick':'jab2'
+ return random()<.5?'kick':'jab2'}
+// 대기/걷기 중 매 틱. true면 이번 틱은 여기서 처리 끝
+function mbTick(e){if(!isMid(e))return false;const p=G.p,o=mbPartner(e),dx=p.x-e.x,dz=p.z-e.z
+ e.gcT=0
+ if(!e.rage&&e.hp<=e.maxhp*.5){e.rage=1;fxTag(e,'분노!','#ff6b8a');sound('warn')}
+ if(!o)return false
+ // 구출: 동료가 콤보를 맞고 있으면 달려와 끊는다
+ if(['hurt','fall'].includes(o.st)&&G.hits>=MB.rescueHits&&!(e.resT>G.tick)&&!['down','getup'].includes(p.st)){e.resT=G.tick+MB.rescueCd;e.rescue=1;e.next='rush';e.tok=true;e.cd=0;e.flank=0;fxTag(e,'구출!','#ffd27a')}
+ // 협공: 동료의 공격이 맞으면 바로 이어 친다
+ if(o.st==='atk'&&o.hitDone&&p.st==='hurt'&&o.fuId!==o.t0&&abs(dx)<210&&abs(dz)<22&&e.cd<=14){o.fuId=o.t0
+  e.face=sign(dx)||e.face;e.vx=e.vz=0;startEAtk(e,abs(dx)<150?(e.typeKey==='sonnet'?'son_c3':'luna_ck'):'rush');fxTag(e,'협공!','#ffd27a');return true}
+ // 포위: 같은 쪽에 있으면 먼 쪽이 뒤로 돌아간다 (동료가 공격 중이어도)
+ if(!e.flank&&!e.rescue&&sign(e.x-p.x)===sign(o.x-p.x)&&abs(e.x-p.x)>abs(o.x-p.x)+20)e.flank=-sign(e.x-p.x)
+ return false}
+function mbGuarded(e){if(TESTB&&e.typeKey==='luna'&&!e.gcT&&random()<MB.guardCounter[e.rage?1:0])e.gcT=G.tick+MB.guardDelay}
 // ───────────────────────── 그리기 ─────────────────────────
 const SHEETS={}
 // 패거리 대역: 피부색은 두고 나머지 색만 돌려 다른 인물처럼 보이게 한다 (임시)
