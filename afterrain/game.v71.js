@@ -329,6 +329,15 @@ function opRoll(e){const now=G.tick,ph=opPh(e)
 function opWake(e){const p=G.p,d=abs(p.x-e.x)
  if(e.hp<=0||d>460||abs(p.z-e.z)>40||p.st==='down'||p.st==='getup')return false
  e.face=sign(p.x-e.x)||e.face;startEAtk(e,d<230?'opus_lance':'opus_fly');e.inv=e.phLen;fxTag(e,'기상 반격!','#ffd27a');return true}
+// 사정거리에 들어오면 쉬지 않고 바로 친다 (자리 잡기 기다리지 않음). 거리에 맞는 기술로
+function opPounce(e){const p=G.p,d=abs(p.x-e.x),dz=abs(p.z-e.z)
+ if(e.cd>6||dz>14||['down','getup','fall'].includes(p.st)||p.inv>20)return false
+ let k=null
+ if(d<150)k=random()<.5?'opus_axe':OP_STORM?'opus_gale':'opus_spin'
+ else if(d<215)k='opus_lance'
+ else if(d<330&&d>270)k='opus_fly'
+ if(!k)return false
+ e.vx=e.vz=0;e.next=null;e.face=sign(p.x-e.x)||e.face;startEAtk(e,k);return true}
 // 대공: 솔이 점프해서 가까이 오면 (점프마다 한 번 판정) 확률로 뒤꿈치 내려찍기
 function opAA(e){const p=G.p
  if(p.y<=0||['fall','hurt','down','getup','kc','counter'].includes(p.st)){if(p.y<=0)e.aaJ=false;return false}
@@ -542,6 +551,10 @@ function ykey(K,t){if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<
 function lateKnock(p,m){for(let e of p.hitList)if(e.st==='hurt'&&e.hp>0){setSt(e,'fall');e.juggle=1;e.y=1;e.vy=m.late.lv;e.vx=p.face*m.late.lx;e.blast=true;e.blastHit=new Set([e]);sfx('kick6');fxBeat(1.1)}}
 function updPlayer(){
  let p=G.p;p.t++
+ if(p.wc)weaveTick(p)
+ // 위빙 카운터는 공격 중에도 바로 (게이지 끝 타이밍에 A)
+ if(!p.wc&&p.y<=0&&peek('KeyA')&&['idle','walk','run','atk','brake','land'].includes(p.st)&&cmdLv('bob')){const wt=weaveTarget();if(wt){took('KeyA');p.mv=null;setSt(p,'idle');cStart('bob',false);weaveCounter(wt)}}
+ if(p.ctr&&p.mv!=='rush')p.ctr=false
  if(p.inv>0)p.inv--;if(p.cd>0)p.cd--;if(p.hurtT>0)p.hurtT--;else p.hurtN=0
  if(p.chainT>0){p.chainT--;if(!p.chainT){p.chainNext=null;p.linked=false}}
  if(dodgeReq&&G.tick-dodgeReq.t>TUNE.buffer)dodgeReq=null
@@ -665,7 +678,7 @@ function updPlayer(){
   if(p.t===9){sfx('dash',.6);fxSplash(p.x,p.z,.6,-p.face)}
   p.face=sign(e.x-p.x)||p.face
   p.vx=p.face*26;p.vz=clamp((e.z-p.z)*.5,-14,14);trail(p,'U7','sol','sol')
-  if(abs(e.x-p.x)<=92||p.t>34){p.vx=0;startMove('rush');p.inv=24}
+  if(abs(e.x-p.x)<=92||p.t>34){p.vx=0;startMove('rush');p.inv=24;p.ctr=true}
   break}
  case 'hurt':{recTick(p);if(p.t>=SOLREC[p.clip].length-1)setSt(p,'idle');break}
  case 'fall':{recTick(p);if(p.t>=SOLREC.knockdown.length-1){setSt(p,'down')}break}
@@ -738,7 +751,8 @@ function hitEnemy(e,m,hb){
   if(e.y<=0&&!e.type.boss){const tx=p.tipW.x+dir*(TUNE.hurtBox[1]-CONTACT_IN);e.x+=dir*clamp((tx-e.x)*dir,-22,18)}}
  // 루나 가드: 앞에서 오는 일반 공격을 막는다. 공격 직후 빈틈, 뒤, 필살기, 카운터는 통한다
  let front=sign(p.x-e.x)===e.face
- if(e.type.opus&&e.st!=='down'&&e.st!=='fall'&&e.st!=='getup'&&opDefend(e,key,dir,hx,hy))return
+ if(p.ctr&&key==='rush'&&ctrPush(e,m,dir,hx,hy))return
+ if(e.type.opus&&!p.wcJab&&e.st!=='down'&&e.st!=='fall'&&e.st!=='getup'&&opDefend(e,key,dir,hx,hy))return
  if(e.type.opus&&e.st==='fall'&&(e.jug=(e.jug||0)+1)>3){if(e.jug===4){fxTag(e,'공중 낙법','#9fd8ff');resetCombo()}e.inv=max(e.inv,8);p.hitAny=true;return} // 오수진: 띄운 뒤 공중 추가타는 세 번까지
  if(e.type.guard&&front&&e.open<=0&&['idle','walk','guard'].includes(e.st)&&!['super','rush','spin'].includes(key)){
   const gk=atkKind(key)==='k';e.guardN+=gk?2:1;setSt(e,'guard');if(gk){e.vx=dir*7;fxTag(e,'가드 흔들기','#9fd8ff')}else e.vx=dir*4;fxImpact(hx,hy,0,.45,-dir);sfx('kick0',.45);fxBeat(.45)
@@ -752,7 +766,7 @@ function hitEnemy(e,m,hb){
   koMark(e)
   return}
  const kind=atkKind(key)
- let armor=e.type.armor&&e.st==='atk'&&e.ph!=='rec'&&EMOVES[e.mvKey].heavy&&!['super','rush'].includes(key)&&kind!=='k'  // 킥은 버티기를 깬다
+ let armor=!p.wcJab&&e.type.armor&&e.st==='atk'&&e.ph!=='rec'&&EMOVES[e.mvKey].heavy&&!['super','rush'].includes(key)&&kind!=='k'  // 킥은 버티기를 깬다
  let dmg=m.dmg*p.atk*(G.slow>0?1.35:1)
  if(key==='k6'&&p.sk.link)dmg+=p.sk.link
  if(p.mv==='super'&&p.burst)dmg*=1.5
@@ -769,7 +783,7 @@ function hitEnemy(e,m,hb){
   if(inStr&&knock==='down'){knock='launch';m={...m,lv:7,lx:2}}
   if(e.hp<=0)knock=knock==='blast'?'blast':'down'
   // 오수진: 균형이 무너지기 전에는 넘어지지 않고, 기술 중에는 버틴다
-  if(e.type.opus&&e.st!=='fall'){const o=opPoise(e,knock,dmg,key);if(o==='armor'){e.shk=7;G.hstop=max(G.hstop||0,3);fxHit(key,hx,hy,dir,0,kind);countHit(key,dmg);koMark(e);return}knock=o}
+  if(e.type.opus&&e.st!=='fall'&&!p.wcJab){const o=opPoise(e,knock,dmg,key);if(o==='armor'){e.shk=7;G.hstop=max(G.hstop||0,3);fxHit(key,hx,hy,dir,0,kind);countHit(key,dmg);koMark(e);return}knock=o}
   // 펀치: 공격을 준비하는 적을 끊는다 (경직 더 길게)
   if(e.st==='atk'&&e.ph==='wind'&&!knock&&e.hp>0&&kind==='p'){fxTag(e,'끊기!','#ffd35a');e.intr=16}
   if(e.st==='atk'){e.ph=null}
@@ -885,7 +899,7 @@ function updEnemy(e,i){
   e.face=sign(dx)||e.face
   // 연습 더미: 걸어 다니지 않고 제자리에 선다 (카운터 연습 때만 움직인다)
   if(e.dummy&&e.rest>50){e.vx=e.vz=0;if(e.st!=='idle')setSt(e,'idle');break}
-  if(t.opus&&opAA(e))break
+  if(t.opus&&(opAA(e)||opPounce(e)))break
   if(e.tok){
    if(!e.next)e.next=pickMove(e)
    let r=eRange(e.next),side=e.flank||(sign(e.x-p.x)||e.slot)
@@ -1059,6 +1073,30 @@ function updFx(){
  for(let f of G.fx){f.t-=dt;if(f.vx!==undefined){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=dt*(f.k==='spark'?740:100)}}
  G.fx=G.fx.filter(f=>f.t>0)
 }
+
+// ── 카운터 두 갈래 (사용자 설계) ──
+// 백대쉬 카운터: 뒤로 빠졌다 돌진. 일반몹은 날아가 쓰러지고, 보스·큰 상대는 뒤로 크게 밀려난다 (콤보는 이어지지 않음)
+function ctrPush(e,m,dir,hx,hy){
+ const p=G.p;if(!(e.type.boss||e.typeKey==='heavy'))return false
+ const dmg=max(1,round(m.dmg*p.atk*1.2));e.hp-=dmg;e.flash=6;G.lastFoe=e;G.lastFoeT=240
+ if(e.hp<=0)return false
+ if(e.st==='atk')e.ph=null
+ setSt(e,'hurt');e.stun=14;e.vx=0;e.hk='stagger';e.slide={x0:e.x,d:dir*170*FXSC};e.shk=12;e.bal=(e.bal||0)+dmg
+ G.hstop=max(G.hstop||0,6);fxHit('rush',hx,hy,dir,2,'p');fxTag(e,'밀어내기','#ffd27a');countHit('rush',dmg);koMark(e)
+ p.hitAny=false;p.lastHitT=-99;p.chainT=0;return true}
+// 위빙 카운터: 같은 타이밍에 A. 피하면서 파고들어 가볍게 잽 → 붙은 채로 바로 콤보를 이어 갈 수 있다
+function weaveTarget(){const p=G.p;return G.ents.filter(e=>inWindow(e)&&abs(e.x-p.x)<300&&abs(e.z-p.z)<TUNE.zr+30).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x))[0]||null}
+function weaveCounter(e){const p=G.p
+ e.evaded=true;p.face=sign(e.x-p.x)||p.face;p.inv=max(p.inv,34);p.wc={e,t:0};p.cd=0
+ G.perfect++;G.slow=24;gainExp(8);addStyle('dodge',4);G.comboT=110;p.sp=min(100,p.sp+TUNE.spPerfect)
+ say('위빙 카운터!',60);G.flashC={c:'255,170,210',t:12,T:12};fxSpeed(.6);sound('ok');if(G.prac)pracMark('counter')}
+function weaveTick(p){const w=p.wc,e=w.e;w.t++
+ if(!e||!G.ents.includes(e)||e.st==='dead'||['hurt','fall','down'].includes(p.st)){p.wc=null;p.wcJab=false;return}
+ if(w.jab){if(p.mv!=='jab'||w.t>w.jab+24){p.wc=null;p.wcJab=false;return}
+  // 잽이 맞은 뒤에도 바로 이어 칠 수 있게 붙어 있는다
+  if(e.st==='hurt'){const d=clamp((e.x-p.face*95-p.x)*.35,-12,12);if(MOVES[p.mv]&&MOVES[p.mv].pos&&p.x0!==undefined)p.x0+=d;else p.x+=d}return}
+ const tx=e.x-p.face*92,d=clamp((tx-p.x)*.3,-16,16);if(MOVES[p.mv]&&MOVES[p.mv].pos&&p.x0!==undefined)p.x0+=d;else p.x+=d;p.z+=clamp((e.z-p.z)*.3,-6,6)
+ if(w.t>=13){p.face=sign(e.x-p.x)||p.face;setSt(p,'idle');p.mv=null;startMove('jab');p.wcJab=true;w.jab=w.t;p.inv=max(p.inv,12)}}
 // ── 커맨드 기술 + 연결(캔슬) ──
 // 사용자: "레벨별로 해금되는 기술이 있고, 그걸 이어서 쓸지는 플레이어가 알아서"
 // · 기술이 맞은 뒤 다음 커맨드를 넣으면 남은 동작을 끊고 바로 이어진다 (순서 자유)
@@ -1166,7 +1204,7 @@ function pullCtx(){const p=G.p;if(G.prac)return true;return G.ents.some(e=>e.st=
 // 서 있을 때: 버튼을 누른 순간 방향 기록으로 기술을 고른다
 function cmdGround(){
  const p=G.p
- if(took('KeyA')){if(cmdLv('bob')){cStart('bob',false);return true}return false}
+ if(took('KeyA')){if(cmdLv('bob')){const wt=weaveTarget();cStart('bob',false);if(wt)weaveCounter(wt);return true}return false}
  for(const b of ['Z','X']){
   if(!peek('Key'+b))continue
   const fwd=p.face>0?keys.ArrowRight:keys.ArrowLeft
@@ -1413,14 +1451,12 @@ function world(){
    if(e.st==='hurt'&&fr[0]==='C')opt.rot=-.13*min(1,e.t/3)
    if(e.inv>0&&e.st!=='atk'&&G.tick%6<3)opt.alpha=.5
    const win=inWindow(e)
-   if(win)opt.glow=gold
    if(e.st==='idle'&&e.type.guard&&e.open<=0)opt.sy=1
    const sx2=e.shk>0?((e.shk%2)*2-1)*(2+e.shk*.45):0
    drawSprite(e.sheet,e.meta,fr,e.x+sx2,e.z,e.y+(e.st==='atk'&&e.lift||0),e.face,opt)
    // 카운터 타이밍 표시: 발밑 금색 고리 + 머리 위 '!' (깜빡임 없이 확실하게)
-   if(win){const sx=e.x-G.cam,sy=GY+e.z,pu=1+.12*sin(G.tick*.5)
-    push();ctx.globalAlpha=.85;oval(sx,sy,58*pu,15*pu,null,gold,3);pop()
-    push();move(sx,sy-e.y-334);scale(pu,pu);box(-17,-24,34,48,'#1a1030e0',8,gold,3);txt('!',0,1,34,gold,'center',0);pop()}
+   // 카운터 게이지: 공격 준비 동안 발밑에 옅게 차오른다. 끝의 금색 구간에 백대쉬(←←) 또는 위빙(A)
+   if(e.st==='atk'&&e.ph==='wind'&&!e.evaded&&e.phLen>0&&danger(e))ctrGauge(e,win)
    if(e.type.guard&&e.open>0&&e.hp>0&&e.st!=='down'&&G.tick%20<12)txt('빈틈!',e.x-G.cam,GY+e.z-262,20,lemon,'center',5)
    if(e.st==='guard'){push();move(e.x-G.cam+e.face*38,GY+e.z-130);ctx.globalAlpha=.55;oval(0,0,18,64,null,ice,4);pop()}
   }
@@ -1531,10 +1567,9 @@ function hud(){
  if(G.hits>0&&G.comboT>0)comboHud()
  // 카운터 안내
  if(p.cd<=0&&['idle','walk','run','atk','brake'].includes(p.st)&&G.ents.some(e=>inWindow(e)&&sign(e.x-p.x)===p.face)){
-  let x=clamp(p.x-G.cam,100,1180),y=max(150,GY+p.z-p.y-280)
-  box(x-90,y-18,180,36,navy,10,lemon,3);txt((p.face>0?'←←':'→→')+'  카운터',x,y,20,lemon)
+  if(G.prac){let x=clamp(p.x-G.cam,100,1180),y=max(150,GY+p.z-p.y-280);txt((p.face>0?'←←':'→→')+' 카운터   A 위빙',x,y,17,lemon,'center',4)}
  }
- if(G.training>0){box(337,147,606,71,'#0a162bf2',6,lemon,2);txt('지금!   '+(p.face>0?'←  ←':'→  →')+'   뒤로 두 번',640,172,25,lemon);prose('금색 테두리가 빛날 때 백스텝하면 자동으로 반격해.',640,200,17,paper,'center')}
+ if(G.training>0){box(337,147,606,71,'#0a162bf2',6,lemon,2);txt('지금!   '+(p.face>0?'←  ←':'→  →')+'   뒤로 두 번',640,172,25,lemon);prose('발밑 게이지가 끝(금색)에 닿을 때 백대쉬하면 카운터, A를 누르면 위빙으로 붙어서 잽.',640,200,17,paper,'center')}
  if(G.go>0&&G.go%40<26){push();move(1120+sin(G.tick/6)*8,330);for(let i=0;i<2;i++){path([i*34,-38,38+i*34,0,i*34,38],navy,20);path([i*34,-38,38+i*34,0,i*34,38],lemon,12)}pop();txt('GO',1150,268,40,lemon,'center',8,navy,'Impact')}
  if(G.sayT>0||G.intro>0){
   let t=G.sayT>0?G.say:'0'+(G.stage+1)+'  /  '+chapters[G.stage]
@@ -1546,6 +1581,14 @@ function hud(){
  if(G.cutin>0)cutIn((46-G.cutin)/60)
 }
 const ceil=Math.ceil
+
+function ctrGauge(e,win){
+ const sx=e.x-G.cam,sy=GY+e.z+4,w=118,h=7,x0=sx-w/2,f=clamp(e.pt/e.phLen,0,1),wz=clamp(TUNE.counterWin/e.phLen,0,1)
+ push();ctx.globalAlpha=win?.85:.42
+ box(x0,sy-h/2,w,h,'#0a0f2a88',4)
+ box(x0+w*(1-wz),sy-h/2,w*wz,h,win?'#ffd25a':'#ffd25a55',4)
+ box(x0,sy-h/2,w*f,h,win?'#fff2b0':'#e8eefc',4)
+ pop()}
 // ── 효과: 사용자 제공 fight.js(솔 연속 발차기 영상)의 그리기 코드만 쓴다 ──
 // 예전 불꽃·폭죽·링·피해 숫자·효과 시트는 모두 지웠다.
 const SFXB={},SFXL={}
