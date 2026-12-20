@@ -1364,7 +1364,7 @@ function enemyFrame(e){
   case 'enter':return abs(e.vx)>e.type.walk*1.1?A('run'):animFrame('enemy','walk',e.wt||0)
   case 'idle':return A('idle')
   case 'walk':return abs(e.vx)>e.type.walk*1.1?A('run'):animFrame('enemy','walk',e.wt||0)
-  case 'atk':{let m=EMOVES[e.mvKey];if(e.ph==='wind'){let L=seqLen(m.wind);return frameOf(m.wind,floor(e.pt*L/e.phLen))}return frameOf(e.ph==='act'?m.act:m.rec,e.pt)}
+  case 'atk':{let m=EMOVES[e.mvKey];if(e.ph==='wind'){let L=seqLen(m.wind);return frameOf(m.wind,floor(e.pt*L/e.phLen))}const sq=e.ph==='act'?m.act:m.rec;if(!sq||!sq.length){const w=m.wind&&m.wind.length?m.wind:m.act&&m.act.length?m.act:m.rec;return w[w.length-1][0]}return frameOf(sq,e.pt)}
   case 'guard':return A('guard')
   case 'hurt':case 'fall':case 'down':case 'dead':return A('hurt')
   case 'getup':return A('getup')
@@ -1378,10 +1378,12 @@ const BGM=380
 const RF={cx:-66,cy:-154,cw:1700,ch:680,fx:-54,fy:-40,a:480,b:2006} // a..b = 연습용 반복 구간 (펜스 기둥 중심)
 // 오수진 소파 (OPUS-Complete stage.js behind/arm, 393x262)
 function opShade0(c,x,y,rx,ry,a){c.save();c.translate(x,y);c.scale(rx,ry);let g=c.createRadialGradient(0,0,.05,0,0,1);g.addColorStop(0,'rgba(22,13,32,'+a+')');g.addColorStop(1,'rgba(22,13,32,0)');c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()}
-function drawSofa(x,y){const w=393,h=262;opShade0(ctx,x+w*.47,y+h*.85,w*.57,58,.62);opShade0(ctx,x+w*.46,y+h*.83,w*.46,36,.77)
- for(let [l,b] of [[44,249],[294,369],[488,320]])opShade0(ctx,x+w*l/560,y+h*b/373,27,7,.54)
+// 쇼파는 보스(.685배) 크기에 맞춰 줄인다: 앉은 엉덩이 자리(왼쪽 120, 위 138)를 기준점으로 축소
+const SOFA_S=.72,sofaAt=(x,y)=>[x+120*(1-SOFA_S),y+138*(1-SOFA_S)]
+function drawSofa(x,y){[x,y]=sofaAt(x,y);const S=SOFA_S,w=393*S,h=262*S;opShade0(ctx,x+w*.47,y+h*.85,w*.57,58*S,.62);opShade0(ctx,x+w*.46,y+h*.83,w*.46,36*S,.77)
+ for(let [l,b] of [[44,249],[294,369],[488,320]])opShade0(ctx,x+w*l/560,y+h*b/373,27*S,7*S,.54)
  ctx.drawImage(IMG.sofa,x,y,w,h)}
-function drawSofaArm(x,y){const w=393,h=262;ctx.save();ctx.translate(x,y);ctx.scale(w/560,h/373)
+function drawSofaArm(x,y){[x,y]=sofaAt(x,y);const w=393*SOFA_S,h=262*SOFA_S;ctx.save();ctx.translate(x,y);ctx.scale(w/560,h/373)
  ctx.beginPath();ctx.moveTo(265,180);ctx.bezierCurveTo(270,110,296,123,347,110);ctx.lineTo(440,127);ctx.lineTo(409,282);ctx.lineTo(264,290);ctx.closePath();ctx.clip()
  ctx.drawImage(IMG.sofa,0,0,560,373);ctx.restore()}
 // 1:1 그림에서 화면(L..R)에 보이는 부분만 그린다
@@ -2563,6 +2565,7 @@ function overlay(){
  }else if(mode==='clist')comboList()
 }
 function draw(){
+ ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.filter='none'
  buttons=[];ctx.lineJoin=ctx.lineCap='round'
  if(mode!=='title'&&!TVID.paused)TVID.pause()
  if(mode==='title'||mode==='help'&&returnMode==='title')title()
@@ -2637,7 +2640,7 @@ function clock(ts){
   let n=0;if(G.manual)acc=0;while(acc>=1/60&&n<6){tick();acc-=1/60;n++}
   if(n>=6)acc=0
   draw()
- }catch(e){console.error('[afterrain] frame error',e);clock.errs=(clock.errs||0)+1;try{recover()}catch(e2){console.error(e2)}}
+ }catch(e){console.error('[afterrain] frame error',e);for(let i=0;i<64;i++)ctx.restore();ctx.setTransform(1,0,0,1,0,0);clock.errs=(clock.errs||0)+1;try{recover()}catch(e2){console.error(e2)}}
  requestAnimationFrame(clock)
 }
 // 멈춤 복구: 연출·상태가 꼬인 채 남지 않게 기본 상태로 되돌린다
