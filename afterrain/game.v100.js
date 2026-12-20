@@ -6,7 +6,7 @@ const navy='#121e27',cream='#fcf5e6',hot='#e96456',lemon='#ffca85',mint='#98dad1
 const rose='#ffbdc1',ice='#afe5e6',paper='#fff7ee'
 const art=src=>{let im=new Image;im.src=src;return im}
 const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
- sol:art('img/sol.v8.webp'),solk:art('img/solk.v1.webp'),solc:art('img/solc.v1.webp'),solr:art('img/solr.v1.webp'),solj:art('img/solj.v1.webp'),solf:art('img/solf.v1.webp'),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v1.webp'),wave2:art('img/wave2.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
+ sol:art('img/sol.v8.webp'),solk:art('img/solk.v1.webp'),solc:art('img/solc.v1.webp'),solr:art('img/solr.v1.webp'),solj:art('img/solj.v1.webp'),solf:art('img/solf.v1.webp'),solu:art('img/solu.v1.webp'),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v1.webp'),wave2:art('img/wave2.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
 function fill(c,l,w=2){if(c){ctx.fillStyle=c;ctx.fill()}if(l){ctx.strokeStyle=l;ctx.lineWidth=w;ctx.stroke()}}
@@ -373,6 +373,12 @@ const SOLRECSND={upper:[[0,'r-hit-jab',.9],[7,'r-splash-134',.51]],body:[[0,'r-h
 // 팩 fight.js의 화면 효과: cues(불꽃·흔들림), 물보라, 집중선. 시작 프레임 기준
 const SOLRECFX={upper:{hit:[0,236,.57,4,-.03,0],spl:[[8,.56,-1]]},body:{hit:[0,166,.92,4,.025,3],spl:[[1,.6,-1]]},
  knockdown:{hit:[0,256,1,8,-.37,4],ground:[33,.93,11],spl:[[33,1.02,0],[40,.75,-1]],speed:13},rise:{spl:[[31,.35,1]]}}
+// 솔 공중 낙법 팩 (Sol-AirTech): tools/airpack.py 가 만든다. 넉다운·기상은 팩 클립으로 교체, 낙법은 분기 15틱부터 U 시트
+Object.assign(META.sol,{"u0":[0,0,156,180,97.6,203.0,0],"u1":[158,0,160,175,100.4,199.5,0],"u2":[320,0,163,169,102.5,195.3,0],"u3":[485,0,183,107,101.1,173.0,0],"u4":[670,0,186,93,101.1,166.7,0],"u5":[858,0,160,105,78.8,151.3,0],"u6":[1020,0,153,114,74.6,153.4,0],"u7":[1175,0,125,141,76.7,177.9,0],"u8":[1302,0,123,149,75.3,181.3,0],"u9":[1427,0,112,160,68.4,182.7,0],"u10":[1541,0,103,161,60.0,180.6,0],"u11":[1646,0,102,160,43.9,177.2,0],"u12":[1750,0,105,169,44.6,183.4,0],"u13":[1857,0,114,153,46.0,178.5,0],"u14":[0,182,137,137,61.4,170.2,0],"u15":[139,182,135,137,61.4,165.3,0],"u16":[276,182,145,126,62.1,166.0,0],"u17":[423,182,152,97,71.1,161.8,0],"u18":[577,182,146,93,68.4,168.8,0],"u19":[725,182,156,102,81.6,168.8,0],"u20":[883,182,133,118,60.0,168.8,0],"u21":[1018,182,121,126,50.9,170.2,0],"u22":[1141,182,116,137,46.7,173.0,0],"u23":[1259,182,110,137,46.7,172.3,0],"u24":[1371,182,112,158,41.8,177.2,0],"u25":[1485,182,148,188,62.8,213.4,0],"u26":[1635,182,143,188,60.0,214.1,0],"u27":[1780,182,154,181,68.4,200.9,0],"u28":[0,372,154,181,68.4,179.9,0],"u29":[156,372,149,148,66.3,146.5,0],"u30":[307,372,130,119,60.7,117.2,0],"u31":[439,372,128,130,59.3,128.3,0],"u32":[569,372,133,143,65.6,141.6,0],"u33":[704,372,128,143,64.2,141.6,0],"u34":[834,372,130,149,67.7,147.2,0],"u35":[966,372,126,156,69.0,154.8,0],"u36":[1094,372,127,161,68.4,159.7,0],"u37":[1223,372,119,171,59.3,169.5,0],"u38":[1344,372,109,182,51.6,180.6,0],"u39":[1455,372,96,191,39.8,189.7,0],"u40":[1553,372,102,197,48.8,195.3,0],"u41":[1657,372,103,204,51.6,202.3,0],"u42":[1762,372,105,214,57.9,212.7,0],"u43":[1869,372,100,222,59.3,219.7,0]})
+SOLREC.knockdown=[["h1",0,0],["h1",0,0],["h2",0,0],["h2",0,0],["h3",0,0],["h3",0,0],["h3",0,0],["h3",-0.7,0],["f1",-2.7,0],["f1",-6.1,0],["f1",-10.8,-13.7],["f2",-16.8,-26.3],["f2",-24.2,-37.8],["f2",-33,-48],["f2",-45.5,-56.9],["f3",-58,-64.4],["f3",-70.5,-70.4],["f3",-83,-74.9],["f3",-95.5,-77.8],["f4",-108,-111.6],["f4",-120.5,-112],["f4",-133,-110.5],["f4",-145.5,-107],["f4",-158,-101.6],["f5",-170.5,-132.8],["f5",-183,-128.9],["f5",-195.5,-121.2],["f5",-208,-110],["f5",-220.5,-95.3],["f6",-233,-77],["f6",-245.5,-58.1],["f6",-258,-38.9],["f6",-270.5,-19.5],["f7",-283,0],["f7",-288.4,-5],["f7",-293.6,-9],["f7",-298.5,-11.8],["f7",-303.2,-13.4],["f8",-307.6,-14],["f8",-311.7,-13.6],["f8",-315.6,-12.4],["f8",-319.3,-10.5],["f8",-322.7,-7.8],["f8",-325.9,-4.3],["f8",-328.7,0],["f9",-331.4,0],["f9",-333.8,0],["f9",-335.9,0],["f9",-337.8,0],["f9",-339.5,0],["f9",-340.8,0],["f10",-342,0],["f10",-342.9,0],["f10",-343.5,0],["f10",-343.9,0],["f10",-344,0],["f10",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0]]
+SOLREC.rise=[["r0",0,0],["r0",0,0],["r0",0,0],["r0",0,0],["r0",0,0],["r0",0,0],["r1",0,0],["r1",0,0],["r1",0,0],["r1",0,0],["r1",0,0],["r2",0.8,0],["r2",2.9,0],["r2",5.5,0],["r2",8.1,0],["r2",10.2,0],["r3",11,0],["r3",13.3,0],["r3",18.7,0],["r3",25.3,0],["r3",30.7,0],["r4",33,0],["r4",38.3,0],["r4",51,0],["r4",66,0],["r4",78.7,0],["r5",84,0],["r5",85.4,0],["r5",88.6,0],["r5",92.4,0],["r5",95.6,0],["r6",97,0],["r6",97.1,0],["r6",97.5,0],["r6",98.1,0],["r6",98.8,0],["r6",99.6,0],["r7",100.5,0],["r7",101.5,0],["r7",102.4,0],["r7",103.2,0],["r7",103.9,0],["r7",104.5,0],["r7",104.9,0],["r7",105,0],["r7",105.7,0],["r8",107.4,0],["r8",109.9,0],["r8",112.9,0],["r8",116.1,0],["r8",119.1,0],["r8",121.6,0],["r8",123.3,0],["r9",124,0],["r9",124,0],["r9",124,0],["r9",124,0],["r9",124,0],["r9",124,0],["r9",124,0],["r10",124,0],["r10",124,0],["r10",124,0],["r10",124,0],["r10",124,0],["r10",124,0],["r10",124,0],["r11",124,0],["r11",124,0],["r11",124,0],["r11",124,0],["r11",124,0],["r11",124,0],["r11",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0]]
+SOLREC.ukemi=[["h1",0,0],["h1",0,0],["h2",0,0],["h2",0,0],["h3",0,0],["h3",0,0],["h3",0,0],["h3",-0.7,0],["f1",-2.7,0],["f1",-6.1,0],["f1",-10.8,-13.7],["f2",-16.8,-26.3],["f2",-24.2,-37.8],["f2",-33,-48],["f2",-45.5,-56.9],["u0",-58,-48.9],["u1",-70.4,-54.8],["u2",-82.7,-60.1],["u3",-94.9,-64.7],["u4",-107,-68.7],["u5",-118.9,-72],["u6",-130.7,-74.7],["u7",-142.3,-76.8],["u8",-153.8,-78.2],["u9",-165.2,-78.9],["u10",-176.5,-79],["u11",-187.6,-78.5],["u12",-198.6,-77.3],["u13",-209.5,-75.5],["u14",-220.3,-73],["u15",-230.9,-69.9],["u16",-241.4,-66.2],["u17",-251.7,-61.8],["u18",-261.9,-56.8],["u19",-272,-51.1],["u20",-282,-44.8],["u21",-291.8,-37.8],["u22",-301.5,-30.2],["u23",-311.1,-21.9],["u24",-320.6,-13],["u25",-329.9,-3.5],["u26",-339.1,6.7],["u27",-348.1,12.5],["u28",-357,0],["u28",-357,0],["u29",-367.3,0],["u29",-367.3,0],["u30",-374.2,0],["u30",-374.2,0],["u30",-374.2,0],["u30",-374.2,0],["u30",-374.2,0],["u30",-374.2,0],["u31",-378,0],["u31",-378,0],["u31",-378,0],["u32",-378,0],["u32",-378,0],["u32",-378,0],["u32",-378,0],["u33",-378,0],["u33",-378,0],["u33",-378,0],["u34",-378,0],["u34",-378,0],["u34",-378,0],["u35",-378,0],["u35",-378,0],["u35",-378,0],["u36",-378,0],["u36",-378,0],["u37",-378,0],["u37",-378,0],["u38",-378,0],["u38",-378,0],["u39",-378,0],["u39",-378,0],["u40",-378,0],["u40",-378,0],["u41",-378,0],["u41",-378,0],["u42",-378,0],["u42",-378,0],["u42",-378,0],["u43",-378,0],["u43",-378,0],["u43",-378,0]]
+const AIRTECH={from:7,until:14,branch:15,control:66,foot:43}
 // ───────────────────────── 전투 시뮬레이션 (고정 60틱) ─────────────────────────
 const GY=470 // 깊이 z=0 일 때 발이 놓이는 화면 y
 let pracBoot=false,mode='title',returnMode='title',narrative=true,record=0
@@ -723,7 +729,13 @@ function updPlayer(){
   if(abs(e.x-p.x)<=92||p.t>34){p.vx=0;startMove('rush');p.inv=24;p.ctr=true}
   break}
  case 'hurt':{recTick(p);if(p.t>=SOLREC[p.clip].length-1)setSt(p,'idle');break}
- case 'fall':{recTick(p);if(p.t>=SOLREC.knockdown.length-1){setSt(p,'down')}break}
+ case 'fall':{
+  // 테스트판 공중 낙법 (사용자 팩 Sol-AirTech): 맞고 7~14틱 사이에 C → 15틱에 낙법으로 갈라져 공중 회전 후 착지, 66틱부터 조작
+  if(INPUT2&&p.clip==='knockdown'&&p.t===AIRTECH.branch&&p.hp>0&&!p.ko){const pt=pressAt.KeyC,t0=G.tick-p.t
+   if(pt!=null&&pt-t0>=AIRTECH.from&&pt-t0<=AIRTECH.until){delete pressAt.KeyC;if(stamUse(STAM.ukemi)){p.clip='ukemi';p.inv=99;say('낙법!',45);sfx('dash',.6);fxDashLines(p,.3,20);rumble(.3,.5,80)}}}
+  recTick(p)
+  if(p.clip==='ukemi'){if(p.t===AIRTECH.foot)fxSplash(p.x,p.z,.7,-p.face);if(p.t>=AIRTECH.control){setSt(p,'idle');p.inv=20}break}
+  if(p.t>=SOLREC.knockdown.length-1){setSt(p,'down')}break}
  case 'down':{p.vx=p.vy=p.vz=0;p.y=0;if(p.hp>0&&cmdLv('wake')&&took('KeyX')){cStart('wake',false);p.inv=40;break}if(p.t>=(p.hp<=0?999:6)){recStart(p,'rise');setSt(p,'getup');p.inv=99}break}
  case 'getup':{if(p.t<24&&cmdLv('wake')&&took('KeyX')){p.y=0;cStart('wake',false);p.inv=40;break}recTick(p);if(p.t>=SOLREC.rise.length-1){setSt(p,'idle');p.inv=30}break}
  case 'win':{p.vx=p.vz=0;break}
@@ -892,7 +904,7 @@ function hurtPlayer(e,m){
  p.hp=max(0,p.hp-m.dmg);p.hurtN++;rumble(m.knock?.7:.5,m.knock?.8:.6,m.knock?150:80);p.hurtT=90;resetCombo();p.chainT=0;p.linked=false;p.mv=null
  p.face=-dir||p.face
  // 민첩성 훈련: 넘어질 공격을 맞아도 확률로 낙법 (몸을 추스르고 바로 선다)
- if((m.knock||p.hurtN>=3||p.y>0)&&p.hp>0&&random()<GROW.ukemi[trLv('agi')-1]&&stamUse(STAM.ukemi,1)){p.hurtN=0;recStart(p,'upper');setSt(p,'hurt');p.inv=max(p.inv,30);say('낙법!',45);fxDashLines(p,.3,20);return}
+ if((m.knock||p.hurtN>=3||p.y>0)&&p.hp>0&&!INPUT2&&random()<GROW.ukemi[trLv('agi')-1]){p.hurtN=0;recStart(p,'upper');setSt(p,'hurt');p.inv=max(p.inv,30);say('낙법!',45);fxDashLines(p,.3,20);return}
  if(m.knock||p.hurtN>=3||p.hp<=0||p.y>0){p.hurtN=0;recStart(p,'knockdown');setSt(p,'fall');if(p.hp<=0&&!G.ko&&!p.ko){p.ko=true;koStart(p)}}
  else{recStart(p,(m.box[2]+m.box[3])/2>125?'upper':'body');setSt(p,'hurt')}
 }
@@ -1346,7 +1358,7 @@ function recolor(img,hue,tint){
 function prepareSheets(){
  // 원경은 화면 배율(1700x680)로 한 번만 줄여 둔다 (매 프레임 축소 그리기 방지)
  {const c=document.createElement('canvas');c.width=RF.cw;c.height=RF.ch;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(IMG.rcity,0,0,RF.cw,RF.ch);IMG.rcityS=c}
- SHEETS.sol=IMG.sol;SHEETS.solk=IMG.solk;SHEETS.solc=IMG.solc;SHEETS.solr=IMG.solr;SHEETS.solj=IMG.solj;SHEETS.solf=IMG.solf;SHEETS.crew=IMG.crew;SHEETS.son=IMG.son;SHEETS.luna=IMG.luna;SHEETS.react=IMG.react;SHEETS.wave2=IMG.wave2;SHEETS.opusb=IMG.opusb
+ SHEETS.sol=IMG.sol;SHEETS.solk=IMG.solk;SHEETS.solc=IMG.solc;SHEETS.solr=IMG.solr;SHEETS.solj=IMG.solj;SHEETS.solf=IMG.solf;SHEETS.solu=IMG.solu;SHEETS.crew=IMG.crew;SHEETS.son=IMG.son;SHEETS.luna=IMG.luna;SHEETS.react=IMG.react;SHEETS.wave2=IMG.wave2;SHEETS.opusb=IMG.opusb
 }
 frameInfo.miss={}
 function frameInfo(metaKey,frame){
@@ -1356,7 +1368,7 @@ function frameInfo(metaKey,frame){
  return {sx:m[0],sy:m[1],w:m[2],h:m[3],ax:m[4]-(f.dx||0),fy:(f.air?m[3]-4:m[5])+(f.dy||0)}
 }
 function drawSprite(sheet,metaKey,frame,x,z,y,face,o={}){
- let f=frameInfo(metaKey,frame),img=SHEETS[sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&sheet!=='wave2'&&sheet!=='opusb'?'react':sheet]
+ let f=frameInfo(metaKey,frame),img=SHEETS[sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':frame[0]==='u'?'solu':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&sheet!=='wave2'&&sheet!=='opusb'?'react':sheet]
  let sx=x-G.cam,sy=o.reflect?GY+z+y*.47:GY+z-y
  push();move(sx,sy)
  if(o.alpha!==undefined)ctx.globalAlpha=o.alpha
@@ -1462,7 +1474,7 @@ function drawBG(){
 }
 // 큰 캐릭터 시트를 스테이지 시작 직후 한 장씩 미리 그려 GPU에 올려 둔다 (처음 쓰는 순간 끊김 방지).
 // 배경에 덮이는 왼쪽 위 2x2 픽셀에 축소해 그린다
-const WARM=['sol','solk','solc','solr','solj','solf','react','crew','son','luna','wave2','opusb']
+const WARM=['sol','solk','solc','solr','solj','solf','solu','react','crew','son','luna','wave2','opusb']
 function gpuWarm(){const i=G.warmI|0;if(i>=WARM.length+6)return;G.warmI=i+1
  const im=i<WARM.length?IMG[WARM[i]]:KART[Object.keys(KART)[i-WARM.length]];if(im&&(im.width||im.naturalWidth))try{ctx.drawImage(im,0,0,2,2)}catch{}}
 function world(){
@@ -1631,6 +1643,8 @@ function hurtVignette(){
 }
 function hud(){
  let p=G.p
+ // 낙법 입력 때: 솔 머리 위에 '지금! C'
+ if(INPUT2&&p.st==='fall'&&p.clip==='knockdown'&&p.hp>0&&p.t>=AIRTECH.from&&p.t<=AIRTECH.until){const x=p.x-G.cam,y=GY+p.z-p.y-250;push();box(x-58,y-20,116,40,'#ffdd92',8,'#18182b',2);txt('지금!  '+keyLabel(BIND.k.jump||'KeyC'),x,y,20,'#18182b');pop()}
  const dom=hudDom()
  hurtVignette()
  if(!dom){
@@ -2954,7 +2968,7 @@ function clock(ts){
 // 멈춤 복구: 연출·상태가 꼬인 채 남지 않게 기본 상태로 되돌린다
 function recover(){const p=G.p;G.kc=null;if(p&&!['idle','walk','run'].includes(p.st)){p.mv=null;p.y=0;p.vy=0;setSt(p,'idle')}for(const e of G.ents){if(e.st==='kc'){e.y=0;setSt(e,'idle')}if(!isFinite(e.x)||!isFinite(e.y)){e.x=G.cam+640;e.y=0;e.vx=e.vy=0}}if(p&&(!isFinite(p.x)||!isFinite(p.y))){p.x=G.cam+300;p.y=0}G.fx=[]}
 // 전투용 시트는 디코딩된 ImageBitmap 으로 바꿔 둔다: 큰 webp 를 브라우저가 메모리에서 내렸다가 전투 중 다시 풀면서 끊기는 것을 막는다
-const BITMAP=['sol','solk','solc','solr','solj','solf','crew','son','luna','react','wave2','rcity','rfield','opusb','sofa']
+const BITMAP=['sol','solk','solc','solr','solj','solf','solu','crew','son','luna','react','wave2','rcity','rfield','opusb','sofa']
 const toBitmap=(o,k)=>window.createImageBitmap?createImageBitmap(o[k]).then(b=>{o[k]=b}).catch(()=>{}):null
 Promise.all([...Object.values(IMG),...Object.values(KART)].map(im=>im.decode()).concat(document.fonts?[document.fonts.load('30px Petal').catch(()=>{}),document.fonts.load('30px Diph','일시 정지').catch(()=>{}),document.fonts.load('30px Diph','PAUSE').catch(()=>{})]:[])).then(()=>Promise.all([...BITMAP.map(k=>toBitmap(IMG,k)),...Object.keys(KART).map(k=>toBitmap(KART,k))])).then(()=>{prepareSheets();$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{$('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
 // 자동 테스트용
