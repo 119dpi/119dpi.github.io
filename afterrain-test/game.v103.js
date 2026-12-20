@@ -815,17 +815,17 @@ function hitEnemy(e,m,hb){
  }
  if(e.st==='down'){ // 내려찍기: 쓰러진 적 추가타
   if(e.type.opus&&(e.otg=(e.otg||0)+1)>1){p.hitAny=true;return} // 오수진: 다운 추가타는 한 번만
-  let d=max(1,round(m.dmg*.6*p.atk));e.hp-=d;e.flash=6;e.t=0;e.y=1;e.vy=3;setSt(e,'fall');e.juggle=9;G.lastFoe=e;G.lastFoeT=240;p.hitAny=true
+  let d=max(1,round(dmgBase(key,m)*(INPUT2?DMG.down:.6)*p.atk*dmgCombo()));e.hp-=d;e.flash=6;e.t=0;e.y=1;e.vy=3;setSt(e,'fall');e.juggle=9;G.lastFoe=e;G.lastFoeT=240;p.hitAny=true
   fxImpact(hx,GY+e.z-60,-.37,1.3,dir);sfx('kick3',.9);fxBeat(1.3);countHit(key,d)
   koMark(e)
   return}
  const kind=atkKind(key)
  let armor=!p.wcJab&&e.type.armor&&e.st==='atk'&&e.ph!=='rec'&&EMOVES[e.mvKey].heavy&&!['super','rush'].includes(key)&&kind!=='k'  // 킥은 버티기를 깬다
- let dmg=m.dmg*p.atk*(G.slow>0?1.35:1)
+ let dmg=dmgBase(key,m)*p.atk*(G.slow>0?(INPUT2?DMG.counter.perfect:1.35):1)*dmgCombo()*(INPUT2&&p.wcJab?DMG.counter.weave:1)*(INPUT2&&p.ctr&&key==='rush'?DMG.counter.backdash:1)
  if(key==='k6'&&p.sk.link)dmg+=p.sk.link
- if(p.mv==='super'&&p.burst)dmg*=1.5
- if(e.st==='fall')dmg*=max(.45,1-e.juggle*.12)
- if(armor)dmg*=.5
+ if(p.mv==='super'&&p.burst)dmg*=DMG.counter.burst
+ if(e.st==='fall')dmg*=INPUT2?max(DMG.air.min,1-e.juggle*DMG.air.per):max(.45,1-e.juggle*.12)
+ if(armor)dmg*=DMG.enemy.armor
  dmg=max(1,round(dmg));e.hp-=dmg;e.flash=6;G.lastFoe=e;G.lastFoeT=240
  p.hitAny=true;p.lastHitT=p.t;if(p.y>1)p.jHit=true;rumble(min(1,.18+dmg/45),.5,45+min(60,dmg*2));p.sp=min(100,p.sp+(key==='super'||INPUT2?0:TUNE.spPerHit*(p.sk.charge?2:1)*(m.f==='p'?2:1)))  // 펀치는 SP 2배
  let knock=m.knock,heavy=!!knock&&knock!=='pop'||m.dmg>=12
@@ -1139,7 +1139,7 @@ function updFx(){
 // 백대쉬 카운터: 뒤로 빠졌다 돌진. 일반몹은 날아가 쓰러지고, 보스·큰 상대는 뒤로 크게 밀려난다 (콤보는 이어지지 않음)
 function ctrPush(e,m,dir,hx,hy){
  const p=G.p;if(!(e.type.boss||e.typeKey==='heavy'))return false
- const dmg=max(1,round(m.dmg*p.atk*1.2));e.hp-=dmg;e.flash=6;G.lastFoe=e;G.lastFoeT=240
+ const dmg=max(1,round(dmgBase('rush',m)*p.atk*(INPUT2?DMG.counter.backdash:1.2)));e.hp-=dmg;e.flash=6;G.lastFoe=e;G.lastFoeT=240
  if(e.hp<=0)return false
  if(e.st==='atk')e.ph=null
  setSt(e,'hurt');e.stun=14;e.vx=0;e.hk='stagger';e.slide={x0:e.x,d:dir*170*FXSC};e.shk=12;e.bal=(e.bal||0)+dmg
@@ -1196,7 +1196,7 @@ function buildCmoves(){
 for(const fast of [false,true]){
 const c=cStretch(CPACK[k],k,fast),key='c_'+k+(fast?'~':'')
   const hits=c.hits.map(h=>{const a=CACT[h.act]||CACT.high,s=c.sfx.find(q=>q[0]===h.t&&q[1].startsWith('hit'))
-   return {...h,...a,dmg:a.dmg*(c.sp?1.2:1),box:[h.dx-55,h.dx+45,h.y-50,h.y+50],snd:s?'c-'+s[1]:null,sv:s?s[2]:.8}})
+   return {...h,...a,hi:c.hits.indexOf(h),dmg:a.dmg*(c.sp?1.2:1),box:[h.dx-55,h.dx+45,h.y-50,h.y+50],snd:s?'c-'+s[1]:null,sv:s?s[2]:.8}})
   MOVES[key]={kind:CKICK.has(k)?'k':(k==='rain'||k==='storm'||k==='bob')?null:'p',f:'c',cmd:k,lvl:CMD_LV[k],nm:CNAME[k],kr:c.nm,seq:c.seq,pos:c.pos,hits,evade:c.evade,sp:c.sp,dive:k==='dive',tmap:c.tmap,
    snd:c.sfx.filter(s=>!s[1].startsWith('hit')&&s[1]!=='LevelUp').map(s=>[s[0],'c-'+s[1],s[2]]),style:c.sp?3:1.6,big:1,fast}
  }}
@@ -1332,6 +1332,26 @@ function cmdTick(p,m){
   if(h.act==='held'||h.act==='throw')for(const e of p.hitList){if(e.st!=='hurt'&&h.act==='held')continue;if(h.act==='held'){e.x=p.x+p.face*70;e.z=p.z;e.stun=60;e.slide=null}}
  }
 }
+// ── 데미지 표 (테스트 빌드 INPUT2 전용; 본 베타는 예전 값 그대로) ──
+// 최종 데미지 = 기본 데미지 × 공격력 × 콤보 보정 × 카운터 배율 × 적 보정
+// 숫자만 고치면 바로 반영된다.
+const DMG={
+ // 기본기: 한 번 맞을 때
+ base:{jab:5,jab2:5,jab3:7,lhook:10,rhook:14,upper:14,front:8,k2:9,k3:11,k4:15,k5:12,k6:14,k7:20,axe:18,rush:20,dkick:15,akick:12,aknee:8,spin:16,super:9},
+ // 커맨드 기술: 타수별 (앞에서부터 1타, 2타 …)
+ cmd:{jabstep:[5,5,12],wake:[14],rush:[7,14],sweep:[9,12],weave:[10,16],pull:[24],knee:[18],spin:[9,10,16],upper:[20],
+  inside:[5,6,7,14],dive:[20],grab:[4,4,22],over:[6,20],rain:[6,6,6,6,8,8,12,40],storm:[5,6,10,5,5,5,6,8,10,35]},
+ // 콤보 보정: 연타 수가 늘수록 한 방이 약해진다 (긴 콤보는 그대로 가능, 대신 무한 딜은 아님)
+ combo:[[8,.9],[15,.8],[25,.7]],  // [이 타수부터, 배율]
+ air:{per:.1,min:.5},               // 공중에 띄운 뒤 추가타마다 -10%, 최저 50%
+ down:.6,                           // 쓰러진 적 내려찍기
+ // 카운터 배율
+ counter:{perfect:1.35,backdash:1.3,weave:1.2,burst:1.5},
+ // 적 보정
+ enemy:{armor:.5}
+}
+function dmgBase(key,m){if(!INPUT2)return m.dmg;const M=MOVES[key];if(M?.f==='c'){const t=DMG.cmd[M.cmd];return t?.[m.hi]??m.dmg}return DMG.base[key]??m.dmg}
+function dmgCombo(){let r=1;for(const [n,v] of DMG.combo)if(G.hits>=n)r=v;return INPUT2?r:1}
 // ───────────────────────── 그리기 ─────────────────────────
 const SHEETS={}
 // 패거리 대역: 피부색은 두고 나머지 색만 돌려 다른 인물처럼 보이게 한다 (임시)
