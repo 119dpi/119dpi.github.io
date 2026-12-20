@@ -427,7 +427,7 @@ function restart(){let r=G.retry,p=G.p;Object.assign(G,{score:r.score,elapsed:r.
 function beginStage(n){
  // 데모: 마지막 스테이지(옥상 출입문) 진입 때 오수진 대화 3컷 → 소파에서 일어나 걸어오는 등장 → 보스전 곡
  if(n===3&&!OPUS.ok&&!G.prac&&!pracBoot){opusStart(()=>{OPUS.ok=true;try{beginStage(3)}finally{OPUS.ok=false}});return}
- G.stageHurt=false;
+ G.stageHurt=false;G.stExp=0;
  G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.slow=G.cutin=G.clearT=G.go=0;G.ko=G.koPend=null;G.zoom=1;G.zret=0;G.warmI=0;G.zfx=G.zfy=undefined;G.camY=0;G.kc=null
  G.hits=G.style=G.rank=G.comboT=0;G.sayT=0;G.lastFoe=null;G.intro=70
  let p=G.p;Object.assign(p,{x:180,z:110,y:0,vx:0,vz:0,vy:0,face:1,inv:0,cd:0,chainT:0,linked:false,hurtN:0});setSt(p,'idle')
@@ -435,7 +435,7 @@ function beginStage(n){
  checkpoint();if(!pracBoot)savePut(G.retry);pracBoot=false;for(let k in pressAt)delete pressAt[k];dodgeReq=null;specialReq=0
  go('game');sound('ok');nextNote=0;beat=0
 }
-function go(m){if(m!=='lose'&&typeof retryOpen==='function'&&retryOpen())RETRY.close();mode=m;for(let k in keys)delete keys[k];for(let k in pressAt)delete pressAt[k];G.p&&(dodgeReq=null)}
+function go(m){if(m!=='lose'&&typeof retryOpen==='function'&&retryOpen())RETRY.close();if(m!=='up'&&typeof growOpen==='function'&&growOpen())growClose();mode=m;for(let k in keys)delete keys[k];for(let k in pressAt)delete pressAt[k];G.p&&(dodgeReq=null)}
 
 // ── 웨이브 ──
 // 연습 모드는 끝없는 옥상 (배경을 거울로 이어 붙인다): 허수아비가 밀려도 맵 끝에 닿지 않는다
@@ -2124,7 +2124,7 @@ function growApply(p,full){const t=p.tr;p.atk=GROW.atk[t.str-1];const m=GROW.hp[
 // 경험치: 잡몹 10, 보스 100, 실력 보너스(긴 콤보, 카운터, 회피, 노히트 웨이브·스테이지)
 function gainExp(n,why){
  const p=G.p;if(!p||!p.tr||n<=0||G.prac)return
- p.exp+=n;G.expPop={n,why,t:60}
+ p.exp+=n;G.stExp=(G.stExp||0)+n;G.expPop={n,why,t:60}
  while(p.exp>=expNeed(p.lv)){p.exp-=expNeed(p.lv);p.lv++;p.pts++;G.lvT=0;sfx('levelup',.9)}
 }
 function growTick(){if(G.lvT!=null&&++G.lvT>=LevelUp.frames)G.lvT=null;if(G.expPop&&--G.expPop.t<=0)G.expPop=null}
@@ -2179,6 +2179,120 @@ function tecDesc(lv){
 
 // 데모 표시 배지
 function demoBadge(x,y){if(!DEMO)return;push();move(x,y);box(0,0,132,30,'#c2185bdd',6,'#ffd6ec',1.5);txt('DEMO ONLY',66,15,16,'#fff','center',.6);pop()}
+
+// ── 성장 화면 (DOM, 재도전·설정 팩과 같은 스타일). 사용자 사양: 공격력 · 민첩성 · 체력 · 콤보, 각 Lv1~5 (5칸) ──
+// 레벨업 1번 = 1포인트 = 능력치 1칸. 클래스 rr-tag/rr-ink/rr-air/rr-pane 는 retry/retry.css 것을 같이 쓴다
+const GSTAT=[
+ {k:'str',name:'공격력',ico:'<path d="M14.5 3H21v6.5L10 20.5 3.5 14zM6.5 11.5l6 6M3 21l3.2-3.2"/>',
+  eff:l=>'피해 ×'+GROW.atk[l-1].toFixed(2)},
+ {k:'agi',name:'민첩성',ico:'<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>',
+  eff:l=>'속도 +'+round((GROW.aspd[l-1]-1)*100)+'% · 낙법 '+round(GROW.ukemi[l-1]*100)+'%'},
+ {k:'vit',name:'체력',ico:'<path d="M12 20.5S3.5 15.6 3.5 9.6A4.5 4.5 0 0 1 12 7.3a4.5 4.5 0 0 1 8.5 2.3c0 6-8.5 10.9-8.5 10.9z"/>',
+  eff:l=>'HP '+GROW.hp[l-1]+' · 가드 '+round(GROW.guard[l-1]*100)+'%'},
+ {k:'tec',name:'콤보',ico:'<path d="M1.5 6h6m-7 5h4m-2 5h3M14 2 6 14h6l-2 8 11-13h-7l3-7z"/>',
+  eff:l=>'기술 연결 '+(CMD_CAP[l-1]>9?'제한 없음':CMD_CAP[l-1]+'개까지')}]
+const GCSS=`.gr-ui{--font:RRK,Petal,serif;--pink:#ffb5ce;--sans:Arial,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;position:absolute;inset:0;z-index:12;overflow:hidden;background:#101327;user-select:none;touch-action:manipulation;color:#fff4f4;font:16px/1.2 Arial,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;-webkit-tap-highlight-color:transparent}
+.gr-ui[hidden]{display:none!important}.gr-ui *{box-sizing:border-box}
+.gr-stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;overflow:hidden}
+.gr-bg,.gr-sol,.gr-vig{position:absolute;inset:0;pointer-events:none}
+.gr-bg{right:30%;background:linear-gradient(180deg,#0b0e25d6,#16152ad0 45%,#0a0c20e6),url(retry/roof.v1.webp) 30% 48%/auto 115% no-repeat}
+.gr-sol{left:auto;width:640px;background:url(img/sol-art.jpg) 50% 14%/cover no-repeat;-webkit-mask-image:linear-gradient(90deg,transparent,#0004 7%,#000d 24%,#000 36%);mask-image:linear-gradient(90deg,transparent,#0004 7%,#000d 24%,#000 36%)}
+.gr-vig{background:linear-gradient(90deg,#0b0e2130,transparent 36%,#11102466 49%,transparent 66%),linear-gradient(0deg,#09091890,transparent 26%)}
+.gr-ui .rr-pane{top:34px;width:620px}
+.gr-ui .rr-ink{top:112px}
+.gr-ui .rr-pane h1{font:700 58px/1.3 RRK,Petal,serif;letter-spacing:1px;word-spacing:3px;margin:8px 0 0 -4px;width:max-content;transform:skewX(-8deg);color:#fff5f2;text-shadow:0 3px 15px #0f091cf0;filter:drop-shadow(0 1px 0 #ffacbf87)}
+.gr-lv{display:flex;align-items:flex-end;gap:16px;margin-top:22px;height:58px}
+.gr-lv>b{font:italic 600 26px/1 RRE,serif;color:#ffb5ce;letter-spacing:2px}.gr-lv>b strong{font:italic 700 50px/1 Arial,sans-serif;color:#fff4f4;margin-left:6px;letter-spacing:-1px}
+.gr-exp{flex:1;padding-bottom:4px}.gr-exp small{display:flex;justify-content:space-between;font-size:14px;color:#d6d2e7;margin-bottom:7px}.gr-exp small em{font-style:normal;color:#ffcada}
+.gr-bar{height:8px;background:#2a2c46;border-radius:4px;overflow:hidden;box-shadow:inset 0 0 0 1px #c5c0e730}.gr-bar i{display:block;height:100%;background:linear-gradient(90deg,#ff8fb7,#ffd0d9);box-shadow:0 0 10px #ff7cb5}
+.gr-pts{display:flex;align-items:center;gap:10px;margin:14px 0 8px;font:700 19px RRK,Petal,serif;color:#f5ddea}
+.gr-pts i{width:15px;height:15px;transform:rotate(45deg);border:1.6px solid #ffb5ce88;display:inline-block;margin-left:4px}.gr-pts i.on{background:linear-gradient(135deg,#fff3f7,#ff9fbd);border-color:#fff;box-shadow:0 0 9px #ff6ca4}
+.gr-pts span{font:500 15px Arial,sans-serif;color:#c4bfd8;margin-left:8px}
+.gr-row{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) 206px 50px;align-items:center;height:72px;padding:0 6px 0 12px;margin-top:6px;cursor:pointer;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);background:linear-gradient(100deg,#272a42d0,#1d2137a0)}
+.gr-row.sel{background:linear-gradient(100deg,#ff9bbe40,#ffd0d922 50%,#1d213780)}.gr-row.sel:before{content:"";position:absolute;left:0;top:12px;bottom:0;width:4px;background:#ffb5ce;box-shadow:0 0 10px #ff6ca4}
+.gr-row svg{width:26px;height:26px;color:#ffb5ce}
+.gr-name{font:700 22px RRK,Petal,serif;color:#fff4f4;letter-spacing:1px}.gr-name em{font:italic 600 18px RRE,serif;color:#ffb5ce;margin-left:10px;letter-spacing:1px}
+.gr-eff{white-space:nowrap;overflow:hidden;font-size:14px;color:#d6d2e7;margin-top:6px}.gr-eff b{color:#ffcada;font-weight:700}
+.gr-g{display:flex;gap:6px}.gr-g i{width:36px;height:20px;transform:skewX(-18deg);background:#2b2e48;box-shadow:inset 0 0 0 1px #c5c0e740}
+.gr-g i.on{background:linear-gradient(180deg,#ffd0dd,#ff8fb7);box-shadow:0 0 8px #ff6ca480}.gr-g.max i.on{background:linear-gradient(180deg,#fff3c9,#ffc07c);box-shadow:0 0 8px #ffb36380}
+.gr-g i.new{animation:gr-pop .35s ease-out}@keyframes gr-pop{from{transform:skewX(-18deg) scale(1.5);filter:brightness(2)}}
+.gr-plus{width:42px;height:42px;border:0;border-radius:50%;font:700 26px/1 Arial;color:#331832;background:linear-gradient(135deg,#fff8f8,#ff9fbd);box-shadow:0 0 12px #ff619a70;cursor:pointer;padding:0}
+.gr-plus[disabled]{opacity:0;pointer-events:none}
+.gr-row.maxed .gr-eff b{color:#ffd9a0}
+.gr-btns{display:grid;grid-template-columns:350px 1fr;gap:15px;margin-top:16px}
+.gr-btns button{--shape:polygon(15px 0,100% 0,100% calc(100% - 15px),calc(100% - 15px) 100%,0 100%,0 15px);position:relative;height:62px;border:0;padding:0;background:transparent;cursor:pointer;color:#efebfa;font:700 23px RRK,Petal,serif;letter-spacing:1px;touch-action:manipulation}
+.gr-btns button:before,.gr-btns button span{content:"";position:absolute;inset:0;clip-path:var(--shape);background:linear-gradient(115deg,#a4accbc9,#d2d8ff75 55%,#9298b8eb)}
+.gr-btns button span{inset:1.3px;background:linear-gradient(110deg,#30334a,#1d2137);display:flex;align-items:center;justify-content:center;gap:12px}
+.gr-btns button svg{width:24px;height:24px;stroke-width:2}
+.gr-btns button.sel{color:#331832;filter:drop-shadow(0 0 14px #ff619a40)}.gr-btns button.sel:before{background:linear-gradient(120deg,#fff8f8,#ffc5db 33%,#fff8e8 58%,#ff9fbd)}.gr-btns button.sel span{background:linear-gradient(112deg,#ff9bbe,#ffd0d9 44%,#ffacc6 86%,#ff8fb7)}
+.gr-btns button:active{transform:translateY(2px) scale(.98)}
+.gr-help{display:flex;justify-content:center;gap:22px;height:40px;align-items:center;color:#c4bfd8;font-size:14px;margin-top:6px}.gr-help kbd{display:inline-flex;min-width:24px;height:22px;align-items:center;justify-content:center;border-radius:4px;border:1px solid #b7b6cc7a;color:#eeeaf8;font:500 13px Arial;padding:0 6px;background:#393e5655;margin-right:4px}
+@media(pointer:coarse){.gr-help kbd{display:none}}`
+let GUI=null,gSel=0,gLast={}
+function gIcon(p){return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">'+p+'</svg>'}
+function growUI(){
+ if(GUI)return GUI
+ const st=document.createElement('style');st.textContent=GCSS;document.head.appendChild(st)
+ const I=(typeof AfterRainRetry!=='undefined'&&AfterRainRetry.icons)||{},root=document.createElement('section')
+ root.className='gr-ui';root.hidden=true;root.setAttribute('aria-label','훈련')
+ const air=Array.from({length:12},(_,i)=>'<i style="left:'+((i*23+9)%100)+'%;top:'+((i*41+3)%100)+'%;--delay:-'+(i*.9)+'s;--duration:'+(7+i%6)+'s;--size:'+(5+(i*7)%14)+'px"></i>').join('')
+ root.innerHTML='<div class="gr-stage"><div class="gr-bg"></div><div class="gr-sol"></div><div class="gr-vig"></div><div class="rr-air" aria-hidden="true">'+air+'</div>'
+  +'<div class="rr-pane"><div class="rr-tag">'+(I.flower||'')+'<em>TRAINING</em><span></span><b>STAGE <strong data-g="stage"></strong> CLEAR</b><label data-g="area"></label></div>'
+  +'<h1>더 강해질 시간</h1><div class="rr-ink" aria-hidden="true"><svg viewBox="0 0 544 32" preserveAspectRatio="none"><path fill="currentColor" d="M1 27Q169 2 526 6Q219 9 1 27M70 25Q206 8 351 12Q176 15 70 25M216 8Q397-3 540 7Q405 1 216 8"/></svg>'+(I.star||'')+'</div>'
+  +'<div class="gr-lv"><b>Lv<strong data-g="lv"></strong></b><div class="gr-exp"><small><span data-g="exp"></span><em data-g="gain"></em></small><div class="gr-bar"><i data-g="bar"></i></div></div></div>'
+  +'<div class="gr-pts">남은 포인트 <i></i><i></i><i></i><i></i><i></i><span data-g="pts"></span></div>'
+  +GSTAT.map((s,i)=>'<div class="gr-row" data-i="'+i+'">'+gIcon(s.ico)+'<div><div class="gr-name">'+s.name+'<em></em></div><div class="gr-eff"></div></div><div class="gr-g">'+'<i></i>'.repeat(5)+'</div><button class="gr-plus" type="button" aria-label="'+s.name+' 올리기">+</button></div>').join('')
+  +'<div class="gr-btns"><button type="button" data-b="4"><span>'+gIcon('<path d="M5 12h13m-6-6 6 6-6 6"/>')+'다음 구역으로</span></button><button type="button" data-b="5"><span>'+gIcon('<path d="M3 10a9 9 0 1 1 1.7 7.4M3 4v6h6"/>')+'되돌리기</span></button></div>'
+  +'<div class="gr-help"><span><kbd>↑</kbd><kbd>↓</kbd>선택</span><span><kbd>Enter</kbd><kbd>Z</kbd>올리기</span><span><kbd>X</kbd>되돌리기</span><span>다음 구역: 체력 25 회복</span></div></div></div>'
+ document.querySelector('main').appendChild(root)
+ const stage=root.querySelector('.gr-stage')
+ const size=()=>{if(!root.hidden)stage.style.transform='scale('+Math.min(root.clientWidth/1280,root.clientHeight/720)+')'}
+ new ResizeObserver(size).observe(root.parentNode)
+ root.querySelectorAll('.gr-row').forEach(r=>{const i=+r.dataset.i
+  r.onpointermove=e=>{if(e.pointerType!=='touch'&&gSel!==i){gSel=i;growRender()}}
+  r.onclick=()=>{unlock();gSel=i;growKey('Enter')}})
+ root.querySelectorAll('.gr-btns button').forEach(b=>{const i=+b.dataset.b
+  b.onpointermove=e=>{if(e.pointerType!=='touch'&&gSel!==i){gSel=i;growRender()}}
+  b.onclick=()=>{unlock();gSel=i;growKey('Enter')}})
+ GUI={root,size};return GUI
+}
+function growOpen(){return !!(GUI&&!GUI.root.hidden)}
+function growClose(){if(GUI)GUI.root.hidden=true}
+function growCan(i){const p=G.p,k=GSTAT[i].k;return p.pts>0&&p.tr[k]<5&&!(k==='tec'&&DEMO)}
+function growShow(){const g=growUI(),p=G.p;gLast={...p.tr}
+ gSel=[0,1,2,3].find(growCan);if(gSel==null)gSel=4
+ g.root.hidden=false;g.size();growRender()}
+function growRender(){
+ if(!GUI)return;const p=G.p,R=GUI.root,q=s=>R.querySelector('[data-g='+s+']'),need=expNeed(p.lv)
+ q('stage').textContent=String(G.stage+1).padStart(2,'0');q('area').textContent=(STAGES[G.stage]||{}).name||''
+ q('lv').textContent=p.lv;q('exp').textContent='EXP '+round(p.exp)+' / '+need;q('gain').textContent=G.stExp?'이번 구역 +'+round(G.stExp)+' EXP':''
+ q('bar').style.width=min(100,p.exp/need*100)+'%'
+ R.querySelectorAll('.gr-pts i').forEach((d,i)=>{d.classList.toggle('on',i<p.pts);d.style.display=i<max(5,p.pts)?'':'none'})
+ q('pts').textContent=p.pts>5?p.pts+'개':p.pts?'':'레벨업하면 1개씩 생겨요'
+ GSTAT.forEach((s,i)=>{const r=R.querySelector('.gr-row[data-i="'+i+'"]'),l=p.tr[s.k],demo=s.k==='tec'&&DEMO
+  r.classList.toggle('sel',gSel===i);r.classList.toggle('maxed',l>=5)
+  r.querySelector('em').textContent='Lv '+l
+  r.querySelector('.gr-eff').innerHTML=demo?'<b>데모: 모든 기술 개방</b>':l>=5?'<b>'+s.eff(l)+'</b> · 최대':s.eff(l)+(growCan(i)?' → <b>'+s.eff(l+1)+'</b>':'')
+  const g=r.querySelector('.gr-g');g.classList.toggle('max',l>=5)
+  g.querySelectorAll('i').forEach((c,j)=>{c.classList.toggle('on',j<l);c.classList.toggle('new',j<l&&j>=(gLast[s.k]||9))})
+  r.querySelector('.gr-plus').disabled=!growCan(i)})
+ R.querySelectorAll('.gr-btns button').forEach(b=>b.classList.toggle('sel',+b.dataset.b===gSel))
+}
+function growKey(k){
+ if(k==='ArrowUp'){gSel=gSel>=4?3:max(0,gSel-1);beep(570,710,.04,.03,'sine')}
+ else if(k==='ArrowDown'){gSel=gSel>=4?gSel:gSel+1;beep(570,710,.04,.03,'sine')}
+ else if(k==='ArrowLeft'||k==='ArrowRight'||k==='Tab'){if(gSel>=4){gSel=gSel===4?5:4;beep(570,710,.04,.03,'sine')}}
+ else if(k==='KeyX'||k==='Backspace'||k==='Escape'){trainUndo();gLast={...G.p.tr}}
+ else if(k==='Enter'||k==='Space'||k==='KeyZ'||k==='NumpadEnter'){
+  if(gSel===4){growClose();pick(0);return}
+  if(gSel===5){trainUndo();gLast={...G.p.tr}}
+  else if(growCan(gSel)){gLast={...G.p.tr};trainAdd(gSel);rumble(.3,.4,60)
+   if(!growCan(gSel)){const n=[0,1,2,3].find(growCan);gSel=n==null?4:n}}
+  else beep(240,180,.08,.05)}
+ else if(/^Digit[1-4]$/.test(k)){const i=+k.slice(-1)-1;gSel=i;gLast={...G.p.tr};if(growCan(i))trainAdd(i);else beep(240,180,.08,.05)}
+ else return
+ growRender()
+}
 // 연습 모드: 허수아비 적 + 콤보 리스트 + 예시 자동 시연 (솔이 게임 안에서 직접 보여 준다)
 // 입력 표기는 오른쪽을 보고 있을 때 기준. ev = [틱, 키, 누르고 있는 틱]
 // 연결 예시 입력 (시연용 타이밍)
@@ -2523,7 +2637,7 @@ function clearStage(){
  // 에피소드 1 마지막: 오수진을 이기면 엔딩 13장 (OPUS-Ending-v2) 뒤 결과 화면
  if(G.stage===3){opusEnding(()=>finish('win'));return}
  if(!G.stageHurt)gainExp(150,'노히트 클리어')
- const train=()=>{G.lvT=null;trainOpen();go('up');sound('ok')}
+ const train=()=>{G.lvT=null;trainOpen();go('up');sound('ok');growShow()}
  // 이야기 모드: 1·2 구역을 이긴 뒤 훈련 화면 앞에 대화 (S1-3, S2-2)
  const after=narrative&&{0:['S1-3'],1:['S2-2']}[G.stage]
  if(after)storyPlay(after,train);else train()
@@ -2531,6 +2645,7 @@ function clearStage(){
 function pick(i){
  let p=G.p;p.hp=min(p.max,p.hp+25)
  let next=G.stage+1
+ if(!G.prac){checkpoint();G.retry.stage=next;savePut(G.retry)}
  const pre=narrative&&{1:['S2-1'],2:['S3-1'],3:['B1','B2','B3']}[next]
  if(pre)storyPlay(pre,()=>beginStage(next));else beginStage(next)
 }
@@ -2682,7 +2797,7 @@ function draw(){
  if(mode==='title'||mode==='help'&&returnMode==='title')title()
  else if(mode==='opus')opusDraw()
  else if(mode==='story')storyDraw()
- else if(mode==='up')training()
+ else if(mode==='up'&&!growOpen())training()
  else if(mode==='win'||mode==='lose'&&!retryOpen())result(mode==='win')
  else{world();hud();pracPanel();topIcons()}
  if(mode==='help'||mode==='pause'||mode==='clist'){buttons=[];overlay()}
@@ -2705,7 +2820,7 @@ function press(k){unlock()
  if(k==='KeyH'&&['pause','game'].includes(mode)){help();return}
  if(pracKey(k))return
  if(k==='Escape'||k==='KeyP'){pause();return}
- if(mode==='up'){trainKey(k);return}
+ if(mode==='up'){growOpen()?growKey(k):trainKey(k);return}
  if(k==='Enter'||k==='Space'){if(mode==='pause')pause();return}
  if(mode!=='game')return
  if(k==='KeyB'){G.debug=!G.debug;return}
@@ -2883,7 +2998,7 @@ function rumbleToggle(){RUMBLE=!RUMBLE;try{localStorage['afterrain-rumble']=RUMB
  addEventListener('touchstart',show,{passive:true})
  // 폰 브라우저의 두 번 탭 확대, 핀치 확대, 길게 눌러 메뉴, 스크롤을 게임 화면에서는 막는다 (편집 창은 제외)
  // 설정 창(.ar-settings)은 터치 기본 동작을 막지 않는다 (막으면 아이폰에서 버튼 클릭이 사라짐)
- const game=e=>!e.target.closest||!e.target.closest('#editor,#vol,.ar-settings,.rr-ui')
+ const game=e=>!e.target.closest||!e.target.closest('#editor,#vol,.ar-settings,.rr-ui,.gr-ui')
  for(const ev of ['touchstart','touchmove','touchend'])document.addEventListener(ev,e=>{if(game(e)&&e.cancelable)e.preventDefault()},{passive:false})
  for(const ev of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,e=>{if(game(e))e.preventDefault()},{passive:false})
  document.addEventListener('contextmenu',e=>{if(game(e))e.preventDefault()})
