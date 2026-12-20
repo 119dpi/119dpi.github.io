@@ -67,6 +67,15 @@ function music(){
  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=d;s.loop=true;s.loopStart=BGMT.pad+off;s.loopEnd=BGMT.pad+off+BGMT.len
  g.gain.value=0;g.gain.setTargetAtTime(1,ac.currentTime,.3);s.connect(g);g.connect(bus('bgm'));s.start(0,BGMT.pad+off);bgmS.src=s;bgmS.g=g
 }
+// 로비 곡 (사용자 승인 lobby-bgm-v1, 63.16초 반복 · 앞뒤 0.5초 이음 여백) — 타이틀 화면에서만
+const LBT={url:'snd/bgm-lobby.v1.mp3',pad:.5,len:2785263/44100},lbS={buf:null,load:0,src:null,g:null}
+function lobbyMusic(on){if(!ac)return
+ if(!on){if(lbS.src){const {src,g}=lbS;lbS.src=null;g.gain.setTargetAtTime(0,ac.currentTime,.3);src.stop(ac.currentTime+1.5)}return}
+ if(lbS.src)return
+ if(!lbS.buf){if(!lbS.load){lbS.load=1;fetch(LBT.url).then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(d=>{lbS.buf=d}).catch(()=>{lbS.load=0})}return}
+ const d=lbS.buf,off=max(0,(d.duration-LBT.len-2*LBT.pad)/2)
+ const s=ac.createBufferSource(),g=ac.createGain();s.buffer=d;s.loop=true;s.loopStart=LBT.pad+off;s.loopEnd=LBT.pad+off+LBT.len
+ g.gain.value=0;g.gain.setTargetAtTime(1,ac.currentTime,.6);s.connect(g);g.connect(bus('bgm'));s.start(0,LBT.pad+off);lbS.src=s;lbS.g=g}
 function musicStop(){if(typeof opStop==='function')opStop();musicStop0()}
 function musicStop0(){if(!bgmS.src)return;const {src,g}=bgmS;bgmS.src=null;g.gain.setTargetAtTime(0,ac.currentTime,.25);src.stop(ac.currentTime+1.2)}
 function quiet(){
@@ -1034,9 +1043,11 @@ function separate(){
 // ── 한 틱 ──
 function tick(){
  G.tick++
+ if(mode!=='title'&&!(mode==='help'&&returnMode==='title'))lobbyMusic(false)
  if(mode==='pause'||mode==='clist'||mode==='help'&&returnMode!=='title'){if(bgmS.src||opS.src)music();return}
 if(mode==='opus'){opusTick();return}
 if(mode!=='game')musicStop()
+lobbyMusic(mode==='title'||mode==='help'&&returnMode==='title')
  if(mode==='scene'||mode==='up'){quiet();return}
  if(mode!=='game')return
  music()
