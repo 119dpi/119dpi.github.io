@@ -65,7 +65,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  const fit=()=>host.style.setProperty('--s',Math.min(host.clientWidth/1280,host.clientHeight/720))
  const observer=new ResizeObserver(fit);observer.observe(host)
  const focus=el=>el?.focus({preventScroll:true})
- function toast(t){clearTimeout(toastT);$('#feedback').textContent=t;toastT=setTimeout(()=>$('#feedback').textContent='',3100)}
+ function toast(t){clearTimeout(toastT);$('#feedback').textContent=t;toastT=setTimeout(()=>$('#feedback').textContent='',Math.max(3100,t.length*80))}
  function level(name){
  const range=$('#'+name),v=draft[name]
  range.value=v;range.style.setProperty('--p',v+'%')
@@ -151,16 +151,18 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  $('.test').onclick=async()=>{
   const icon=$('.padBody>img');icon.classList.remove('rumble');void icon.offsetWidth;icon.classList.add('rumble')
   const pad=pads().find(p=>p.index===padIndex)
-  const dev=()=>typeof navigator.vibrate==='function'&&navigator.vibrate([380])
-  if(!pad)return dev()?toast('기기 진동으로 울렸어요.'):toast('게임패드를 연결하고 아무 버튼이나 눌러 주세요.')
+  const info=r=>{const va=pad&&(pad.vibrationActuator||pad.hapticActuators?.[0]);return ' [기기진동 '+(typeof navigator.vibrate==='function'?'있음':'없음')+(r===undefined?'':', 결과 '+r)+', 화면터치 '+(navigator.userActivation?(navigator.userActivation.hasBeenActive?'함':'안함'):'?')+', 패드 '+(pad?'있음':'없음')+', 패드진동 '+(va?'있음':'없음')+']'}
+  let vr
+  const dev=()=>typeof navigator.vibrate==='function'&&(vr=navigator.vibrate([380]))
+  if(!pad)return dev()?toast('기기 진동으로 울렸어요.'+info(vr)):toast('게임패드를 연결하고 아무 버튼이나 눌러 주세요.'+info(vr))
   try{
     const va=pad.vibrationActuator||pad.hapticActuators?.[0]
     if(va?.playEffect){const status=await va.playEffect('dual-rumble',{startDelay:0,duration:380,strongMagnitude:.65,weakMagnitude:.45});if(status==='complete')return toast('진동 테스트 완료')}
     else if(va?.pulse&&await va.pulse(.6,380))return toast('진동 테스트 완료')
   }catch{}
   if(typeof rumbleNoPad!=='undefined')rumbleNoPad=true
-  if(dev())return toast('패드에 진동 기능이 없어서 기기 진동으로 대신 울려요.')
-  toast('이 환경에서는 진동을 사용할 수 없어요.')
+  if(dev())return toast('패드에 진동 기능이 없어서 기기 진동으로 대신 울려요. 안 느껴지면 기기 설정의 진동을 확인해 주세요.'+info(vr))
+  toast('진동을 쓸 수 없어요. 화면을 한 번 터치한 뒤 다시 눌러 보세요.'+info(vr))
  }
  function targets(){return [...(mode?$('#veil'):$('.basic')).querySelectorAll('button,input')].filter(b=>!b.hidden&&!b.disabled)}
  function navigate(d){

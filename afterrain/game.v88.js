@@ -5,7 +5,7 @@ const {sin,cos,abs,max,min,sqrt,floor,round,sign,random,hypot}=Math,clamp=(n,a,b
 const navy='#121e27',cream='#fcf5e6',hot='#e96456',lemon='#ffca85',mint='#98dad1',gold='#ffd25a'
 const rose='#ffbdc1',ice='#afe5e6',paper='#fff7ee'
 const art=src=>{let im=new Image;im.src=src;return im}
-const IMG={friend:art('img/friend.jpg'),year:art('img/year.jpg'),meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
+const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
  sol:art('img/sol.v8.webp'),solk:art('img/solk.v1.webp'),solc:art('img/solc.v1.webp'),solr:art('img/solr.v1.webp'),solj:art('img/solj.v1.webp'),solf:art('img/solf.v1.webp'),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v1.webp'),wave2:art('img/wave2.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
@@ -428,7 +428,7 @@ function beginStage(n){
  // 데모: 마지막 스테이지(옥상 출입문) 진입 때 오수진 대화 3컷 → 소파에서 일어나 걸어오는 등장 → 보스전 곡
  if(n===3&&!OPUS.ok&&!G.prac&&!pracBoot){opusStart(()=>{OPUS.ok=true;try{beginStage(3)}finally{OPUS.ok=false}});return}
  G.stageHurt=false;
- G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.slow=G.cutin=G.clearT=G.go=0;G.ko=G.koPend=null;G.zoom=1;G.zret=0;G.zfx=G.zfy=undefined;G.camY=0;G.kc=null
+ G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.slow=G.cutin=G.clearT=G.go=0;G.ko=G.koPend=null;G.zoom=1;G.zret=0;G.warmI=0;G.zfx=G.zfy=undefined;G.camY=0;G.kc=null
  G.hits=G.style=G.rank=G.comboT=0;G.sayT=0;G.lastFoe=null;G.intro=70
  let p=G.p;Object.assign(p,{x:180,z:110,y:0,vx:0,vz:0,vy:0,face:1,inv:0,cd:0,chainT:0,linked:false,hurtN:0});setSt(p,'idle')
  if(n>=2)p.x=260
@@ -1436,7 +1436,13 @@ function drawBG(){
  if(s.bg.tint)box(L0,0,R0-L0,H,s.bg.tint)
  if(G.stage>=2&&!s.prac)box(L0,0,R0-L0,H,gradient(0,0,0,H,'#0a0f2a55','#0a0f2a10'))
 }
+// 큰 캐릭터 시트를 스테이지 시작 직후 한 장씩 미리 그려 GPU에 올려 둔다 (처음 쓰는 순간 끊김 방지).
+// 배경에 덮이는 왼쪽 위 2x2 픽셀에 축소해 그린다
+const WARM=['sol','solk','solc','solr','solj','solf','react','crew','son','luna','wave2','opusb']
+function gpuWarm(){const i=G.warmI|0;if(i>=WARM.length+6)return;G.warmI=i+1
+ const im=i<WARM.length?IMG[WARM[i]]:KART[Object.keys(KART)[i-WARM.length]];if(im&&(im.width||im.naturalWidth))try{ctx.drawImage(im,0,0,2,2)}catch{}}
 function world(){
+ gpuWarm()
  push()
  const cf=camFx(),Z=G.zoom||1
  move(cf.sx,cf.sy)
@@ -2338,7 +2344,7 @@ function opusNext(){
   go('opus');OPUS.ph='enter';OPUS.t=0;OPUS.music=opPlay('intro');return}
  if(OPUS.ph==='enter'&&OPUS.t>60)opusFight()
 }
-function opusFight(){opStop();OPUS.ph='done';go('game')}
+function opusFight(){opStop();for(const k in OPIMG)delete OPIMG[k];OPUS.ph='done';go('game')}
 function opusEnd(){opStop();const f=OPUS.then;OPUS.then=null;f&&f()}
 function opusKey(k){
  if(k==='Escape'){if(OPUS.ph==='talk'){OPUS.page=OPUS.list.length-1;opusNext()}else if(OPUS.ph==='enter')opusFight();else opusEnd();return}
@@ -2425,7 +2431,7 @@ function stCur(){return EP1.frames[ST.list[ST.i]]}
 function stEnter(){ST.t=0;ST.last=time;const d=stCur();if(['4-1','9-1'].includes(d.id))sfx('story-msg.v1',.9);stRain(d.sound==='rain')}
 function storyNext(){const d=stCur();if(d.id==='10-2'&&ST.t<3.5){ST.t=3.6;return}if(ST.i>=ST.list.length-1){storyEnd();return}ST.i++;stEnter()}
 function storyBack(){if(ST.i<=0)return;ST.i-=stCur().id==='5-2'&&ST.i>=2?2:1;stEnter()}
-function storyEnd(){stRain(false);const f=ST.done;ST.done=null;if(f)f()}
+function storyEnd(){stRain(false);for(const k in EP1ART)delete EP1ART[k];const f=ST.done;ST.done=null;if(f)f()}
 // 빗소리: 팩 rain.wav (비 오는 컷에서만, 게임 빗소리 위에 겹쳐 페이드)
 let stRainB=null,stRainL=0
 function stRainLoad(){if(!ac||stRainB||stRainL)return;stRainL=1;fetch('snd/story-rain.v1.mp3').then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(d=>{stRainB=d;if(mode==='story'&&stCur().sound==='rain')stRain(true)}).catch(()=>{stRainL=0})}
@@ -2627,6 +2633,7 @@ function title(){
  prose('↑ ↓  선택     Enter  결정',72,690,15,'#e7ddea')
  if(record)prose('최고 점수  '+record,1240,690,14,'#d4cbe6','right')
  if(INSTALL.ev)control(1030,612,210,'앱으로 설치',appInstall)
+ else if(INSTALL.hint&&age>4)prose('앱 설치: 크롬 오른쪽 위 ⋮ 메뉴 → 앱 설치 (또는 홈 화면에 추가)',1240,660,14,'#e7ddea','right')
  if(tPress&&time-tPress.t>.16){const f=tPress.fn;tPress=null;f()}
  if(age<.35)box(0,0,W,H,'rgba(8,9,26,'+(1-age/.35)+')')
 }
@@ -2767,7 +2774,7 @@ function comboList(){
 let clistFrom='pause'
 
 // 앱 설치 (안드로이드 크롬·PC 크롬/엣지): 브라우저가 설치 가능하다고 알려 주면 로비에 '앱으로 설치' 버튼
-const INSTALL={ev:null}
+const INSTALL={ev:null,hint:/Android/i.test(navigator.userAgent)&&!matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL.ev=e})
 addEventListener('appinstalled',()=>{INSTALL.ev=null})
 function appInstall(){const e=INSTALL.ev;if(!e)return;INSTALL.ev=null;e.prompt();e.userChoice&&e.userChoice.catch(()=>{})}
@@ -2808,7 +2815,7 @@ function padPoll(){
  if(!gp){for(const b in PAD.held){PAD.held[b].forEach(release);delete PAD.held[b]}for(const k in PAD.dir){if(PAD.dir[k])release(k);PAD.dir[k]=false}return}
  const B=i=>{const v=gp.buttons[i];return !!v&&(v.pressed||v.value>.5)},ax=gp.axes||[],x=ax[0]||0,y=ax[1]||0
  // 패드를 쓰면 화면 터치 조이스틱·버튼을 숨긴다 (화면을 터치하면 다시 보임)
- if(gp.buttons.some((v,i)=>B(i))||Math.abs(x)>.5||Math.abs(y)>.5)padHideTouch(true)
+ if(gp.buttons.some((v,i)=>B(i))||Math.abs(x)>.5||Math.abs(y)>.5){padHideTouch(true);vibeHint()}
  const want={ArrowLeft:B(14)||x<-.5,ArrowRight:B(15)||x>.5,ArrowUp:B(12)||y<-.5,ArrowDown:B(13)||y>.5}
  for(const k in want){if(want[k]&&!PAD.dir[k])press(k);else if(!want[k]&&PAD.dir[k])release(k);PAD.dir[k]=want[k]}
  for(let i=0;i<Math.min(gp.buttons.length,12);i++){
@@ -2816,6 +2823,9 @@ function padPoll(){
   if(on&&!PAD.held[i]){const ks=padMap(i);if(ks){PAD.held[i]=ks;ks.forEach(press)}}
   else if(!on&&PAD.held[i]){PAD.held[i].forEach(release);delete PAD.held[i]}}
 }
+let vibeHinted=false
+function vibeHint(){if(vibeHinted||!RUMBLE||rumbleMode()!=='device')return;const ua=navigator.userActivation;if(!ua||ua.hasBeenActive)return
+ vibeHinted=true;try{if(mode==='game'||mode==='pause')say('화면을 한 번 터치하면 진동이 켜져요',150)}catch{}}
 function padHideTouch(on){const t=document.getElementById('tc');if(t)t.classList.toggle('padhide',on)}
 addEventListener('gamepaddisconnected',()=>padHideTouch(false))
 addEventListener('gamepadconnected',()=>{padHideTouch(true);try{if(mode==='game'||mode==='pause')say('게임패드 연결됨',90)}catch{}})
