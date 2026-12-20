@@ -1584,11 +1584,16 @@ function hud(){
 const ceil=Math.ceil
 
 function ctrGauge(e,win){
- const sx=e.x-G.cam,sy=GY+e.z+4,w=118,h=7,x0=sx-w/2,f=clamp(e.pt/e.phLen,0,1),wz=clamp(TUNE.counterWin/e.phLen,0,1)
- push();ctx.globalAlpha=win?.85:.42
- box(x0,sy-h/2,w,h,'#0a0f2a88',4)
- box(x0+w*(1-wz),sy-h/2,w*wz,h,win?'#ffd25a':'#ffd25a55',4)
- box(x0,sy-h/2,w*f,h,win?'#fff2b0':'#e8eefc',4)
+ // 바닥 원: 바깥 원이 안쪽 원까지 줄어들면 카운터 타이밍 (안쪽 원이 금색으로 빛남). 먼 거리 공격은 바닥에 공격 직선
+ const sx=e.x-G.cam,sy=GY+e.z,m=EMOVES[e.mvKey],start=max(1,e.phLen-TUNE.counterWin),u=clamp(e.pt/start,0,1),R1=50,R0=118,r=R0+(R1-R0)*u
+ const far=m&&((m.travel||0)>90||(m.lunge||0)>6)
+ if(far){const len=(m.box[1]+(m.travel||0)+(m.lunge?m.lunge*seqLen(m.act)*.8:0)),x1=sx+e.face*len
+  push();ctx.globalAlpha=win?.75:.45;const g=ctx.createLinearGradient(sx,0,x1,0);g.addColorStop(0,'#ff8fae00');g.addColorStop(.25,win?'#ffd25a':'#ff9fb8');g.addColorStop(1,win?'#ffd25a':'#ff9fb8')
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(sx,sy-12);ctx.lineTo(x1,sy-7);ctx.lineTo(x1+e.face*22,sy);ctx.lineTo(x1,sy+7);ctx.lineTo(sx,sy+12);ctx.closePath();ctx.fill();pop()}
+ push();ctx.globalAlpha=win?.9:.5
+ oval(sx,sy,R1,R1*.27,null,win?'#ffd25a':'#ffffffaa',win?4:2)
+ if(!win)oval(sx,sy,r,r*.27,null,'#ffe6ef',2)
+ else{const k=1+.08*sin(G.tick*.6);ctx.globalAlpha=.35;oval(sx,sy,R1*k*1.12,R1*k*.3,'#ffd25a55',null)}
  pop()}
 // ── 효과: 사용자 제공 fight.js(솔 연속 발차기 영상)의 그리기 코드만 쓴다 ──
 // 예전 불꽃·폭죽·링·피해 숫자·효과 시트는 모두 지웠다.
