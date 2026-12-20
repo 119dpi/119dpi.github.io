@@ -5,7 +5,7 @@ const {sin,cos,abs,max,min,sqrt,floor,round,sign,random,hypot}=Math,clamp=(n,a,b
 const navy='#121e27',cream='#fcf5e6',hot='#e96456',lemon='#ffca85',mint='#98dad1',gold='#ffd25a'
 const rose='#ffbdc1',ice='#afe5e6',paper='#fff7ee'
 const art=src=>{let im=new Image;im.src=src;return im}
-const IMG={friend:art('img/friend.jpg'),year:art('img/year.jpg'),meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v1.webp'),
+const IMG={friend:art('img/friend.jpg'),year:art('img/year.jpg'),meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
  sol:art('img/sol.v8.webp'),solk:art('img/solk.v1.webp'),solc:art('img/solc.v1.webp'),solr:art('img/solr.v1.webp'),solj:art('img/solj.v1.webp'),solf:art('img/solf.v1.webp'),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v1.webp'),wave2:art('img/wave2.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
@@ -344,6 +344,17 @@ function opAA(e){const p=G.p
  if(e.aaJ||abs(p.x-e.x)>230||abs(p.z-e.z)>30)return false
  e.aaJ=true;if(random()>=OPCFG.aa[opPh(e)])return false
  e.vx=e.vz=0;e.next=null;startEAtk(e,'opus_aa');e.phLen=14;e.inv=0;fxTag(e,'대공!','#ffd27a');return true}
+
+// 무승부 연출: 마지막 공방 뒤 서로 밀려나 멈춘다 (CLEAR·승리 자세 없음) → 잠시 뒤 엔딩
+function opStandoff(e){const p=G.p,d=sign(e.x-p.x)||1;e.draw=true;e.hp=0;e.inv=1e9;e.ph=null;e.mvKey=null;e.pose=null
+ setSt(e,'hurt');e.hk='hurtHi';e.stun=36;e.vx=d*10;e.vz=0;e.vy=0;e.shk=8
+ if(!['fall','down','getup'].includes(p.st)){p.vx=-d*5}
+ fxBeat(1.2);sfx('kick3',.8);G.spawnQ=[];G.clearT=1;resetCombo()}
+function opStandTick(e){const p=G.p,sd=stageDef()
+ e.x=clamp(e.x+e.vx,G.cam+60,min(sd.L,G.cam+W)-60);e.vx*=.86;e.y=max(0,e.y*.75-2);e.vy=0
+ if(e.st==='hurt'&&e.t>=e.stun){setSt(e,'idle');e.pose=null}
+ if(e.st!=='hurt'&&e.st!=='idle')setSt(e,'idle')
+ if(e.st==='idle')e.face=sign(p.x-e.x)||e.face}
 // 사용자 제공 Sol-Recovery-Pack: Sol-Reactions.json 클립(60fps, [그림, x, y] 시작 위치 기준, 오른쪽 보는 솔) 그대로
 const SOLREC={"upper":[["h1",0,0],["h1",0,0],["h2",0,0],["h2",0,0],["h3",-5.9,0],["h3",-11.4,0],["h3",-16.3,0],["h3",-20.8,0],["h4",-24.9,0],["h4",-28.4,0],["h4",-31.5,0],["h4",-34.1,0],["h4",-36.2,0],["h5",-37.9,0],["h5",-39.1,0],["h5",-39.8,0],["h5",-40,0],["h6",-40,0],["h6",-40,0],["h6",-40,0],["h6",-40,0],["g0",-40,0],["g0",-40,0],["g0",-40,0],["g0",-40,0],["g0",-40,0]],"body":[["h9",0,0],["h9",0,0],["h10",-3.1,0],["h10",-6.1,0],["h11",-8.9,0],["h11",-11.5,0],["h11",-13.9,0],["h12",-16.1,0],["h12",-18.2,0],["h12",-20,0],["h12",-21.7,0],["h12",-23.3,0],["h13",-24.6,0],["h13",-25.8,0],["h13",-26.8,0],["h13",-27.6,0],["h14",-28.2,0],["h14",-28.6,0],["h14",-28.9,0],["h14",-29,0],["h14",-29,0],["h14",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0],["g0",-29,0]],"knockdown":[["h1",0,0],["h1",0,0],["h2",0,0],["h2",0,0],["h3",0,0],["h3",0,0],["h3",0,0],["h3",-0.7,0],["f1",-2.7,0],["f1",-6.1,0],["f1",-10.8,-8.2],["f2",-16.8,-15.4],["f2",-24.2,-21.7],["f2",-33,-27],["f2",-45.5,-31.3],["f3",-58,-34.7],["f3",-70.5,-37.1],["f3",-83,-38.5],["f3",-95.5,-39],["f4",-108,-71],["f4",-120.5,-70.4],["f4",-133,-68.5],["f4",-145.5,-65.4],["f4",-158,-61],["f5",-170.5,-94],["f5",-183,-92.5],["f5",-195.5,-87.9],["f5",-208,-80.3],["f5",-220.5,-69.7],["f6",-233,-56],["f6",-245.5,-42],["f6",-258,-28],["f6",-270.5,-14],["f7",-283,0],["f7",-288.4,-5],["f7",-293.6,-9],["f7",-298.5,-11.8],["f7",-303.2,-13.4],["f8",-307.6,-14],["f8",-311.7,-13.6],["f8",-315.6,-12.4],["f8",-319.3,-10.5],["f8",-322.7,-7.8],["f8",-325.9,-4.3],["f8",-328.7,0],["f9",-331.4,0],["f9",-333.8,0],["f9",-335.9,0],["f9",-337.8,0],["f9",-339.5,0],["f9",-340.8,0],["f10",-342,0],["f10",-342.9,0],["f10",-343.5,0],["f10",-343.9,0],["f10",-344,0],["f10",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0],["f11",-344,0]],"down":[["f11",0,0]],"rise":[["r0",0,0],["r0",0,0],["r0",0,0],["r0",0,0],["r0",0,0],["r0",0,0],["r1",0,0],["r1",0,0],["r1",0,0],["r1",0,0],["r1",0,0],["r2",0.8,0],["r2",2.9,0],["r2",5.5,0],["r2",8.1,0],["r2",10.2,0],["r3",11,0],["r3",13.3,0],["r3",18.7,0],["r3",25.3,0],["r3",30.7,0],["r4",33,0],["r4",38.3,0],["r4",51,0],["r4",66,0],["r4",78.7,0],["r5",84,0],["r5",85.4,0],["r5",88.6,0],["r5",92.4,0],["r5",95.6,0],["r6",97,0],["r6",97.1,0],["r6",97.5,0],["r6",98.1,0],["r6",98.8,0],["r6",99.6,0],["r7",100.5,0],["r7",101.5,0],["r7",102.4,0],["r7",103.2,0],["r7",103.9,0],["r7",104.5,0],["r7",104.9,0],["r7",105,0],["r7",105.7,0],["r8",107.4,0],["r8",109.9,0],["r8",112.9,0],["r8",116.1,0],["r8",119.1,0],["r8",121.6,0],["r8",123.3,0],["r9",124,0],["r9",124,0],["r9",124,0],["r9",124,0],["r9",124,0],["r9",124,0],["r9",124,0],["r10",124,0],["r10",124,0],["r10",124,0],["r10",124,0],["r10",124,0],["r10",124,0],["r10",124,0],["r11",124,0],["r11",124,0],["r11",124,0],["r11",124,0],["r11",124,0],["r11",124,0],["r11",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0],["g0",124,0]]}
 // 효과음: 팩의 mix.cjs 큐(데모 프레임)를 각 클립 시작 기준으로 옮긴 것
@@ -889,6 +900,9 @@ function updEnemy(e,i){
  if(e.st==='kc')return
  if(e.inv>0)e.inv--;if(e.flash>0)e.flash--;if(e.cd>0)e.cd--;if(e.open>0)e.open--;if(e.tokT>0)e.tokT--
  let dx=p.x-e.x,dz=p.z-e.z,t=e.type
+ // 오수진: 이야기상 승리가 아니라 공방 끝 무승부 → 쓰러지지 않고 밀려난 뒤 그대로 선다
+ if(t.opus&&e.hp<=0&&!e.draw&&!G.kc)opStandoff(e)
+ if(e.draw){opStandTick(e);return}
  switch(e.st){
  case 'enter':{
   let tx=e.x<G.cam+W/2?G.cam+90:G.cam+W-90
@@ -1066,7 +1080,7 @@ if(mode!=='game')musicStop()
  G.cam+=clamp((target-G.cam)*.08,-16,16)
  updWaves()
  if(G.go>0)G.go--
- if(G.clearT>0){G.clearT++;if(G.clearT===40&&p.st!=='fall'&&p.st!=='down')setSt(p,'win');if(G.clearT>110)clearStage()}
+ if(G.clearT>0){G.clearT++;if(G.clearT===40&&G.stage!==3&&p.st!=='fall'&&p.st!=='down')setSt(p,'win');if(G.clearT>110)clearStage()}
  if(p.hp<=0&&p.st==='down'&&p.t>50)finish('lose')
 }
 function updFx(){
@@ -2282,10 +2296,11 @@ cv.addEventListener('wheel',e=>{if(!G.prac||mode!=='game')return;if(pointer.x<90
 // ── 오수진: 진입 대화 3컷(OPUS-Story) → 옥상 소파 등장(OPUS-Complete entrance) → 보스전 → 엔딩 13장(OPUS-Ending-v2) ──
 // 대화 화면은 팩 story.js frame() 그대로 (글꼴 Petal = 고운바탕 Bold), 등장은 게임 옥상 위에 팩 entrance 동작 그대로
 const OPUS_TALK=[
- {speaker:'오수진',id:'OPUS',img:'img/opus/talk0.v1.jpg',text:'학교가 소란스럽더라니..  너였구나.'},
- {speaker:'솔',id:'SOL',img:'img/opus/talk1.v1.jpg',text:'그날 창문 뒤에 있던 사람… 당신이지?'},
- {speaker:'오수진',id:'OPUS',img:'img/opus/talk2.v1.jpg',text:'글쎄? 그런 건 날 굴복시키고 나서 물어보면 알려 줄지도?'}]
-const OPUS_END=[{"speaker": "오수진", "id": "OPUS", "img": 0, "text": "너 재밌네. 내 앞까지 운 좋게 온 건 아니구나.", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 1, "text": "그런데… 그 발놀림… 설마… 그 여자한테 배운 거야?", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 2, "text": "대답해. 그날 ‘뒤로 돌아’라고 한 거, 당신이지?", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 3, "text": "…그래. 우리 애들 여섯이서 그 애 하나를 못 당하더라. 꼴이 우스워서.", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 4, "text": "……뭐?", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 5, "text": "난간까지 밀릴 줄은 몰랐지. 문을 열면 잡을 수도 있었는데, 안 열었어.", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 6, "text": "그래 놓고 CCTV를 치우고, 자살로 덮었어?", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 7, "text": "약속은 지켰어. 날 굴복시키면 말해 준다고 했잖아.", "kind": null}, {"speaker": "오수진", "id": "OPUS", "img": 8, "text": "증거는 CCTV 한 장, 증인은 너 하나. 이 도시에서 그걸로 뭘 할 수 있을지, 해 봐.", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 9, "text": "기다려!!", "kind": null}, {"speaker": "솔", "id": "SOL", "img": 10, "text": "!!!!!!!?", "kind": null}, {"speaker": "", "id": "", "img": 11, "text": "", "kind": "reveal"}, {"speaker": "", "id": "", "img": 11, "text": "에피소드 1 끝", "kind": "title"}].map(d=>({...d,img:`img/opus/end${d.img}.v${d.img===9?2:1}.jpg`}))
+ {speaker:'오수진',id:'OPUS',img:'img/opus/talk0.v1.jpg',text:'학교가 좀 시끄럽더니… 넌 누구야? 처음 보는 얼굴인데.'},
+ {speaker:'솔',id:'SOL',img:'img/opus/talk1.v1.jpg',text:'작년, 이 옥상에서 떨어진 애. 그날 일, 알고 있지?'},
+ {speaker:'오수진',id:'OPUS',img:'img/opus/talk2.v1.jpg',text:'글쎄..? 날 굴복시키면 생각날 거 같기도 하고?'}]
+// 엔딩 (확정 대본 v3 수정판, 9장: end4·5·6 그림 뺌, end8은 대사 없이 짧게)
+const OPUS_END=[{"speaker": "오수진", "id": "OPUS", "img": 0, "text": "너 재밌네. 내 앞까지 운 좋게 온 건 아니구나."}, {"speaker": "오수진", "id": "OPUS", "img": 1, "text": "그런데… 그 전투 스타일… 설마… 그 여자랑 무슨 관계지?"}, {"speaker": "솔", "id": "SOL", "img": 2, "text": "당신이 알 바 아니야.", "text2": "그날 옥상에 함께 있었던 거, 당신이지?"}, {"speaker": "오수진", "id": "OPUS", "img": 3, "text": "글쎄? 말했을 텐데. 질문은 날 굴복시킨 뒤에 하라고."}, {"speaker": "오수진", "id": "OPUS", "img": 7, "text": "오늘은 더 이상 지겨우니, 날 굴복시킬 자신 있을 때 다시 도전해 봐."}, {"speaker": "", "id": "", "img": 8, "text": "", "kind": "reveal", "auto": 75}, {"speaker": "솔", "id": "SOL", "img": 9, "text": "기다려!!"}, {"speaker": "솔", "id": "SOL", "img": 10, "text": "!!!!!!!?"}, {"speaker": "", "id": "", "img": 11, "text": "", "kind": "reveal"}, {"speaker": "", "id": "", "img": 11, "text": "에피소드 01 끝", "kind": "title", "sub": "잘못된 옥상의 진실"}].map(d=>({...d,img:`img/opus/end${d.img}.v${d.img===9?2:1}.jpg`}))
 const OPIMG={}
 const opImg=src=>OPIMG[src]||(OPIMG[src]=art(src))
 const OPUS={ph:'talk',list:OPUS_TALK,page:0,t:0,then:null,ok:false}
@@ -2320,6 +2335,7 @@ function opusKey(k){
 }
 function opusTick(){
  OPUS.t++
+ {const d=OPUS.list&&OPUS.list[OPUS.page];if((OPUS.ph==='end')&&d&&d.auto&&OPUS.t>=d.auto){opusNext();return}}
  if(OPUS.ph==='enter'){if(!OPUS.music&&OPUS.t<5)OPUS.music=opPlay('intro');if(OPUS.t>=OPUS_ENTER_T)opusFight()}
 }
 // 대화 화면: 팩 story.js frame() (reveal = 그림만, title = 에피소드 끝 제목)
@@ -2335,7 +2351,7 @@ function opusTalk(){
   c.globalAlpha=u;c.fillStyle=sh;c.fillRect(0,335,w,385)
   c.textAlign='center';c.textBaseline='alphabetic';c.shadowColor='#040615';c.shadowBlur=12
   c.font='italic 17px Georgia';c.fillStyle='#f5c2b4';c.fillText('A F T E R     R A I N',640,512)
-  c.fillStyle='#fff5e8';c.font='44px Petal';c.fillText(d.text,640,580)
+  c.fillStyle='#fff5e8';c.font='44px Petal';c.fillText(d.text,640,580);if(d.sub){c.font='24px Petal';c.fillStyle='#ffcee1';c.fillText(d.sub,640,662)}
   let line=c.createLinearGradient(385,0,895,0)
   for(let [v,col] of [[0,'#ffb8a100'],[.5,'#ffdbb4'],[1,'#ffb8a100']])line.addColorStop(v,col)
   c.fillStyle=line;c.fillRect(385,618,510,1)
@@ -2354,10 +2370,10 @@ function opusTalk(){
  let grad=c.createLinearGradient(76,0,1210,0)
  grad.addColorStop(0,accent+'00');grad.addColorStop(.025,accent);grad.addColorStop(.27,accent+'a0');grad.addColorStop(1,accent+'12')
  line(72,596,1210,596,grad,1.25);diamond(89,596,3,accent)
- let phrase='“'+d.text+'”',size=34
- do{c.font=size+'px Petal';if(c.measureText(phrase).width<=1050)break;size--}while(size>20)
+ const lines=[d.text,d.text2].filter(Boolean).map(t=>'“'+t+'”');let size=lines.length>1?31:34
+ for(const ph of lines)do{c.font=size+'px Petal';if(c.measureText(ph).width<=1050)break;size--}while(size>20)
  c.shadowColor='#080715';c.shadowBlur=4
- write(phrase,83,656,size+'px Petal','#fff6eb')
+ lines.forEach((ph,j)=>write(ph,83,lines.length>1?640+j*44:656,size+'px Petal','#fff6eb'))
  c.shadowBlur=0
  const b=sin(time*4)*3
  line(1173,638+b,1182,647+b,accent,2);line(1182,647+b,1191,638+b,accent,2)
@@ -2383,9 +2399,11 @@ function opusEnterDraw(){
 let opEntT=null
 function opusDraw(){if(OPUS.ph==='enter')opusEnterDraw();else opusTalk()}
 // 에피소드 1 이야기 (사용자 팩 AfterRain-Intro-v3 + 확정 대본 v3: S2-1 둘째 줄, B3 첫째 줄)
-const EP1={phones:{"4":[465,38,350],"7":[444,51,392],"10":[465,46,347]},date:"06-17",clock:"15:50:00",frames:[{"id":"1-1","title":"「도시」 · 어느 학교","speaker":"솔","art":"art/H.png","lines":["이 도시에서도 이름만 대면 다들 고개를 젓는 학교.","학생회와 불량 서클이 학교를 쥐고 있다. 옥상은 서클의 본거지다."],"seconds":5.6},{"id":"2-1","title":"작년 3월 · 새 학기","speaker":"솔","art":"art/Past.png","lines":["나는 그 학교에서 제일 약한 애였다.","내 책은 매일 옥상에 버려져 있었다."],"seconds":4.1},{"id":"3-1","title":"작년 4월 · 전학생","speaker":"솔","art":"art/Friend.png","lines":["어느 날 네가 전학을 왔다. 어릴 적 하나뿐이던 친구.","“야, 솔. 오늘부터 같이 집에 가자.”"],"seconds":4.6},{"id":"3-2","title":"작년 5월 · 네 주먹","speaker":"솔","art":"art/A.png","lines":["괴롭힘당한다는 걸 너한테만은 들키고 싶지 않았다.","그래도 넌 눈치챘나 봐."],"seconds":4.2},{"id":"4-1","title":"작년 6월 · 오후 3시 31분","speaker":"메신저","art":"art/Desk.png","lines":["「빵 10개 사서 5분 안에 옥상으로.」","「늦으면 1초당 한 대.」"],"seconds":4},{"id":"4-2","title":"작년 6월 · 오후 3시 31분","speaker":"솔","art":"art/Found.png","lines":["그 메시지를 나는 보지 못했다.","내가 자리를 비운 사이, 네가 먼저 봤으니까."],"seconds":4.3},{"id":"5-1","title":"작년 6월 · 옥상","speaker":"친구","art":"art/B.png","lines":["“솔은 안 와. 빵은 너희가 사 먹어.”","“이제 걔 건드리지 마. 할 말 있으면 나한테 해.”"],"seconds":4.6},{"id":"5-2a","title":"","speaker":"","art":null,"lines":["",""],"seconds":1.5,"sound":"rain"},{"id":"5-2","title":"","speaker":"솔","art":null,"lines":["그날 옥상에서 무슨 일이 있었는지,","나는 1년이 지나서야 알게 된다."],"seconds":4.3,"sound":"rain"},{"id":"6-1","title":"작년 6월 · 장례식","speaker":"솔","art":"art/D.png","lines":["학교는 ‘자살’이라고 했다. 사건은 사흘 만에 닫혔다.","너는 그런 애가 아니었다."],"seconds":4.5,"sound":"rain"},{"id":"7-1","title":"장례식이 끝난 밤","speaker":"솔","art":"art/Night.png","lines":["내 폰에 지워진 메시지 하나가 남아 있었다.","「삭제된 메시지입니다 · 오후 3시 31분」 네가 떨어지기 20분 전."],"seconds":5.4},{"id":"7-2","title":"장례식이 끝난 밤","speaker":"솔","art":"art/Night.png","lines":["그날 옥상에 불려 간 건 원래 나였다.","네가… 나 대신 갔다."],"seconds":4},{"id":"8-1","title":"그날 밤 · 공터","speaker":"솔","art":"art/E.png","lines":["비 오는 공터에 주저앉아, 나는 울기만 했다.","약한 나는 아무것도 할 수 없었다."],"seconds":4.7,"sound":"rain"},{"id":"8-2","title":"그날 밤 · 공터","speaker":"낯선 여자","art":"art/Mentor.png","lines":["“어이, 학생. 그렇게 비 맞고 있으면 감기밖에 더 걸려?”","“그 주먹에 힘은 잔뜩 들어갔는데, 쓸 줄은 알고?”"],"seconds":5.1,"sound":"rain"},{"id":"8-3","title":"그날 밤 · 공터","speaker":"솔","art":"art/Resolve.png","lines":["“……가르쳐 주세요. 다신 가만히 서 있고 싶지 않아요.”","그 여자가 피식 웃었다. “새벽 다섯 시에 뒷산으로 와.”"],"seconds":5.8,"sound":"rain"},{"id":"9-1","title":"1년 후 · 오후 6시 12분","speaker":"솔","art":"art/Now.png","lines":["새벽 다섯 시, 꼬박 일 년. 스승님은 아직도 내가 약하니 까불지 말라고 하셨다.","오늘, 모르는 번호로 사진 한 장이 왔다."],"seconds":6.4},{"id":"10-1","title":"발신자 미상 · 첨부 사진 1장","speaker":"문자 메시지","art":"art/Phone.png","lines":["「작년 오늘, 오후 3시 50분. 옥상 CCTV.」","「자살 같은 건 없었어.」"],"seconds":5.3},{"id":"10-2","title":"발신자 미상 · 첨부 사진 1장","speaker":"솔","art":"art/F.png","lines":["카메라는 엉뚱한 쪽을 보고 있었다. 화면 귀퉁이에 걸린 옥상 입구 창문.","거기, 금발에 주황색 선이 들어간 교복을 입은 여자가 비쳐 있었다."],"seconds":7.2},{"id":"10-3","title":"1년 후 · 오후 6시 14분","speaker":"솔","art":"art/Go.png","lines":["나는 안경을 벗었다.","옥상으로 간다."],"seconds":3.5},{"id":"S1-1","title":"옥상 입구 · 소지현","speaker":"소지현","lines":["“안경 벗으니까 못 알아보겠네, 솔.”","“여긴 왜 왔어? 빵 사 오래?”"],"art":"art/Gate.png","seconds":4.5},{"id":"S1-2","title":"옥상 입구 · 솔","speaker":"솔","lines":["“작년 6월, 그 메시지 보낸 거 너지.”","소지현의 웃음이 멈춘다. “……그 얘기 꺼낼 거면, 나부터 넘어 봐.”"],"art":"art/Gate.png","seconds":6.5},{"id":"S1-3","title":"옥상 입구 · 무너진 소지현","speaker":"소지현","lines":["“그래, 부른 건 나야! 근데 우리 여섯이 걔 하나를 못 이겼어.”","“그러다 문 쪽에서 누가 ‘뒤로 돌아’라고… 난 몰라, 나한테 묻지 마!”"],"art":"art/I.png","seconds":7},{"id":"S2-1","title":"옥상 서편 · 우나현","speaker":"우나현","lines":["“그 사진, 받았구나.”","“……됐다. 네가 그 애만큼 센지, 먼저 보자.”"],"art":"art/West.png","seconds":5.5},{"id":"S2-2","title":"옥상 서편 · 우나현","speaker":"우나현","lines":["“그날 밤, 학생회가 CCTV를 전부 가져갔어. 다음 날 아침엔 ‘자살’이 돼 있었고.”","“우린 다 알면서, 아무 말도 안 했어.”"],"art":"art/J.png","seconds":6.9},{"id":"S3-1","title":"옥상 출입문 · 마지막 시험","speaker":"우나현","lines":["“저 문 너머에 있는 사람은 우리 둘보다 훨씬 세.”","“둘이서 간다. 여기서 무너지면 돌아가.”"],"art":"art/Duo.png","seconds":5.1},{"id":"B1","title":"오후 6시 26분 · 보낸 사람","speaker":"우나현","lines":["“CCTV 보낸 거, 나야. 영상이 지워지기 전에 그 한 장면만 빼 뒀어.”","“창문에 비친 사람… 학생회장 오수진이야.”"],"art":"art/Confess.png","seconds":6.4},{"id":"B2","title":"오후 6시 26분 · 학생회장","speaker":"솔","lines":["학생회장이자, 이 옥상의 진짜 주인.","그날 문 뒤에서 ‘뒤로 돌아’라고 한 건…"],"art":"art/G.png","seconds":5.2},{"id":"B3","title":"오후 6시 27분 · 수신 전화","speaker":"스승님","lines":["“……봤냐? 오수진은 옥상 맨 끝에 있다.”","“일 년 동안 가르친 거, 거기서 다 써.”"],"art":"art/Call.png","seconds":5.9}]}
+const EP1={phones:{"4":[465,38,350],"7":[444,51,392],"10":[465,46,347]},date:"06-17",clock:"15:50:00",frames:[{"id":"1-1","title":"「도시」 · 어느 학교","speaker":"솔","art":"art/H.png","lines":["이 도시에서도 이름만 대면 다들 고개를 젓는 학교.","학생회와 불량 서클이 학교를 쥐고 있다. 옥상은 서클의 본거지다."],"seconds":5.6},{"id":"2-1","title":"작년 3월 · 새 학기","speaker":"솔","art":"art/Past.png","lines":["나는 그 학교에서 제일 약한 애였다.","내 책은 매일 옥상에 버려져 있었다."],"seconds":4.1},{"id":"3-1","title":"작년 4월 · 전학생","speaker":"솔","art":"art/Friend.png","lines":["어느 날 네가 전학을 왔다. 어릴 적 하나뿐이던 친구.","“야, 솔. 오늘부터 같이 집에 가자.”"],"seconds":4.6},{"id":"3-2","title":"작년 5월 · 네 주먹","speaker":"솔","art":"art/A.png","lines":["괴롭힘당한다는 걸 너한테만은 들키고 싶지 않았다.","그래도 넌 눈치챘나 봐."],"seconds":4.2},{"id":"4-1","title":"작년 6월 · 오후 3시 31분","speaker":"메신저","art":"art/Desk.png","lines":["「빵 10개 사서 5분 안에 옥상으로.」","「늦으면 1초당 한 대.」"],"seconds":4},{"id":"4-2","title":"작년 6월 · 오후 3시 31분","speaker":"솔","art":"art/Found.png","lines":["그 메시지를 나는 보지 못했다.","내가 자리를 비운 사이, 네가 먼저 봤으니까."],"seconds":4.3},{"id":"5-1","title":"작년 6월 · 옥상","speaker":"친구","art":"art/B.png","lines":["“솔은 안 와. 빵은 너희가 사 먹어.”","“이제 걔 건드리지 마. 할 말 있으면 나한테 해.”"],"seconds":4.6},{"id":"5-2a","title":"","speaker":"","art":null,"lines":["",""],"seconds":1.5,"sound":"rain"},{"id":"5-2","title":"","speaker":"솔","art":null,"lines":["그날 옥상에서 무슨 일이 있었는지,","나는 1년이 지나서야 알게 된다."],"seconds":4.3,"sound":"rain"},{"id":"6-1","title":"작년 6월 · 장례식","speaker":"솔","art":"art/D.png","lines":["학교는 ‘자살’이라고 했다. 사건은 사흘 만에 닫혔다.","너는 그런 애가 아니었다."],"seconds":4.5,"sound":"rain"},{"id":"7-1","title":"장례식이 끝난 밤","speaker":"솔","art":"art/Night.png","lines":["내 폰에 지워진 메시지 하나가 남아 있었다.","「삭제된 메시지입니다 · 오후 3시 31분」 네가 떨어지기 20분 전."],"seconds":5.4},{"id":"7-2","title":"장례식이 끝난 밤","speaker":"솔","art":"art/Night.png","lines":["그날 옥상에 불려 간 건 원래 나였다.","네가… 나 대신 갔다."],"seconds":4},{"id":"8-1","title":"그날 밤 · 공터","speaker":"솔","art":"art/E.png","lines":["비 오는 공터에 주저앉아, 나는 울기만 했다.","약한 나는 아무것도 할 수 없었다."],"seconds":4.7,"sound":"rain"},{"id":"8-2","title":"그날 밤 · 공터","speaker":"낯선 여자","art":"art/Mentor.png","lines":["“어이, 학생. 그렇게 비 맞고 있으면 감기밖에 더 걸려?”","“그 주먹에 힘은 잔뜩 들어갔는데, 쓸 줄은 알고?”"],"seconds":5.1,"sound":"rain"},{"id":"8-3","title":"그날 밤 · 공터","speaker":"솔","art":"art/Resolve.png","lines":["“……가르쳐 주세요. 다신 가만히 서 있고 싶지 않아요.”","그 여자가 피식 웃었다. “새벽 다섯 시에 뒷산으로 와.”"],"seconds":5.8,"sound":"rain"},{"id":"9-1","title":"1년 후 · 오후 6시 12분","speaker":"솔","art":"art/Now.png","lines":["새벽 다섯 시, 꼬박 일 년. 스승님은 아직도 내가 약하니 까불지 말라고 하셨다.","오늘, 모르는 번호로 사진 한 장이 왔다."],"seconds":6.4},{"id":"10-1","title":"발신자 미상 · 첨부 사진 1장","speaker":"문자 메시지","art":"art/Phone.png","lines":["「작년 오늘, 오후 3시 50분. 옥상 CCTV.」","「자살 같은 건 없었어.」"],"seconds":5.3},{"id":"10-2","title":"발신자 미상 · 첨부 사진 1장","speaker":"솔","art":"art/F.png","lines":["카메라는 엉뚱한 쪽을 보고 있었다. 화면 귀퉁이에 걸린 옥상 입구 창문.","거기, 금발에 주황색 선이 들어간 교복을 입은 여자가 비쳐 있었다."],"seconds":7.2},{"id":"10-3","title":"1년 후 · 오후 6시 14분","speaker":"솔","art":"art/Go.png","lines":["나는 안경을 벗었다.","옥상으로 간다."],"seconds":3.5},{"id":"S1-1","title":"옥상 입구 · 소지현","speaker":"소지현","lines":["“안경 벗으니까 못 알아보겠네, 솔.”","“여긴 왜 왔어? 빵 사 오래?”"],"art":"art/Gate.png","seconds":4.5},{"id":"S1-2","title":"옥상 입구 · 솔","speaker":"솔","lines":["“작년 6월, 그 메시지 보낸 거 너지.”","소지현의 웃음이 멈춘다. “……그 얘기 꺼낼 거면, 나부터 넘어 봐.”"],"art":"art/Gate.png","seconds":6.5},{"id":"S1-3","title":"옥상 입구 · 무너진 소지현","speaker":"소지현","lines":["“그래, 부른 건 나야! 근데 우리 여섯이 걔 하나를 못 이겼어.”","“그러다 문 쪽에서 누가 ‘뒤로 돌아’라고… 난 몰라, 나한테 묻지 마!”"],"art":"art/I.png","seconds":7},{"id":"S2-1","title":"옥상 서편 · 우나현","speaker":"우나현","lines":["“그 사진, 받았구나.”","“……됐다. 네가 그 애만큼 센지, 먼저 보자.”"],"art":"art/West.png","seconds":5.5},{"id":"S2-2","title":"옥상 서편 · 우나현","speaker":"우나현","lines":["“그날 밤, 학생회가 CCTV를 전부 가져갔어. 다음 날 아침엔 ‘자살’이 돼 있었고.”","“우린 다 알면서, 아무 말도 안 했어.”"],"art":"art/J.png","seconds":6.9},{"id":"S3-1","title":"옥상 출입문 · 마지막 시험","speaker":"우나현","lines":["“저 문 너머에 있는 사람은 우리 둘보다 훨씬 세.”","“둘이서 간다. 여기서 무너지면 돌아가.”"],"art":"art/Duo.png","seconds":5.1},{"id":"B1","title":"오후 6시 26분 · 보낸 사람","speaker":"우나현","lines":["“CCTV 보낸 거, 나야. 영상이 지워지기 전에 그 한 장면만 빼 뒀어.”","“창문에 비친 사람이 누군지는 나도 몰라. 근데 이 옥상 맨 끝에 있는 사람이라면 알겠지.”"],"art":"art/Confess.png","seconds":6.4},{"id":"B2","title":"오후 6시 26분 · 학생회장","speaker":"솔","lines":["학생회장 오수진. 이 옥상의 진짜 주인.","그 사람이라면 그날 일을 알고 있을 거다."],"art":"art/G.png","seconds":5.2},{"id":"B3","title":"오후 6시 27분 · 수신 전화","speaker":"스승님","lines":["“……봤냐? 오수진은 옥상 맨 끝에 있다.”","“일 년 동안 가르친 거, 거기서 다 써.”"],"art":"art/Call.png","seconds":5.9}]}
 // 재생: 컷 목록을 보여 주고 끝나면 done(). 그림·메신저·CCTV·대사창은 팩 player.js draw() 그대로 (c=게임 캔버스)
 const EP1ART={},ep1Art=k=>{if(!k)return null;const n=k.slice(4,-4);return EP1ART[n]||(EP1ART[n]=art('img/ep1/'+n+'.v1.jpg'))}
+EP1.frames.unshift({id:'T0',title:'',speaker:'',art:null,lines:['',''],seconds:3.4,card:true})
+const EP1_TITLE='잘못된 옥상의 진실'
 const EP1BY={};EP1.frames.forEach((d,i)=>EP1BY[d.id]=i)
 const EP1_INTRO=EP1.frames.slice(0,EP1BY['10-3']+1).map(d=>d.id)
 const ST={list:[],i:0,t:0,last:0,done:null,rain:null}
@@ -2405,7 +2423,7 @@ function stRain(on){if(!ac)return
 function storyKey(k){if(k==='Escape')storyEnd();else if(['Enter','KeyZ','Space','ArrowRight'].includes(k))storyNext();else if(k==='ArrowLeft')storyBack()}
 function storyDraw(){
  ST.t+=max(0,min(.125,time-ST.last));ST.last=time
- const d=stCur();if(d.id==='5-2a'&&ST.t>=d.seconds){storyNext();return storyDraw()}
+ const d=stCur();if((d.id==='5-2a'||d.card)&&ST.t>=d.seconds){storyNext();return storyDraw()}
  ep1Draw(ctx,ST.list[ST.i],ST.t)
  ui(0,90,1280,630,storyNext)
  control(1035,23,186,'건너뛰기',storyEnd)
@@ -2426,6 +2444,10 @@ function ep1Draw(c,i,t){
  const stamp=(x,y,scale)=>{c.save();c.translate(x,y);c.scale(scale,scale);c.shadowColor='#050b16';c.shadowBlur=4;text(data.date+'   '+data.clock,0,0,22,'#edeced','left',430,'monospace');c.restore()}
  box(0,0,w,h,'#05060c')
  if(id==='5-2a'){c.restore();return}
+ if(d.card){const u=smooth(t/1.1)*(1-smooth((t-2.7)/.7));c.globalAlpha=u;c.textAlign='center';c.textBaseline='alphabetic';c.shadowColor='#040615';c.shadowBlur=12
+  c.font='italic 17px Georgia';c.fillStyle='#f5c2b4';c.fillText('A F T E R     R A I N',640,300)
+  text('에피소드 01',640,352,24,'#ffcee1','center');text(EP1_TITLE,640,420,52,'#fff5e8','center')
+  const g=grad(385,0,895,0,[[0,'#ffb8a100'],[.5,'#ffdbb4'],[1,'#ffb8a100']]);c.shadowBlur=0;box(385,452,510,1,g);dot(640,452,4,'#ffddbe');c.restore();return}
  if(main){const detail=id==='10-2',z=detail?1+2.04*smooth((t-1.3)/2.2):1
   c.drawImage(main,w*(1-z)*.998,h*(1-z)*.581,w*z,h*z)
   if(detail){stamp(40,56,1);text('CAM 04',40,86,18,'#e3f3ffd0','left',155,'monospace')}}
@@ -2555,7 +2577,7 @@ function topIcons(){
 let tPress=null
 function titlePress(k,fn){if(tPress)return;unlock();tPress={k,t:time,fn};sfx('j-swing-jab',.45)}
 // 새 타이틀 (AfterRain-Full UI + Sol-Ink-v2 머리카락 루프, 계단식 메뉴)
-const TM={"logo":[0,0,600,260],"epi":[0,262,420,56],"tools":[0,320,150,70],"story0":[0,392,470,88],"story1":[0,482,470,88],"cont0":[0,572,470,88],"cont1":[0,662,470,88],"practice0":[0,752,470,88],"practice1":[0,842,470,88],"opt0":[0,932,470,88],"opt1":[0,1022,470,88]}
+const TM={"logo":[0,0,600,260],"epi":[0,262,600,56],"tools":[0,320,150,70],"story0":[0,392,470,88],"story1":[0,482,470,88],"cont0":[0,572,470,88],"cont1":[0,662,470,88],"practice0":[0,752,470,88],"practice1":[0,842,470,88],"opt0":[0,932,470,88],"opt1":[0,1022,470,88]}
 const TVID=document.createElement('video');Object.assign(TVID,{src:'img/title-loop.v1.mp4',muted:true,loop:true,playsInline:true,preload:'auto'});TVID.setAttribute('playsinline','')
 function tm(k,x,y,a=1){const c=TM[k];push();ctx.globalAlpha*=a;ctx.drawImage(IMG.tmenu,c[0],c[1],c[2],c[3],x,y,c[2],c[3]);pop()}
 const SAVEKEY='afterrain-save-v1'
@@ -2600,7 +2622,7 @@ function result(win){
  ctx.drawImage(IMG.solArt,0,0,887,1216,710,0,570,782)
  box(0,0,W,H,gradient(0,0,W,0,'#091326ed','#0b1c32fa','#0b1c32e0','#0b1c3200','#0b1c3200'))
  spaced(win?'CHAPTER   01   /   CLEAR':'RETRY   /   0'+(G.stage+1),78,83,17,rose)
- txt(win?'옥상에 남은 사진':'다시 일어설 시간',75,156,48,paper,'left')
+ txt(win?'잘못된 옥상의 진실':'다시 일어설 시간',75,156,48,paper,'left')
  prose(win?(narrative?'“선생님, 그날 옥상에서 뭘 보셨어요?”':'세 구역을 모두 통과했어.'):'금색 테두리가 보일 때 뒤로 두 번 눌러 봐. 둘러싸이면 Z+X 회오리 차기.',79,224,21,ice)
  let data=[['점수',round(G.score)],['최고 기록',record],['최대 콤보',G.best+' HIT'],['퍼펙트 카운터',G.perfect+' 회'],['최고 등급',ranks[G.peak]],['전투 시간',floor(G.elapsed)+' 초']]
  data.forEach(([k,v],i)=>{let x=81+(i%2)*335,y=313+floor(i/2)*76;prose(k,x,y,19,'#c9daea');txt(v,x+285,y,26,paper,'right');path([x,y+32,x+285,y+32],'#577a9277',1)})
