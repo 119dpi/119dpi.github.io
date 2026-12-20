@@ -385,12 +385,14 @@ const ranks=['D','C','B','A','S','SS','SSS'],rankColors=['#fff','#91d9ff',mint,'
 const keys={},pressAt={}
 let tapInfo=null,dodgeReq=null,specialReq=0,lastTap={}
 // 입력 v2 (테스트판 전용: 주소에 afterrain-test 또는 ?input2): ↑↓ 짧게 톡 = 커맨드 입력만, 6틱 이상 눌러야 위아래로 걷는다.
-// 옆걸음은 A+↑/↓, ↓X 내려찍기는 ↓를 막 누른 직후(걷기 전)나 쓰러진 적 근처에서만
+// 옆걸음은 A+↑/↓, 내려찍기는 ↑↓X (쓰러진 적 근처에서는 ↓X도)
 const INPUT2=/afterrain-test|[?&]input2/.test(location.pathname+location.search),dirT={}
 function zDir(){if(!INPUT2)return (keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);const h=c=>keys[c]&&G.tick-(dirT[c]??-99)>=6;return (h('ArrowDown')?1:0)-(h('ArrowUp')?1:0)}
-function downAxe(){if(!keys.ArrowDown)return false;if(!INPUT2)return true;const p=G.p
- if(G.tick-(dirT.ArrowDown??-99)<=10)return true
- return G.ents.some(e=>(e.st==='down'||e.st==='fall')&&abs(e.x-p.x)<170&&abs(e.z-p.z)<TUNE.zr+30)}
+function downAxe(){if(!INPUT2)return !!keys.ArrowDown;const p=G.p,h=cmdHist()
+ // 사용자: 내려찍기 = ↑↓X (↓→X 돌개차기가 자꾸 내려찍기로 나와서). 쓰러진 적 근처에서 ↓만 누르고 X도 내려찍기
+ if(cmdEnd(h,'UD')){G.cmdFace=null;return true}
+ return !!keys.ArrowDown&&!keys.ArrowLeft&&!keys.ArrowRight&&h.length>0&&h[h.length-1].k==='ArrowDown'&&(h.length<2||h[h.length-2].k==='ArrowDown'||G.tick-h[h.length-2].t>20)
+  &&G.ents.some(e=>(e.st==='down'||e.st==='fall')&&abs(e.x-p.x)<170&&abs(e.z-p.z)<TUNE.zr+30)}
 function took(code){let t=pressAt[code];if(t!==undefined&&G.tick-t<=TUNE.buffer){delete pressAt[code];return true}return false}
 function peek(code){let t=pressAt[code];return t!==undefined&&G.tick-t<=TUNE.buffer}
 function gameKey(code){
@@ -2323,7 +2325,7 @@ const COMBOS=[
  {nm:'대시 옆돌려차기',in:'→ →  X',tg:['k4'],ev:[[0,'ArrowRight',3],[7,'ArrowRight',12],[14,'KeyX']],len:80},
  {nm:'점프 내려찍기',in:'C  X',tg:['c_dive'],ev:[[0,'KeyC'],[16,'KeyX']],len:70},
  {nm:'점프 무릎',in:'C  Z',tg:['aknee'],ev:[[0,'KeyC'],[16,'KeyZ']],len:70},
- {nm:'내려찍기',in:'↓ + X',tg:['axe'],ev:[[0,'ArrowDown',10],[2,'KeyX']],len:80},
+ INPUT2?{nm:'내려찍기',in:'↑ ↓ X',tg:['axe'],ev:[[0,'ArrowUp',3],[5,'ArrowDown',3],[9,'KeyX']],len:85}:{nm:'내려찍기',in:'↓ + X',tg:['axe'],ev:[[0,'ArrowDown',10],[2,'KeyX']],len:80},
  {lv:1,nm:'기상 후리기',in:'쓰러졌을 때 X',note:'일어나면서 다리를 쓸어 차고 잠깐 무적',tg:['c_wake'],ev:[[4,'KeyX']],len:70,down:true},
  {nm:'회오리 차기',in:'Z + X',note:'HP를 조금 쓴다',tg:['spin'],ev:[[0,'KeyZ',3],[0,'KeyX',3]],len:80,sp:0},
  {lv:2,nm:'돌진 원투',in:'↓ →  Z',tg:['c_rush'],ev:[[0,'ArrowDown',3],[4,'ArrowRight',3],[8,'KeyZ']],len:70},
@@ -2793,7 +2795,7 @@ function panel(w,h,title,sub){box(0,0,W,H,'#0a121aba');box(640-w/2,367-h/2,w,h,n
 function overlay(){
  if(mode==='help'){
   panel(960,650,'조작법','금색 테두리가 빛나면 뒤로 두 번: 퍼펙트 카운터')
-  let rows=[['방향키','이동 (위아래로 깊이를 맞춰야 맞는다)'],['Z  펀치','잽 잽 잽 → 레프트 훅 → 라이트 훅 (5연타)  /  ↑+Z 어퍼컷(적중 후 C로 공중 추격)'],['X  킥','약 약 약 → 옆차기 → 상단차기 → 뒤돌려차기 (6연타)  /  ↓+X 내려찍기 (쓰러진 적은 무적, 붙어 있으면 기상 반격)'],['C  점프','공중 Z 무릎 2번  /  공중 X 내려찍기'],['→→  대시','누르고 있으면 달리기  /  달리며 X 옆돌려차기'],['←←  백스텝','무적 회피. 금색 테두리 때 = 자동 반격  /  ↑↑ ↓↓ 옆 회피'],['Z + X','회오리 차기 (체력 소모)  /  ↓→↓→ Z+X 초필살 (SP 100)'],['Esc  M  F','일시정지  /  소리  /  전체 화면']]
+  let rows=[['방향키','이동 (위아래로 깊이를 맞춰야 맞는다)'],['Z  펀치','잽 잽 잽 → 레프트 훅 → 라이트 훅 (5연타)  /  ↑+Z 어퍼컷(적중 후 C로 공중 추격)'],['X  킥','약 약 약 → 옆차기 → 상단차기 → 뒤돌려차기 (6연타)  /  '+(INPUT2?'↑↓X':'↓+X')+' 내려찍기 (쓰러진 적은 무적, 붙어 있으면 기상 반격)'],['C  점프','공중 Z 무릎 2번  /  공중 X 내려찍기'],['→→  대시','누르고 있으면 달리기  /  달리며 X 옆돌려차기'],['←←  백스텝','무적 회피. 금색 테두리 때 = 자동 반격  /  ↑↑ ↓↓ 옆 회피'],['Z + X','회오리 차기 (체력 소모)  /  ↓→↓→ Z+X 초필살 (SP 100)'],['Esc  M  F','일시정지  /  소리  /  전체 화면']]
   rows.forEach(([k,t],i)=>{let y=200+i*48;box(205,y-17,170,34,'#354755',7);txt(k,290,y,18,lemon);txt(t,395,y,18,'#fff','left')})
   txt('추천 콤보   Z×5 펀치 연타   /   X×6 킥 연타   /   쓰러진 적에게서는 떨어지기',640,598,17,mint)
   btn(513,623,254,50,'돌아가기',()=>go(returnMode))
