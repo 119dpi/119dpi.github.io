@@ -47,7 +47,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  <div class="between"><h2>사운드</h2>${toggle('mute','전체 음소거')}</div>
  <div class="levels">${levels.map(([name,t,icon])=>'<label><div class="volhead"><span>'+img(icon)+t+'</span><output id="n-'+name+'"></output></div><input type="range" min="0" max="100" step="1" aria-label="'+t+'" id="'+name+'"></label>').join('')}</div>
  <div class="padArea"><div class="between"><h2>게임패드</h2><span class="status">연결 대기</span></div>
- <div class="padBody">${img('pad-on')}<div>${toggle('vibration','패드 진동')}<button class="test">${img('vibe')}진동 테스트</button></div></div></div>
+ <div class="padBody">${img('pad-on')}<div>${toggle('vibration',(typeof rumbleMode==='function'&&rumbleMode()==='device')?'진동 (기기 모터)':'패드 진동')}<button class="test">${img('vibe')}진동 테스트</button></div></div></div>
  </section>
  <section class="bind">
  <div class="between"><h2>조작 설정</h2><div class="hint">바꿀 칸을 선택하고 새 키나 버튼을 누르세요.</div></div>
@@ -151,13 +151,16 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  $('.test').onclick=async()=>{
   const icon=$('.padBody>img');icon.classList.remove('rumble');void icon.offsetWidth;icon.classList.add('rumble')
   const pad=pads().find(p=>p.index===padIndex)
-  if(!pad)return toast('게임패드를 연결하고 아무 버튼이나 눌러 주세요.')
+  const dev=()=>typeof navigator.vibrate==='function'&&navigator.vibrate([380])
+  if(!pad)return dev()?toast('기기 진동으로 울렸어요.'):toast('게임패드를 연결하고 아무 버튼이나 눌러 주세요.')
   try{
     const va=pad.vibrationActuator||pad.hapticActuators?.[0]
     if(va?.playEffect){const status=await va.playEffect('dual-rumble',{startDelay:0,duration:380,strongMagnitude:.65,weakMagnitude:.45});if(status==='complete')return toast('진동 테스트 완료')}
     else if(va?.pulse&&await va.pulse(.6,380))return toast('진동 테스트 완료')
   }catch{}
-  toast('이 환경에서는 패드 진동을 사용할 수 없어요.')
+  if(typeof rumbleNoPad!=='undefined')rumbleNoPad=true
+  if(dev())return toast('패드에 진동 기능이 없어서 기기 진동으로 대신 울려요.')
+  toast('이 환경에서는 진동을 사용할 수 없어요.')
  }
  function targets(){return [...(mode?$('#veil'):$('.basic')).querySelectorAll('button,input')].filter(b=>!b.hidden&&!b.disabled)}
  function navigate(d){

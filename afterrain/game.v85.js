@@ -2815,7 +2815,17 @@ function rumble(strong,weak,ms){
  if(!RUMBLE||G.manual)return
  rumbleT=performance.now()+ms
  try{const gp=[...navigator.getGamepads()].find(g=>g&&g.connected),a=gp&&gp.vibrationActuator
-  if(a&&a.playEffect)a.playEffect('dual-rumble',{duration:ms,strongMagnitude:min(1,strong),weakMagnitude:min(1,weak)}).catch(()=>{})}catch{}}
+  if(a&&a.playEffect&&!rumbleNoPad){a.playEffect('dual-rumble',{duration:ms,strongMagnitude:min(1,strong),weakMagnitude:min(1,weak)}).then(r=>{if(r==='not-supported')rumbleNoPad=true}).catch(()=>{rumbleNoPad=true});return}
+  deviceVibe(max(strong,weak*.6),ms)}catch{}}
+// 패드에 진동 기능이 없으면 (안드로이드 크롬의 내장 컨트롤러 등, 예: AYN Odin 2) 기기 진동 모터로 대신한다.
+// 기기 진동은 세기 조절이 없어서 켜짐·꺼짐 간격으로 세기를 흉내 낸다. 화면을 한 번 터치하거나 키를 누른 뒤부터 동작한다
+let rumbleNoPad=false
+function rumbleMode(){let a=null;try{const gp=[...navigator.getGamepads()].find(g=>g&&g.connected);a=gp&&gp.vibrationActuator}catch{}
+ if(a&&a.playEffect&&!rumbleNoPad)return 'pad';return typeof navigator.vibrate==='function'?'device':null}
+function deviceVibe(s,ms){if(typeof navigator.vibrate!=='function')return
+ s=clamp(s,0,1);if(s>=.6){navigator.vibrate(round(ms));return}
+ const on=max(8,round(6+s*30)),off=max(6,round(26-s*30)),pat=[];let t=0;while(t<ms){pat.push(on,off);t+=on+off}
+ try{navigator.vibrate(pat)}catch{}}
 // 카운터 타이밍 동안 지이이잉 (다른 진동이 끝난 뒤 이어서 채운다)
 function rumbleBuzz(){if(!RUMBLE||G.manual||performance.now()<rumbleT-10)return;rumble(.08,.42,90)}
 function rumbleToggle(){RUMBLE=!RUMBLE;try{localStorage['afterrain-rumble']=RUMBLE?'1':'0'}catch{};if(RUMBLE)rumble(.6,.6,200)}
