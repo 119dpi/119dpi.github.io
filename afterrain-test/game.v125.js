@@ -429,7 +429,7 @@ function gameKey(code){
  if(dirs[code]){
   let [x,z]=dirs[code],p=G.p
   dirT[code]=G.tick
-  if(INPUT2&&z){if(keys.KeyA&&!inCombat()){dodgeReq={x:0,z,face:p.face,t:G.tick};tapInfo=null;cmdNote(code);return}if(inCombat()&&tapInfo&&tapInfo.code===code)tapInfo=null}
+  if(INPUT2&&z){if(keys.KeyA&&!inCombat()){dodgeReq={x:0,z,face:p.face,t:G.tick};tapInfo=null;cmdNote(code);return}if(inCombat()&&tapInfo&&tapInfo.code===code){if(TESTB&&G.tick-tapInfo.t<=16)G.sidePend={z,t:G.tick,f:p.face};tapInfo=null}}
   // 가까운 적 쪽으로 두 번 = 항상 대시 (등지고 있다가 적 쪽으로 →→ 하면 백스텝이 나가던 문제)
   // 첫 입력을 8틱 넘게 눌렀으면(걸어서 돌아선 것) 지금 바라보는 방향 기준 → 그쪽으로 대시. 짧게 톡톡이면 처음 바라보던 방향 기준
   if(tapInfo&&tapInfo.code===code&&G.tick-tapInfo.t<=16){const held=(tapInfo.up??G.tick)-tapInfo.t;const er=x&&TESTB?backRef():0;dodgeReq={x,z,face:er?er:x&&cmdRef(0)===x?x:held>8?p.face:tapInfo.face,t:G.tick};tapInfo=null}
@@ -529,8 +529,8 @@ function startMove(key){
  if(!m.air&&!(m.pos&&m.f!=='p')){
   // 깊이 보정: 앞쪽 가까운 적에게 z를 조금 맞춰 준다
   let ix=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0)
-  if(ix)p.face=ix
-  else{let e=nearest(170);if(e&&sign(e.x-p.x)!==p.face&&abs(e.x-p.x)<120)p.face=sign(e.x-p.x)||p.face}
+  if(ix&&!G.noTurn)p.face=ix
+  else if(!G.noTurn){let e=nearest(170);if(e&&sign(e.x-p.x)!==p.face&&abs(e.x-p.x)<120)p.face=sign(e.x-p.x)||p.face}
   let e=nearest(190,p.face);if(e&&abs(e.z-p.z)<TUNE.zr+18)p.z=near(p.z,e.z,TUNE.assistZ)
  }
  if(m.inv)p.inv=max(p.inv,m.inv)
@@ -620,6 +620,8 @@ function ykey(K,t){if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<
 function lateKnock(p,m){for(let e of p.hitList)if(e.st==='hurt'&&e.hp>0){setSt(e,'fall');e.juggle=1;e.y=1;e.vy=m.late.lv;e.vx=p.face*m.late.lx;e.blast=true;e.blastHit=new Set([e]);sfx('kick6');fxBeat(1.1)}}
 function updPlayer(){
  let p=G.p;p.t++
+ // 사용자: 공격 직후 ↑↑/↓↓ 옆걸음이 바로 안 나간다 → 공격 중 두 번 누름은 5틱 기다려 Z·X가 안 따라오면(↓↓Z 같은 커맨드가 아니면) 옆걸음
+ if(G.sidePend&&G.tick-G.sidePend.t>=5){const s=G.sidePend;G.sidePend=null;const cmd=['KeyZ','KeyX'].some(k=>pressAt[k]!==undefined&&pressAt[k]>=s.t-2)||p.mv==='c_inside'||p.mv==='c_inside~';if(!cmd&&['atk','idle','walk','brake','land'].includes(p.st))dodgeReq={x:0,z:s.z,face:p.face,t:G.tick,side:1}}
  if(p.wc)weaveTick(p)
  // 위빙 카운터는 공격 중에도 바로 (게이지 끝 타이밍에 A)
  if(!p.wc&&p.y<=0&&peek('KeyA')&&['idle','walk','run','atk','brake','land'].includes(p.st)&&cmdLv('bob')){const wt=weaveTarget();if(wt&&stamUse(STAM.weave)){took('KeyA');p.mv=null;setSt(p,'idle');cStart('bob',false);weaveCounter(wt)}}
@@ -681,7 +683,7 @@ function updPlayer(){
   if(cmdCancel(p))break
   // 회피 캔슬: 기본기 중 언제든 (맞힌 직후엔 →→Z·↓↓Z 커맨드를 기다리느라 6틱 늦춘다)
   // 킥은 헛치면 끝까지 못 빠진다 (펀치는 언제든 회피로 끊을 수 있다)
-  if(dodgeReq&&p.cd<=0&&!(p.hitAny&&G.tick-dodgeReq.t<6)&&!['super','spin','rush'].includes(p.mv)&&(atkKind(p.mv)!=='k'||p.hitAny)){let r=dodgeReq;dodgeReq=null;startDodge(r);break}
+  if(dodgeReq&&p.cd<=0&&(dodgeReq.side||!(p.hitAny&&G.tick-dodgeReq.t<6)&&(atkKind(p.mv)!=='k'||p.hitAny))&&!['super','spin','rush'].includes(p.mv)){let r=dodgeReq;dodgeReq=null;startDodge(r);break}
   if(p.mv==='upper'&&p.hitAny&&p.t>=m.hit[0]&&took('KeyC')){setSt(p,'jump');p.vy=TUNE.jumpV*.92;p.y=1;p.vx=p.face*1.5;p.vz=0;p.knees=0;p.kicked=false;p.jHit=true;sfx('leap',.6);break}
   // 대시로 붙기 (쇼케이스 회오리): 적 앞까지 잔상 남기며 미끄러진다
   if(m.dash&&p.t<m.dash.t){let e=nearest(520,p.face);p.vx=e&&abs(e.x-p.x)>m.dash.stop?p.face*m.dash.v:0;trail(p,frameOf(m.seq,p.t),'sol','sol')}
@@ -747,7 +749,7 @@ function updPlayer(){
   if(p.t===9){sfx('dash',.6);fxSplash(p.x,p.z,.6,-p.face)}
   p.face=sign(e.x-p.x)||p.face
   p.vx=p.face*26;p.vz=clamp((e.z-p.z)*.5,-14,14);trail(p,'U7','sol','sol')
-  if(abs(e.x-p.x)<=92||p.t>34){p.vx=0;startMove('rush');p.inv=24;p.ctr=true}
+  if(abs(e.x-p.x)<=92||p.t>34){p.vx=0;const f=sign(e.x-p.x)||p.face;G.noTurn=1;startMove('rush');G.noTurn=0;p.face=f;p.inv=24;p.ctr=true}
   break}
  case 'hurt':{recTick(p);if(p.t>=SOLREC[p.clip].length-1)setSt(p,'idle');break}
  case 'fall':{
