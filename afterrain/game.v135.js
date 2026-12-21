@@ -569,8 +569,8 @@ function startDodge(r){
  let into=true&&kind==='dash'&&threats.some(e=>sign(e.x-p.x)===r.x&&abs(e.x-p.x)<320);if(into)threats=threats.filter(e=>sign(e.x-p.x)!==r.x)
  p.hitList=new Set();p.mv=null
  if(kind==='dash'){p.dashId=(p.dashId||0)+1;setSt(p,'dash');p.face=r.x;p.runDir=r.x;p.inv=into?0:TUNE.dashInv}
- if(kind==='back'){setSt(p,'back');p.face=ref;p.inv=TESTB?TUNE.backT+4:TUNE.backInv}
- if(kind==='side'){p.sideZ0=p.z;p.sideT0=G.tick;setSt(p,'side');p.sideDir=r.z;p.inv=TESTB?TUNE.sideT+2:TUNE.sideInv}
+ if(kind==='back'){setSt(p,'back');p.face=ref;p.inv=true?TUNE.backT+4:TUNE.backInv}
+ if(kind==='side'){p.sideZ0=p.z;p.sideT0=G.tick;setSt(p,'side');p.sideDir=r.z;p.inv=true?TUNE.sideT+2:TUNE.sideInv}
  p.cd=TUNE.dodgeCd*(p.sk.fast?.5:1);sfx('dash',.6);fxSplash(p.x,p.z,.6,-p.face)
  // 이동 효과: 대시는 속도선+집중선, 백스텝은 반대쪽으로 흐르는 속도선
  if(kind==='dash'){fxDashLines(p,.35,28);fxSpeed(.4,12)}
@@ -579,8 +579,8 @@ function startDodge(r){
   G.training=0;G.lesson=false
   for(let e of threats)e.evaded=true
   G.slow=TUNE.slowPerfect;p.sp=min(100,p.sp+(true&&kind!=='back'?DASHHEAT.refund:TUNE.spPerfect));if(p.sk.vamp)p.hp=min(p.max,p.hp+p.sk.vamp)
-  addStyle('dodge',4);G.comboT=110;if(TESTB)G.evG=G.tick+EVG
-  let target=kind==='back'&&threats.map(e=>e).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x)).find(e=>sign(e.x-p.x)===p.face&&abs(e.x-p.x)<380&&abs(e.z-p.z)<120&&!(TESTB&&e.wakeAtk))
+  addStyle('dodge',4);G.comboT=110;if(true)G.evG=G.tick+EVG
+  let target=kind==='back'&&threats.map(e=>e).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x)).find(e=>sign(e.x-p.x)===p.face&&abs(e.x-p.x)<380&&abs(e.z-p.z)<120&&!(true&&e.wakeAtk))
   // 카운터(백스텝)와 완벽 회피(대시·옆걸음)를 색으로 확실히 구분: 금색 vs 하늘색
   if(target){G.perfect++;setSt(p,'counter');p.ct=target;p.inv=40;say('COUNTER!',70);rumble(.7,.5,180);gainExp(8);if(G.prac)pracMark('counter');fxSpeed(.9);G.flashC={c:'255,206,80',t:14,T:14};sfx('kick7',.5)}
   else{say('완벽 회피',55);gainExp(4);fxSpeed(.6);G.flashC={c:'140,230,255',t:12,T:12};fxDashLines(p,.35,28)}
@@ -741,7 +741,7 @@ function updPlayer(){
   if(p.t>=TUNE.dashT){if(ix===p.runDir&&(!INPUT2||p.sp>3))setSt(p,'run');else{setSt(p,'brake');p.bk='dstop'}}
   break}
  case 'back':{
-  p.vx=-p.face*TUNE.backX*(TESTB?1.4:1)*(1-p.t/TUNE.backT);p.vz=0;trail(p,'O1','sol','sol')
+  p.vx=-p.face*TUNE.backX*(true?1.4:1)*(1-p.t/TUNE.backT);p.vz=0;trail(p,'O1','sol','sol')
   if(p.t>=TUNE.backT)setSt(p,'idle');else if(p.t>=8&&groundActions(ix))break
   break}
  case 'side':{
@@ -920,7 +920,7 @@ function addStyle(key,v){
 const EVG=45  // 테스트판: 완벽 회피·카운터·위빙 카운터 뒤 0.75초는 다른 적에게도 안 맞는다
 const EDMG=.8  // 테스트판: 잡몹·중간보스 피해 ×0.8 (오수진 제외)
 const CGUARD={win:150,gap:40}
-function comboLive(){return TESTB&&G.hits>=2&&G.comboT>=110-CGUARD.gap}
+function comboLive(){return true&&G.hits>=2&&G.comboT>=110-CGUARD.gap}
 function comboGuard(){return comboLive()&&G.tick-(G.cgStart||0)<CGUARD.win}
 function cgOne(){if(G.cgT===G.tick)return G.cgE;const p=G.p;let b=null,bd=1e9;for(const o of G.ents)if(o!==G.lastFoe&&o.hp>0&&(o.tok||o.st==='atk'||o.st==='mp')){const d=abs(o.x-p.x)+abs(o.z-p.z)*2;if(d<bd){bd=d;b=o}}G.cgT=G.tick;G.cgE=b;return b}
 function cgBlock(e){return comboLive()&&e!==G.lastFoe&&!e.type.opus&&(comboGuard()||e!==cgOne())}
@@ -944,11 +944,11 @@ function recTick(p){
 function hurtPlayer(e,m){
  let p=G.p,dir=e.face
  if(p.st==='kc'||G.kc)return
- if(cgBlock(e)||TESTB&&G.tick<(G.evG||0))return
+ if(cgBlock(e)||true&&G.tick<(G.evG||0))return
  // 맷집 훈련: 서 있거나 걷다가 앞에서 맞으면 확률로 자동 가드
  if(['idle','walk'].includes(p.st)&&sign(e.x-p.x)===p.face&&random()<GROW.guard[trLv('vit')-1]&&stamUse(STAM.guard,1)){p.guardT=16;p.inv=max(p.inv,10);p.vx=-p.face*3;say('가드!',40);sfx('r-step-38',.8);fxImpact(p.x+p.face*30,GY+p.z-130,0,.45,-p.face);return}
  G.waveHurt=G.stageHurt=true
- p.hp=max(0,p.hp-m.dmg*(TESTB&&!e.type.opus?EDMG:1));p.hurtN++;rumble(m.knock?.7:.5,m.knock?.8:.6,m.knock?150:80);p.hurtT=90;resetCombo();p.chainT=0;p.linked=false;p.mv=null
+ p.hp=max(0,p.hp-m.dmg*(true&&!e.type.opus?EDMG:1));p.hurtN++;rumble(m.knock?.7:.5,m.knock?.8:.6,m.knock?150:80);p.hurtT=90;resetCombo();p.chainT=0;p.linked=false;p.mv=null
  p.face=-dir||p.face
  // 민첩성 훈련: 넘어질 공격을 맞아도 확률로 낙법 (몸을 추스르고 바로 선다)
  if((m.knock||p.hurtN>=3||p.y>0)&&p.hp>0&&!INPUT2&&random()<GROW.ukemi[trLv('agi')-1]){p.hurtN=0;recStart(p,'upper');setSt(p,'hurt');p.inv=max(p.inv,30);say('낙법!',45);fxDashLines(p,.3,20);return}
@@ -1096,7 +1096,7 @@ function updEnemy(e,i){
   if(e.t>=rn){
    // 기상 반격: 일어날 때 바로 붙어 있으면 무적 상태로 걷어찬다
    if(t.opus&&opWake(e))break
-   if(!e.dummy&&(true?(abs(p.x-e.x)<WAKE.r||e.wkC&&abs(p.x-e.x)<WAKE.r+WAKE.ext)&&abs(p.z-e.z)<WAKE.rz+(e.wkC?20:0)&&!(TESTB&&G.tick-(G.wakeLast??-999)<WAKE.gap):abs(p.x-e.x)<135&&abs(p.z-e.z)<34)&&p.st!=='down'&&p.st!=='getup'){e.face=sign(p.x-e.x)||e.face;startEAtk(e,e.type.opus?'opus_axe':META[e.meta]&&META[e.meta].O3?'wake':e.type.moves[0]);e.inv=24;say('기상 반격!',40)
+   if(!e.dummy&&(true?(abs(p.x-e.x)<WAKE.r||e.wkC&&abs(p.x-e.x)<WAKE.r+WAKE.ext)&&abs(p.z-e.z)<WAKE.rz+(e.wkC?20:0)&&!(true&&G.tick-(G.wakeLast??-999)<WAKE.gap):abs(p.x-e.x)<135&&abs(p.z-e.z)<34)&&p.st!=='down'&&p.st!=='getup'){e.face=sign(p.x-e.x)||e.face;startEAtk(e,e.type.opus?'opus_axe':META[e.meta]&&META[e.meta].O3?'wake':e.type.moves[0]);e.inv=24;say('기상 반격!',40)
     // 사용자: 쓰러진 적 위에서 연타하거나 움직이면 기상 반격을 절대 안 맞는다 → 테스트판: 짧은 예비동작, 끝날 때까지 무적, 붉은 원 안이면 앞뒤 상관없이 맞는다
     if(true&&!e.type.opus&&e.st==='atk'){e.phLen=min(e.phLen,8);e.wakeAtk=1;G.wakeLast=G.tick;e.inv=e.phLen+seqLen(EMOVES[e.mvKey].act||[])+4}}
    else{setSt(e,'idle');e.cd=max(e.cd,t.boss?8:30);e.inv=30;if(true)eWake(e)}}break}
@@ -1208,7 +1208,7 @@ function weaveTarget(){const p=G.p;return G.ents.filter(e=>inWindow(e)&&abs(e.x-
 function weaveCounter(e){const p=G.p
  if(INPUT2&&e.type.boss){e.wcN=G.tick-(e.wcT??-999)<DMG.weaveRead.window?(e.wcN||0)+1:1;e.wcT=G.tick
   if(e.wcN>=DMG.weaveRead.n){fxTag(e,'읽혔다!','#ffd27a');e.cd=0;e.wcRead=1;return}}  // 보스는 같은 위빙을 연달아 당하면 읽어낸다: 보상 없음, 바로 반격
- e.evaded=true;p.face=sign(e.x-p.x)||p.face;p.inv=max(p.inv,34);p.wc={e,t:0};p.cd=0;if(TESTB)G.evG=G.tick+EVG
+ e.evaded=true;p.face=sign(e.x-p.x)||p.face;p.inv=max(p.inv,34);p.wc={e,t:0};p.cd=0;if(true)G.evG=G.tick+EVG
  G.perfect++;G.slow=24;gainExp(8);addStyle('dodge',4);G.comboT=110;p.sp=min(100,p.sp+TUNE.spPerfect)
  say('위빙 카운터!',60);rumble(.3,.7,120);G.flashC={c:'255,170,210',t:12,T:12};fxSpeed(.6);sound('ok');if(G.prac)pracMark('counter')}
 function weaveTick(p){const w=p.wc,e=w.e;w.t++
@@ -1222,9 +1222,9 @@ function weaveTick(p){const w=p.wc,e=w.e;w.t++
 // ── 난이도 (테스터: 대시 + 연타로 깨진다, 일어난 적이 맞을 때까지 가만히 있다) ──
 // 장르 공식: 일어나는 적에게 붙어 있으면 맞는다. 바닥 붉은 원(WAKE.r) 안이면 기상 공격, 밖이면 물러나거나 바로 다가와 친다
 // 사용자: 적 이동 속도를 올려 템포를 빠르게. 걷기 그림은 움직인 거리만큼 넘기므로(walkAdv) 발이 미끄러지지 않는다
-const ESPD=TESTB?1.15:1.3
+const ESPD=true?1.15:1.3
 // 테스트판 (사용자: 백스텝으로 원을 못 벗어남, 기상 타이밍 겹침): 원 r85, 붙잡기 +10, 백스텝 거리 ×1.4, 기상 공격은 한 번에 하나 (80틱 간격)
-const WAKE={r:TESTB?85:150,rz:TESTB?34:40,ext:TESTB?10:80,gap:80,retreat:.45,rush:.4}
+const WAKE={r:true?85:150,rz:true?34:40,ext:true?10:80,gap:80,retreat:.45,rush:.4}
 function eWake(e){const p=G.p,d=abs(p.x-e.x),t=e.type;if(e.dummy||t.opus)return
  const q=random()
  if(d<300&&q<WAKE.retreat){e.retreat=28;fxTag(e,'물러남','#c8d8ff')}
@@ -1237,7 +1237,7 @@ function eNeutral(e,dx,dz){const p=G.p,t=e.type
  if(p.st==='dash'&&p.face===sign(e.x-p.x)&&abs(dx)<260&&abs(dz)<26&&e.cd<=14&&!e.dummy&&!t.opus&&p.dashPoke!==p.dashId){
   p.dashPoke=p.dashId;if(random()<(t.boss?.6:.45)){const k=eQuick(e);if(k){e.face=sign(dx)||e.face;e.vx=e.vz=0;startEAtk(e,k);e.phLen=max(6,round(e.phLen*.6));fxTag(e,'견제!','#ffb0a0');return true}}}
  // 협공: 솔이 콤보 중이면 대기조도 등 뒤로 돌아 들어온다
- if(G.hits>=3&&(p.st==='atk'||p.st==='aatk')&&G.lastFoe&&G.lastFoe!==e&&!t.opus&&(!TESTB||e.tok||!G.ents.some(o=>o!==e&&o!==G.lastFoe&&o.tok))){e.tok=true;e.flank=-sign(G.lastFoe.x-p.x)||e.flank;if(e.cd>0)e.cd--}
+ if(G.hits>=3&&(p.st==='atk'||p.st==='aatk')&&G.lastFoe&&G.lastFoe!==e&&!t.opus&&(!true||e.tok||!G.ents.some(o=>o!==e&&o!==G.lastFoe&&o.tok))){e.tok=true;e.flank=-sign(G.lastFoe.x-p.x)||e.flank;if(e.cd>0)e.cd--}
  return false}
 function eQuick(e){const ms=e.type.moves||[];let best=null,bl=1e9;for(const k of ms){const m=EMOVES[k];if(!m||!m.wind)continue;const L=seqLen(m.wind);if(L<bl){bl=L;best=k}}return best||(e.next=e.next||pickMove(e))}
 // ── 커맨드 기술 + 연결(캔슬) ──
