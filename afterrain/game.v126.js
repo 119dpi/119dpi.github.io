@@ -444,7 +444,13 @@ function gameKey(code){
   lastTap[code]=G.tick
  }
  pressAt[code]=G.tick
+ // 낙법 C (사용자: 아무리 눌러도 안 된다): 누른 순간 바로 기록한다. 예전엔 경직(히트스톱) 중이나 맞기 직전에 누른 C를 버렸다
+ if(TESTB&&code==='KeyC'&&G.p){const p=G.p
+  if(p.st==='fall'&&p.clip==='knockdown'&&p.hp>0&&!p.ko){if(p.t<=AIRTECH.land+UKX)p.ukReq=1}
+  else if((p.st==='down'||p.st==='fall'&&p.clip==='knockdown')&&p.hp>0&&!p.ko&&G.tick-(p.ukMiss??-99)>30){p.ukMiss=G.tick;say('낙법 늦음',35)}}
 }
+// 낙법 여유: 땅에 처음 닿은 뒤로도 이만큼(틱) 받아 준다 (착지하며 구르기)
+const UKX=12
 
 // ── 공용 ──
 function setSt(o,st){o.st=st;o.t=0;o.rf=null;o.pose=null;o.slide=null}
@@ -757,7 +763,7 @@ function updPlayer(){
   if(INPUT2&&p.clip==='knockdown'&&p.hp>0&&!p.ko){const t0=G.tick-p.t,pt=pressAt.KeyC,land=true?AIRTECH.land:AIRTECH.until
    // 테스트판 (사용자: 타이밍이 너무 짧아 거의 안 됨): 맞은 뒤 땅에 처음 닿기 전(33틱)까지 C면 낙법. 15틱 전에 누르면 15틱에 갈라지고, 그 뒤면 바로 갈라진다
    if(pt!=null&&pt-t0>=(true?1:AIRTECH.from)&&pt-t0<=land)p.ukReq=1
-   if(p.ukReq&&p.t>=AIRTECH.branch&&p.t<=(true?AIRTECH.land:AIRTECH.branch)){p.ukReq=0;delete pressAt.KeyC
+   if(p.ukReq&&p.t>=AIRTECH.branch&&p.t<=AIRTECH.land+(TESTB?UKX:0)){p.ukReq=0;delete pressAt.KeyC
     if(stamUse(STAM.ukemi)){const late=p.t-AIRTECH.branch,q=SOLREC.knockdown[p.t],u=SOLREC.ukemi[AIRTECH.branch]
      if(late>0){p.rx0+=p.face*(q[1]-u[1])*FXSC;p.ukY=(u[2]-q[2])*FXSC;p.t=AIRTECH.branch}else p.ukY=0
      p.clip='ukemi';p.inv=99;say('낙법!',45);sfx('dash',.6);fxDashLines(p,.3,20);rumble(.3,.5,80)}
@@ -936,7 +942,7 @@ function hurtPlayer(e,m){
  p.face=-dir||p.face
  // 민첩성 훈련: 넘어질 공격을 맞아도 확률로 낙법 (몸을 추스르고 바로 선다)
  if((m.knock||p.hurtN>=3||p.y>0)&&p.hp>0&&!INPUT2&&random()<GROW.ukemi[trLv('agi')-1]){p.hurtN=0;recStart(p,'upper');setSt(p,'hurt');p.inv=max(p.inv,30);say('낙법!',45);fxDashLines(p,.3,20);return}
- if(m.knock||p.hurtN>=3||p.hp<=0||p.y>0){p.hurtN=0;recStart(p,'knockdown');p.ukReq=0;setSt(p,'fall');if(p.hp<=0&&!G.ko&&!p.ko){p.ko=true;koStart(p)}}
+ if(m.knock||p.hurtN>=3||p.hp<=0||p.y>0){p.hurtN=0;recStart(p,'knockdown');p.ukReq=TESTB&&pressAt.KeyC!=null&&G.tick-pressAt.KeyC<=12?1:0;setSt(p,'fall');if(p.hp<=0&&!G.ko&&!p.ko){p.ko=true;koStart(p)}}
  else{recStart(p,(m.box[2]+m.box[3])/2>125?'upper':'body');setSt(p,'hurt')}
 }
 
@@ -1388,6 +1394,10 @@ function cmdTick(p,m){
   const box=[h.box[0],h.box[1],min(h.box[2],60-p.y),h.box[3]]
   const tgt=G.ents.find(e=>e.st==='fall'&&abs(e.x-p.x)<260)
   attackCheck(p,{...m,...h,...(h.slamAir&&p.y>20?{knock:'slam'}:{}),box,hit:[h.t,h.t]})
+  // 사용자: 기상 후리기는 한 바퀴 돌려 앞뒤 모두 쓰러뜨려야 (앞뒤로 둘러싸이면 위험) → 같은 틱에 등 뒤도 판정, 뒤에 맞은 적이 있으면 그쪽으로 돌아선 채 마무리
+  if(TESTB&&m.cmd==='wake'){const f0=p.face;p.face=-f0;let back=0
+   for(const e of G.ents){if(p.hitList.has(e)||e.inv>0||['dead','down','getup','kc','enter'].includes(e.st)||abs(e.z-p.z)>TUNE.zr+12)continue;const d=(e.x-p.x)*p.face;if(d<-20||d>175)continue;p.hitList.add(e);hitEnemy(e,{...m,...h,box,hit:[h.t,h.t]},[p.x-175,p.x+175,0,120]);back=1}
+   p.face=f0;if(back)fxSplash(p.x,p.z,1,-f0)}
   // 떠 있는 적은 솔이 때린 높이 쪽으로 붙어 따라온다
   for(const e of p.hitList)if(e.st==='fall'&&!e.rf){e.y=max(1,e.y+((p.y+h.y-130)-e.y)*.6);e.x+=clamp(p.x+p.face*(h.dx+30)-e.x,-20,20)}
   if(h.act==='held'||h.act==='throw')for(const e of p.hitList){if(e.st!=='hurt'&&h.act==='held')continue;if(h.act==='held'){e.x=p.x+p.face*70;e.z=p.z;e.stun=60;e.slide=null}}
@@ -1960,7 +1970,7 @@ function hurtVignette(){
 function hud(){
  let p=G.p
  // 낙법 입력 때: 솔 머리 위에 '지금! C'
- if(INPUT2&&p.st==='fall'&&p.clip==='knockdown'&&p.hp>0&&(true?p.t>=1&&p.t<=AIRTECH.land&&!p.ukReq:p.t>=AIRTECH.from&&p.t<=AIRTECH.until)){const x=p.x-G.cam,y=GY+p.z-p.y-250;push();box(x-58,y-20,116,40,'#ffdd92',8,'#18182b',2);txt('지금!  '+keyLabel(BIND.k.jump||'KeyC'),x,y,20,'#18182b');pop()}
+ if(INPUT2&&p.st==='fall'&&p.clip==='knockdown'&&p.hp>0&&(true?p.t>=1&&p.t<=AIRTECH.land+(TESTB?UKX:0)&&!p.ukReq:p.t>=AIRTECH.from&&p.t<=AIRTECH.until)){const x=p.x-G.cam,y=GY+p.z-p.y-250;push();box(x-58,y-20,116,40,'#ffdd92',8,'#18182b',2);txt('지금!  '+keyLabel(BIND.k.jump||'KeyC'),x,y,20,'#18182b');pop()}
  const dom=hudDom()
  hurtVignette()
  if(!dom){
