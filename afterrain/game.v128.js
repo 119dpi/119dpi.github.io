@@ -958,7 +958,7 @@ function pickMove(e){
  if(dx>200){let far=list.filter(k=>k==='slide'||k==='rush');if(far.length&&random()<.7)return far[floor(random()*far.length)]}
  let near=list.filter(k=>k!=='slide'&&k!=='rush');return near[floor(random()*near.length)]||list[0]
 }
-function startEAtk(e,key){
+function startEAtk(e,key){e.wakeAtk=0;
  e.mvKey=key;setSt(e,'atk');e.ph='wind';e.pt=0;e.ax0=e.x;e.evaded=false;e.hitDone=false;e.cued=false
  e.phLen=round(seqLen(EMOVES[key].wind)*e.type.wind*(e.type.opus?1:G.stage>=2?.85:1)*(e.rage?MB.rageWind:1));e.rescue=0;e.t0=G.tick;if(EMOVES[key].tag)fxTag(e,EMOVES[key].tag,'#ffd27a');e.face=sign(G.p.x-e.x)||e.face
  if(e.type.boss||key==='slide'||key==='rush')sound('warn');if(key==='opus_fly')fxTag(e,'날아차기!','#ffd27a')
@@ -1030,6 +1030,7 @@ function updEnemy(e,i){
    if(m.pos){}else if(m.lunge)e.vx=e.face*m.lunge*(1-e.pt/(seqLen(m.act)+6));else e.vx=e.pt<3?e.face*3:e.vx*.7
    // 원투처럼 판정이 두 번인 공격: 두 번째 구간에서 다시 맞을 수 있다
    if(m.rehit&&e.pt===m.rehit)e.hitDone=false
+   if(e.wakeAtk&&!e.hitDone&&p.inv<=0&&!['down','getup','fall'].includes(p.st)&&abs(dx)<WAKE.r+80&&abs(dz)<WAKE.rz+20){e.face=sign(dx)||e.face;e.hitDone=true;if(m.hitSnd)sfx(m.hitSnd,1);hurtPlayer(e,{...m,box:m.box||[0,0,100,150],knock:m.knock||'down',dmg:max(m.dmg||8,8)})}
    if(!e.hitDone&&!e.evaded&&p.inv<=0&&!['down','getup','fall'].includes(p.st)&&abs(dz)<=TUNE.zr){
     if(overlap(boxWorld(e,m.box),hurtWorld(p))){e.hitDone=true;if(m.hitSnd)sfx(m.hitSnd,1);hurtPlayer(e,m.rehit&&e.pt>=m.rehit?{...m,...m.h2}:m)}
    }
@@ -1076,7 +1077,7 @@ function updEnemy(e,i){
   if(R)e.pose=e.dhold==null?(e.t<=5?'x7':e.t<=11?'x8':'x9'):'x9'
   if(e.hp<=0){setSt(e,'dead');gainExp(t.boss?100:10);break}
   e.wk=(R?(e.dhold??R.hold):t.boss?30:40)-e.t
-  if(e.t>=(R?(e.dhold??R.hold):t.boss?30:40)){e.dhold=null;if(t.opus&&opRoll(e))break;setSt(e,'getup');e.otg=0;e.jug=0;e.gx0=e.x;e.face=sign(p.x-e.x)||e.face;e.inv=R?R.clips.rise.length:22}break}
+  if(e.t>=(R?(e.dhold??R.hold):t.boss?30:40)){e.dhold=null;if(t.opus&&opRoll(e))break;e.wkC=TESTB&&abs(p.x-e.x)<WAKE.r+20&&abs(p.z-e.z)<WAKE.rz+10;setSt(e,'getup');e.otg=0;e.jug=0;e.gx0=e.x;e.face=sign(p.x-e.x)||e.face;e.inv=R?R.clips.rise.length:22}break}
  case 'getup':{e.vx=0
   const R=EREC[e.meta],rc=R&&R.clips.rise,rn=rc?rc.length-4:(t.boss?34:18)
   if(rc){const i=e.t-1,v=rc[min(i,rc.length-1)];e.pose=v[0]||null;e.x=e.gx0+e.face*v[1]
@@ -1084,7 +1085,9 @@ function updEnemy(e,i){
   if(e.t>=rn){
    // 기상 반격: 일어날 때 바로 붙어 있으면 무적 상태로 걷어찬다
    if(t.opus&&opWake(e))break
-   if(!e.dummy&&abs(p.x-e.x)<(TESTB?WAKE.r:135)&&abs(p.z-e.z)<(TESTB?WAKE.rz:34)&&p.st!=='down'&&p.st!=='getup'){e.face=sign(p.x-e.x)||e.face;startEAtk(e,e.type.opus?'opus_axe':META[e.meta]&&META[e.meta].O3?'wake':e.type.moves[0]);e.inv=24;say('기상 반격!',40)}
+   if(!e.dummy&&(TESTB?(abs(p.x-e.x)<WAKE.r||e.wkC&&abs(p.x-e.x)<WAKE.r+80)&&abs(p.z-e.z)<WAKE.rz+(e.wkC?20:0):abs(p.x-e.x)<135&&abs(p.z-e.z)<34)&&p.st!=='down'&&p.st!=='getup'){e.face=sign(p.x-e.x)||e.face;startEAtk(e,e.type.opus?'opus_axe':META[e.meta]&&META[e.meta].O3?'wake':e.type.moves[0]);e.inv=24;say('기상 반격!',40)
+    // 사용자: 쓰러진 적 위에서 연타하거나 움직이면 기상 반격을 절대 안 맞는다 → 테스트판: 짧은 예비동작, 끝날 때까지 무적, 붉은 원 안이면 앞뒤 상관없이 맞는다
+    if(TESTB&&!e.type.opus&&e.st==='atk'){e.phLen=min(e.phLen,8);e.wakeAtk=1;e.inv=e.phLen+seqLen(EMOVES[e.mvKey].act||[])+4}}
    else{setSt(e,'idle');e.cd=max(e.cd,t.boss?8:30);e.inv=30;if(TESTB)eWake(e)}}break}
  case 'dead':{e.vx*=.8;if(EREC[e.meta])e.pose='x9';break}
  }
