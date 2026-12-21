@@ -3266,11 +3266,24 @@ function saveClear(){try{delete localStorage[SAVEKEY]}catch{}}
 function continueGame(){const s=saveGet();if(!s){beep(240,180,.25,.08);return}
  narrative=!!s.narrative;newRun();G.retry=s;restart()}
 const TMENU=[['story',()=>startStory()],['cont',()=>continueGame()],['practice',()=>startPractice()],['opt',()=>volPanel()]]
-// 테스트판만: 에피소드 2 입구 (로비 다섯째 줄, 글자로)
-if(TESTB)TMENU.push(['ep2',()=>startEp2()])
+// 테스트판만: '이야기 시작'을 누르면 에피소드를 고른다 (사용자: 테스트판에서는 에피소드 고를 수 있게)
+if(TESTB)TMENU[0][1]=()=>{EPSEL.on=true;EPSEL.i=0;EPSEL.t=time}
+const EPSEL={on:false,i:0,t:0,items:[['에피소드 01','잘못된 옥상의 진실',()=>startStory()],['에피소드 02','테스트 중',()=>startEp2()]]}
+function epSelKey(k){const n=EPSEL.items.length
+ if(k==='ArrowUp'||k==='KeyW'||k==='ArrowLeft'){EPSEL.i=(EPSEL.i+n-1)%n;sfx('j-step-19',.5);return}
+ if(k==='ArrowDown'||k==='KeyS'||k==='ArrowRight'){EPSEL.i=(EPSEL.i+1)%n;sfx('j-step-19',.5);return}
+ if(k==='Escape'||k==='Backspace'||k==='KeyX'){EPSEL.on=false;sfx('j-step-19',.4);return}
+ if(k==='Enter'||k==='KeyZ'||k==='Space'){const f=EPSEL.items[EPSEL.i][2];EPSEL.on=false;sfx('j-swing-jab',.45);f()}}
+function epSelDraw(){const a=min(1,(time-EPSEL.t)/.2);push();ctx.globalAlpha=a;box(0,0,W,H,'rgba(8,9,26,.8)')
+ dtxt('에피소드 선택',640,190,40,'#fff','center',14)
+ EPSEL.items.forEach(([a1,b1],i)=>{const y=300+i*120,cur=EPSEL.i===i
+  if(ui(390,y-44,500,100,()=>{EPSEL.i=i;epSelKey('Enter')})&&EPSEL.i!==i){EPSEL.i=i}
+  dtxt(a1,640,y,44,cur?'#fff':'#cfc3d6','center',cur?20:0);dtxt(b1,640,y+44,22,cur?'#ffd0e4':'#a99fb8','center',0)})
+ prose('↑ ↓  선택     Enter  결정     Esc  돌아가기',640,640,15,'#e7ddea','center');pop()}
 let tSel=0,tPt={x:-1,y:-1}
 function titleGo(i){tSel=i;const [k,fn]=TMENU[i];if(k==='cont'&&!saveGet()){beep(240,180,.25,.08);return}titlePress(k,fn)}
 function titleKey(k){
+ if(EPSEL&&EPSEL.on)return epSelKey(k)
  if(k==='ArrowUp'||k==='KeyW'){tSel=(tSel+TMENU.length-1)%TMENU.length;sfx('j-step-19',.5);return}
  if(k==='ArrowDown'||k==='KeyS'){tSel=(tSel+1)%TMENU.length;sfx('j-step-19',.5);return}
  if(k==='Enter'||k==='KeyZ'||k==='Space')titleGo(tSel)
@@ -3286,18 +3299,19 @@ function title(){
  const moved=pointer.x!==tPt.x||pointer.y!==tPt.y;tPt={x:pointer.x,y:pointer.y}
  const hasSave=!!saveGet()
  TMENU.forEach(([k],i)=>{const x=30+i*36,y=340+i*76
-  const on=ui(x+40,y+14,400,62,()=>titleGo(i));if(on&&moved&&tSel!==i){tSel=i;sfx('j-step-19',.4)}
+  const on=!EPSEL.on&&ui(x+40,y+14,400,62,()=>titleGo(i));if(on&&moved&&tSel!==i){tSel=i;sfx('j-step-19',.4)}
   const pr=tPress&&tPress.k===k,cur=tSel===i
-  push();if(pr)move(3,2);if(k==='ep2')dtxt('에피소드 2  (테스트)',x+48,y+34,34,cur?'#fff':'#f1e6ee','left',cur?18:0);else tm(k+(cur?'1':'0'),x,y,k==='cont'&&!hasSave?.42:1);pop()})
+  push();if(pr)move(3,2);tm(k+(cur?'1':'0'),x,y,k==='cont'&&!hasSave?.42:1);pop()})
  tm('tools',1120,12)
  ui(1135,14,52,62,()=>volPanel());ui(1200,14,54,62,full)
  if(muted){path([1150,34,1172,56],'#ff6b8b',3);path([1150,56,1172,34],'#ff6b8b',3)}
  demoBadge(1112,86)
- prose('↑ ↓  선택     Enter  결정',TESTB?900:72,TESTB?704:690,15,'#e7ddea')
+ prose('↑ ↓  선택     Enter  결정',72,690,15,'#e7ddea')
  if(record)prose('최고 점수  '+record,1240,690,14,'#d4cbe6','right')
  if(INSTALL.ev)control(1030,612,210,'앱으로 설치',appInstall)
  else if(INSTALL.hint&&age>4)prose('앱 설치: 크롬 오른쪽 위 ⋮ 메뉴 → 앱 설치 (또는 홈 화면에 추가)',1240,660,14,'#e7ddea','right')
  if(tPress&&time-tPress.t>.16){const f=tPress.fn;tPress=null;f()}
+ if(EPSEL.on)epSelDraw()
  if(age<.35)box(0,0,W,H,'rgba(8,9,26,'+(1-age/.35)+')')
 }
 function result(win){
