@@ -2956,6 +2956,10 @@ const EP1={phones:{"4":[465,38,350],"7":[444,51,392],"10":[465,46,347]},date:"06
 // 재생: 컷 목록을 보여 주고 끝나면 done(). 그림·메신저·CCTV·대사창은 팩 player.js draw() 그대로 (c=게임 캔버스)
 const EP1ART={},ep1Art=k=>{if(!k)return null;const d=k.startsWith('ep2/')?'ep2':'ep1',n=d+'/'+k.slice(4,-4);return EP1ART[n]||(EP1ART[n]=art('img/'+n+'.v1.jpg'))}
 EP1.frames.unshift({id:'T0',title:'',speaker:'',art:null,lines:['',''],seconds:3.4,card:true})
+// 테스트판: 사용자가 새로 그린 Ep1 원화 (art-style-test/ep1-redraw-graded 01-22). 1-1 학교 전경·B2 오수진·B3 스승님 전화는 아직 옛 그림
+const EP1RD={'2-1':'01','3-1':'02','3-2':'03','4-2':'04','4-1':'05','5-1':'06','6-1':'07','7-1':'08','7-2':'08','8-1':'09','8-2':'10','8-3':'11','9-1':'12','10-1':'13','10-2':'14','10-3':'15','S1-1':'16','S1-2':'17','S1-3':'18','S2-1':'19','S2-2':'20','S3-1':'21','B1':'22'}
+const EP1CCTV=TESTB?'art/rd/14.png':'art/F.png'
+if(TESTB){EP1.frames.forEach(d=>{if(EP1RD[d.id])d.art='art/rd/'+EP1RD[d.id]+'.png'});EP1.phones={"4":[468,46,343],"7":[452,60,374],"10":[473,55,329]}}
 const EP1_TITLE='잘못된 옥상의 진실'
 const EP1BY={};EP1.frames.forEach((d,i)=>EP1BY[d.id]=i)
 const EP1_INTRO=EP1.frames.slice(0,EP1BY['10-3']+1).map(d=>d.id)
@@ -2964,8 +2968,10 @@ const ST={list:[],i:0,t:0,last:0,done:null,rain:null,full:false,typed:true,fired
 const TYPE_CPS=26
 function typeLines(lines,t){let n=floor(max(0,t)*TYPE_CPS),tot=0;const out=lines.map(l=>{const a=[...l];tot+=a.length;const s=a.slice(0,max(0,n)).join('');n-=a.length;return s});return {ls:out,done:floor(max(0,t)*TYPE_CPS)>=tot}}
 // 카메라 [시작 x,y(그림 비율 0~1),확대, 끝 x,y,확대, 초]: 천천히 움직이고 끝에서 멈춘다
-function camAt(cm,t){const u=clamp(t/(cm[6]||8),0,1),e=u*u*(3-2*u),k=i=>cm[i]+(cm[i+3]-cm[i])*e
- const z=k(2),W=1280*z,H=720*z;return [clamp(640-k(0)*W,1280-W,0),clamp(360-k(1)*H,720-H,0),z]}
+// 테스트판 (사용자: 너무 과하지 않게 은은하게 살짝씩만): 확대 폭 40%로, 최소 10초에 걸쳐 천천히
+const CAMSOFT=TESTB?.4:1
+function camAt(cm,t){const u=clamp(t/(TESTB?max(cm[6]||8,10):cm[6]||8),0,1),e=u*u*(3-2*u),k=i=>cm[i]+(cm[i+3]-cm[i])*e
+ const z=1+(k(2)-1)*CAMSOFT,W=1280*z,H=720*z;return [clamp(640-k(0)*W,1280-W,0),clamp(360-k(1)*H,720-H,0),z]}
 const EP1CAM={'1-1':[.5,.68,1.2,.5,.38,1.06,9],'2-1':[.5,.5,1.04,.55,.42,1.16],'3-1':[.32,.45,1.16,.66,.4,1.16,9],'3-2':[.58,.42,1.05,.66,.36,1.18],
  '4-1':[.45,.45,1.0,.45,.45,1.06],'4-2':[.5,.45,1.04,.58,.34,1.16],'5-1':[.78,.45,1.2,.28,.5,1.2,10],'6-1':[.42,.35,1.2,.5,.5,1.04,9],
  '7-1':[.5,.5,1.0,.5,.45,1.07],'7-2':[.5,.45,1.07,.26,.55,1.16],'8-1':[.38,.68,1.26,.5,.5,1.05,10],'8-2':[.5,.28,1.14,.5,.52,1.14],
@@ -2974,7 +2980,7 @@ const EP1CAM={'1-1':[.5,.68,1.2,.5,.38,1.06,9],'2-1':[.5,.5,1.04,.55,.42,1.16],'
  'S2-2':[.5,.45,1.04,.52,.38,1.15],'S3-1':[.28,.42,1.16,.7,.42,1.16,9],'B1':[.5,.45,1.04,.5,.35,1.18],'B2':[.5,.28,1.2,.5,.5,1.05,9],'B3':[.72,.5,1.16,.32,.4,1.16,9]}
 
 function storyPlay(ids,done){ST.list=ids.map(id=>EP1BY[id]);ST.i=0;ST.t=0;ST.last=time;ST.done=done
- ids.forEach(id=>ep1Art(EP1.frames[EP1BY[id]].art));ep1Art('art/F.png');sfx('story-msg.v1',0);stRainLoad();go('story');stEnter()}
+ ids.forEach(id=>ep1Art(EP1.frames[EP1BY[id]].art));ep1Art(EP1CCTV);sfx('story-msg.v1',0);stRainLoad();go('story');stEnter()}
 function stCur(){return EP1.frames[ST.list[ST.i]]}
 function stEnter(){ST.t=0;ST.last=time;ST.full=false;ST.typed=false;ST.fired={};const d=stCur();if(d.id==='9-1'||d.id==='4-1'&&!true)sfx('story-msg.v1',.9);stRain(d.sound==='rain');if(typeof ep2Enter==='function')ep2Enter(d)}
 function storyNext(){const d=stCur();if(d.id==='10-2'&&ST.t<3.5){ST.t=3.6;return}if(!ST.typed&&!d.card&&d.id!=='5-2a'&&!(typeof ep2Box==='function'&&ep2Box(d))){ST.full=true;ST.typed=true;return}if(ST.i>=ST.list.length-1){storyEnd();return}ST.i++;stEnter()}
@@ -3041,7 +3047,7 @@ function ep1Draw(c,i,t){
   line(0,91,380,91,'#c8def93b')
   if(incoming){
    pop(.6,16,211,()=>{c.save();c.beginPath();c.roundRect(16,113,348,196,13);c.clip()
-    const F=im('art/F.png');if(F)c.drawImage(F,16,113,348,196);stamp(23,130,.5);c.restore()
+    const F=im(EP1CCTV);if(F)c.drawImage(F,16,113,348,196);stamp(23,130,.5);c.restore()
     text('첨부 사진 1장',18,333,17,rail)})
    dots(1.0,1.7,16,352);pop(1.7,16,391,()=>{box(16,352,315,79,'#38425c',14);text('작년 오늘, 오후 3시 50분.',32,383,21,ink);text('옥상 CCTV.',32,413,21,ink)})
    dots(2.0,2.7,16,441);pop(2.7,16,467,()=>{box(16,441,267,53,'#38425c',13);text('자살 같은 건 없었어.',32,475,21,ink)})
