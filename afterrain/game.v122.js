@@ -59,6 +59,7 @@ const BGMT={url:'snd/bgm-roof.v1.mp3',pad:.5,len:2872800/44100},bgmS={buf:null,l
 function music(){
  if(!ac)return
  if(typeof rainAmb==='function')rainAmb()
+ if(typeof rainSrc!=='undefined'&&rainSrc)rainSrc.g.gain.value=STAGES[G.stage]?.ep2&&!G.prac?0:.9  // 에피소드 2는 실내 · 비 그친 뒤
  if(G.stage===3&&!G.prac){ // 마지막 스테이지: 오수진 보스전 곡
   if(bgmS.src)musicStop0()
   if(!opS.src){opLoad('battle');opPlay('battle')}else opS.g.gain.setTargetAtTime(mode==='pause'?.3:1,ac.currentTime,.15);return}
@@ -467,6 +468,7 @@ function beginStage(n){
  G.hits=G.style=G.rank=G.comboT=0;G.sayT=0;G.lastFoe=null;G.intro=70
  let p=G.p;Object.assign(p,{x:180,z:110,y:0,vx:0,vz:0,vy:0,face:1,inv:0,cd:0,chainT:0,linked:false,hurtN:0});setSt(p,'idle')
  if(n>=2)p.x=260
+ ep2Begin(n)
  checkpoint();if(!pracBoot)savePut(G.retry);pracBoot=false;for(let k in pressAt)delete pressAt[k];dodgeReq=null;specialReq=0
  go('game');sound('ok');nextNote=0;beat=0
 }
@@ -482,7 +484,7 @@ function updWaves(){
  let s=stageDef()
  if(!G.wave){
   let w=s.waves[G.waveIdx]
-  if(w&&G.cam>=w.at-0.5){G.wave=w;G.waveT=0;G.waveHurt=false;G.spawnQ=w.spawns.map(a=>({type:a[0],side:a[1],z:a[2],when:a[3]}));G.go=0
+  if(w&&(w.px?G.p.x>=w.px:G.cam>=w.at-0.5)){G.wave=w;G.waveT=0;G.waveHurt=false;G.spawnQ=w.spawns.map(a=>({type:a[0],side:a[1],z:a[2],when:a[3]}));G.go=0
    if(w.boss){let b=w.spawns.find(a=>ETYPES[a[0]].boss);if(b)say(G.stage===3?'FINAL  /  VS  '+ETYPES[b[0]].name:G.stage===2?'1  vs  2':'VS  '+ETYPES[b[0]].name,90)}}
   return
  }
@@ -503,12 +505,13 @@ function updWaves(){
 }
 function spawn(type,side,z){
  let t=ETYPES[type],hp=round(t.hp*(G.stage>=2?.72:1)*(t.boss?1:1+G.stage*.12))
- let x=side==='R'?G.cam+W+70:G.cam-70
+ let x=side==='R'?G.cam+W+70:side==='L'?G.cam-70:ep2DoorX(side)
  let e={type,typeKey:type,sheet:t.sheet,meta:t.meta,x,z,y:0,vx:0,vz:0,vy:0,face:side==='R'?-1:1,hp,maxhp:hp,st:'enter',t:0,cd:rand(20,60),hitN:0,inv:0,flash:0,
   tok:false,slot:rand(0,1)<.5?1:-1,seed:rand(0,99),open:0,guardN:0,chainHits:0,juggle:0}
  // 오수진: 등장 연출이 끝난 자리(화면 x 419, 왼쪽을 봄)에 서 있는 채로 시작
  if(t.opus){e.x=G.cam+419;e.st='idle';e.face=-1;e.cd=40}
  e.type=t;G.ents.push(e)
+ if(side!=='R'&&side!=='L')ep2DoorIn(e,side)
 }
 
 // ── 플레이어 ──
@@ -766,7 +769,7 @@ function updPlayer(){
   }
  }else if(p.st==='jump'||p.st==='aatk'&&MOVES[p.mv].air){setSt(p,'land')}
  let s=stageDef()
- p.x=clamp(p.x,40,s.L-40);p.z=clamp(p.z,TUNE.depth[0],TUNE.depth[1])
+ p.x=clamp(p.x,40,s.L-40);p.z=clamp(p.z,ep2Depth()[0],ep2Depth()[1])
 }
 function superTick(p){
  // 필살기: 6~7타 연속 후 마무리 어퍼. 6틱마다 같은 적을 다시 때릴 수 있다
@@ -959,6 +962,7 @@ function walkAdv(e){if(e.st!=='walk'&&e.st!=='enter'){e.wt=0;return}const d=Math
 function updEnemy(e,i){
  let p=G.p;e.t++
  if(e.st==='kc')return
+ if(e.dr){ep2DoorStep(e);return}
  if(e.inv>0)e.inv--;if(e.flash>0)e.flash--;if(e.cd>0)e.cd--;if(e.open>0)e.open--;if(e.tokT>0)e.tokT--
  let dx=p.x-e.x,dz=p.z-e.z,t=e.type
  // 오수진: 이야기상 승리가 아니라 공방 끝 무승부 → 쓰러지지 않고 밀려난 뒤 그대로 선다
@@ -988,7 +992,7 @@ function updEnemy(e,i){
    if(e.flank&&abs(tx-e.x)<30)e.flank=0
   }else{
    // 대기조: 거리를 두고 빙빙 돌며 기회를 본다
-   let side=sign(e.x-p.x)||e.slot,tx=p.x+side*(250+(i%3)*55),tz=clamp(p.z+e.slot*55*sin(G.tick/90+e.seed),TUNE.depth[0],TUNE.depth[1])
+   let side=sign(e.x-p.x)||e.slot,tx=p.x+side*(250+(i%3)*55),tz=clamp(p.z+e.slot*55*sin(G.tick/90+e.seed),ep2Depth()[0],ep2Depth()[1])
    let sp=t.walk*.55
    e.vx=clamp((tx-e.x)*.05,-sp,sp);e.vz=clamp((tz-e.z)*.05,-sp,sp)
   }
@@ -1083,7 +1087,7 @@ function updEnemy(e,i){
  // 벽 튕김
  if(e.st==='fall'&&e.blast&&(e.x<40||e.x>stageDef().L-40)){e.x=clamp(e.x,40,stageDef().L-40);e.vx*=-.45;e.vy=max(e.vy,5);e.blast=false;fxImpact(e.x,GY+e.z-e.y-100,0,1,-sign(e.vx)||1);fxBeat(1);sfx('kick3',.7);fxBeat(1)}
  if(e.st!=='enter')e.x=clamp(e.x,30,stageDef().L-30)
- e.z=clamp(e.z,TUNE.depth[0],TUNE.depth[1])
+ e.z=clamp(e.z,ep2Depth()[0],ep2Depth()[1])
 }
 function separate(){
  let es=G.ents
@@ -1110,6 +1114,7 @@ lobbyMusic(mode==='title'||mode==='help'&&returnMode==='title')
  if(G.kc)G.camY=0;else if(G.p){let ty=clamp((G.p.y-70)*.6,0,130);G.camY=(G.camY||0)+(ty-(G.camY||0))*.12}
  if(G.sayT>0)G.sayT--;if(G.rankPop>0)G.rankPop=max(0,G.rankPop-.05);if(G.lastFoeT>0)G.lastFoeT--
  if(G.intro>0){G.intro--;if(G.intro>40)return}
+ if(ep2Tick())return
 
  if(G.cutin>0){G.cutin--;return}
  for(const e of G.ents)if(e.shk>0)e.shk--
@@ -1719,6 +1724,7 @@ function drawSofaArm(x,y){[x,y]=sofaAt(x,y);const w=393*SOFA_S,h=262*SOFA_S;ctx.
 function blit(I,X,Y,L,R){const a=max(0,L-X),b=min(I.width,R-X);if(b>a)ctx.drawImage(I,a,0,b-a,I.height,X+a,Y,b-a,I.height)}
 function drawBG(){
  const s=stageDef(),C=IMG.rcity,F=IMG.rfield,L0=-BGM,R0=W+BGM
+ if(s.ep2&&!s.prac)return ep2BG(s)
  if(s.prac){ // 끝없는 옥상: 벤치·문 없는 구간을 원본/거울로 번갈아 잇는다
   const cw=RF.cw,co=G.cam*.25,ci=Math.floor((co+L0-RF.cx)/cw)
   for(let i=ci;i*cw+RF.cx-co<R0;i++){const X=i*cw+RF.cx-co
@@ -1760,13 +1766,13 @@ function world(){
  // 예시처럼 배경을 가라앉혀 효과가 돋보이게 + 바닥 빗방울 파문
  box(-BGM,-H,W+BGM*2,H*3,`rgba(14,16,40,${(G.dim??.06).toFixed(3)})`)
  drawRipples()
- let p=G.p,list=[p,...G.ents].filter(o=>o.st!=='kc').sort((a,b)=>a.z-b.z||(a===p?1:-1))
+ let p=G.p,list=[p,...G.ents].filter(o=>o.st!=='kc'&&!(o.dr&&(o.dr.hide||o.z<-5))).sort((a,b)=>a.z-b.z||(a===p?1:-1))
  for(let o of list)if(!(o.st==='dead'&&o.t%6<3))shadow(o)
  // 바닥 가이드는 그림자와 같이 먼저 깐다 (캐릭터 발을 덮지 않게)
  if(MB2)for(const e of G.ents){if(e.st==='atk'&&e.ph==='wind'&&!e.evaded&&e.phLen>0&&danger(e))zoneGuide(e,inWindow(e));if(e.st==='mp'&&e.mp&&!e.evaded&&Midboss.zone(e.mp)){push();ctx.translate(-G.cam,GY);Midboss.warning(ctx,e.mp,inWindow(e));pop()}}
  // 젖은 바닥 반사 (예시처럼 아래로 뒤집어 흐리게)
  for(let o of list){if(o.y>=186||o.st==='down'||o.st==='dead')continue;let a=.157*(1-o.y/186)
-  if(o===p)drawSprite('sol','sol',playerFrame(p),p.x,p.z,p.y,p.face,{alpha:a,reflect:1})
+  if(o===p){if(!(G.e2&&(G.e2.ready||G.e2.stairs)))drawSprite('sol','sol',playerFrame(p),p.x,p.z,p.y,p.face,{alpha:a,reflect:1})}
   else{let fr=enemyFrame(o);if(/^x[789]$/.test(fr))continue;drawSprite(o.sheet,o.meta,fr,o.x,o.z,o.y,o.face,{alpha:a,reflect:1})}}
  // 잔상
  for(let f of G.fx)if(f.k==='trail'){push();ctx.globalCompositeOperation='lighter';drawSprite(f.sheet,f.meta,f.frame,f.x,f.z,f.y,f.face,{alpha:.3*f.t/.2});pop()}
@@ -1778,7 +1784,7 @@ function world(){
    if(p.st==='super'||p.mv==='super'&&p.st==='atk')opt.glow=p.burst?'#ff9a4a':lemon
    if(p.st==='counter'||p.st==='back'&&G.slow>0)opt.glow=gold
    lvDraw('back')
-   drawSprite('sol','sol',fr,p.x,p.z,p.y,p.face,opt)
+   if(!ep2SolDraw(p))drawSprite('sol','sol',fr,p.x,p.z,p.y,p.face,opt)
    solWind(p)
    // 레벨업: 솔 실루엣에 밝은 크림색 섬광 (팩 flash 곡선)
    {const fl=lvFlash();if(fl>0)drawSprite('sol','sol',fr,p.x,p.z,p.y,p.face,{alpha:fl,tint:'brightness(6) saturate(.25) sepia(.35)'})}
@@ -1811,6 +1817,7 @@ function world(){
  drawSpeed()
  if(G.kc)KC.speedLines(ctx,G.kc.f)
  drawRain()
+ ep2Over()
  drawVignette()
  koDraw()
  if(cf.light>.002)box(0,0,W,H,`rgba(255,239,208,${min(.5,cf.light).toFixed(3)})`)
@@ -1895,7 +1902,7 @@ function hudDom(){
  if(mode!=='game'){if(SHUD)SHUD.hide();return true}
  if(!SHUD)SHUD=AfterRainHUD.create(document.querySelector('main'),{pause:()=>{unlock();pause()},sound:()=>{unlock();mute()},full},{spLabel:'기력',spPct:false,spReady:false,opacity:.52,demo:DEMO&&!G.prac})
  const p=G.p,bs=G.ents.filter(e=>e.type.boss&&e.hp>0)
- SHUD.update({stage:G.stage+1,area:chapters[G.stage],level:p.lv,exp:p.exp/expNeed(p.lv),hp:max(0,p.hp),max:p.max,sp:p.sp,cd:p.cd/60,canDodge:p.sp>=12,
+ SHUD.update({stage:STAGES[G.stage]?.ep2?G.stage-3:G.stage+1,area:chapters[G.stage],level:p.lv,exp:p.exp/expNeed(p.lv),hp:max(0,p.hp),max:p.max,sp:p.sp,cd:p.cd/60,canDodge:p.sp>=12,
   score:round(G.score),paused:mode==='pause',muted:!!muted,special:G.tick<(p.supCd||0)?'초필살 '+ceil((p.supCd-G.tick)/60)+'초':'',
   boss:bs.length?{name:bs.map(e=>e.type.name).join(' · '),hp:bs.reduce((a,e)=>a+e.hp,0),max:bs.reduce((a,e)=>a+e.maxhp,0)}:null})
  SHUD.root.classList.toggle('sh-empty',G.tick-(G.stamFail??-99)<40)
@@ -1945,7 +1952,7 @@ function hud(){
  if(G.training>0){box(337,147,606,71,'#0a162bf2',6,lemon,2);txt('지금!   '+(p.face>0?'←  ←':'→  →')+'   뒤로 두 번',640,172,25,lemon);prose('발밑 게이지가 끝(금색)에 닿을 때 백대쉬하면 카운터, A를 누르면 위빙으로 붙어서 잽.',640,200,17,paper,'center')}
  if(G.go>0&&G.go%40<26){push();move(1120+sin(G.tick/6)*8,330);for(let i=0;i<2;i++){path([i*34,-38,38+i*34,0,i*34,38],navy,20);path([i*34,-38,38+i*34,0,i*34,38],lemon,12)}pop();txt('GO',1150,268,40,lemon,'center',8,navy,'Impact')}
  if(G.sayT>0||G.intro>0){
-  let t=G.sayT>0?G.say:'0'+(G.stage+1)+'  /  '+chapters[G.stage]
+  let t=G.sayT>0?G.say:(STAGES[G.stage]?.ep2?'':'0'+(G.stage+1)+'  /  ')+chapters[G.stage]
   push();move(640,229);ctx.transform(1,0,-.13,1,0,0);box(-300,-36,600,72,gradient(-300,0,300,0,'#150e2c00',navy,navy,navy,'#150e2c00'));txt(t,0,1,40,lemon,'center',2,lemon);pop()
  }
  const K=a=>keyLabel(BIND.k[a]);let keysHelp=[[K('left')+' '+K('up')+' '+K('down')+' '+K('right'),'이동'],[K('punch'),'펀치'],[K('kick'),'킥'],[K('jump'),'점프'],[K('right')+K('right'),'대시'],[K('left')+K('left'),'백스텝'],[BIND.k.spin?K('spin'):K('punch')+'+'+K('kick'),'회오리'],[K('list'),'콤보'],['H','조작법']]
@@ -2059,10 +2066,10 @@ function drawSplash(f){
  ctx.restore()
 }
 // 비와 바닥 파문 (원본은 월드에 그렸고, 여기선 화면 기준)
-function drawRain(){ctx.save();const f=G.tick;ctx.strokeStyle='#e1edff38';ctx.lineWidth=.7;ctx.beginPath()
+function drawRain(){if(stageDef().ep2&&mode!=='title')return;ctx.save();const f=G.tick;ctx.strokeStyle='#e1edff38';ctx.lineWidth=.7;ctx.beginPath()
  for(let i=0;i<150;i++){let x=(frand(i)*2300+2300-f*(.52+frand(i+310)*.6))%2300-190,y=(frand(i+200)*830+f*(6+frand(i+520)*7))%830-70;ctx.moveTo(x*.56,y*.87);ctx.lineTo(x*.56-1.15,y*.87+8.5)}
  ctx.stroke();ctx.restore()}
-function drawRipples(){const f=G.tick;ctx.save()
+function drawRipples(){if(stageDef().ep2)return;const f=G.tick;ctx.save()
  for(let i=0;i<104;i++){let d=(frand(210+i)*55+f)%55;if(d<17)farc(frand(520+i)*1400-60,GY-40+frand(190+i)*260,d*.97*.8+.2,d*.22*.8+.2,.3,4.3,.65,'rgba(224,247,255,'+(.34-d*.02)+')')}
  ctx.restore()}
 let VIG=null // 비네트는 한 번 그려 두고 재사용
@@ -2876,7 +2883,7 @@ function opusDraw(){if(OPUS.ph==='enter')opusEnterDraw();else opusTalk()}
 // 에피소드 1 이야기 (사용자 팩 AfterRain-Intro-v3 + 확정 대본 v3: S2-1 둘째 줄, B3 첫째 줄)
 const EP1={phones:{"4":[465,38,350],"7":[444,51,392],"10":[465,46,347]},date:"06-17",clock:"15:50:00",frames:[{"id":"1-1","title":"「도시」 · 어느 학교","speaker":"솔","art":"art/H.png","lines":["이 도시에서도 이름만 대면 다들 고개를 젓는 학교.","학생회와 불량 서클이 학교를 쥐고 있다. 옥상은 서클의 본거지다."],"seconds":5.6},{"id":"2-1","title":"작년 3월 · 새 학기","speaker":"솔","art":"art/Past.png","lines":["나는 그 학교에서 제일 약한 애였다.","내 책은 매일 옥상에 버려져 있었다."],"seconds":4.1},{"id":"3-1","title":"작년 4월 · 전학생","speaker":"솔","art":"art/Friend.png","lines":["어느 날 네가 전학을 왔다. 어릴 적 하나뿐이던 친구.","“야, 솔. 오늘부터 같이 집에 가자.”"],"seconds":4.6},{"id":"3-2","title":"작년 5월 · 네 주먹","speaker":"솔","art":"art/A.png","lines":["괴롭힘당한다는 걸 너한테만은 들키고 싶지 않았다.","그래도 넌 눈치챘나 봐."],"seconds":4.2},{"id":"4-1","title":"작년 6월 · 오후 3시 31분","speaker":"메신저","art":"art/Desk.png","lines":["「빵 10개 사서 5분 안에 옥상으로.」","「늦으면 1초당 한 대.」"],"seconds":4},{"id":"4-2","title":"작년 6월 · 오후 3시 31분","speaker":"솔","art":"art/Found.png","lines":["그 메시지를 나는 보지 못했다.","내가 자리를 비운 사이, 네가 먼저 봤으니까."],"seconds":4.3},{"id":"5-1","title":"작년 6월 · 옥상","speaker":"친구","art":"art/B.png","lines":["“솔은 안 와. 빵은 너희가 사 먹어.”","“이제 걔 건드리지 마. 할 말 있으면 나한테 해.”"],"seconds":4.6},{"id":"5-2a","title":"","speaker":"","art":null,"lines":["",""],"seconds":1.5,"sound":"rain"},{"id":"5-2","title":"","speaker":"솔","art":null,"lines":["그날 옥상에서 무슨 일이 있었는지,","나는 1년이 지나서야 알게 된다."],"seconds":4.3,"sound":"rain"},{"id":"6-1","title":"작년 6월 · 장례식","speaker":"솔","art":"art/D.png","lines":["학교는 ‘자살’이라고 했다. 사건은 사흘 만에 닫혔다.","너는 그런 애가 아니었다."],"seconds":4.5,"sound":"rain"},{"id":"7-1","title":"장례식이 끝난 밤","speaker":"솔","art":"art/Night.png","lines":["내 폰에 지워진 메시지 하나가 남아 있었다.","「삭제된 메시지입니다 · 오후 3시 31분」 네가 떨어지기 20분 전."],"seconds":5.4},{"id":"7-2","title":"장례식이 끝난 밤","speaker":"솔","art":"art/Night.png","lines":["그날 옥상에 불려 간 건 원래 나였다.","네가… 나 대신 갔다."],"seconds":4},{"id":"8-1","title":"그날 밤 · 공터","speaker":"솔","art":"art/E.png","lines":["비 오는 공터에 주저앉아, 나는 울기만 했다.","약한 나는 아무것도 할 수 없었다."],"seconds":4.7,"sound":"rain"},{"id":"8-2","title":"그날 밤 · 공터","speaker":"낯선 여자","art":"art/Mentor.png","lines":["“어이, 학생. 그렇게 비 맞고 있으면 감기밖에 더 걸려?”","“그 주먹에 힘은 잔뜩 들어갔는데, 쓸 줄은 알고?”"],"seconds":5.1,"sound":"rain"},{"id":"8-3","title":"그날 밤 · 공터","speaker":"솔","art":"art/Resolve.png","lines":["“……가르쳐 주세요. 다신 가만히 서 있고 싶지 않아요.”","그 여자가 피식 웃었다. “새벽 다섯 시에 뒷산으로 와.”"],"seconds":5.8,"sound":"rain"},{"id":"9-1","title":"1년 후 · 오후 6시 12분","speaker":"솔","art":"art/Now.png","lines":["새벽 다섯 시, 꼬박 일 년. 스승님은 아직도 내가 약하니 까불지 말라고 하셨다.","오늘, 모르는 번호로 사진 한 장이 왔다."],"seconds":6.4},{"id":"10-1","title":"발신자 미상 · 첨부 사진 1장","speaker":"문자 메시지","art":"art/Phone.png","lines":["「작년 오늘, 오후 3시 50분. 옥상 CCTV.」","「자살 같은 건 없었어.」"],"seconds":5.3},{"id":"10-2","title":"발신자 미상 · 첨부 사진 1장","speaker":"솔","art":"art/F.png","lines":["카메라는 엉뚱한 쪽을 보고 있었다. 화면 귀퉁이에 걸린 옥상 입구 창문.","거기, 금발에 주황색 선이 들어간 교복을 입은 여자가 비쳐 있었다."],"seconds":7.2},{"id":"10-3","title":"1년 후 · 오후 6시 14분","speaker":"솔","art":"art/Go.png","lines":["나는 안경을 벗었다.","옥상으로 간다."],"seconds":3.5},{"id":"S1-1","title":"옥상 입구 · 소지현","speaker":"소지현","lines":["“안경 벗으니까 못 알아보겠네, 솔.”","“여긴 왜 왔어? 빵 사 오래?”"],"art":"art/Gate.png","seconds":4.5},{"id":"S1-2","title":"옥상 입구 · 솔","speaker":"솔","lines":["“작년 6월, 그 메시지 보낸 거 너지.”","소지현의 웃음이 멈춘다. “……그 얘기 꺼낼 거면, 나부터 넘어 봐.”"],"art":"art/Gate.png","seconds":6.5},{"id":"S1-3","title":"옥상 입구 · 무너진 소지현","speaker":"소지현","lines":["“그래, 부른 건 나야! 근데 우리 여섯이 걔 하나를 못 이겼어.”","“그러다 문 쪽에서 누가 ‘뒤로 돌아’라고… 난 몰라, 나한테 묻지 마!”"],"art":"art/I.png","seconds":7},{"id":"S2-1","title":"옥상 서편 · 우나현","speaker":"우나현","lines":["“그 사진, 받았구나.”","“……됐다. 네가 그 애만큼 센지, 먼저 보자.”"],"art":"art/West.png","seconds":5.5},{"id":"S2-2","title":"옥상 서편 · 우나현","speaker":"우나현","lines":["“그날 밤, 학생회가 CCTV를 전부 가져갔어. 다음 날 아침엔 ‘자살’이 돼 있었고.”","“우린 다 알면서, 아무 말도 안 했어.”"],"art":"art/J.png","seconds":6.9},{"id":"S3-1","title":"옥상 출입문 · 마지막 시험","speaker":"우나현","lines":["“저 문 너머에 있는 사람은 우리 둘보다 훨씬 세.”","“둘이서 간다. 여기서 무너지면 돌아가.”"],"art":"art/Duo.png","seconds":5.1},{"id":"B1","title":"오후 6시 26분 · 보낸 사람","speaker":"우나현","lines":["“CCTV 보낸 거, 나야. 영상이 지워지기 전에 그 한 장면만 빼 뒀어.”","“창문에 비친 사람이 누군지는 나도 몰라. 근데 이 옥상 맨 끝에 있는 사람이라면 알겠지.”"],"art":"art/Confess.png","seconds":6.4},{"id":"B2","title":"오후 6시 26분 · 학생회장","speaker":"솔","lines":["학생회장 오수진. 이 옥상의 진짜 주인.","그 사람이라면 그날 일을 알고 있을 거다."],"art":"art/G.png","seconds":5.2},{"id":"B3","title":"오후 6시 27분 · 수신 전화","speaker":"스승님","lines":["“……봤냐? 오수진은 옥상 맨 끝에 있다.”","“일 년 동안 가르친 거, 거기서 다 써.”"],"art":"art/Call.png","seconds":5.9}]}
 // 재생: 컷 목록을 보여 주고 끝나면 done(). 그림·메신저·CCTV·대사창은 팩 player.js draw() 그대로 (c=게임 캔버스)
-const EP1ART={},ep1Art=k=>{if(!k)return null;const n=k.slice(4,-4);return EP1ART[n]||(EP1ART[n]=art('img/ep1/'+n+'.v1.jpg'))}
+const EP1ART={},ep1Art=k=>{if(!k)return null;const d=k.startsWith('ep2/')?'ep2':'ep1',n=d+'/'+k.slice(4,-4);return EP1ART[n]||(EP1ART[n]=art('img/'+n+'.v1.jpg'))}
 EP1.frames.unshift({id:'T0',title:'',speaker:'',art:null,lines:['',''],seconds:3.4,card:true})
 const EP1_TITLE='잘못된 옥상의 진실'
 const EP1BY={};EP1.frames.forEach((d,i)=>EP1BY[d.id]=i)
@@ -2898,8 +2905,8 @@ const EP1CAM={'1-1':[.5,.68,1.2,.5,.38,1.06,9],'2-1':[.5,.5,1.04,.55,.42,1.16],'
 function storyPlay(ids,done){ST.list=ids.map(id=>EP1BY[id]);ST.i=0;ST.t=0;ST.last=time;ST.done=done
  ids.forEach(id=>ep1Art(EP1.frames[EP1BY[id]].art));ep1Art('art/F.png');sfx('story-msg.v1',0);stRainLoad();go('story');stEnter()}
 function stCur(){return EP1.frames[ST.list[ST.i]]}
-function stEnter(){ST.t=0;ST.last=time;ST.full=false;ST.typed=false;ST.fired={};const d=stCur();if(d.id==='9-1'||d.id==='4-1'&&!true)sfx('story-msg.v1',.9);stRain(d.sound==='rain')}
-function storyNext(){const d=stCur();if(d.id==='10-2'&&ST.t<3.5){ST.t=3.6;return}if(!ST.typed&&!d.card&&d.id!=='5-2a'){ST.full=true;ST.typed=true;return}if(ST.i>=ST.list.length-1){storyEnd();return}ST.i++;stEnter()}
+function stEnter(){ST.t=0;ST.last=time;ST.full=false;ST.typed=false;ST.fired={};const d=stCur();if(d.id==='9-1'||d.id==='4-1'&&!true)sfx('story-msg.v1',.9);stRain(d.sound==='rain');if(typeof ep2Enter==='function')ep2Enter(d)}
+function storyNext(){const d=stCur();if(d.id==='10-2'&&ST.t<3.5){ST.t=3.6;return}if(!ST.typed&&!d.card&&d.id!=='5-2a'&&!(typeof ep2Box==='function'&&ep2Box(d))){ST.full=true;ST.typed=true;return}if(ST.i>=ST.list.length-1){storyEnd();return}ST.i++;stEnter()}
 function storyBack(){if(ST.i<=0)return;ST.i-=stCur().id==='5-2'&&ST.i>=2?2:1;stEnter()}
 function storyEnd(){stRain(false);for(const k in EP1ART)delete EP1ART[k];const f=ST.done;ST.done=null;if(f)f()}
 // 빗소리: 팩 rain.wav (비 오는 컷에서만, 게임 빗소리 위에 겹쳐 페이드)
@@ -2911,7 +2918,7 @@ function stRain(on){if(!ac)return
 function storyKey(k){if(k==='Escape')storyEnd();else if(['Enter','KeyZ','Space','ArrowRight'].includes(k))storyNext();else if(k==='ArrowLeft')storyBack()}
 function storyDraw(){
  ST.t+=max(0,min(.125,time-ST.last));ST.last=time
- const d=stCur();if((d.id==='5-2a'||d.card)&&ST.t>=d.seconds){storyNext();return storyDraw()}
+ const d=stCur();if((d.id==='5-2a'||d.card||typeof ep2Box==='function'&&ep2Box(d))&&ST.t>=d.seconds){storyNext();return storyDraw()}
  ep1Draw(ctx,ST.list[ST.i],ST.t)
  ui(0,90,1280,630,storyNext)
  control(1035,23,186,'건너뛰기',storyEnd)
@@ -2932,6 +2939,7 @@ function ep1Draw(c,i,t){
  const stamp=(x,y,scale)=>{c.save();c.translate(x,y);c.scale(scale,scale);c.shadowColor='#050b16';c.shadowBlur=4;text(data.date+'   '+data.clock,0,0,22,'#edeced','left',430,'monospace');c.restore()}
  box(0,0,w,h,'#05060c')
  if(id==='5-2a'){c.restore();return}
+ if(d.kind==='end'){ep2End(c,t);ST.typed=true;c.restore();return}
  if(d.card){const u=smooth(t/1.1)*(1-smooth((t-2.7)/.7));c.globalAlpha=u;c.textAlign='center';c.textBaseline='alphabetic';c.shadowColor='#040615';c.shadowBlur=12
   c.font='italic 17px Georgia';c.fillStyle='#f5c2b4';c.fillText('A F T E R     R A I N',640,300)
   text('에피소드 01',640,352,24,'#ffcee1','center');text(EP1_TITLE,640,420,52,'#fff5e8','center')
@@ -2940,6 +2948,7 @@ function ep1Draw(c,i,t){
  if(main){const detail=id==='10-2',z=detail?1+2.04*smooth((t-1.3)/2.2):1
   c.drawImage(main,w*(1-z)*.998,h*(1-z)*.581,w*z,h*z)
   if(detail){stamp(40,56,1);text('CAM 04',40,86,18,'#e3f3ffd0','left',155,'monospace')}}
+ if(d.kind&&ep2Box(d)){if(cm)c.restore();ST.typed=true;c.restore();return}
  if(id==='6-1'){c.save();c.translate(1131,174);c.transform(1,-.29,0,1,0,0);text('생명 존중',0,0,24,'#474b65','center',124);line(-48,15,48,15,'#86879a',1);c.restore()}
  if(['4-1','7-1','7-2','10-1'].includes(id)){
   const incoming=id==='10-1',deleted=id.startsWith('7-')
@@ -2992,16 +3001,176 @@ function ep1Draw(c,i,t){
  if(main&&(ST.full||ST.typed)){line(1187,643,1195,651,accent,1.7);line(1195,651,1203,643,accent,1.7)}
  c.restore()
 }
+// ───────────────────────── 에피소드 2 (테스트판 전용) ─────────────────────────
+// 사용자 팩 AfterRain-Episode2-Opening-04 (오프닝 23컷, 대사 그대로) + AfterRain-Episode2-Hall (복도 · 계단 · 소각장)
+// 오프닝은 에피소드 1 이야기 장면과 같은 방식(한 글자씩 타이핑, 컷 카메라)으로 재생한다.
+// sound · hold · title 컷은 대사창 없이 그림만, 정해진 초가 지나면 넘어간다.
+const EP2_FR=[{"id":"E2-1-1","speaker":"솔","kind":"monologue","lines":["이대로 그 녀석을 찾아가기엔 당하기만 할 뿐이야."],"art":"ep2/o01.png","seconds":4},
+{"id":"E2-1-2","speaker":"솔","kind":"monologue","lines":["아직 수련이 부족해."],"art":"ep2/o01.png","seconds":2.5},
+{"id":"E2-1-3","speaker":"솔","kind":"monologue","lines":["곧 다시 찾아가 진실을 밝히겠어."],"art":"ep2/o01.png","seconds":3.5},
+{"id":"E2-2-1","speaker":"솔","kind":"monologue","lines":["옥상에서의 사건 이후, 보복이나 괴롭힘은 더 이상 없었다."],"art":"ep2/o02.png","seconds":4.7},
+{"id":"E2-2-2","speaker":"솔","kind":"monologue","lines":["마주치면 내 눈치를 보거나 피하기도 한다."],"art":"ep2/o02.png","seconds":3.8},
+{"id":"E2-3-1","speaker":"","kind":"sound","lines":[],"art":"ep2/o02b.png","seconds":1.2,"sfx":"approach"},
+{"id":"E2-3-2","speaker":"솔","kind":"dialogue","lines":["“읏…!”"],"art":"ep2/o03.png","seconds":1.5,"sfx":"bump"},
+{"id":"E2-3-3","speaker":"","kind":"sound","lines":[],"art":"ep2/o04.png","seconds":1.7,"sfx":"fall"},
+{"id":"E2-3-4","speaker":"솔","kind":"monologue","lines":["누군가와 부딪혔다. 내 앞에 엉덩방아를 찧은 건 작고 여린 소녀였다.","소녀가 안고 있던 빵들이 복도 바닥에 흩어졌다."],"art":"ep2/o04.png","seconds":4.9},
+{"id":"E2-3-5","speaker":"","kind":"sound","lines":[],"art":"ep2/o05.png","seconds":1.1,"sfx":"gather"},
+{"id":"E2-3-6","speaker":"소녀","kind":"dialogue","lines":["“미안해…! 미안해!”"],"art":"ep2/o05.png","seconds":2.3},
+{"id":"E2-3-7","speaker":"솔","kind":"monologue","lines":["소녀는 나와 눈도 마주치지 못했다.","미안하다는 말만 되풀이하며 빵을 주섬주섬 주워 담았다."],"art":"ep2/o05.png","seconds":4.2},
+{"id":"E2-3-8","speaker":"솔","kind":"monologue","lines":["그러고는 빵을 한가득 품에 안고 다시 뛰어갔다."],"art":"ep2/o06.png","seconds":4.1,"sfx":"away"},
+{"id":"E2-4-1","speaker":"","kind":"hold","lines":[],"art":"ep2/o07.png","seconds":2.4},
+{"id":"E2-4-2","speaker":"솔","kind":"monologue","lines":["나는 한참 동안 그 애가 뛰어간 쪽을 멍하니 바라봤다."],"art":"ep2/o07.png","seconds":3.3},
+{"id":"E2-4-3","speaker":"솔","kind":"monologue","lines":["내가 강해졌다고 괴롭힘이 끝난 게 아니었다."],"art":"ep2/o08.png","seconds":3.4},
+{"id":"E2-4-4","speaker":"솔","kind":"monologue","lines":["그저 나 대신 저 아이가 표적이 됐을 뿐…"],"art":"ep2/o08.png","seconds":3.5},
+{"id":"E2-4-5","speaker":"","kind":"hold","lines":[],"art":"ep2/o09.png","seconds":1,"sfx":"glasses"},
+{"id":"E2-4-6","speaker":"솔","kind":"monologue","lines":["여기서 이 악순환을 끊어야 한다."],"art":"ep2/o09.png","seconds":3},
+{"id":"E2-4-7","speaker":"솔","kind":"monologue","lines":["내 친구의 죽음이 헛되지 않도록."],"art":"ep2/o09.png","seconds":3.1},
+{"id":"E2-4-8","speaker":"","kind":"hold","lines":[],"art":"ep2/o10.png","seconds":.8},
+{"id":"E2-4-9","speaker":"솔","kind":"monologue","lines":["서클…? 거기부터 박살 낸다."],"art":"ep2/o10.png","seconds":3.3},
+{"id":"E2-4-10","speaker":"","kind":"title","lines":["에피소드 2"],"art":"ep2/o11.png","seconds":3,"sfx":"chapter"},
+{"id":"E2-END","speaker":"","kind":"end","lines":[],"art":null,"seconds":4.2}]
+EP2_FR.forEach(d=>{EP1BY[d.id]=EP1.frames.length;EP1.frames.push(d)})
+const EP2_OPEN=EP2_FR.filter(d=>d.id!=='E2-END').map(d=>d.id)
+// 같은 그림을 쓰는 컷끼리는 카메라가 이어지게 잡는다 [시작 x,y,확대, 끝 x,y,확대, 초]
+Object.assign(EP1CAM,{'E2-1-1':[.42,.5,1.02,.42,.46,1.08,4],'E2-1-2':[.42,.46,1.08,.42,.43,1.12,2.5],'E2-1-3':[.42,.43,1.12,.42,.38,1.2,3.5],
+ 'E2-2-1':[.24,.45,1.16,.42,.45,1.16,4.7],'E2-2-2':[.42,.45,1.16,.66,.42,1.16,3.8],'E2-3-1':[.25,.6,1.16,.62,.55,1.16,1.2],
+ 'E2-3-2':[.45,.4,1.24,.45,.45,1.04,.45],'E2-3-3':[.55,.6,1.0,.55,.55,1.1,1.7],'E2-3-4':[.55,.55,1.1,.55,.5,1.18,4.9],
+ 'E2-3-5':[.55,.5,1.0,.55,.5,1.06,1.1],'E2-3-6':[.55,.5,1.06,.6,.4,1.16,2.3],'E2-3-7':[.6,.4,1.16,.5,.5,1.08,4.2],
+ 'E2-3-8':[.62,.5,1.12,.32,.55,1.12,4.1],'E2-4-1':[.6,.5,1.0,.6,.5,1.05,2.4],'E2-4-2':[.6,.5,1.05,.42,.5,1.14,3.3],
+ 'E2-4-3':[.3,.45,1.04,.25,.4,1.12,3.4],'E2-4-4':[.25,.4,1.12,.22,.36,1.2,3.5],'E2-4-5':[.32,.5,1.2,.32,.5,1.12,1],
+ 'E2-4-6':[.32,.5,1.12,.32,.46,1.08,3],'E2-4-7':[.32,.46,1.08,.3,.4,1.16,3.1],'E2-4-8':[.5,.45,1.32,.5,.45,1.16,.8],'E2-4-9':[.5,.45,1.16,.5,.48,1.2,3.3]})
+const EP2SFX={approach:.8,bump:.9,fall:.9,gather:.7,away:.8,glasses:.9,chapter:.8}
+function ep2Box(d){return !!d.kind&&d.kind!=='monologue'&&d.kind!=='dialogue'}
+function ep2Enter(d){if(d.sfx)sfx('ep2-'+d.sfx+'.v1',EP2SFX[d.sfx]||.8)}
+function ep2Pre(){for(const k in EP2SFX)sfx('ep2-'+k+'.v1',0);for(const k of ['hrun','hglasses','hhair','hcloth','hset','hdoor'])sfx('ep2-'+k+'.v1',0)}
+function ep2End(c,t){const u=clamp(t/1,0,1)*(1-clamp((t-3.4)/.8,0,1));c.save();c.globalAlpha=u;c.textAlign='center';c.textBaseline='alphabetic'
+ c.font='26px Diph,Petal,serif';c.fillStyle='#ffcee1';c.fillText('에피소드 2',640,330)
+ c.font='42px Diph,Petal,serif';c.fillStyle='#fff5e8';c.fillText('테스트 구간은 여기까지',640,392)
+ c.font='20px Petal,serif';c.fillStyle='#d8cfe6';c.fillText('다음 이야기는 그림이 오는 대로 이어집니다',640,440);c.restore()}
+
+// 에피소드 2 시작 (로비의 '에피소드 2 (테스트)')
+function startEp2(){narrative=true;newRun();ep2Pre();storyPlay(EP2_OPEN,()=>beginStage(4))}
+
+// ── 스테이지 ──
+// 복도: 교실 세 칸 (Open 그림 1280 간격), 미닫이문 6개. 등장 시점 at = 솔의 x (팩 Hall.json) → 웨이브 px
+// 바닥 y(팩) = GY + z. 복도 walkY 502~658 → z 32~188, 계단참 488~652, 소각장 535~666
+// 적은 임시로 가방 · 태권도 · 검도 (팩 Visitor0-2 와 같은 캐릭터). 원래 수보다 조금 늘렸다 (사용자: 잡몹 더 많이)
+const E2DOORS={'2-1A':261.5,'2-1B':1022.5,'2-2A':1541.5,'2-2B':2302.5,'2-3A':2821.5,'2-3B':3582.5}
+STAGES.push(
+ {name:'2-1  복도',ep2:'hall',L:3840,depth:[32,188],waves:[
+  {at:0,px:482,spawns:[['bag','2-1B',71,0],['taekwon','R',120,70]]},
+  {at:350,px:920,spawns:[['taekwon','L',140,0],['kendo','R',80,12],['bag','R',160,80],['bag','L',60,120]]},
+  {at:1140,px:1710,spawns:[['taekwon','2-2B',60,0],['bag','2-2A',170,5],['kendo','R',120,90]]},
+  {at:1840,px:2410,spawns:[['kendo','2-3A',161,0],['bag','L',85,28],['taekwon','R',40,100],['bag','R',150,150]]},
+  {at:2430,px:3000,spawns:[['bag','2-3B',87,0],['taekwon','R',158,8],['kendo','L',50,0],['kendo','R',110,130],['bag','L',170,170]]}]},
+ {name:'2-2  계단참',ep2:'landing',L:1280,depth:[18,182],waves:[
+  {at:0,px:382,spawns:[['taekwon','R',57,0],['bag','L',140,15],['kendo','R',120,90],['bag','L',40,130],['taekwon','R',160,180]]}]},
+ {name:'2-3  소각장',ep2:'yard',L:1280,depth:[65,196],waves:[
+  {at:0,px:382,spawns:[['kendo','R',77,0],['taekwon','L',168,15],['bag','R',130,70],['kendo','L',90,110],['taekwon','R',190,150],['bag','L',120,190],['kendo','R',100,230]]}]})
+STAGES.slice(4).forEach(s=>chapters.push(s.name))
+const E2IMG={}
+function e2im(k){return E2IMG[k]||(E2IMG[k]=art('img/ep2/'+k+'.v1.'+(['ready','bread','down'].includes(k)?'webp':'jpg')))}
+const e2ok=g=>g&&g.complete&&g.naturalWidth
+// 팩 시트 한 칸 (448x384, 기준점 224,352)을 .6959 로 줄여 둔 시트 (312x267)
+function e2cell(k,n,cols,X,Y,face=1,a=1){const g=e2im(k);if(!e2ok(g))return;push();ctx.globalAlpha*=a;move(X,Y);scale(face,1)
+ ctx.drawImage(g,(n%cols)*312,floor(n/cols)*267,312,267,-155.9,-245,312,267);pop()}
+function e2phase(ts,t,loop){t=max(0,t);if(loop)t%=ts.reduce((u,v)=>u+v,0);for(let i=0;i<ts.length;i++){if(t<ts[i])return i;t-=ts[i]}return ts.length-1}
+const e2ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)}
+
+// 솔 준비 동작 (안경 벗기 1-8, 머리 풀기 9-17, 붕대 18-35, 가드 36-39)
+// 사용자: 안경 벗고 머리 풀어헤치는 모션은 천천히 → 앞부분 2배, 붕대·가드 1.4배로 늘리고 카메라를 솔에게 붙인다
+const E2R_BASE=[12,4,4,6,4,5,5,5,7,4,4,5,6,3,3,3,4,7,6,5,6,4,3,4,3,5,5,4,5,3,4,3,3,6,4,5,5,4,6,24]
+const E2R=E2R_BASE.map((n,i)=>round(n*(i<=17?2.1:i<=38?1.4:1.25)))
+const E2R_START=120,E2R_AT=i=>E2R_START+E2R.slice(0,i).reduce((s,n)=>s+n,0),E2R_CTRL=E2R_AT(40)
+const E2R_CUE=[[0,'hrun',.7],[E2R_AT(3),'hglasses',.9],[E2R_AT(12),'hhair',.9],[E2R_AT(21),'hcloth',.8],[E2R_AT(28),'hcloth',.8],[E2R_AT(36),'hset',.9]]
+const E2GIRL=[2,3,2,1,2,2,2,2,2,3,2,1,2,2,2,2]
+// 계단 (Route.json steps): 발판 x, 칸마다 높이, 내려가는 그림 발 위치
+const E2ST={treads:[359,403,447,491,535,579,623,667,711,755,799,843,887],h:[400,418,436,454,472,490,508,526,544,562,580,598,616,634],foot:[59,29,10,1,66,25,7,12]}
+
+function ep2Begin(n){const s=STAGES[n];G.e2=null;if(!s||!s.ep2)return;const p=G.p
+ G.e2={t:0,doors:{}}
+ if(s.ep2==='hall'){p.x=156;p.z=118;G.e2.ready=true;['hall','door1','door2','ready','bread','down','stairs','landing'].forEach(e2im)}
+ if(s.ep2==='landing'){p.x=106;p.z=-64;G.e2.stairs=true;G.e2.sx=106;['stairs','landing','down','yard'].forEach(e2im)}
+ if(s.ep2==='yard'){p.x=112;p.z=108;e2im('yard')}
+ p.face=1
+}
+function ep2Depth(){const s=stageDef();return s.depth||TUNE.depth}
+function ep2DoorX(id){return E2DOORS[id]??G.cam-70}
+function ep2DoorIn(e,id){if(!(id in E2DOORS))return;e.dr={id,t:0,z1:e.z,hide:true};e.z=-41;e.face=sign(G.p.x-e.x)||-1;setSt(e,'walk');if(G.e2)G.e2.doors[id]=G.tick;sfx('ep2-hdoor.v1',.8)}
+// 문에서 나오는 적: 문이 열리는 동안 숨어 있다가 문간에서 바닥 자리까지 56틱 걸어 내려온다 (팩 그대로). 그동안은 맞지 않는다
+function ep2DoorStep(e){const d=e.dr;d.t++;e.inv=2;e.vx=e.vz=0;e.face=sign(G.p.x-e.x)||e.face
+ const t=d.t-24;if(t<0){d.hide=true;return}d.hide=false
+ if(t<56){e.z=-41+(d.z1+41)*e2ease(t/56);if(e.st!=='walk')setSt(e,'walk');return}
+ e.z=d.z1;e.dr=null;e.inv=0;setSt(e,'idle');e.cd=rand(10,30)}
+function ep2DoorAmt(id){const k=G.tick-(G.e2?.doors[id]??-1e9),a=28,h=68;return k<0?0:e2ease(k/a)*(1-e2ease((k-a-h)/a))}
+
+// 조작을 막는 연출 (복도 첫 장면, 계단 내려가기). true 면 이번 틱은 연출만
+function ep2Tick(){const s=stageDef(),E=G.e2;if(!s.ep2||G.prac||!E)return false;const p=G.p
+ if(E.ready){E.t++
+  for(const [t,k,v] of E2R_CUE)if(E.t===t+1)sfx('ep2-'+k+'.v1',v)
+  p.vx=p.vz=0;if(p.st!=='idle')setSt(p,'idle');p.face=1
+  // 카메라: 안경 · 머리 동안 솔 상반신으로 다가갔다가 붕대를 감으며 돌아온다
+  const a=E.t-E2R_START,inZ=e2ease(a/50),outZ=e2ease((E.t-E2R_AT(18))/90),z=1+.3*inZ*(1-outZ)
+  G.zoom=z;G.zfx=0;G.zfy=GY+p.z+30;G.zret=0
+  if(E.t>=E2R_CTRL){E.ready=false;G.zoom=1}
+  return true}
+ if(E.stairs){E.t++
+  // 팩 Route: 평지 4.15, 계단 2.8 (px/틱) → 조금 빠르게. 계단 구간은 내려가는 그림, 평지는 걷기
+  const x=E.sx,v=(x>=311&&x<=908?2.8:4.15)*1.35;E.sx=min(1190,x+v)
+  const f=(E.sx-315)/44,y=400+18*clamp(f+.12,0,13);p.x=E.sx;p.z=y-GY;p.vx=1;p.vz=0;p.face=1
+  if(p.st!=='walk')setSt(p,'walk');p.t++
+  if(E.sx>=1190){E.fade=(E.fade||0)+1;if(E.fade>=14){E.stairs=false;E.fade=14;p.x=212;p.z=95;p.vx=0;setSt(p,'idle')}}
+  return true}
+ if(E.fade>0)E.fade--
+ return false}
+
+// 솔 그림 대신 그리는 것: 준비 동작 / 계단 내려가는 그림. 그렸으면 true
+function ep2SolDraw(p){const E=G.e2;if(!E||G.prac)return false
+ if(E.ready){const n=E.t<E2R_START?0:e2phase(E2R,E.t-E2R_START);e2cell('ready',n,8,p.x-G.cam,GY+p.z,1);return true}
+ if(E.stairs&&E.sx>=315&&E.sx<887){const s=(E.sx-315)/44,j=floor(s),n=j%2*4+floor((s-j)*4),g=E2ST.h[j+1],dx=E2ST.treads[j]+16-E2ST.foot[n]*.6959
+  e2cell('down',n,4,dx-G.cam,g,1);return true}
+ return false}
+
+// 배경
+function ep2BG(s){const L0=-BGM,R0=W+BGM,E=G.e2||{}
+ if(s.ep2==='hall'){const g=e2im('hall');if(!e2ok(g))return box(L0,0,R0-L0,H,'#bfb5d8')
+  for(let j=0;j<3;j++){const X=j*1280-G.cam;if(X>R0||X+1280<L0)continue;ctx.drawImage(g,X,0,1280,720)
+   for(const k of [0,1]){const dx=X+(k?1150:123)
+    box(dx-36,161,74,30,'#4742633b');box(dx-37,159,74,29,'#f1dfde');box(dx-35,161,70,25,'#555875')
+    ctx.fillStyle='#fff3e7';ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.font='bold 17px sans-serif';ctx.fillText('2 – '+(j+1),dx,180)}}
+  if(-G.cam>L0)ctx.drawImage(g,0,0,2,720,L0,0,-G.cam-L0+1,720)
+  if(3840-G.cam<R0)ctx.drawImage(g,1278,0,2,720,3840-G.cam-1,0,R0-3840+G.cam+1,720)
+  // 문간에서 나오는 중인 적은 문틀 안으로 잘라 그린 뒤 문짝을 덮는다
+  for(const e of G.ents)if(e.dr&&!e.dr.hide&&e.z<-5){const X=E2DOORS[e.dr.id]-74.5-G.cam;push();ctx.beginPath();ctx.rect(X,158,149,309);ctx.clip();shadow(e);drawSprite(e.sheet,e.meta,enemyFrame(e),e.x,e.z,0,e.face,{});pop()}
+  for(const id in E2DOORS){const X=E2DOORS[id]-74.5-G.cam;if(X>R0||X+149<L0)continue
+   const a=ep2DoorAmt(id),dx=round(a*149),pa=id[3]==='A'?e2im('door1'):e2im('door2')
+   push();ctx.beginPath();ctx.rect(X,158,149,304);ctx.clip()
+   if(dx>0&&dx<149)box(X+dx-6,158,7,304,'#47305944')
+   if(dx<149&&e2ok(pa))ctx.drawImage(pa,X+dx,158,149,304);pop()
+   if(dx>0){push();ctx.beginPath();ctx.moveTo(X,462);ctx.lineTo(X+dx,462);ctx.lineTo(X+dx+60,524);ctx.lineTo(X+55,524);ctx.closePath();ctx.fillStyle=gradient(0,462,0,524,'#ffdc983e','#ffc19800');ctx.fill();pop()}}
+  // 빵을 안고 뛰어가는 소녀 (팩: x 324 에서 초당 490px, 1396 에서 사라짐)
+  if(E.ready){const gx=324+490*E.t/60;if(gx<1396){oval(gx-G.cam,555,40,8,'#14102a55');e2cell('bread',e2phase(E2GIRL,E.t,true),4,gx-G.cam,556,1)}}
+  return}
+ const k=s.ep2==='landing'&&E.stairs?'stairs':s.ep2,g=e2im(k)
+ if(e2ok(g)){ctx.drawImage(g,0,0,1280,720);ctx.drawImage(g,0,0,2,720,L0,0,-L0+1,720);ctx.drawImage(g,1278,0,2,720,1279,0,R0-1279,720)}else box(L0,0,R0-L0,H,'#bfb5d8')}
+// 계단 → 계단참 넘어갈 때 어둡게
+function ep2Over(){const E=G.e2;if(E&&E.fade>0)box(-BGM,-H,W+BGM*2,H*3,'rgba(10,10,29,'+(E.fade/14).toFixed(3)+')')}
+
+// 스테이지 클리어: 복도 → (계단) 계단참 → 소각장 → 끝 카드 → 로비
+function ep2Clear(){const next=G.stage+1,p=G.p;p.hp=min(p.max,p.hp+25)
+ if(next<=6){checkpoint();G.retry.stage=next;savePut(G.retry);beginStage(next);return}
+ storyPlay(['E2-END'],()=>{saveClear();home()})}
 // ───────────────────────── 이야기 · 메뉴 (데모의 장면을 그대로 옮김) ─────────────────────────
 let buttons=[],pointer={x:-1,y:-1},time=0,age=0,page=0,choices=[],sel=0
 function startStory(){narrative=true;newRun();storyPlay([...EP1_INTRO,'S1-1','S1-2'],()=>beginStage(0))}
 function startBattle(){narrative=false;newRun();beginStage(0)}
-function home(){go('title');age=0;beat=0;nextNote=0}
+function home(){go('title');age=0;beat=0;nextNote=0;if(typeof rainSrc!=='undefined'&&rainSrc)rainSrc.g.gain.value=.9}
 function clearStage(){
  let p=G.p;G.score+=1000*(G.stage+1)+round(p.hp*5)
  // 에피소드 1 마지막: 오수진을 이기면 엔딩 13장 (OPUS-Ending-v2) 뒤 결과 화면
  if(G.stage===3){opusEnding(()=>finish('win'));return}
  if(!G.stageHurt)gainExp(150,'노히트 클리어')
+ if(G.stage>=4){ep2Clear();return}
  const train=()=>{G.lvT=null;trainOpen();go('up');sound('ok');growShow()}
  // 이야기 모드: 1·2 구역을 이긴 뒤 훈련 화면 앞에 대화 (S1-3, S2-2)
  const after=narrative&&{0:['S1-3'],1:['S2-2']}[G.stage]
@@ -3097,11 +3266,13 @@ function saveClear(){try{delete localStorage[SAVEKEY]}catch{}}
 function continueGame(){const s=saveGet();if(!s){beep(240,180,.25,.08);return}
  narrative=!!s.narrative;newRun();G.retry=s;restart()}
 const TMENU=[['story',()=>startStory()],['cont',()=>continueGame()],['practice',()=>startPractice()],['opt',()=>volPanel()]]
+// 테스트판만: 에피소드 2 입구 (로비 다섯째 줄, 글자로)
+if(TESTB)TMENU.push(['ep2',()=>startEp2()])
 let tSel=0,tPt={x:-1,y:-1}
 function titleGo(i){tSel=i;const [k,fn]=TMENU[i];if(k==='cont'&&!saveGet()){beep(240,180,.25,.08);return}titlePress(k,fn)}
 function titleKey(k){
- if(k==='ArrowUp'||k==='KeyW'){tSel=(tSel+3)%4;sfx('j-step-19',.5);return}
- if(k==='ArrowDown'||k==='KeyS'){tSel=(tSel+1)%4;sfx('j-step-19',.5);return}
+ if(k==='ArrowUp'||k==='KeyW'){tSel=(tSel+TMENU.length-1)%TMENU.length;sfx('j-step-19',.5);return}
+ if(k==='ArrowDown'||k==='KeyS'){tSel=(tSel+1)%TMENU.length;sfx('j-step-19',.5);return}
  if(k==='Enter'||k==='KeyZ'||k==='Space')titleGo(tSel)
 }
 function title(){
@@ -3117,12 +3288,12 @@ function title(){
  TMENU.forEach(([k],i)=>{const x=30+i*36,y=340+i*76
   const on=ui(x+40,y+14,400,62,()=>titleGo(i));if(on&&moved&&tSel!==i){tSel=i;sfx('j-step-19',.4)}
   const pr=tPress&&tPress.k===k,cur=tSel===i
-  push();if(pr)move(3,2);tm(k+(cur?'1':'0'),x,y,k==='cont'&&!hasSave?.42:1);pop()})
+  push();if(pr)move(3,2);if(k==='ep2')dtxt('에피소드 2  (테스트)',x+48,y+34,34,cur?'#fff':'#f1e6ee','left',cur?18:0);else tm(k+(cur?'1':'0'),x,y,k==='cont'&&!hasSave?.42:1);pop()})
  tm('tools',1120,12)
  ui(1135,14,52,62,()=>volPanel());ui(1200,14,54,62,full)
  if(muted){path([1150,34,1172,56],'#ff6b8b',3);path([1150,56,1172,34],'#ff6b8b',3)}
  demoBadge(1112,86)
- prose('↑ ↓  선택     Enter  결정',72,690,15,'#e7ddea')
+ prose('↑ ↓  선택     Enter  결정',TESTB?900:72,TESTB?704:690,15,'#e7ddea')
  if(record)prose('최고 점수  '+record,1240,690,14,'#d4cbe6','right')
  if(INSTALL.ev)control(1030,612,210,'앱으로 설치',appInstall)
  else if(INSTALL.hint&&age>4)prose('앱 설치: 크롬 오른쪽 위 ⋮ 메뉴 → 앱 설치 (또는 홈 화면에 추가)',1240,660,14,'#e7ddea','right')
