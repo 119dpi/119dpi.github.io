@@ -429,10 +429,10 @@ function gameKey(code){
  if(dirs[code]){
   let [x,z]=dirs[code],p=G.p
   dirT[code]=G.tick
-  if(INPUT2&&z){if(keys.KeyA&&!inCombat()){dodgeReq={x:0,z,face:p.face,t:G.tick};tapInfo=null;cmdNote(code);return}if(inCombat()&&tapInfo&&tapInfo.code===code){if(TESTB&&G.tick-tapInfo.t<=16)G.sidePend={z,t:G.tick,f:p.face};tapInfo=null}}
+  if(INPUT2&&z){if(keys.KeyA&&!inCombat()){dodgeReq={x:0,z,face:p.face,t:G.tick};tapInfo=null;cmdNote(code);return}if(inCombat()&&tapInfo&&tapInfo.code===code){if(true&&G.tick-tapInfo.t<=16)G.sidePend={z,t:G.tick,f:p.face};tapInfo=null}}
   // 가까운 적 쪽으로 두 번 = 항상 대시 (등지고 있다가 적 쪽으로 →→ 하면 백스텝이 나가던 문제)
   // 첫 입력을 8틱 넘게 눌렀으면(걸어서 돌아선 것) 지금 바라보는 방향 기준 → 그쪽으로 대시. 짧게 톡톡이면 처음 바라보던 방향 기준
-  if(tapInfo&&tapInfo.code===code&&G.tick-tapInfo.t<=16){const held=(tapInfo.up??G.tick)-tapInfo.t;const er=x&&TESTB?backRef():0;dodgeReq={x,z,face:er?er:x&&cmdRef(0)===x?x:held>8?p.face:tapInfo.face,t:G.tick};tapInfo=null}
+  if(tapInfo&&tapInfo.code===code&&G.tick-tapInfo.t<=16){const held=(tapInfo.up??G.tick)-tapInfo.t;const er=x&&true?backRef():0;dodgeReq={x,z,face:er?er:x&&cmdRef(0)===x?x:held>8?p.face:tapInfo.face,t:G.tick};tapInfo=null}
   else tapInfo={code,t:G.tick,face:p.face}
   cmdNote(code)
   return
@@ -445,7 +445,7 @@ function gameKey(code){
  }
  pressAt[code]=G.tick
  // 낙법 C (사용자: 아무리 눌러도 안 된다): 누른 순간 바로 기록한다. 예전엔 경직(히트스톱) 중이나 맞기 직전에 누른 C를 버렸다
- if(TESTB&&code==='KeyC'&&G.p){const p=G.p
+ if(true&&code==='KeyC'&&G.p){const p=G.p
   if(p.st==='fall'&&p.clip==='knockdown'&&p.hp>0&&!p.ko){if(p.t<=AIRTECH.land+UKX)p.ukReq=1}
   else if((p.st==='down'||p.st==='fall'&&p.clip==='knockdown')&&p.hp>0&&!p.ko&&G.tick-(p.ukMiss??-99)>30){p.ukMiss=G.tick;say('낙법 늦음',35)}}
 }
@@ -560,13 +560,13 @@ function startDodge(r){
  // 바라보는 쪽으로 두 번 = 대시, 반대쪽으로 두 번 = 백스텝(몸 방향 유지)
  const ref=r.face
  let kind=r.z?'side':(r.x===ref?'dash':'back')
- let heat=0;if(TESTB&&kind!=='back'){p.dh2=(p.dh2||[]).filter(t=>G.tick-t<DASHHEAT.win);heat=p.dh2.length}
+ let heat=0;if(true&&kind!=='back'){p.dh2=(p.dh2||[]).filter(t=>G.tick-t<DASHHEAT.win);heat=p.dh2.length}
  if(!stamUse(STAM[kind]+heat*DASHHEAT.add))return
- if(TESTB&&kind!=='back')p.dh2.push(G.tick)
+ if(true&&kind!=='back')p.dh2.push(G.tick)
  // 완벽 회피: 공격 직전(금색 테두리) 적이 있는가
  let threats=G.ents.filter(inWindow)
  // 공격 중인 적에게 곧장 대시로 파고들면 무적도 완벽 회피도 없다 (테스터: 무한 대시로 다 피한다). 피하려면 옆걸음·백스텝·위빙
- let into=TESTB&&kind==='dash'&&threats.some(e=>sign(e.x-p.x)===r.x&&abs(e.x-p.x)<320);if(into)threats=threats.filter(e=>sign(e.x-p.x)!==r.x)
+ let into=true&&kind==='dash'&&threats.some(e=>sign(e.x-p.x)===r.x&&abs(e.x-p.x)<320);if(into)threats=threats.filter(e=>sign(e.x-p.x)!==r.x)
  p.hitList=new Set();p.mv=null
  if(kind==='dash'){p.dashId=(p.dashId||0)+1;setSt(p,'dash');p.face=r.x;p.runDir=r.x;p.inv=into?0:TUNE.dashInv}
  if(kind==='back'){setSt(p,'back');p.face=ref;p.inv=TUNE.backInv}
@@ -578,7 +578,7 @@ function startDodge(r){
  if(threats.length){
   G.training=0;G.lesson=false
   for(let e of threats)e.evaded=true
-  G.slow=TUNE.slowPerfect;p.sp=min(100,p.sp+(TESTB&&kind!=='back'?DASHHEAT.refund:TUNE.spPerfect));if(p.sk.vamp)p.hp=min(p.max,p.hp+p.sk.vamp)
+  G.slow=TUNE.slowPerfect;p.sp=min(100,p.sp+(true&&kind!=='back'?DASHHEAT.refund:TUNE.spPerfect));if(p.sk.vamp)p.hp=min(p.max,p.hp+p.sk.vamp)
   addStyle('dodge',4);G.comboT=110
   let target=kind==='back'&&threats.map(e=>e).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x)).find(e=>sign(e.x-p.x)===p.face&&abs(e.x-p.x)<380&&abs(e.z-p.z)<120)
   // 카운터(백스텝)와 완벽 회피(대시·옆걸음)를 색으로 확실히 구분: 금색 vs 하늘색
@@ -608,7 +608,7 @@ function trySpecial(){
  return false
 }
 // 방향키 없이 공격: 앞에 적이 없고 바로 뒤에 있으면 돌아서 친다
-function autoFace(p){let f=null,b=null;for(const e of G.ents){if(!hittable(e)||abs(e.z-p.z)>TUNE.zr+20)continue;const d=(e.x-p.x)*p.face;if(d>=-10&&d<240)f=1;else if(d<-10&&d>(TESTB?-140:-200))b=1}if(!f&&b)p.face=-p.face}
+function autoFace(p){let f=null,b=null;for(const e of G.ents){if(!hittable(e)||abs(e.z-p.z)>TUNE.zr+20)continue;const d=(e.x-p.x)*p.face;if(d>=-10&&d<240)f=1;else if(d<-10&&d>(true?-140:-200))b=1}if(!f&&b)p.face=-p.face}
 function groundActions(ix){
  let p=G.p
  if(dodgeReq&&p.cd<=0){let r=dodgeReq;dodgeReq=null;startDodge(r);return true}
@@ -763,7 +763,7 @@ function updPlayer(){
   if(INPUT2&&p.clip==='knockdown'&&p.hp>0&&!p.ko){const t0=G.tick-p.t,pt=pressAt.KeyC,land=true?AIRTECH.land:AIRTECH.until
    // 테스트판 (사용자: 타이밍이 너무 짧아 거의 안 됨): 맞은 뒤 땅에 처음 닿기 전(33틱)까지 C면 낙법. 15틱 전에 누르면 15틱에 갈라지고, 그 뒤면 바로 갈라진다
    if(pt!=null&&pt-t0>=(true?1:AIRTECH.from)&&pt-t0<=land)p.ukReq=1
-   if(p.ukReq&&p.t>=AIRTECH.branch&&p.t<=AIRTECH.land+(TESTB?UKX:0)){p.ukReq=0;delete pressAt.KeyC
+   if(p.ukReq&&p.t>=AIRTECH.branch&&p.t<=AIRTECH.land+(true?UKX:0)){p.ukReq=0;delete pressAt.KeyC
     if(stamUse(STAM.ukemi)){const late=p.t-AIRTECH.branch,q=SOLREC.knockdown[p.t],u=SOLREC.ukemi[AIRTECH.branch]
      if(late>0){p.rx0+=p.face*(q[1]-u[1])*FXSC;p.ukY=(u[2]-q[2])*FXSC;p.t=AIRTECH.branch}else p.ukY=0
      p.clip='ukemi';p.inv=99;say('낙법!',45);sfx('dash',.6);fxDashLines(p,.3,20);rumble(.3,.5,80)}
@@ -942,7 +942,7 @@ function hurtPlayer(e,m){
  p.face=-dir||p.face
  // 민첩성 훈련: 넘어질 공격을 맞아도 확률로 낙법 (몸을 추스르고 바로 선다)
  if((m.knock||p.hurtN>=3||p.y>0)&&p.hp>0&&!INPUT2&&random()<GROW.ukemi[trLv('agi')-1]){p.hurtN=0;recStart(p,'upper');setSt(p,'hurt');p.inv=max(p.inv,30);say('낙법!',45);fxDashLines(p,.3,20);return}
- if(m.knock||p.hurtN>=3||p.hp<=0||p.y>0){p.hurtN=0;recStart(p,'knockdown');p.ukReq=TESTB&&pressAt.KeyC!=null&&G.tick-pressAt.KeyC<=12?1:0;setSt(p,'fall');if(p.hp<=0&&!G.ko&&!p.ko){p.ko=true;koStart(p)}}
+ if(m.knock||p.hurtN>=3||p.hp<=0||p.y>0){p.hurtN=0;recStart(p,'knockdown');p.ukReq=true&&pressAt.KeyC!=null&&G.tick-pressAt.KeyC<=12?1:0;setSt(p,'fall');if(p.hp<=0&&!G.ko&&!p.ko){p.ko=true;koStart(p)}}
  else{recStart(p,(m.box[2]+m.box[3])/2>125?'upper':'body');setSt(p,'hurt')}
 }
 
@@ -988,7 +988,7 @@ function updEnemy(e,i){
  switch(e.st){
  case 'enter':{
   let tx=e.x<G.cam+W/2?G.cam+90:G.cam+W-90
-  e.vx=sign(tx-e.x)*t.run*(TESTB?ESPD:1);e.face=sign(e.vx)||e.face;e.vz=0
+  e.vx=sign(tx-e.x)*t.run*(true?ESPD:1);e.face=sign(e.vx)||e.face;e.vz=0
   if(abs(tx-e.x)<12)setSt(e,'idle')
   break}
  case 'idle':case 'walk':case 'hover':{
@@ -997,7 +997,7 @@ function updEnemy(e,i){
   if(e.dummy&&e.rest>50){e.vx=e.vz=0;if(e.st!=='idle')setSt(e,'idle');break}
   if(t.opus&&(opAA(e)||opPounce(e)))break
   if(mbTick(e))break
-  if(TESTB&&eNeutral(e,dx,dz))break
+  if(true&&eNeutral(e,dx,dz))break
   if(e.tok){
    if(!e.next)e.next=pickMove(e)
    let r=eRange(e.next),side=e.flank||(sign(e.x-p.x)||e.slot)
@@ -1005,13 +1005,13 @@ function updEnemy(e,i){
    let lunge=e.next==='slide'||e.next==='rush'
    let inRange=lunge?abs(dx)>110&&abs(dx)<r+40:abs(abs(dx)-r*.82)<26
    if(inRange&&abs(dz)<=9&&e.cd<=0&&p.st!=='down'&&p.st!=='getup'){e.flank=0;e.vx=e.vz=0;startEAtk(e,e.next);e.next=null;break}
-   let sp=(t.opus&&abs(dx)>280?t.run*1.3:e.rescue?t.run:t.walk*(e.flank?1.25:1)*(e.rage?MB.rageWalk:1))*(TESTB&&!t.opus?ESPD:1)
+   let sp=(t.opus&&abs(dx)>280?t.run*1.3:e.rescue?t.run:t.walk*(e.flank?1.25:1)*(e.rage?MB.rageWalk:1))*(true&&!t.opus?ESPD:1)
    e.vx=clamp((tx-e.x)*.08,-sp,sp);e.vz=clamp((tz-e.z)*.1,-sp*.8,sp*.8)
    if(e.flank&&abs(tx-e.x)<30)e.flank=0
   }else{
    // 대기조: 거리를 두고 빙빙 돌며 기회를 본다
    let side=sign(e.x-p.x)||e.slot,tx=p.x+side*(250+(i%3)*55),tz=clamp(p.z+e.slot*55*sin(G.tick/90+e.seed),ep2Depth()[0],ep2Depth()[1])
-   let sp=t.walk*.55*(TESTB?ESPD:1)
+   let sp=t.walk*.55*(true?ESPD:1)
    e.vx=clamp((tx-e.x)*.05,-sp,sp);e.vz=clamp((tz-e.z)*.05,-sp,sp)
   }
   let moving=abs(e.vx)+abs(e.vz)>.4
@@ -1077,7 +1077,7 @@ function updEnemy(e,i){
   if(R)e.pose=e.dhold==null?(e.t<=5?'x7':e.t<=11?'x8':'x9'):'x9'
   if(e.hp<=0){setSt(e,'dead');gainExp(t.boss?100:10);break}
   e.wk=(R?(e.dhold??R.hold):t.boss?30:40)-e.t
-  if(e.t>=(R?(e.dhold??R.hold):t.boss?30:40)){e.dhold=null;if(t.opus&&opRoll(e))break;e.wkC=TESTB&&abs(p.x-e.x)<WAKE.r+20&&abs(p.z-e.z)<WAKE.rz+10;setSt(e,'getup');e.otg=0;e.jug=0;e.gx0=e.x;e.face=sign(p.x-e.x)||e.face;e.inv=R?R.clips.rise.length:22}break}
+  if(e.t>=(R?(e.dhold??R.hold):t.boss?30:40)){e.dhold=null;if(t.opus&&opRoll(e))break;e.wkC=true&&abs(p.x-e.x)<WAKE.r+20&&abs(p.z-e.z)<WAKE.rz+10;setSt(e,'getup');e.otg=0;e.jug=0;e.gx0=e.x;e.face=sign(p.x-e.x)||e.face;e.inv=R?R.clips.rise.length:22}break}
  case 'getup':{e.vx=0
   const R=EREC[e.meta],rc=R&&R.clips.rise,rn=rc?rc.length-4:(t.boss?34:18)
   if(rc){const i=e.t-1,v=rc[min(i,rc.length-1)];e.pose=v[0]||null;e.x=e.gx0+e.face*v[1]
@@ -1085,10 +1085,10 @@ function updEnemy(e,i){
   if(e.t>=rn){
    // 기상 반격: 일어날 때 바로 붙어 있으면 무적 상태로 걷어찬다
    if(t.opus&&opWake(e))break
-   if(!e.dummy&&(TESTB?(abs(p.x-e.x)<WAKE.r||e.wkC&&abs(p.x-e.x)<WAKE.r+80)&&abs(p.z-e.z)<WAKE.rz+(e.wkC?20:0):abs(p.x-e.x)<135&&abs(p.z-e.z)<34)&&p.st!=='down'&&p.st!=='getup'){e.face=sign(p.x-e.x)||e.face;startEAtk(e,e.type.opus?'opus_axe':META[e.meta]&&META[e.meta].O3?'wake':e.type.moves[0]);e.inv=24;say('기상 반격!',40)
+   if(!e.dummy&&(true?(abs(p.x-e.x)<WAKE.r||e.wkC&&abs(p.x-e.x)<WAKE.r+80)&&abs(p.z-e.z)<WAKE.rz+(e.wkC?20:0):abs(p.x-e.x)<135&&abs(p.z-e.z)<34)&&p.st!=='down'&&p.st!=='getup'){e.face=sign(p.x-e.x)||e.face;startEAtk(e,e.type.opus?'opus_axe':META[e.meta]&&META[e.meta].O3?'wake':e.type.moves[0]);e.inv=24;say('기상 반격!',40)
     // 사용자: 쓰러진 적 위에서 연타하거나 움직이면 기상 반격을 절대 안 맞는다 → 테스트판: 짧은 예비동작, 끝날 때까지 무적, 붉은 원 안이면 앞뒤 상관없이 맞는다
-    if(TESTB&&!e.type.opus&&e.st==='atk'){e.phLen=min(e.phLen,8);e.wakeAtk=1;e.inv=e.phLen+seqLen(EMOVES[e.mvKey].act||[])+4}}
-   else{setSt(e,'idle');e.cd=max(e.cd,t.boss?8:30);e.inv=30;if(TESTB)eWake(e)}}break}
+    if(true&&!e.type.opus&&e.st==='atk'){e.phLen=min(e.phLen,8);e.wakeAtk=1;e.inv=e.phLen+seqLen(EMOVES[e.mvKey].act||[])+4}}
+   else{setSt(e,'idle');e.cd=max(e.cd,t.boss?8:30);e.inv=30;if(true)eWake(e)}}break}
  case 'dead':{e.vx*=.8;if(EREC[e.meta])e.pose='x9';break}
  }
  // 물리
@@ -1398,7 +1398,7 @@ function cmdTick(p,m){
   const tgt=G.ents.find(e=>e.st==='fall'&&abs(e.x-p.x)<260)
   attackCheck(p,{...m,...h,...(h.slamAir&&p.y>20?{knock:'slam'}:{}),box,hit:[h.t,h.t]})
   // 사용자: 기상 후리기는 한 바퀴 돌려 앞뒤 모두 쓰러뜨려야 (앞뒤로 둘러싸이면 위험) → 같은 틱에 등 뒤도 판정, 뒤에 맞은 적이 있으면 그쪽으로 돌아선 채 마무리
-  if(TESTB&&m.cmd==='wake'){const f0=p.face;p.face=-f0;let back=0
+  if(true&&m.cmd==='wake'){const f0=p.face;p.face=-f0;let back=0
    for(const e of G.ents){if(p.hitList.has(e)||e.inv>0||['dead','down','getup','kc','enter'].includes(e.st)||abs(e.z-p.z)>TUNE.zr+12)continue;const d=(e.x-p.x)*p.face;if(d<-20||d>175)continue;p.hitList.add(e);hitEnemy(e,{...m,...h,box,hit:[h.t,h.t]},[p.x-175,p.x+175,0,120]);back=1}
    p.face=f0;if(back)fxSplash(p.x,p.z,1,-f0)}
   // 떠 있는 적은 솔이 때린 높이 쪽으로 붙어 따라온다
@@ -1819,7 +1819,7 @@ function world(){
  // 바닥 가이드는 그림자와 같이 먼저 깐다 (캐릭터 발을 덮지 않게)
  if(MB2)for(const e of G.ents){if(e.st==='atk'&&e.ph==='wind'&&!e.evaded&&e.phLen>0&&danger(e))zoneGuide(e,inWindow(e));if(e.st==='mp'&&e.mp&&!e.evaded&&Midboss.zone(e.mp)){push();ctx.translate(-G.cam,GY);Midboss.warning(ctx,e.mp,inWindow(e));pop()}}
  // 기상 공격 범위: 일어나기 직전·일어나는 중인 적 둘레에 붉은 원 (안에 서 있으면 맞는다)
- if(TESTB)for(const e of G.ents){if(e.dummy||e.hp<=0||e.type.opus)continue;const on=e.st==='down'&&e.wk!=null&&e.wk<=45,gu=e.st==='getup';if(!on&&!gu)continue
+ if(true)for(const e of G.ents){if(e.dummy||e.hp<=0||e.type.opus)continue;const on=e.st==='down'&&e.wk!=null&&e.wk<=45,gu=e.st==='getup';if(!on&&!gu)continue
   const u=gu?1:1-e.wk/45,inside=abs(p.x-e.x)<WAKE.r&&abs(p.z-e.z)<WAKE.rz,a=(inside?.65:.3)*u*(.75+.25*sin(G.tick*.5))
   push();ctx.globalAlpha=a;oval(e.x-G.cam,GY+e.z,WAKE.r,WAKE.rz,'#ff3b5c33','#ff4d6a',2.5);pop()}
  // 젖은 바닥 반사 (예시처럼 아래로 뒤집어 흐리게)
@@ -1836,7 +1836,7 @@ function world(){
    if(p.st==='super'||p.mv==='super'&&p.st==='atk')opt.glow=p.burst?'#ff9a4a':lemon
    if(p.st==='counter'||p.st==='back'&&G.slow>0)opt.glow=gold
    lvDraw('back')
-   if(TESTB&&p.st==='atk'&&p.mv==='spin')spinLook(p,opt,fr)
+   if(true&&p.st==='atk'&&p.mv==='spin')spinLook(p,opt,fr)
    if(!ep2SolDraw(p))drawSprite('sol','sol',fr,p.x,p.z,p.y,p.face,opt)
    solWind(p)
    // 레벨업: 솔 실루엣에 밝은 크림색 섬광 (팩 flash 곡선)
@@ -1863,7 +1863,7 @@ function world(){
   }
  }
  // 사용자: 기력 바를 발밑에도 얇게. 쓸 때 나타나 줄고 차는 게 보이고, 다 차면 사라진다 (바닥 고리·붉은 원과 겹치지 않게 발 아래쪽, 하늘색)
- if(TESTB&&p.hp>0)spFoot(p)
+ if(true&&p.hp>0)spFoot(p)
  kcDraw()
  drawFx()
  if(G.debug)debugDraw(list)
@@ -1977,7 +1977,7 @@ function hurtVignette(){
 function hud(){
  let p=G.p
  // 낙법 입력 때: 솔 머리 위에 '지금! C'
- if(INPUT2&&p.st==='fall'&&p.clip==='knockdown'&&p.hp>0&&(true?p.t>=1&&p.t<=AIRTECH.land+(TESTB?UKX:0)&&!p.ukReq:p.t>=AIRTECH.from&&p.t<=AIRTECH.until)){const x=p.x-G.cam,y=GY+p.z-p.y-250;push();box(x-58,y-20,116,40,'#ffdd92',8,'#18182b',2);txt('지금!  '+keyLabel(BIND.k.jump||'KeyC'),x,y,20,'#18182b');pop()}
+ if(INPUT2&&p.st==='fall'&&p.clip==='knockdown'&&p.hp>0&&(true?p.t>=1&&p.t<=AIRTECH.land+(true?UKX:0)&&!p.ukReq:p.t>=AIRTECH.from&&p.t<=AIRTECH.until)){const x=p.x-G.cam,y=GY+p.z-p.y-250;push();box(x-58,y-20,116,40,'#ffdd92',8,'#18182b',2);txt('지금!  '+keyLabel(BIND.k.jump||'KeyC'),x,y,20,'#18182b');pop()}
  const dom=hudDom()
  hurtVignette()
  if(!dom){
@@ -2958,8 +2958,8 @@ const EP1ART={},ep1Art=k=>{if(!k)return null;const d=k.startsWith('ep2/')?'ep2':
 EP1.frames.unshift({id:'T0',title:'',speaker:'',art:null,lines:['',''],seconds:3.4,card:true})
 // 테스트판: 사용자가 새로 그린 Ep1 원화 (art-style-test/ep1-redraw-graded 01-22). B2 오수진·B3 스승님 전화는 아직 옛 그림
 const EP1RD={'1-1':'23','2-1':'01','3-1':'02','3-2':'03','4-2':'04','4-1':'05','5-1':'06','6-1':'07','7-1':'08','7-2':'08','8-1':'09','8-2':'10','8-3':'11','9-1':'12','10-1':'13','10-2':'14','10-3':'15','S1-1':'16','S1-2':'17','S1-3':'18','S2-1':'19','S2-2':'20','S3-1':'21','B1':'22'}
-const EP1CCTV=TESTB?'art/rd/14.png':'art/F.png'
-if(TESTB){EP1.frames.forEach(d=>{if(EP1RD[d.id])d.art='art/rd/'+EP1RD[d.id]+'.png'});EP1.phones={"4":[468,46,343],"7":[452,60,374],"10":[473,55,329]}}
+const EP1CCTV=true?'art/rd/14.png':'art/F.png'
+if(true){EP1.frames.forEach(d=>{if(EP1RD[d.id])d.art='art/rd/'+EP1RD[d.id]+'.png'});EP1.phones={"4":[468,46,343],"7":[452,60,374],"10":[473,55,329]}}
 const EP1_TITLE='잘못된 옥상의 진실'
 const EP1BY={};EP1.frames.forEach((d,i)=>EP1BY[d.id]=i)
 const EP1_INTRO=EP1.frames.slice(0,EP1BY['10-3']+1).map(d=>d.id)
@@ -2969,8 +2969,8 @@ const TYPE_CPS=26
 function typeLines(lines,t){let n=floor(max(0,t)*TYPE_CPS),tot=0;const out=lines.map(l=>{const a=[...l];tot+=a.length;const s=a.slice(0,max(0,n)).join('');n-=a.length;return s});return {ls:out,done:floor(max(0,t)*TYPE_CPS)>=tot}}
 // 카메라 [시작 x,y(그림 비율 0~1),확대, 끝 x,y,확대, 초]: 천천히 움직이고 끝에서 멈춘다
 // 테스트판 (사용자: 너무 과하지 않게 은은하게 살짝씩만): 확대 폭 40%로, 최소 10초에 걸쳐 천천히
-const CAMSOFT=TESTB?.4:1
-function camAt(cm,t){const u=clamp(t/(TESTB?max(cm[6]||8,10):cm[6]||8),0,1),e=u*u*(3-2*u),k=i=>cm[i]+(cm[i+3]-cm[i])*e
+const CAMSOFT=true?.4:1
+function camAt(cm,t){const u=clamp(t/(true?max(cm[6]||8,10):cm[6]||8),0,1),e=u*u*(3-2*u),k=i=>cm[i]+(cm[i+3]-cm[i])*e
  const z=1+(k(2)-1)*CAMSOFT,W=1280*z,H=720*z;return [clamp(640-k(0)*W,1280-W,0),clamp(360-k(1)*H,720-H,0),z]}
 const EP1CAM={'1-1':[.5,.68,1.2,.5,.38,1.06,9],'2-1':[.5,.5,1.04,.55,.42,1.16],'3-1':[.32,.45,1.16,.66,.4,1.16,9],'3-2':[.58,.42,1.05,.66,.36,1.18],
  '4-1':[.45,.45,1.0,.45,.45,1.06],'4-2':[.5,.45,1.04,.58,.34,1.16],'5-1':[.78,.45,1.2,.28,.5,1.2,10],'6-1':[.42,.35,1.2,.5,.5,1.04,9],
