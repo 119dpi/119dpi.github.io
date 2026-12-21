@@ -1354,8 +1354,8 @@ function cmdTick(p,m){
   if(h.act==='held'||h.act==='throw')for(const e of p.hitList){if(e.st!=='hurt'&&h.act==='held')continue;if(h.act==='held'){e.x=p.x+p.face*70;e.z=p.z;e.stun=60;e.slide=null}}
  }
 }
-// v120 테스트판 (사용자: 제자리 다리 올려 내려찍기는 좀 빨라야): 위에서 멈추는 시간 22→8틱, 착지 자세 10→6틱. 전체 58→40틱, 판정은 내려찍는 칸에 맞춰 당김
-function axeFast(){if(!TESTB||!MOVES.axe)return
+// v120→v121 본판 (사용자: 제자리 다리 올려 내려찍기는 좀 빨라야): 위에서 멈추는 시간 22→8틱, 착지 자세 10→6틱. 전체 58→40틱, 판정은 내려찍는 칸에 맞춰 당김
+function axeFast(){if(!MOVES.axe)return
  MOVES.axe={...MOVES.axe,seq:[['A1',2],['A2',2],['A3',3],['A4',3],['A5',8],['A6',4],['A7',3],['A8',3],['A9',6],['A10',3],['A11',3]],hit:[22,33]}}
 axeFast()
 {const rb=rebindData;rebindData=function(){rb();axeFast()}}
