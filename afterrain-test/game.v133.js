@@ -8,7 +8,7 @@ const rose='#ffbdc1',ice='#afe5e6',paper='#fff7ee'
 const RM=true  // v115: 본 베타에도 적용 (사용자)
 const art=src=>{let im=new Image;im.src=src;return im}
 const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
- sol:art(RM?'img/sol.v9.webp':'img/sol.v8.webp'),solk:art(RM?'img/solk.v2.webp':'img/solk.v1.webp'),solc:art(RM?'img/solc.v2.webp':'img/solc.v1.webp'),solr:art(RM?'img/solr.v2.webp':'img/solr.v1.webp'),solj:art(RM?'img/solj.v2.webp':'img/solj.v1.webp'),solf:art(RM?'img/solf.v2.webp':'img/solf.v1.webp'),solu:art(RM?'img/solu.v2.webp':'img/solu.v1.webp'),soln:art('img/soln.v1.webp'),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v1.webp'),wave2:art('img/wave2.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
+ sol:art(RM?'img/sol.v9.webp':'img/sol.v8.webp'),solk:art(RM?'img/solk.v2.webp':'img/solk.v1.webp'),solc:art(RM?'img/solc.v2.webp':'img/solc.v1.webp'),solr:art(RM?'img/solr.v2.webp':'img/solr.v1.webp'),solj:art(RM?'img/solj.v2.webp':'img/solj.v1.webp'),solf:art(RM?'img/solf.v2.webp':'img/solf.v1.webp'),solu:art(RM?'img/solu.v2.webp':'img/solu.v1.webp'),soln:art('img/soln.v1.webp'),solv:art('img/solv.v1.webp'),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v1.webp'),wave2:art('img/wave2.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
 function fill(c,l,w=2){if(c){ctx.fillStyle=c;ctx.fill()}if(l){ctx.strokeStyle=l;ctx.lineWidth=w;ctx.stroke()}}
@@ -1640,7 +1640,7 @@ function recolor(img,hue,tint){
 function prepareSheets(){
  // 원경은 화면 배율(1700x680)로 한 번만 줄여 둔다 (매 프레임 축소 그리기 방지)
  {const c=document.createElement('canvas');c.width=RF.cw;c.height=RF.ch;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(IMG.rcity,0,0,RF.cw,RF.ch);IMG.rcityS=c}
- SHEETS.sol=IMG.sol;SHEETS.solk=IMG.solk;SHEETS.solc=IMG.solc;SHEETS.solr=IMG.solr;SHEETS.solj=IMG.solj;SHEETS.solf=IMG.solf;SHEETS.solu=IMG.solu;SHEETS.soln=IMG.soln;SHEETS.crew=IMG.crew;SHEETS.son=IMG.son;SHEETS.luna=IMG.luna;SHEETS.react=IMG.react;SHEETS.wave2=IMG.wave2;SHEETS.opusb=IMG.opusb
+ SHEETS.sol=IMG.sol;SHEETS.solk=IMG.solk;SHEETS.solc=IMG.solc;SHEETS.solr=IMG.solr;SHEETS.solj=IMG.solj;SHEETS.solf=IMG.solf;SHEETS.solu=IMG.solu;SHEETS.soln=IMG.soln;SHEETS.solv=IMG.solv;SHEETS.crew=IMG.crew;SHEETS.son=IMG.son;SHEETS.luna=IMG.luna;SHEETS.react=IMG.react;SHEETS.wave2=IMG.wave2;SHEETS.opusb=IMG.opusb
 }
 frameInfo.miss={}
 function frameInfo(metaKey,frame){
@@ -1650,7 +1650,7 @@ function frameInfo(metaKey,frame){
  return {sx:m[0],sy:m[1],w:m[2],h:m[3],ax:m[4]-(f.dx||0),fy:(f.air?m[3]-4:m[5])+(f.dy||0)}
 }
 function drawSprite(sheet,metaKey,frame,x,z,y,face,o={}){
- let f=frameInfo(metaKey,frame),img=SHEETS[sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':frame[0]==='u'?'solu':frame[0]==='N'?'soln':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&sheet!=='wave2'&&sheet!=='opusb'?'react':sheet]
+ let f=frameInfo(metaKey,frame),img=SHEETS[sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':frame[0]==='u'?'solu':frame[0]==='N'?'soln':frame[0]==='V'?'solv':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&sheet!=='wave2'&&sheet!=='opusb'?'react':sheet]
  let sx=x-G.cam,sy=o.reflect?GY+z+y*.47:GY+z-y
  push();move(sx,sy)
  if(o.alpha!==undefined)ctx.globalAlpha=o.alpha
@@ -1687,6 +1687,12 @@ function solWind(p){
  }
 }
 // 리마스터 빈 칸 4종 (사용자 새 시트): 백스텝 Nb, 승리 Nw, 점프·공중 무릎 Nk, 대시킥 Nd
+// 회오리 차기 360° (사용자 Sol-Whirl360 팩, 테스트판): 24칸, 기존 S0과 같은 배율 (.6965). 팩 42틱 → 빠르게: 준비·회수 줄이고 회전은 1틱 1칸 그대로
+const VMETA={"V0":[0,0,97,218,53.6,218.0,0],"V1":[99,0,129,204,66.2,204.1,0],"V2":[230,0,130,215,71.0,214.5,0],"V3":[362,0,188,216,74.5,215.2,0],"V4":[552,0,197,217,75.2,216.6,0],"V5":[751,0,190,217,73.1,215.9,0],"V6":[0,220,154,217,68.3,216.6,0],"V7":[156,220,118,217,68.3,216.6,0],"V8":[276,220,94,217,60.6,215.9,0],"V9":[372,220,95,217,49.5,215.9,0],"V10":[469,220,148,217,81.5,215.9,0],"V11":[619,220,176,217,104.5,216.6,0],"V12":[797,220,198,216,119.8,215.9,0],"V13":[0,439,185,216,96.8,215.9,0],"V14":[187,439,170,217,83.6,215.9,0],"V15":[359,439,161,216,72.4,215.9,0],"V16":[522,439,107,216,77.3,215.9,0],"V17":[631,439,157,217,87.1,215.9,0],"V18":[790,439,180,216,91.9,215.9,0],"V19":[0,658,196,217,89.2,216.6,0],"V20":[198,658,201,216,75.2,215.9,0],"V21":[401,658,148,217,70.3,216.6,0],"V22":[551,658,158,203,84.3,202.7,0],"V23":[711,658,97,218,53.6,218.0,0]}
+const W360={pack:{prep:[3,4,5,3],rot:1,rec:[3,4,3]},fast:{prep:[2,2,3,2],rot:1,rec:[2,3,2]}}
+function w360Set(k){const o=W360[k]||W360.fast,seq=[];o.prep.forEach((n,i)=>seq.push(['V'+i,n]));for(let i=4;i<=20;i++)seq.push(['V'+i,o.rot]);o.rec.forEach((n,i)=>seq.push(['V'+(21+i),n]))
+ const a=o.prep.reduce((x,y)=>x+y,0),b=a+17*o.rot-1;Object.assign(MOVES.spin,{seq,hit:[a,b],inv:b+1});W360.cur=k}
+if(TESTB){Object.assign(META.sol,VMETA);w360Set(/[?&]w360=pack/.test(location.search)?'pack':'fast')}
 function rmFrame(p){
  switch(p.st){
   case 'back':return 'Nb'+min(7,floor(p.t*8/TUNE.backT))
@@ -1795,7 +1801,7 @@ function drawBG(){
 }
 // 큰 캐릭터 시트를 스테이지 시작 직후 한 장씩 미리 그려 GPU에 올려 둔다 (처음 쓰는 순간 끊김 방지).
 // 배경에 덮이는 왼쪽 위 2x2 픽셀에 축소해 그린다
-const WARM=['sol','solk','solc','solr','solj','solf','solu','soln','react','crew','son','luna','wave2','opusb']
+const WARM=['sol','solk','solc','solr','solj','solf','solu','soln','solv','react','crew','son','luna','wave2','opusb']
 function gpuWarm(){const i=G.warmI|0;if(i>=WARM.length+6)return;G.warmI=i+1
  const im=i<WARM.length?IMG[WARM[i]]:KART[Object.keys(KART)[i-WARM.length]];if(im&&(im.width||im.naturalWidth))try{ctx.drawImage(im,0,0,2,2)}catch{}}
 function world(){
@@ -2038,7 +2044,7 @@ function spFoot(p){if(p.sp<99.5)p.spSeen=G.tick;const k=G.tick-(p.spSeen??-999);
 // 발 주위에 도는 바람 고리 두 줄 + 잔상. 제대로 한 바퀴는 회전 시트가 있어야 한다
 function spinLook(p,opt,fr){const t=p.t,L=seqLen(MOVES.spin.seq),u=t/L
  const turn=(a,b)=>t>=a&&t<=b?abs(cos((t-a)/(b-a)*PI)):1
- opt.sx=max(.3,min(turn(1,11),turn(25,L)))
+ if(!TESTB)opt.sx=max(.3,min(turn(1,11),turn(25,L)))
  if(t%2===0)trail(p,fr,'sol','sol')
  const x=p.x-G.cam,y=GY+p.z-p.y,ang=u*TAU*1.25
  push();ctx.globalCompositeOperation='lighter';ctx.lineCap='round'
@@ -3533,7 +3539,7 @@ function clock(ts){
 // 멈춤 복구: 연출·상태가 꼬인 채 남지 않게 기본 상태로 되돌린다
 function recover(){const p=G.p;G.kc=null;if(p&&!['idle','walk','run'].includes(p.st)){p.mv=null;p.y=0;p.vy=0;setSt(p,'idle')}for(const e of G.ents){if(e.st==='kc'){e.y=0;setSt(e,'idle')}if(!isFinite(e.x)||!isFinite(e.y)){e.x=G.cam+640;e.y=0;e.vx=e.vy=0}}if(p&&(!isFinite(p.x)||!isFinite(p.y))){p.x=G.cam+300;p.y=0}G.fx=[]}
 // 전투용 시트는 디코딩된 ImageBitmap 으로 바꿔 둔다: 큰 webp 를 브라우저가 메모리에서 내렸다가 전투 중 다시 풀면서 끊기는 것을 막는다
-const BITMAP=['sol','solk','solc','solr','solj','solf','solu','soln','crew','son','luna','react','wave2','rcity','rfield','opusb','sofa']
+const BITMAP=['sol','solk','solc','solr','solj','solf','solu','soln','solv','crew','son','luna','react','wave2','rcity','rfield','opusb','sofa']
 const toBitmap=(o,k)=>window.createImageBitmap?createImageBitmap(o[k]).then(b=>{o[k]=b}).catch(()=>{}):null
 Promise.all([...Object.values(IMG),...Object.values(KART)].map(im=>im.decode()).concat(document.fonts?[document.fonts.load('30px Petal').catch(()=>{}),document.fonts.load('30px Diph','일시 정지').catch(()=>{}),document.fonts.load('30px Diph','PAUSE').catch(()=>{})]:[])).then(()=>Promise.all([...BITMAP.map(k=>toBitmap(IMG,k)),...Object.keys(KART).map(k=>toBitmap(KART,k))])).then(()=>{prepareSheets();$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{$('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
 // 자동 테스트용
