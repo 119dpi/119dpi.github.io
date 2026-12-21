@@ -2125,7 +2125,7 @@ function speedLines(c,f){let speed=max(sat((10-abs(f-89))/9)*.68,sat((12-abs(f-1
  c.restore()}
 return {SC,sol,luna,view,camera,scene,speedLines,beats}
 })()
-const KART={side:art('img/kick/side.webp'),chain:art('img/kick/chain.webp'),spin:art('img/kick/spin.webp'),sky:art('img/kick/sky.webp'),air:art('img/kick/air.webp'),luna:art('img/kick/luna.webp')}
+const KART={side:art(RM?'img/kick/side.v2.webp':'img/kick/side.webp'),chain:art(RM?'img/kick/chain.v2.webp':'img/kick/chain.webp'),spin:art(RM?'img/kick/spin.v2.webp':'img/kick/spin.webp'),sky:art(RM?'img/kick/sky.v2.webp':'img/kick/sky.webp'),air:art(RM?'img/kick/air.v2.webp':'img/kick/air.webp'),luna:art('img/kick/luna.webp')}
 const KSEG=[31,45,64,102,129,150,206]
 // 원본 좌표 → 게임 월드
 function kcMap(k,x,h){return {x:k.ax+(k.sh||0)+k.face*(x-486)*KC.SC,y:h*KC.SC}}
