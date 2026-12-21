@@ -405,6 +405,8 @@ const TESTB=/afterrain-test|[?&]input2/.test(location.pathname+location.search),
 // 사용자: 타격 중에는 ↑↓가 이동보다 커맨드 우선 — 공격 중과 공격이 끝난 뒤 20틱은 ↑↓로 걷지 않고 옆걸음도 안 나간다
 // 기력 (테스트판): SP를 기술에서 떼고 이동·방어 스태미나로. 사용자: 달리기가 무한인 게 말이 안 됨
 // 달리기 초당 21, 대시 12, 백스텝 15, 옆걸음 12, 위빙 10, 자동 가드 8, 낙법 20. 0.5초 쉬면 초당 30 회복. 완벽 회피·카운터는 +25
+// 테스터: 대시만 연타해도 깨진다 → 연달아 쓰는 대시·옆걸음은 점점 비싸진다 (1.5초 안 재사용마다 +8), 완벽 회피 환급은 카운터(백스텝·위빙)만 크게
+const DASHHEAT={add:8,win:90,refund:6}
 const STAM={run:.35,dash:12,back:15,side:12,weave:INPUT2?16:10,guard:8,ukemi:20,regen:.5,wait:30}
 function stamUse(n,quiet){if(!INPUT2)return true;const p=G.p;if(p.sp<n){if(!quiet&&G.tick-(G.stamFail??-99)>20){say('기력 부족',40);beep(240,180,.08,.05)}G.stamFail=G.tick;return false}p.sp-=n;p.stamT=G.tick;return true}
 function stamTick(p){if(!INPUT2)return
@@ -417,6 +419,9 @@ function downAxe(){if(!INPUT2)return !!keys.ArrowDown;const p=G.p,h=cmdHist()
  if(cmdEnd(h,'UD')){G.cmdFace=null;return true}
  return !!keys.ArrowDown&&!keys.ArrowLeft&&!keys.ArrowRight&&h.length>0&&h[h.length-1].k==='ArrowDown'&&(h.length<2||h[h.length-2].k==='ArrowDown'||G.tick-h[h.length-2].t>20)
   &&G.ents.some(e=>(e.st==='down'||e.st==='fall')&&abs(e.x-p.x)<170&&abs(e.z-p.z)<TUNE.zr+30)}
+// 테스터: 백스텝이 원할 때 안 나가고 원치 않을 때 나간다 (자동 돌아보기 때문) → 가까운 적(380px)이 있으면 몸 방향과 상관없이
+// 적 쪽으로 두 번 = 대시, 적 반대쪽으로 두 번 = 백스텝 (적을 바라본 채). 적이 없으면 예전처럼 몸 방향 기준
+function backRef(){const p=G.p;let best=null,bd=1e9;for(const e of G.ents){if(e.st==='dead'||e.st==='enter'||e.dr||abs(e.z-p.z)>90)continue;const d=abs(e.x-p.x);if(d<380&&d<bd){bd=d;best=e}}return best?(sign(best.x-p.x)||p.face):0}
 function took(code){let t=pressAt[code];if(t!==undefined&&G.tick-t<=TUNE.buffer){delete pressAt[code];return true}return false}
 function peek(code){let t=pressAt[code];return t!==undefined&&G.tick-t<=TUNE.buffer}
 function gameKey(code){
@@ -427,7 +432,7 @@ function gameKey(code){
   if(INPUT2&&z){if(keys.KeyA&&!inCombat()){dodgeReq={x:0,z,face:p.face,t:G.tick};tapInfo=null;cmdNote(code);return}if(inCombat()&&tapInfo&&tapInfo.code===code)tapInfo=null}
   // 가까운 적 쪽으로 두 번 = 항상 대시 (등지고 있다가 적 쪽으로 →→ 하면 백스텝이 나가던 문제)
   // 첫 입력을 8틱 넘게 눌렀으면(걸어서 돌아선 것) 지금 바라보는 방향 기준 → 그쪽으로 대시. 짧게 톡톡이면 처음 바라보던 방향 기준
-  if(tapInfo&&tapInfo.code===code&&G.tick-tapInfo.t<=16){const held=(tapInfo.up??G.tick)-tapInfo.t;dodgeReq={x,z,face:x&&cmdRef(0)===x?x:held>8?p.face:tapInfo.face,t:G.tick};tapInfo=null}
+  if(tapInfo&&tapInfo.code===code&&G.tick-tapInfo.t<=16){const held=(tapInfo.up??G.tick)-tapInfo.t;const er=x&&TESTB?backRef():0;dodgeReq={x,z,face:er?er:x&&cmdRef(0)===x?x:held>8?p.face:tapInfo.face,t:G.tick};tapInfo=null}
   else tapInfo={code,t:G.tick,face:p.face}
   cmdNote(code)
   return
@@ -549,11 +554,15 @@ function startDodge(r){
  // 바라보는 쪽으로 두 번 = 대시, 반대쪽으로 두 번 = 백스텝(몸 방향 유지)
  const ref=r.face
  let kind=r.z?'side':(r.x===ref?'dash':'back')
- if(!stamUse(STAM[kind]))return
+ let heat=0;if(TESTB&&kind!=='back'){p.dh2=(p.dh2||[]).filter(t=>G.tick-t<DASHHEAT.win);heat=p.dh2.length}
+ if(!stamUse(STAM[kind]+heat*DASHHEAT.add))return
+ if(TESTB&&kind!=='back')p.dh2.push(G.tick)
  // 완벽 회피: 공격 직전(금색 테두리) 적이 있는가
  let threats=G.ents.filter(inWindow)
+ // 공격 중인 적에게 곧장 대시로 파고들면 무적도 완벽 회피도 없다 (테스터: 무한 대시로 다 피한다). 피하려면 옆걸음·백스텝·위빙
+ let into=TESTB&&kind==='dash'&&threats.some(e=>sign(e.x-p.x)===r.x&&abs(e.x-p.x)<320);if(into)threats=threats.filter(e=>sign(e.x-p.x)!==r.x)
  p.hitList=new Set();p.mv=null
- if(kind==='dash'){setSt(p,'dash');p.face=r.x;p.runDir=r.x;p.inv=TUNE.dashInv}
+ if(kind==='dash'){p.dashId=(p.dashId||0)+1;setSt(p,'dash');p.face=r.x;p.runDir=r.x;p.inv=into?0:TUNE.dashInv}
  if(kind==='back'){setSt(p,'back');p.face=ref;p.inv=TUNE.backInv}
  if(kind==='side'){p.sideZ0=p.z;p.sideT0=G.tick;setSt(p,'side');p.sideDir=r.z;p.inv=TUNE.sideInv}
  p.cd=TUNE.dodgeCd*(p.sk.fast?.5:1);sfx('dash',.6);fxSplash(p.x,p.z,.6,-p.face)
@@ -563,7 +572,7 @@ function startDodge(r){
  if(threats.length){
   G.training=0;G.lesson=false
   for(let e of threats)e.evaded=true
-  G.slow=TUNE.slowPerfect;p.sp=min(100,p.sp+TUNE.spPerfect);if(p.sk.vamp)p.hp=min(p.max,p.hp+p.sk.vamp)
+  G.slow=TUNE.slowPerfect;p.sp=min(100,p.sp+(TESTB&&kind!=='back'?DASHHEAT.refund:TUNE.spPerfect));if(p.sk.vamp)p.hp=min(p.max,p.hp+p.sk.vamp)
   addStyle('dodge',4);G.comboT=110
   let target=kind==='back'&&threats.map(e=>e).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x)).find(e=>sign(e.x-p.x)===p.face&&abs(e.x-p.x)<380&&abs(e.z-p.z)<120)
   // 카운터(백스텝)와 완벽 회피(대시·옆걸음)를 색으로 확실히 구분: 금색 vs 하늘색
@@ -593,7 +602,7 @@ function trySpecial(){
  return false
 }
 // 방향키 없이 공격: 앞에 적이 없고 바로 뒤에 있으면 돌아서 친다
-function autoFace(p){let f=null,b=null;for(const e of G.ents){if(!hittable(e)||abs(e.z-p.z)>TUNE.zr+20)continue;const d=(e.x-p.x)*p.face;if(d>=-10&&d<240)f=1;else if(d<-10&&d>-200)b=1}if(!f&&b)p.face=-p.face}
+function autoFace(p){let f=null,b=null;for(const e of G.ents){if(!hittable(e)||abs(e.z-p.z)>TUNE.zr+20)continue;const d=(e.x-p.x)*p.face;if(d>=-10&&d<240)f=1;else if(d<-10&&d>(TESTB?-140:-200))b=1}if(!f&&b)p.face=-p.face}
 function groundActions(ix){
  let p=G.p
  if(dodgeReq&&p.cd<=0){let r=dodgeReq;dodgeReq=null;startDodge(r);return true}
@@ -971,7 +980,7 @@ function updEnemy(e,i){
  switch(e.st){
  case 'enter':{
   let tx=e.x<G.cam+W/2?G.cam+90:G.cam+W-90
-  e.vx=sign(tx-e.x)*t.run;e.face=sign(e.vx)||e.face;e.vz=0
+  e.vx=sign(tx-e.x)*t.run*(TESTB?ESPD:1);e.face=sign(e.vx)||e.face;e.vz=0
   if(abs(tx-e.x)<12)setSt(e,'idle')
   break}
  case 'idle':case 'walk':case 'hover':{
@@ -980,6 +989,7 @@ function updEnemy(e,i){
   if(e.dummy&&e.rest>50){e.vx=e.vz=0;if(e.st!=='idle')setSt(e,'idle');break}
   if(t.opus&&(opAA(e)||opPounce(e)))break
   if(mbTick(e))break
+  if(TESTB&&eNeutral(e,dx,dz))break
   if(e.tok){
    if(!e.next)e.next=pickMove(e)
    let r=eRange(e.next),side=e.flank||(sign(e.x-p.x)||e.slot)
@@ -987,13 +997,13 @@ function updEnemy(e,i){
    let lunge=e.next==='slide'||e.next==='rush'
    let inRange=lunge?abs(dx)>110&&abs(dx)<r+40:abs(abs(dx)-r*.82)<26
    if(inRange&&abs(dz)<=9&&e.cd<=0&&p.st!=='down'&&p.st!=='getup'){e.flank=0;e.vx=e.vz=0;startEAtk(e,e.next);e.next=null;break}
-   let sp=t.opus&&abs(dx)>280?t.run*1.3:e.rescue?t.run:t.walk*(e.flank?1.25:1)*(e.rage?MB.rageWalk:1)
+   let sp=(t.opus&&abs(dx)>280?t.run*1.3:e.rescue?t.run:t.walk*(e.flank?1.25:1)*(e.rage?MB.rageWalk:1))*(TESTB&&!t.opus?ESPD:1)
    e.vx=clamp((tx-e.x)*.08,-sp,sp);e.vz=clamp((tz-e.z)*.1,-sp*.8,sp*.8)
    if(e.flank&&abs(tx-e.x)<30)e.flank=0
   }else{
    // 대기조: 거리를 두고 빙빙 돌며 기회를 본다
    let side=sign(e.x-p.x)||e.slot,tx=p.x+side*(250+(i%3)*55),tz=clamp(p.z+e.slot*55*sin(G.tick/90+e.seed),ep2Depth()[0],ep2Depth()[1])
-   let sp=t.walk*.55
+   let sp=t.walk*.55*(TESTB?ESPD:1)
    e.vx=clamp((tx-e.x)*.05,-sp,sp);e.vz=clamp((tz-e.z)*.05,-sp,sp)
   }
   let moving=abs(e.vx)+abs(e.vz)>.4
@@ -1057,6 +1067,7 @@ function updEnemy(e,i){
   // 팩: 바닥에 닿은 뒤 hold 틱 누워 있다가 일어난다 (물리로 떨어진 경우는 착지·미끄러짐 그림부터)
   if(R)e.pose=e.dhold==null?(e.t<=5?'x7':e.t<=11?'x8':'x9'):'x9'
   if(e.hp<=0){setSt(e,'dead');gainExp(t.boss?100:10);break}
+  e.wk=(R?(e.dhold??R.hold):t.boss?30:40)-e.t
   if(e.t>=(R?(e.dhold??R.hold):t.boss?30:40)){e.dhold=null;if(t.opus&&opRoll(e))break;setSt(e,'getup');e.otg=0;e.jug=0;e.gx0=e.x;e.face=sign(p.x-e.x)||e.face;e.inv=R?R.clips.rise.length:22}break}
  case 'getup':{e.vx=0
   const R=EREC[e.meta],rc=R&&R.clips.rise,rn=rc?rc.length-4:(t.boss?34:18)
@@ -1065,8 +1076,8 @@ function updEnemy(e,i){
   if(e.t>=rn){
    // 기상 반격: 일어날 때 바로 붙어 있으면 무적 상태로 걷어찬다
    if(t.opus&&opWake(e))break
-   if(!e.dummy&&abs(p.x-e.x)<135&&abs(p.z-e.z)<34&&p.st!=='down'&&p.st!=='getup'){e.face=sign(p.x-e.x)||e.face;startEAtk(e,e.type.opus?'opus_axe':META[e.meta]&&META[e.meta].O3?'wake':e.type.moves[0]);e.inv=24;say('기상 반격!',40)}
-   else{setSt(e,'idle');e.cd=max(e.cd,t.boss?8:30);e.inv=30}}break}
+   if(!e.dummy&&abs(p.x-e.x)<(TESTB?WAKE.r:135)&&abs(p.z-e.z)<(TESTB?WAKE.rz:34)&&p.st!=='down'&&p.st!=='getup'){e.face=sign(p.x-e.x)||e.face;startEAtk(e,e.type.opus?'opus_axe':META[e.meta]&&META[e.meta].O3?'wake':e.type.moves[0]);e.inv=24;say('기상 반격!',40)}
+   else{setSt(e,'idle');e.cd=max(e.cd,t.boss?8:30);e.inv=30;if(TESTB)eWake(e)}}break}
  case 'dead':{e.vx*=.8;if(EREC[e.meta])e.pose='x9';break}
  }
  // 물리
@@ -1185,6 +1196,27 @@ function weaveTick(p){const w=p.wc,e=w.e;w.t++
   if(e.st==='hurt'){const d=clamp((e.x-p.face*95-p.x)*.35,-12,12);if(MOVES[p.mv]&&MOVES[p.mv].pos&&p.x0!==undefined)p.x0+=d;else p.x+=d}return}
  const tx=e.x-p.face*92,d=clamp((tx-p.x)*.3,-16,16);if(MOVES[p.mv]&&MOVES[p.mv].pos&&p.x0!==undefined)p.x0+=d;else p.x+=d;p.z+=clamp((e.z-p.z)*.3,-6,6)
  if(w.t>=13){p.face=sign(e.x-p.x)||p.face;setSt(p,'idle');p.mv=null;startMove('jab');p.wcJab=true;w.jab=w.t;p.inv=max(p.inv,12)}}
+
+// ── 난이도 (테스터: 대시 + 연타로 깨진다, 일어난 적이 맞을 때까지 가만히 있다) ──
+// 장르 공식: 일어나는 적에게 붙어 있으면 맞는다. 바닥 붉은 원(WAKE.r) 안이면 기상 공격, 밖이면 물러나거나 바로 다가와 친다
+// 사용자: 적 이동 속도를 올려 템포를 빠르게. 걷기 그림은 움직인 거리만큼 넘기므로(walkAdv) 발이 미끄러지지 않는다
+const ESPD=1.3
+const WAKE={r:150,rz:40,retreat:.45,rush:.4}
+function eWake(e){const p=G.p,d=abs(p.x-e.x),t=e.type;if(e.dummy||t.opus)return
+ const q=random()
+ if(d<300&&q<WAKE.retreat){e.retreat=28;fxTag(e,'물러남','#c8d8ff')}
+ else if(q<WAKE.retreat+WAKE.rush){e.cd=0;e.tok=true;e.wakeRush=90}}
+// 대기·걷기 중 판단: 물러나기, 대시로 달려드는 솔 견제, 솔이 다른 적을 두들기는 동안 등 뒤로 돌기
+function eNeutral(e,dx,dz){const p=G.p,t=e.type
+ if(e.retreat>0){e.retreat--;e.vx=-(sign(dx)||1)*t.run*1.15;e.vz=0;e.face=sign(dx)||e.face;e.inv=max(e.inv,2);if(e.st!=='walk')setSt(e,'walk');return true}
+ if(e.wakeRush>0)e.wakeRush--
+ // 대시 견제: 솔이 대시로 곧장 들어오면 가장 빠른 기술로 끊는다 (대시 한 번에 한 명만)
+ if(p.st==='dash'&&p.face===sign(e.x-p.x)&&abs(dx)<260&&abs(dz)<26&&e.cd<=14&&!e.dummy&&!t.opus&&p.dashPoke!==p.dashId){
+  p.dashPoke=p.dashId;if(random()<(t.boss?.6:.45)){const k=eQuick(e);if(k){e.face=sign(dx)||e.face;e.vx=e.vz=0;startEAtk(e,k);e.phLen=max(6,round(e.phLen*.6));fxTag(e,'견제!','#ffb0a0');return true}}}
+ // 협공: 솔이 콤보 중이면 대기조도 등 뒤로 돌아 들어온다
+ if(G.hits>=3&&(p.st==='atk'||p.st==='aatk')&&G.lastFoe&&G.lastFoe!==e&&!t.opus){e.tok=true;e.flank=-sign(G.lastFoe.x-p.x)||e.flank;if(e.cd>0)e.cd--}
+ return false}
+function eQuick(e){const ms=e.type.moves||[];let best=null,bl=1e9;for(const k of ms){const m=EMOVES[k];if(!m||!m.wind)continue;const L=seqLen(m.wind);if(L<bl){bl=L;best=k}}return best||(e.next=e.next||pickMove(e))}
 // ── 커맨드 기술 + 연결(캔슬) ──
 // 사용자: "레벨별로 해금되는 기술이 있고, 그걸 이어서 쓸지는 플레이어가 알아서"
 // · 기술이 맞은 뒤 다음 커맨드를 넣으면 남은 동작을 끊고 바로 이어진다 (순서 자유)
@@ -1544,7 +1576,7 @@ function mpStep(e){const p=G.p,m=e.mp;m.t++
   if(r.circle){fxSplash(r.x,r.y,1.1,e.face);G.shake=max(G.shake||0,8);sfx('r-hit-ground',.7)}else sfx(e.mp.id==='LunaSweep'?'r-swing-side':'r-swing-spin',.55)
   if(!e.evaded&&p.inv<=0&&!['down','getup','fall'].includes(p.st)&&Midboss.touches(r,{x:p.x,y:p.z,z:p.y})){
    const last=m.n===m.d.hits.length-1,dmg=r.damage*MP.dmg
-   hurtPlayer(e,last&&r.damage>=14?{dmg,knock:'down',lv:6,lx:7}:{dmg,stun:20,kb:3})
+   hurtPlayer(e,last&&r.damage>=14?{dmg,knock:'down',lv:6,lx:7,box:[0,0,100,150]}:{dmg,stun:20,kb:3,box:[0,60,100,90]})
    if(!last)p.inv=max(p.inv,16)}  // 팩: 첫 타에 맞으면 두 번째 전에 피할 틈 (.275초)
   m.n++;e.evaded=false
   if(!Midboss.zone(m)){e.open=m.d.open;e.cd=round(m.d.open*MP.cool[0]+(e.rage?0:MP.cool[1]))}}
@@ -1770,6 +1802,10 @@ function world(){
  for(let o of list)if(!(o.st==='dead'&&o.t%6<3))shadow(o)
  // 바닥 가이드는 그림자와 같이 먼저 깐다 (캐릭터 발을 덮지 않게)
  if(MB2)for(const e of G.ents){if(e.st==='atk'&&e.ph==='wind'&&!e.evaded&&e.phLen>0&&danger(e))zoneGuide(e,inWindow(e));if(e.st==='mp'&&e.mp&&!e.evaded&&Midboss.zone(e.mp)){push();ctx.translate(-G.cam,GY);Midboss.warning(ctx,e.mp,inWindow(e));pop()}}
+ // 기상 공격 범위: 일어나기 직전·일어나는 중인 적 둘레에 붉은 원 (안에 서 있으면 맞는다)
+ if(TESTB)for(const e of G.ents){if(e.dummy||e.hp<=0||e.type.opus)continue;const on=e.st==='down'&&e.wk!=null&&e.wk<=45,gu=e.st==='getup';if(!on&&!gu)continue
+  const u=gu?1:1-e.wk/45,inside=abs(p.x-e.x)<WAKE.r&&abs(p.z-e.z)<WAKE.rz,a=(inside?.65:.3)*u*(.75+.25*sin(G.tick*.5))
+  push();ctx.globalAlpha=a;oval(e.x-G.cam,GY+e.z,WAKE.r,WAKE.rz,'#ff3b5c33','#ff4d6a',2.5);pop()}
  // 젖은 바닥 반사 (예시처럼 아래로 뒤집어 흐리게)
  for(let o of list){if(o.y>=186||o.st==='down'||o.st==='dead')continue;let a=.157*(1-o.y/186)
   if(o===p){if(!(G.e2&&(G.e2.ready||G.e2.stairs)))drawSprite('sol','sol',playerFrame(p),p.x,p.z,p.y,p.face,{alpha:a,reflect:1})}
