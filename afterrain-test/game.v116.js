@@ -2761,7 +2761,11 @@ const OPUS_TALK=[
 const OPUS_END=[{"speaker": "오수진", "id": "OPUS", "img": 0, "text": "너 재밌네. 내 앞까지 운 좋게 온 건 아니구나."}, {"speaker": "오수진", "id": "OPUS", "img": 1, "text": "그런데… 그 전투 스타일… 설마… 그 여자랑 무슨 관계지?"}, {"speaker": "솔", "id": "SOL", "img": 2, "text": "당신이 알 바 아니야.", "text2": "그날 옥상에 함께 있었던 거, 당신이지?"}, {"speaker": "오수진", "id": "OPUS", "img": 3, "text": "글쎄? 말했을 텐데. 질문은 날 굴복시킨 뒤에 하라고."}, {"speaker": "오수진", "id": "OPUS", "img": 7, "text": "오늘은 더 이상 지겨우니, 날 굴복시킬 자신 있을 때 다시 도전해 봐."}, {"speaker": "", "id": "", "img": 8, "text": "", "kind": "reveal", "auto": 75}, {"speaker": "솔", "id": "SOL", "img": 9, "text": "기다려!!"}, {"speaker": "솔", "id": "SOL", "img": 10, "text": "!!!!!!!?"}, {"speaker": "", "id": "", "img": 11, "text": "", "kind": "reveal"}, {"speaker": "", "id": "", "img": 11, "text": "에피소드 01 끝", "kind": "title", "sub": "잘못된 옥상의 진실"}].map(d=>({...d,img:`img/opus/end${d.img}.v${d.img===9?2:1}.jpg`}))
 const OPIMG={}
 const opImg=src=>OPIMG[src]||(OPIMG[src]=art(src))
-const OPUS={ph:'talk',list:OPUS_TALK,page:0,t:0,then:null,ok:false}
+const OPUS={ph:'talk',list:OPUS_TALK,page:0,t:0,then:null,ok:false,full:false,typed:true}
+// 컷 카메라 (story3.js camAt): 그림 파일별
+const OPCAM={'img/opus/talk0.v1.jpg':[.45,.62,1.15,.4,.3,1.15],'img/opus/talk1.v1.jpg':[.4,.4,1.04,.4,.34,1.18],'img/opus/talk2.v1.jpg':[.45,.42,1.05,.45,.34,1.2],
+ 'img/opus/end0.v1.jpg':[.2,.42,1.16,.7,.4,1.16,9],'img/opus/end1.v1.jpg':[.6,.42,1.04,.62,.34,1.16],'img/opus/end2.v1.jpg':[.3,.45,1.06,.3,.38,1.18],'img/opus/end3.v1.jpg':[.55,.62,1.18,.55,.3,1.18],
+ 'img/opus/end7.v1.jpg':[.4,.42,1.04,.4,.35,1.15],'img/opus/end8.v1.jpg':[.62,.45,1.15,.6,.48,1.03,2],'img/opus/end9.v2.jpg':[.4,.45,1.0,.38,.4,1.12,1.2],'img/opus/end10.v1.jpg':[.5,.5,1.0,.5,.45,1.16,1],'img/opus/end11.v1.jpg':[.5,.55,1.25,.5,.5,1.03,7]}
 const OPUS_ENTER_T=560 // 등장 동작 426틱 + 멈춘 뒤 잠깐 (등장 곡은 그 뒤 보스전 곡으로 넘어간다)
 // 곡: 등장(한 번) / 보스전(반복, 앞뒤 0.5초 이음 여백)
 const OPTR={intro:{url:'snd/bgm-sujin-intro.v1.mp3'},battle:{url:'snd/bgm-sujin.v1.mp3',pad:.5,len:2257920/44100}},opS={src:null,g:null}
@@ -2772,11 +2776,11 @@ function opPlay(k){opStop();const T=OPTR[k];if(!ac||!T.buf)return false
  g.gain.value=1;s.connect(g);g.connect(bus('bgm'));s.start(0,at);opS.src=s;opS.g=g;return true}
 function opStop(){if(!opS.src)return;const {src,g}=opS;opS.src=null;g.gain.setTargetAtTime(0,ac.currentTime,.25);src.stop(ac.currentTime+1.2)}
 // 마지막 스테이지 진입 때 한 번: 대화 → 등장(스테이지를 미리 깔아 두고 그 위에서) → 전투
-function opusStart(then){musicStop();Object.assign(OPUS,{ph:'talk',list:OPUS_TALK,page:0,t:0,then,music:false});OPUS_TALK.forEach(d=>opImg(d.img));opLoad('intro');opLoad('battle');go('opus')}
+function opusStart(then){musicStop();Object.assign(OPUS,{ph:'talk',list:OPUS_TALK,page:0,t:0,then,music:false,full:false,typed:false});OPUS_TALK.forEach(d=>opImg(d.img));opLoad('intro');opLoad('battle');go('opus')}
 // 보스전 승리 뒤: 엔딩 13장 → then
-function opusEnding(then){musicStop();Object.assign(OPUS,{ph:'end',list:OPUS_END,page:0,t:0,then});OPUS_END.forEach(d=>opImg(d.img));go('opus')}
+function opusEnding(then){musicStop();Object.assign(OPUS,{ph:'end',list:OPUS_END,page:0,t:0,then,full:false,typed:false});OPUS_END.forEach(d=>opImg(d.img));go('opus')}
 function opusNext(){
- if(OPUS.ph==='talk'||OPUS.ph==='end'){if(OPUS.page<OPUS.list.length-1){OPUS.page++;OPUS.t=0;return}
+ if(OPUS.ph==='talk'||OPUS.ph==='end'){{const d=OPUS.list[OPUS.page];if(!OPUS.typed&&!d.kind&&d.text){OPUS.full=true;OPUS.typed=true;return}}if(OPUS.page<OPUS.list.length-1){OPUS.page++;OPUS.t=0;OPUS.full=false;OPUS.typed=false;return}
   if(OPUS.ph==='end'){opusEnd();return}
   // 등장: 스테이지를 깔고 (솔·오수진 위치 고정) 모드는 연출 유지
   OPUS.ok=true;try{beginStage(3)}finally{OPUS.ok=false}
@@ -2789,7 +2793,7 @@ function opusEnd(){opStop();const f=OPUS.then;OPUS.then=null;f&&f()}
 function opusKey(k){
  if(k==='Escape'){if(OPUS.ph==='talk'){OPUS.page=OPUS.list.length-1;opusNext()}else if(OPUS.ph==='enter')opusFight();else opusEnd();return}
  if(['Enter','Space','KeyZ','ArrowRight'].includes(k))opusNext()
- else if(k==='ArrowLeft'&&OPUS.ph!=='enter'&&OPUS.page>0){OPUS.page--;OPUS.t=0}
+ else if(k==='ArrowLeft'&&OPUS.ph!=='enter'&&OPUS.page>0){OPUS.page--;OPUS.t=0;OPUS.full=false;OPUS.typed=false}
 }
 function opusTick(){
  OPUS.t++
@@ -2800,7 +2804,7 @@ function opusTick(){
 function opusTalk(){
  const d=OPUS.list[OPUS.page],c=ctx,w=1280,h=720,accent=d.id==='SOL'?'#ffb6d0':'#ffca91',im=opImg(d.img)
  c.save();c.imageSmoothingQuality='high'
- if(im.complete&&im.naturalWidth)c.drawImage(im,0,0,w,h);else{c.fillStyle='#0b0a16';c.fillRect(0,0,w,h)}
+ if(im.complete&&im.naturalWidth){const cm=TESTB&&OPCAM[d.img],k=OPUS.page>0&&OPUS.list[OPUS.page-1].img===d.img&&d.kind==='title'?99:OPUS.t/60;if(cm){const [dx,dy,z]=camAt(cm,k);c.save();c.translate(dx,dy);c.scale(z,z);c.drawImage(im,0,0,w,h);c.restore()}else c.drawImage(im,0,0,w,h)}else{c.fillStyle='#0b0a16';c.fillRect(0,0,w,h)}
  if(d.kind==='reveal'){c.restore();ui(0,0,w,h,opusNext);return}
  if(d.kind==='title'){
   const u=min(1,OPUS.t/40)
@@ -2831,10 +2835,11 @@ function opusTalk(){
  const lines=[d.text,d.text2].filter(Boolean).map(t=>'“'+t+'”');let size=lines.length>1?31:34
  for(const ph of lines)do{c.font=size+'px Petal';if(c.measureText(ph).width<=1050)break;size--}while(size>20)
  c.shadowColor='#080715';c.shadowBlur=4
- lines.forEach((ph,j)=>write(ph,83,lines.length>1?640+j*44:656,size+'px Petal','#fff6eb'))
+ const ty=OPUS.full||!TESTB?{ls:lines,done:true}:typeLines(lines,OPUS.t/60-.3);OPUS.typed=ty.done
+ ty.ls.forEach((ph,j)=>ph&&write(ph,83,lines.length>1?640+j*44:656,size+'px Petal','#fff6eb'))
  c.shadowBlur=0
  const b=sin(time*4)*3
- line(1173,638+b,1182,647+b,accent,2);line(1182,647+b,1191,638+b,accent,2)
+ if(ty.done){line(1173,638+b,1182,647+b,accent,2);line(1182,647+b,1191,638+b,accent,2)}
  c.restore()
  ui(0,0,w,h,opusNext)
 }
@@ -2864,12 +2869,25 @@ EP1.frames.unshift({id:'T0',title:'',speaker:'',art:null,lines:['',''],seconds:3
 const EP1_TITLE='잘못된 옥상의 진실'
 const EP1BY={};EP1.frames.forEach((d,i)=>EP1BY[d.id]=i)
 const EP1_INTRO=EP1.frames.slice(0,EP1BY['10-3']+1).map(d=>d.id)
-const ST={list:[],i:0,t:0,last:0,done:null,rain:null}
+const ST={list:[],i:0,t:0,last:0,done:null,rain:null,full:false,typed:true,fired:{}}
+// 대사 타이핑 + 컷 카메라 (사용자: 정적인 그림이 너무 정적 → 한 글자씩, 상황 맞춰 확대·축소·상하좌우 이동)
+const TYPE_CPS=26
+function typeLines(lines,t){let n=floor(max(0,t)*TYPE_CPS),tot=0;const out=lines.map(l=>{const a=[...l];tot+=a.length;const s=a.slice(0,max(0,n)).join('');n-=a.length;return s});return {ls:out,done:floor(max(0,t)*TYPE_CPS)>=tot}}
+// 카메라 [시작 x,y(그림 비율 0~1),확대, 끝 x,y,확대, 초]: 천천히 움직이고 끝에서 멈춘다
+function camAt(cm,t){const u=clamp(t/(cm[6]||8),0,1),e=u*u*(3-2*u),k=i=>cm[i]+(cm[i+3]-cm[i])*e
+ const z=k(2),W=1280*z,H=720*z;return [clamp(640-k(0)*W,1280-W,0),clamp(360-k(1)*H,720-H,0),z]}
+const EP1CAM={'1-1':[.5,.68,1.2,.5,.38,1.06,9],'2-1':[.5,.5,1.04,.55,.42,1.16],'3-1':[.32,.45,1.16,.66,.4,1.16,9],'3-2':[.58,.42,1.05,.66,.36,1.18],
+ '4-1':[.45,.45,1.0,.45,.45,1.06],'4-2':[.5,.45,1.04,.58,.34,1.16],'5-1':[.78,.45,1.2,.28,.5,1.2,10],'6-1':[.42,.35,1.2,.5,.5,1.04,9],
+ '7-1':[.5,.5,1.0,.5,.45,1.07],'7-2':[.5,.45,1.07,.26,.55,1.16],'8-1':[.38,.68,1.26,.5,.5,1.05,10],'8-2':[.5,.28,1.14,.5,.52,1.14],
+ '8-3':[.5,.45,1.04,.52,.38,1.2],'9-1':[.78,.42,1.13,.45,.4,1.13,9],'10-1':[.5,.5,1.0,.5,.5,1.05],'10-3':[.45,.5,1.05,.45,.42,1.2,6],
+ 'S1-1':[.22,.45,1.16,.62,.4,1.16],'S1-2':[.6,.4,1.12,.63,.34,1.25],'S1-3':[.45,.35,1.22,.45,.45,1.06,6],'S2-1':[.55,.62,1.16,.55,.34,1.16],
+ 'S2-2':[.5,.45,1.04,.52,.38,1.15],'S3-1':[.28,.42,1.16,.7,.42,1.16,9],'B1':[.5,.45,1.04,.5,.35,1.18],'B2':[.5,.28,1.2,.5,.5,1.05,9],'B3':[.72,.5,1.16,.32,.4,1.16,9]}
+
 function storyPlay(ids,done){ST.list=ids.map(id=>EP1BY[id]);ST.i=0;ST.t=0;ST.last=time;ST.done=done
  ids.forEach(id=>ep1Art(EP1.frames[EP1BY[id]].art));ep1Art('art/F.png');sfx('story-msg.v1',0);stRainLoad();go('story');stEnter()}
 function stCur(){return EP1.frames[ST.list[ST.i]]}
-function stEnter(){ST.t=0;ST.last=time;const d=stCur();if(['4-1','9-1'].includes(d.id))sfx('story-msg.v1',.9);stRain(d.sound==='rain')}
-function storyNext(){const d=stCur();if(d.id==='10-2'&&ST.t<3.5){ST.t=3.6;return}if(ST.i>=ST.list.length-1){storyEnd();return}ST.i++;stEnter()}
+function stEnter(){ST.t=0;ST.last=time;ST.full=false;ST.typed=false;ST.fired={};const d=stCur();if(d.id==='9-1'||d.id==='4-1'&&!TESTB)sfx('story-msg.v1',.9);stRain(d.sound==='rain')}
+function storyNext(){const d=stCur();if(d.id==='10-2'&&ST.t<3.5){ST.t=3.6;return}if(!ST.typed&&!d.card&&d.id!=='5-2a'){ST.full=true;ST.typed=true;return}if(ST.i>=ST.list.length-1){storyEnd();return}ST.i++;stEnter()}
 function storyBack(){if(ST.i<=0)return;ST.i-=stCur().id==='5-2'&&ST.i>=2?2:1;stEnter()}
 function storyEnd(){stRain(false);for(const k in EP1ART)delete EP1ART[k];const f=ST.done;ST.done=null;if(f)f()}
 // 빗소리: 팩 rain.wav (비 오는 컷에서만, 게임 빗소리 위에 겹쳐 페이드)
@@ -2906,6 +2924,7 @@ function ep1Draw(c,i,t){
   c.font='italic 17px Georgia';c.fillStyle='#f5c2b4';c.fillText('A F T E R     R A I N',640,300)
   text('에피소드 01',640,352,24,'#ffcee1','center');text(EP1_TITLE,640,420,52,'#fff5e8','center')
   const g=grad(385,0,895,0,[[0,'#ffb8a100'],[.5,'#ffdbb4'],[1,'#ffb8a100']]);c.shadowBlur=0;box(385,452,510,1,g);dot(640,452,4,'#ffddbe');c.restore();return}
+ const cm=TESTB&&EP1CAM[id];if(cm){const [dx,dy,z]=camAt(cm,t);c.save();c.translate(dx,dy);c.scale(z,z)}
  if(main){const detail=id==='10-2',z=detail?1+2.04*smooth((t-1.3)/2.2):1
   c.drawImage(main,w*(1-z)*.998,h*(1-z)*.581,w*z,h*z)
   if(detail){stamp(40,56,1);text('CAM 04',40,86,18,'#e3f3ffd0','left',155,'monospace')}}
@@ -2913,7 +2932,13 @@ function ep1Draw(c,i,t){
  if(['4-1','7-1','7-2','10-1'].includes(id)){
   const incoming=id==='10-1',deleted=id.startsWith('7-')
   const [x,y,W]=data.phones[id.split('-')[0]]
-  c.save();c.translate(x,y);c.scale(W/380,W/380)
+  // 진짜 폰처럼 (사용자): 입력 중 말풍선 → 메시지가 톡 튀어나오며 폰이 짧게 떨리고 알림음
+  const tt=ST.full||!TESTB?99:t,arr=incoming?[.6,1.7,2.7]:deleted?(id==='7-1'?[.7]:[]):[.9,2.0]
+  let sh=0;for(const a of arr){const q=tt-a;if(q>=0&&q<.3)sh+=sin(q*80)*4*(1-q/.3)}
+  arr.forEach((a,k)=>{if(TESTB&&!ST.full&&t>=a&&!ST.fired[k]){ST.fired[k]=1;sfx('story-msg.v1',.45);if(typeof rumble==='function')rumble(.2,.45,90)}})
+  const pop=(a,px,py,fn)=>{if(tt<a)return;const u=clamp((tt-a)/.2,0,1),e=1+2.2*(u-1)**3+1.2*(u-1)**2;c.save();c.globalAlpha*=min(1,u*1.6);c.translate(px,py);c.scale(.82+.18*e,.82+.18*e);c.translate(-px,-py);fn();c.restore()}
+  const dots=(a0,a1,bx,by)=>{if(tt<a0||tt>=a1)return;box(bx,by,78,40,'#34415a',16);for(let j=0;j<3;j++){c.globalAlpha=.45+.55*max(0,sin(tt*9-j*.9));box(bx+20+j*16,by+17,7,7,'#dfe6f5',3.5)}c.globalAlpha=1}
+  c.save();c.translate(x+sh,y);c.scale(W/380,W/380)
   const ink='#f7f4ff',pale='#bfcce0',rail='#93d3d7'
   text(incoming?'18:12':deleted?'21:07':'15:31',26,24,17,ink,'left',84,'Arial')
   for(let j=0;j<4;j++)box(291+5*j,21-j*2.5,3,4+j*2.5,pale,1)
@@ -2923,19 +2948,20 @@ function ep1Draw(c,i,t){
   for(let j=0;j<3;j++)box(349,56+j*7,3.5,3.5,pale,1.7)
   line(0,91,380,91,'#c8def93b')
   if(incoming){
-   c.save();c.beginPath();c.roundRect(16,113,348,196,13);c.clip()
-   const F=im('art/F.png');if(F)c.drawImage(F,16,113,348,196);stamp(23,130,.5);c.restore()
-   text('첨부 사진 1장',18,333,17,rail)
-   box(16,352,315,79,'#38425c',14);text('작년 오늘, 오후 3시 50분.',32,383,21,ink);text('옥상 CCTV.',32,413,21,ink)
-   box(16,441,267,53,'#38425c',13);text('자살 같은 건 없었어.',32,475,21,ink)
+   pop(.6,16,211,()=>{c.save();c.beginPath();c.roundRect(16,113,348,196,13);c.clip()
+    const F=im('art/F.png');if(F)c.drawImage(F,16,113,348,196);stamp(23,130,.5);c.restore()
+    text('첨부 사진 1장',18,333,17,rail)})
+   dots(1.0,1.7,16,352);pop(1.7,16,391,()=>{box(16,352,315,79,'#38425c',14);text('작년 오늘, 오후 3시 50분.',32,383,21,ink);text('옥상 CCTV.',32,413,21,ink)})
+   dots(2.0,2.7,16,441);pop(2.7,16,467,()=>{box(16,441,267,53,'#38425c',13);text('자살 같은 건 없었어.',32,475,21,ink)})
   }else{
    text('6월 17일',190,140,18,pale,'center')
-   if(deleted){box(18,173,313,68,'#283244',16);text('삭제된 메시지입니다.',40,215,22,pale);text('오후 3시 31분',28,274,18,rail)}
-   else{box(18,173,336,100,'#34415a',16);text('빵 10개 사서 5분 안에',38,215,23,ink);text('옥상으로.',38,248,23,ink)
-    box(18,283,265,63,'#34415a',16);text('늦으면 1초당 한 대.',38,324,23,ink);text('오후 3시 31분',28,381,18,rail)}
+   if(deleted){const a=id==='7-1'?.7:0;pop(a,18,207,()=>{box(18,173,313,68,'#283244',16);text('삭제된 메시지입니다.',40,215,22,pale)});pop(a+.2,28,268,()=>text('오후 3시 31분',28,274,18,rail))}
+   else{dots(.3,.9,18,173);pop(.9,18,223,()=>{box(18,173,336,100,'#34415a',16);text('빵 10개 사서 5분 안에',38,215,23,ink);text('옥상으로.',38,248,23,ink)})
+    dots(1.3,2.0,18,283);pop(2.0,18,314,()=>{box(18,283,265,63,'#34415a',16);text('늦으면 1초당 한 대.',38,324,23,ink)});pop(2.2,28,375,()=>text('오후 3시 31분',28,381,18,rail))}
   }
   c.restore()
  }
+ if(cm)c.restore()
  if(d.title&&id!=='10-2'){box(0,0,w,126,grad(0,0,0,126,[[0,'#0b12258c'],[1,'#0b112300']]))
   c.save();c.shadowColor='#091022';c.shadowBlur=5;dot(60,51,3.7,accent);text(d.title,77,59,21,'#fff5ef','left',860);c.restore()}
  let a=id==='10-2'?smooth((t-2.7)/.46):id==='5-2'?smooth(t/.7):1
@@ -2948,9 +2974,10 @@ function ep1Draw(c,i,t){
  line(x-6,571,1208,571,grad(x-6,0,1208,0,[[0,accent+'22'],[.03,accent],[.46,accent+'72'],[1,accent+'0e']]),1.2)
  dot(x+4,571,3,accent)
  c.shadowBlur=4
- d.lines.forEach((l,j)=>text(l,x,620+j*44,29,paper,'left',1103))
+ const ty=ST.full||!TESTB?{ls:d.lines,done:true}:typeLines(d.lines,t-(id==='10-2'?3.1:.3));if(ST.list[ST.i]===i)ST.typed=ty.done
+ ty.ls.forEach((l,j)=>{if(!l)return;c.font=font(29);let s=29;while(c.measureText(d.lines[j]).width>1103&&s>10){s-=.5;c.font=font(s)}c.textAlign='left';c.fillStyle=paper;c.fillText(l,x,620+j*44)})
  c.shadowBlur=0
- if(main){line(1187,643,1195,651,accent,1.7);line(1195,651,1203,643,accent,1.7)}
+ if(main&&(ST.full||ST.typed)){line(1187,643,1195,651,accent,1.7);line(1195,651,1203,643,accent,1.7)}
  c.restore()
 }
 // ───────────────────────── 이야기 · 메뉴 (데모의 장면을 그대로 옮김) ─────────────────────────
