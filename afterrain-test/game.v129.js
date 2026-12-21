@@ -1657,6 +1657,7 @@ function drawSprite(sheet,metaKey,frame,x,z,y,face,o={}){
  if(o.down){move(face*f.fy*.45,-f.ax*.95);scale(face,1);rot(-PI/2)}
  else{scale(face,o.reflect?-.47:1);if(o.rot)rot(o.rot)}
  if(o.sy)scale(1,o.sy)
+ if(o.sx)scale(o.sx,1)
  if(o.glow){ctx.shadowColor=o.glow;ctx.shadowBlur=22}
  if(o.flash)ctx.filter='brightness(2.6) saturate(.4)'
  if(o.tint)ctx.filter=o.tint
@@ -1835,6 +1836,7 @@ function world(){
    if(p.st==='super'||p.mv==='super'&&p.st==='atk')opt.glow=p.burst?'#ff9a4a':lemon
    if(p.st==='counter'||p.st==='back'&&G.slow>0)opt.glow=gold
    lvDraw('back')
+   if(TESTB&&p.st==='atk'&&p.mv==='spin')spinLook(p,opt,fr)
    if(!ep2SolDraw(p))drawSprite('sol','sol',fr,p.x,p.z,p.y,p.face,opt)
    solWind(p)
    // 레벨업: 솔 실루엣에 밝은 크림색 섬광 (팩 flash 곡선)
@@ -2031,6 +2033,18 @@ function ctrGauge(e,win){
 function spFoot(p){if(p.sp<99.5)p.spSeen=G.tick;const k=G.tick-(p.spSeen??-999);if(k>40)return
  const a=k<=10?1:1-(k-10)/30,w=96,x=p.x-G.cam-w/2,y=GY+p.z+20,fail=G.tick-(G.stamFail??-99)<30&&G.tick%8<4
  push();ctx.globalAlpha=a*.9;box(x-1,y-1,w+2,6,'#0c0f24cc');box(x,y,w*clamp(p.sp/100,0,1),4,fail?'#ff4d6a':p.sp<25?'#ffc06a':'#8fe8ff');pop()}
+
+// 회오리 (테스터·사용자: 돌아 보이지 않는다, 그림이 반 바퀴뿐): 돌아서는 칸(앞→등, 등→앞)에서 몸을 가로로 접었다 펴 회전처럼 보이게,
+// 발 주위에 도는 바람 고리 두 줄 + 잔상. 제대로 한 바퀴는 회전 시트가 있어야 한다
+function spinLook(p,opt,fr){const t=p.t,L=seqLen(MOVES.spin.seq),u=t/L
+ const turn=(a,b)=>t>=a&&t<=b?abs(cos((t-a)/(b-a)*PI)):1
+ opt.sx=max(.3,min(turn(1,11),turn(25,L)))
+ if(t%2===0)trail(p,fr,'sol','sol')
+ const x=p.x-G.cam,y=GY+p.z-p.y,ang=u*TAU*1.25
+ push();ctx.globalCompositeOperation='lighter';ctx.lineCap='round'
+ for(const [ry,yo,col,w] of [[26,-40,'#ffb6d6',5],[34,-120,'#bfeaff',3]]){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.globalAlpha=.55*Math.sin(PI*clamp(u*1.15,0,1))
+  ctx.beginPath();ctx.ellipse(x,y+yo,118,ry,0,ang,ang+2.4);ctx.stroke()}
+ pop()}
 // ── 효과: 사용자 제공 fight.js(솔 연속 발차기 영상)의 그리기 코드만 쓴다 ──
 // 예전 불꽃·폭죽·링·피해 숫자·효과 시트는 모두 지웠다.
 const SFXB={},SFXL={}
