@@ -4,8 +4,8 @@ const $=s=>document.querySelector(s),cv=$('canvas'),ctx=cv.getContext('2d'),W=12
 const {sin,cos,abs,max,min,sqrt,floor,round,sign,random,hypot}=Math,clamp=(n,a,b)=>max(a,min(b,n)),rand=(a,b)=>a+random()*(b-a),near=(a,b,d)=>a+clamp(b-a,-d,d)
 const navy='#121e27',cream='#fcf5e6',hot='#e96456',lemon='#ffca85',mint='#98dad1',gold='#ffd25a'
 const rose='#ffbdc1',ice='#afe5e6',paper='#fff7ee'
-// 솔 리마스터 1.1.1 그림은 테스트판(또는 ?rm)에서만
-const RM=/afterrain-test|[?&](input2|rm)/.test(location.pathname+location.search)
+// 솔 리마스터 1.1.1 그림 (v112 테스트판 → v115 본 베타)
+const RM=true  // v115: 본 베타에도 적용 (사용자)
 const art=src=>{let im=new Image;im.src=src;return im}
 const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
  sol:art(RM?'img/sol.v9.webp':'img/sol.v8.webp'),solk:art(RM?'img/solk.v2.webp':'img/solk.v1.webp'),solc:art(RM?'img/solc.v2.webp':'img/solc.v1.webp'),solr:art(RM?'img/solr.v2.webp':'img/solr.v1.webp'),solj:art(RM?'img/solj.v2.webp':'img/solj.v1.webp'),solf:art(RM?'img/solf.v2.webp':'img/solf.v1.webp'),solu:art(RM?'img/solu.v2.webp':'img/solu.v1.webp'),soln:art('img/soln.v1.webp'),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v1.webp'),wave2:art('img/wave2.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
