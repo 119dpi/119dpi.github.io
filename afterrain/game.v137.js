@@ -479,7 +479,7 @@ function newRun(){
 }
 function checkpoint(){let p=G.p;G.retry={narrative,stage:G.stage,score:G.score,elapsed:G.elapsed,best:G.best,peak:G.peak,perfect:G.perfect,max:p.max,sp:p.sp,atk:p.atk,sk:{...p.sk},hp:p.hp,lv:p.lv,exp:p.exp,pts:p.pts,tr:{...p.tr}}}
 function restart(){let r=G.retry,p=G.p;Object.assign(G,{score:r.score,elapsed:r.elapsed,best:r.best,peak:r.peak,perfect:r.perfect});Object.assign(p,{max:r.max,sp:r.sp,atk:r.atk,sk:{...r.sk},lv:r.lv,exp:r.exp,pts:r.pts,tr:{...r.tr}});p.hp=p.max;beginStage(r.stage)}
-function beginStage(n){
+function beginStage(n){if(G.p)G.p.lastAtk=null;
  // 데모: 마지막 스테이지(옥상 출입문) 진입 때 오수진 대화 3컷 → 소파에서 일어나 걸어오는 등장 → 보스전 곡
  if(n===3&&!OPUS.ok&&!G.prac&&!pracBoot){opusStart(()=>{OPUS.ok=true;try{beginStage(3)}finally{OPUS.ok=false}});return}
  G.stageHurt=false;G.stExp=0;if(INPUT2&&G.p){G.p.sp=100;G.p.supCd=0}
@@ -573,6 +573,7 @@ function startDodge(r){
  if(true&&kind!=='back')p.dh2.push(G.tick)
  // 완벽 회피: 공격 직전(금색 테두리) 적이 있는가
  let threats=G.ents.filter(inWindow)
+ if(TESTB){const rd=threats.filter(ctrRead);rd.forEach(ctrReadHit);threats=threats.filter(e=>!rd.includes(e))}
  // 공격 중인 적에게 곧장 대시로 파고들면 무적도 완벽 회피도 없다 (테스터: 무한 대시로 다 피한다). 피하려면 옆걸음·백스텝·위빙
  let into=true&&kind==='dash'&&threats.some(e=>sign(e.x-p.x)===r.x&&abs(e.x-p.x)<320);if(into)threats=threats.filter(e=>sign(e.x-p.x)!==r.x)
  p.hitList=new Set();p.mv=null
@@ -586,6 +587,7 @@ function startDodge(r){
  if(threats.length){
   G.training=0;G.lesson=false
   for(let e of threats){e.evaded=true;opOpen(e,OPOPEN.ctr)}
+  threats.forEach(ctrNote)
   G.slow=TUNE.slowPerfect;p.sp=min(100,p.sp+(true&&kind!=='back'?DASHHEAT.refund:TUNE.spPerfect));if(p.sk.vamp)p.hp=min(p.max,p.hp+p.sk.vamp)
   addStyle('dodge',4);G.comboT=110;if(true)G.evG=G.tick+EVG
   let target=kind==='back'&&threats.map(e=>e).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x)).find(e=>sign(e.x-p.x)===p.face&&abs(e.x-p.x)<380&&abs(e.z-p.z)<120&&!(true&&e.wakeAtk))
@@ -595,9 +597,15 @@ function startDodge(r){
   sound('ok')
  }
 }
+// 테스트판 (사용자: 노란색만 기다렸다 카운터만 넣어도 된다): 같은 적에게 6초 안에 카운터를 거듭하면 읽힌다 (보스·중간보스 3번째, 잡몹 4번째)
+// 그리고 4초 넘게 공격 없이 기다리기만 하면 적이 예고 없이 친다 (바닥 가이드·카운터 창 없음)
+const CREAD={win:360,boss:3,mob:4,turtle:240}
+function ctrRead(e){if(!TESTB||!e||e.dummy)return false;const n=G.tick-(e.crT??-999)<CREAD.win?(e.crN||0):0;return n+1>=(e.type.boss||e.type.opus?CREAD.boss:CREAD.mob)}
+function ctrNote(e){if(!TESTB||!e)return;e.crN=G.tick-(e.crT??-999)<CREAD.win?(e.crN||0)+1:1;e.crT=G.tick}
+function ctrReadHit(e){e.crN=0;fxTag(e,'읽혔다!','#ffd27a');e.evaded=false;if(e.st==='atk'&&e.ph==='wind')e.phLen=min(e.phLen,e.pt+3);e.cd=0}
 function inWindow(e){
  if(e.st==='mp')return mpWindow(e)
- if(e.st!=='atk'||e.ph!=='wind'||e.evaded)return false
+ if(e.st!=='atk'||e.ph!=='wind'||e.evaded||e.silent)return false
  let left=e.phLen-e.pt
  return left<=TUNE.counterWin&&danger(e)
 }
@@ -634,6 +642,7 @@ function ykey(K,t){if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<
 function lateKnock(p,m){for(let e of p.hitList)if(e.st==='hurt'&&e.hp>0){setSt(e,'fall');e.juggle=1;e.y=1;e.vy=m.late.lv;e.vx=p.face*m.late.lx;e.blast=true;e.blastHit=new Set([e]);sfx('kick6');fxBeat(1.1)}}
 function updPlayer(){
  let p=G.p;p.t++
+ if(TESTB&&(p.st==='atk'||p.st==='aatk')&&p.mv!=='rush'&&!p.wc||p.lastAtk==null)p.lastAtk=G.tick
  // 사용자: 공격 직후 ↑↑/↓↓ 옆걸음이 바로 안 나간다 → 공격 중 두 번 누름은 5틱 기다려 Z·X가 안 따라오면(↓↓Z 같은 커맨드가 아니면) 옆걸음
  if(G.sidePend&&G.tick-G.sidePend.t>=5){const s=G.sidePend;G.sidePend=null;const cmd=['KeyZ','KeyX'].some(k=>pressAt[k]!==undefined&&pressAt[k]>=s.t-2)||p.mv==='c_inside'||p.mv==='c_inside~';if(!cmd&&['atk','idle','walk','brake','land'].includes(p.st))dodgeReq={x:0,z:s.z,face:p.face,t:G.tick,side:1}}
  if(p.wc)weaveTick(p)
@@ -976,7 +985,7 @@ function pickMove(e){
  if(dx>200){let far=list.filter(k=>k==='slide'||k==='rush');if(far.length&&random()<.7)return far[floor(random()*far.length)]}
  let near=list.filter(k=>k!=='slide'&&k!=='rush');return near[floor(random()*near.length)]||list[0]
 }
-function startEAtk(e,key){e.wakeAtk=0;
+function startEAtk(e,key){e.wakeAtk=0;e.silent=TESTB&&!e.dummy&&G.p&&G.tick-(G.p.lastAtk??G.tick)>CREAD.turtle&&abs(G.p.x-e.x)<360?1:0;if(e.silent)fxTag(e,'!','#ff8a8a');
  e.mvKey=key;setSt(e,'atk');e.ph='wind';e.pt=0;e.ax0=e.x;e.evaded=false;e.hitDone=false;e.cued=false
  e.phLen=round(seqLen(EMOVES[key].wind)*e.type.wind*(e.type.opus?1:G.stage>=2?.85:1)*(e.rage?MB.rageWind:1));e.rescue=0;e.t0=G.tick;if(EMOVES[key].tag)fxTag(e,EMOVES[key].tag,'#ffd27a');e.face=sign(G.p.x-e.x)||e.face
  if(e.type.boss||key==='slide'||key==='rush')sound('warn');if(key==='opus_fly')fxTag(e,'날아차기!','#ffd27a')
@@ -1214,6 +1223,7 @@ function ctrPush(e,m,dir,hx,hy){
 // 위빙 카운터: 같은 타이밍에 A. 피하면서 파고들어 가볍게 잽 → 붙은 채로 바로 콤보를 이어 갈 수 있다
 function weaveTarget(){const p=G.p;return G.ents.filter(e=>inWindow(e)&&abs(e.x-p.x)<300&&abs(e.z-p.z)<TUNE.zr+30).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x))[0]||null}
 function weaveCounter(e){const p=G.p
+ if(ctrRead(e)){ctrReadHit(e);return}ctrNote(e)
  if(INPUT2&&e.type.boss){e.wcN=G.tick-(e.wcT??-999)<DMG.weaveRead.window?(e.wcN||0)+1:1;e.wcT=G.tick
   if(e.wcN>=DMG.weaveRead.n){fxTag(e,'읽혔다!','#ffd27a');e.cd=0;e.wcRead=1;return}}
  opOpen(e,OPOPEN.ctr)  // 보스는 같은 위빙을 연달아 당하면 읽어낸다: 보상 없음, 바로 반격
@@ -1844,7 +1854,7 @@ function world(){
  let p=G.p,list=[p,...G.ents].filter(o=>o.st!=='kc'&&!(o.dr&&(o.dr.hide||o.z<-5))).sort((a,b)=>a.z-b.z||(a===p?1:-1))
  for(let o of list)if(!(o.st==='dead'&&o.t%6<3))shadow(o)
  // 바닥 가이드는 그림자와 같이 먼저 깐다 (캐릭터 발을 덮지 않게)
- if(MB2)for(const e of G.ents){if(e.st==='atk'&&e.ph==='wind'&&!e.evaded&&e.phLen>0&&danger(e))zoneGuide(e,inWindow(e));if(e.st==='mp'&&e.mp&&!e.evaded&&Midboss.zone(e.mp)){push();ctx.translate(-G.cam,GY);Midboss.warning(ctx,e.mp,inWindow(e));pop()}}
+ if(MB2)for(const e of G.ents){if(e.st==='atk'&&e.ph==='wind'&&!e.evaded&&!e.silent&&e.phLen>0&&danger(e))zoneGuide(e,inWindow(e));if(e.st==='mp'&&e.mp&&!e.evaded&&Midboss.zone(e.mp)){push();ctx.translate(-G.cam,GY);Midboss.warning(ctx,e.mp,inWindow(e));pop()}}
  // 기상 공격 범위: 일어나기 직전·일어나는 중인 적 둘레에 붉은 원 (안에 서 있으면 맞는다)
  if(true)for(const e of G.ents){if(e.dummy||e.hp<=0||e.type.opus)continue;const on=e.st==='down'&&e.wk!=null&&e.wk<=45,gu=e.st==='getup';if(!on&&!gu)continue
   const u=gu?1:1-e.wk/45,inside=abs(p.x-e.x)<WAKE.r&&abs(p.z-e.z)<WAKE.rz,a=(inside?.65:.3)*u*(.75+.25*sin(G.tick*.5))
