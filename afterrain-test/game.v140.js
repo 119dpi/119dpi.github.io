@@ -2885,7 +2885,7 @@ const OPUS_TALK=[
  {speaker:'솔',id:'SOL',img:'img/opus/talk1.v1.jpg',text:'작년, 이 옥상에서 떨어진 애. 그날 일, 알고 있지?'},
  {speaker:'오수진',id:'OPUS',img:'img/opus/talk2.v1.jpg',text:'글쎄..? 날 굴복시키면 생각날 거 같기도 하고?'}]
 // 테스트판: 사용자가 새로 그린 오수진 (소파 전신 talk0, 얼굴 클로즈업 talk2)
-if(TESTB)OPUS_TALK.forEach(d=>d.img=d.img.replace(/talk([02])\.v1/,'talk$1.v2'))
+if(TESTB)OPUS_TALK.forEach(d=>d.img=d.img.replace(/talk([02])\.v1/,'talk$1.v3'))
 // 엔딩 (확정 대본 v3 수정판, 9장: end4·5·6 그림 뺌, end8은 대사 없이 짧게)
 const OPUS_END=[{"speaker": "오수진", "id": "OPUS", "img": 0, "text": "너 재밌네. 내 앞까지 운 좋게 온 건 아니구나."}, {"speaker": "오수진", "id": "OPUS", "img": 1, "text": "그런데… 그 전투 스타일… 설마… 그 여자랑 무슨 관계지?"}, {"speaker": "솔", "id": "SOL", "img": 2, "text": "당신이 알 바 아니야.", "text2": "그날 옥상에 함께 있었던 거, 당신이지?"}, {"speaker": "오수진", "id": "OPUS", "img": 3, "text": "글쎄? 말했을 텐데. 질문은 날 굴복시킨 뒤에 하라고."}, {"speaker": "오수진", "id": "OPUS", "img": 7, "text": "오늘은 더 이상 지겨우니, 날 굴복시킬 자신 있을 때 다시 도전해 봐."}, {"speaker": "", "id": "", "img": 8, "text": "", "kind": "reveal", "auto": 75}, {"speaker": "솔", "id": "SOL", "img": 9, "text": "기다려!!"}, {"speaker": "솔", "id": "SOL", "img": 10, "text": "!!!!!!!?"}, {"speaker": "", "id": "", "img": 11, "text": "", "kind": "reveal"}, {"speaker": "", "id": "", "img": 11, "text": "에피소드 01 끝", "kind": "title", "sub": "잘못된 옥상의 진실"}].map(d=>({...d,img:`img/opus/end${d.img}.v${d.img===9?2:1}.jpg`}))
 const OPIMG={}
@@ -2997,7 +2997,7 @@ const EP1ART={},ep1Art=k=>{if(!k)return null;const d=k.startsWith('ep2/')?'ep2':
 EP1.frames.unshift({id:'T0',title:'',speaker:'',art:null,lines:['',''],seconds:3.4,card:true})
 // 테스트판: 사용자가 새로 그린 Ep1 원화 (art-style-test/ep1-redraw-graded 01-22). B2 오수진·B3 스승님 전화는 아직 옛 그림
 const EP1RD={'1-1':'23','2-1':'01','3-1':'02','3-2':'03','4-2':'04','4-1':'05','5-1':'06','6-1':'07','7-1':'08','7-2':'08','8-1':'09','8-2':'10','8-3':'11','9-1':'12','10-1':'13','10-2':'14','10-3':'15','S1-1':'16','S1-2':'17','S1-3':'18','S2-1':'19','S2-2':'20','S3-1':'21','B1':'22'}
-if(TESTB)EP1RD['B2']='24'  // 테스트판: 새 오수진 학생회실 컷
+if(TESTB)EP1RD['B2']='26'  // 테스트판: 새 오수진 학생회실 컷
 const EP1CCTV=true?'art/rd/14.png':'art/F.png'
 if(true){EP1.frames.forEach(d=>{if(EP1RD[d.id])d.art='art/rd/'+EP1RD[d.id]+'.png'});EP1.phones={"4":[468,46,343],"7":[452,60,374],"10":[473,55,329]}}
 const EP1_TITLE='잘못된 옥상의 진실'
