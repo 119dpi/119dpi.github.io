@@ -1857,6 +1857,8 @@ function world(){
    if(e.st==='guard'){push();move(e.x-G.cam+e.face*38,GY+e.z-130);ctx.globalAlpha=.55;oval(0,0,18,64,null,ice,4);pop()}
   }
  }
+ // 사용자: 기력 바를 발밑에도 얇게. 쓸 때 나타나 줄고 차는 게 보이고, 다 차면 사라진다 (바닥 고리·붉은 원과 겹치지 않게 발 아래쪽, 하늘색)
+ if(TESTB&&p.hp>0)spFoot(p)
  kcDraw()
  drawFx()
  if(G.debug)debugDraw(list)
@@ -2022,6 +2024,10 @@ function ctrGauge(e,win){
  if(!win)oval(sx,sy,r,r*.27,null,'#ffe6ef',2)
  else{const k=1+.08*sin(G.tick*.6);ctx.globalAlpha=.35;oval(sx,sy,R1*k*1.12,R1*k*.3,'#ffd25a55',null)}
  pop()}
+
+function spFoot(p){if(p.sp<99.5)p.spSeen=G.tick;const k=G.tick-(p.spSeen??-999);if(k>40)return
+ const a=k<=10?1:1-(k-10)/30,w=96,x=p.x-G.cam-w/2,y=GY+p.z+20,fail=G.tick-(G.stamFail??-99)<30&&G.tick%8<4
+ push();ctx.globalAlpha=a*.9;box(x-1,y-1,w+2,6,'#0c0f24cc');box(x,y,w*clamp(p.sp/100,0,1),4,fail?'#ff4d6a':p.sp<25?'#ffc06a':'#8fe8ff');pop()}
 // ── 효과: 사용자 제공 fight.js(솔 연속 발차기 영상)의 그리기 코드만 쓴다 ──
 // 예전 불꽃·폭죽·링·피해 숫자·효과 시트는 모두 지웠다.
 const SFXB={},SFXL={}
