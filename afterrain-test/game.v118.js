@@ -739,10 +739,10 @@ function updPlayer(){
  case 'hurt':{recTick(p);if(p.t>=SOLREC[p.clip].length-1)setSt(p,'idle');break}
  case 'fall':{
   // 테스트판 공중 낙법 (사용자 팩 Sol-AirTech): 맞고 7~14틱 사이에 C → 15틱에 낙법으로 갈라져 공중 회전 후 착지, 66틱부터 조작
-  if(INPUT2&&p.clip==='knockdown'&&p.hp>0&&!p.ko){const t0=G.tick-p.t,pt=pressAt.KeyC,land=TESTB?AIRTECH.land:AIRTECH.until
+  if(INPUT2&&p.clip==='knockdown'&&p.hp>0&&!p.ko){const t0=G.tick-p.t,pt=pressAt.KeyC,land=true?AIRTECH.land:AIRTECH.until
    // 테스트판 (사용자: 타이밍이 너무 짧아 거의 안 됨): 맞은 뒤 땅에 처음 닿기 전(33틱)까지 C면 낙법. 15틱 전에 누르면 15틱에 갈라지고, 그 뒤면 바로 갈라진다
-   if(pt!=null&&pt-t0>=(TESTB?1:AIRTECH.from)&&pt-t0<=land)p.ukReq=1
-   if(p.ukReq&&p.t>=AIRTECH.branch&&p.t<=(TESTB?AIRTECH.land:AIRTECH.branch)){p.ukReq=0;delete pressAt.KeyC
+   if(pt!=null&&pt-t0>=(true?1:AIRTECH.from)&&pt-t0<=land)p.ukReq=1
+   if(p.ukReq&&p.t>=AIRTECH.branch&&p.t<=(true?AIRTECH.land:AIRTECH.branch)){p.ukReq=0;delete pressAt.KeyC
     if(stamUse(STAM.ukemi)){const late=p.t-AIRTECH.branch,q=SOLREC.knockdown[p.t],u=SOLREC.ukemi[AIRTECH.branch]
      if(late>0){p.rx0+=p.face*(q[1]-u[1])*FXSC;p.ukY=(u[2]-q[2])*FXSC;p.t=AIRTECH.branch}else p.ukY=0
      p.clip='ukemi';p.inv=99;say('낙법!',45);sfx('dash',.6);fxDashLines(p,.3,20);rumble(.3,.5,80)}
@@ -1909,7 +1909,7 @@ function hurtVignette(){
 function hud(){
  let p=G.p
  // 낙법 입력 때: 솔 머리 위에 '지금! C'
- if(INPUT2&&p.st==='fall'&&p.clip==='knockdown'&&p.hp>0&&(TESTB?p.t>=1&&p.t<=AIRTECH.land&&!p.ukReq:p.t>=AIRTECH.from&&p.t<=AIRTECH.until)){const x=p.x-G.cam,y=GY+p.z-p.y-250;push();box(x-58,y-20,116,40,'#ffdd92',8,'#18182b',2);txt('지금!  '+keyLabel(BIND.k.jump||'KeyC'),x,y,20,'#18182b');pop()}
+ if(INPUT2&&p.st==='fall'&&p.clip==='knockdown'&&p.hp>0&&(true?p.t>=1&&p.t<=AIRTECH.land&&!p.ukReq:p.t>=AIRTECH.from&&p.t<=AIRTECH.until)){const x=p.x-G.cam,y=GY+p.z-p.y-250;push();box(x-58,y-20,116,40,'#ffdd92',8,'#18182b',2);txt('지금!  '+keyLabel(BIND.k.jump||'KeyC'),x,y,20,'#18182b');pop()}
  const dom=hudDom()
  hurtVignette()
  if(!dom){
@@ -2810,7 +2810,7 @@ function opusTick(){
 function opusTalk(){
  const d=OPUS.list[OPUS.page],c=ctx,w=1280,h=720,accent=d.id==='SOL'?'#ffb6d0':'#ffca91',im=opImg(d.img)
  c.save();c.imageSmoothingQuality='high'
- if(im.complete&&im.naturalWidth){const cm=TESTB&&OPCAM[d.img],k=OPUS.page>0&&OPUS.list[OPUS.page-1].img===d.img&&d.kind==='title'?99:OPUS.t/60;if(cm){const [dx,dy,z]=camAt(cm,k);c.save();c.translate(dx,dy);c.scale(z,z);c.drawImage(im,0,0,w,h);c.restore()}else c.drawImage(im,0,0,w,h)}else{c.fillStyle='#0b0a16';c.fillRect(0,0,w,h)}
+ if(im.complete&&im.naturalWidth){const cm=true&&OPCAM[d.img],k=OPUS.page>0&&OPUS.list[OPUS.page-1].img===d.img&&d.kind==='title'?99:OPUS.t/60;if(cm){const [dx,dy,z]=camAt(cm,k);c.save();c.translate(dx,dy);c.scale(z,z);c.drawImage(im,0,0,w,h);c.restore()}else c.drawImage(im,0,0,w,h)}else{c.fillStyle='#0b0a16';c.fillRect(0,0,w,h)}
  if(d.kind==='reveal'){c.restore();ui(0,0,w,h,opusNext);return}
  if(d.kind==='title'){
   const u=min(1,OPUS.t/40)
@@ -2841,7 +2841,7 @@ function opusTalk(){
  const lines=[d.text,d.text2].filter(Boolean).map(t=>'“'+t+'”');let size=lines.length>1?31:34
  for(const ph of lines)do{c.font=size+'px Petal';if(c.measureText(ph).width<=1050)break;size--}while(size>20)
  c.shadowColor='#080715';c.shadowBlur=4
- const ty=OPUS.full||!TESTB?{ls:lines,done:true}:typeLines(lines,OPUS.t/60-.3);OPUS.typed=ty.done
+ const ty=OPUS.full||!true?{ls:lines,done:true}:typeLines(lines,OPUS.t/60-.3);OPUS.typed=ty.done
  ty.ls.forEach((ph,j)=>ph&&write(ph,83,lines.length>1?640+j*44:656,size+'px Petal','#fff6eb'))
  c.shadowBlur=0
  const b=sin(time*4)*3
@@ -2892,7 +2892,7 @@ const EP1CAM={'1-1':[.5,.68,1.2,.5,.38,1.06,9],'2-1':[.5,.5,1.04,.55,.42,1.16],'
 function storyPlay(ids,done){ST.list=ids.map(id=>EP1BY[id]);ST.i=0;ST.t=0;ST.last=time;ST.done=done
  ids.forEach(id=>ep1Art(EP1.frames[EP1BY[id]].art));ep1Art('art/F.png');sfx('story-msg.v1',0);stRainLoad();go('story');stEnter()}
 function stCur(){return EP1.frames[ST.list[ST.i]]}
-function stEnter(){ST.t=0;ST.last=time;ST.full=false;ST.typed=false;ST.fired={};const d=stCur();if(d.id==='9-1'||d.id==='4-1'&&!TESTB)sfx('story-msg.v1',.9);stRain(d.sound==='rain')}
+function stEnter(){ST.t=0;ST.last=time;ST.full=false;ST.typed=false;ST.fired={};const d=stCur();if(d.id==='9-1'||d.id==='4-1'&&!true)sfx('story-msg.v1',.9);stRain(d.sound==='rain')}
 function storyNext(){const d=stCur();if(d.id==='10-2'&&ST.t<3.5){ST.t=3.6;return}if(!ST.typed&&!d.card&&d.id!=='5-2a'){ST.full=true;ST.typed=true;return}if(ST.i>=ST.list.length-1){storyEnd();return}ST.i++;stEnter()}
 function storyBack(){if(ST.i<=0)return;ST.i-=stCur().id==='5-2'&&ST.i>=2?2:1;stEnter()}
 function storyEnd(){stRain(false);for(const k in EP1ART)delete EP1ART[k];const f=ST.done;ST.done=null;if(f)f()}
@@ -2930,7 +2930,7 @@ function ep1Draw(c,i,t){
   c.font='italic 17px Georgia';c.fillStyle='#f5c2b4';c.fillText('A F T E R     R A I N',640,300)
   text('에피소드 01',640,352,24,'#ffcee1','center');text(EP1_TITLE,640,420,52,'#fff5e8','center')
   const g=grad(385,0,895,0,[[0,'#ffb8a100'],[.5,'#ffdbb4'],[1,'#ffb8a100']]);c.shadowBlur=0;box(385,452,510,1,g);dot(640,452,4,'#ffddbe');c.restore();return}
- const cm=TESTB&&EP1CAM[id];if(cm){const [dx,dy,z]=camAt(cm,t);c.save();c.translate(dx,dy);c.scale(z,z)}
+ const cm=true&&EP1CAM[id];if(cm){const [dx,dy,z]=camAt(cm,t);c.save();c.translate(dx,dy);c.scale(z,z)}
  if(main){const detail=id==='10-2',z=detail?1+2.04*smooth((t-1.3)/2.2):1
   c.drawImage(main,w*(1-z)*.998,h*(1-z)*.581,w*z,h*z)
   if(detail){stamp(40,56,1);text('CAM 04',40,86,18,'#e3f3ffd0','left',155,'monospace')}}
@@ -2939,9 +2939,9 @@ function ep1Draw(c,i,t){
   const incoming=id==='10-1',deleted=id.startsWith('7-')
   const [x,y,W]=data.phones[id.split('-')[0]]
   // 진짜 폰처럼 (사용자): 입력 중 말풍선 → 메시지가 톡 튀어나오며 폰이 짧게 떨리고 알림음
-  const tt=ST.full||!TESTB?99:t,arr=incoming?[.6,1.7,2.7]:deleted?(id==='7-1'?[.7]:[]):[.9,2.0]
+  const tt=ST.full||!true?99:t,arr=incoming?[.6,1.7,2.7]:deleted?(id==='7-1'?[.7]:[]):[.9,2.0]
   let sh=0;for(const a of arr){const q=tt-a;if(q>=0&&q<.3)sh+=sin(q*80)*4*(1-q/.3)}
-  arr.forEach((a,k)=>{if(TESTB&&!ST.full&&t>=a&&!ST.fired[k]){ST.fired[k]=1;sfx('story-msg.v1',.45);if(typeof rumble==='function')rumble(.2,.45,90)}})
+  arr.forEach((a,k)=>{if(true&&!ST.full&&t>=a&&!ST.fired[k]){ST.fired[k]=1;sfx('story-msg.v1',.45);if(typeof rumble==='function')rumble(.2,.45,90)}})
   const pop=(a,px,py,fn)=>{if(tt<a)return;const u=clamp((tt-a)/.2,0,1),e=1+2.2*(u-1)**3+1.2*(u-1)**2;c.save();c.globalAlpha*=min(1,u*1.6);c.translate(px,py);c.scale(.82+.18*e,.82+.18*e);c.translate(-px,-py);fn();c.restore()}
   const dots=(a0,a1,bx,by)=>{if(tt<a0||tt>=a1)return;box(bx,by,78,40,'#34415a',16);for(let j=0;j<3;j++){c.globalAlpha=.45+.55*max(0,sin(tt*9-j*.9));box(bx+20+j*16,by+17,7,7,'#dfe6f5',3.5)}c.globalAlpha=1}
   c.save();c.translate(x+sh,y);c.scale(W/380,W/380)
@@ -2980,7 +2980,7 @@ function ep1Draw(c,i,t){
  line(x-6,571,1208,571,grad(x-6,0,1208,0,[[0,accent+'22'],[.03,accent],[.46,accent+'72'],[1,accent+'0e']]),1.2)
  dot(x+4,571,3,accent)
  c.shadowBlur=4
- const ty=ST.full||!TESTB?{ls:d.lines,done:true}:typeLines(d.lines,t-(id==='10-2'?3.1:.3));if(ST.list[ST.i]===i)ST.typed=ty.done
+ const ty=ST.full||!true?{ls:d.lines,done:true}:typeLines(d.lines,t-(id==='10-2'?3.1:.3));if(ST.list[ST.i]===i)ST.typed=ty.done
  ty.ls.forEach((l,j)=>{if(!l)return;c.font=font(29);let s=29;while(c.measureText(d.lines[j]).width>1103&&s>10){s-=.5;c.font=font(s)}c.textAlign='left';c.fillStyle=paper;c.fillText(l,x,620+j*44)})
  c.shadowBlur=0
  if(main&&(ST.full||ST.typed)){line(1187,643,1195,651,accent,1.7);line(1195,651,1203,643,accent,1.7)}
