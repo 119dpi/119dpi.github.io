@@ -310,8 +310,13 @@ function opPick(e){const p=G.p,d=abs(p.x-e.x),ph=opPh(e),r=random(),spin=OP_STOR
  if(d>210)return r<.75?'opus_lance':spin
  return r<.45?'opus_axe':r<.8?spin:'opus_lance'}
 // 맞을 때: 연타 2타 이후 가드·패링 (쿨다운), 기술 중에는 균형이 남아 있으면 버팀(슈퍼아머)
+// 테스트판 (사용자: 오수진 공략 불가): 카운터·완벽 회피·위빙 카운터·헛친 뒤·자세 붕괴 = 틈. 틈 동안은 가드·패링·콤보 끊기·버팀 없음
+const OPOPEN={ctr:150,whiff:90,brk:150,dmg:.85}
+function opOpen(e,n){if(TESTB&&e&&e.type&&e.type.opus){e.opOpen=max(e.opOpen||0,G.tick+n);fxTag(e,'틈!','#7fe9ff')}}
+function opIsOpen(e){return TESTB&&G.tick<(e.opOpen||0)}
 function opDefend(e,key,dir,hx,hy){
  const ph=opPh(e),now=G.tick
+ if(opIsOpen(e))return false
  if(now-(e.opLast||-999)>OPCFG.comboWindow)e.opHits=0
  e.opLast=now;e.opHits=(e.opHits||0)+1
  if(e.opHits<3||!['idle','walk','hurt','guard'].includes(e.st)||['super','rain','storm'].includes(key)||sign(G.p.x-e.x)!==e.face&&e.st!=='hurt')return false
@@ -329,7 +334,8 @@ function opDefend(e,key,dir,hx,hy){
 function opPoise(e,knock,dmg,key){
  e.bal=(e.bal||0)+dmg
  if(e.hp<=0)return knock||'down'
- if(e.bal>=OPCFG.bal+opPh(e)*30){e.bal=0;say('자세 붕괴!',50);rumble(.9,.6,300);return knock&&knock!=='pop'?knock:'down'}
+ if(opIsOpen(e)&&!(e.st==='atk'&&e.ph!=='rec'))return knock==='pop'?knock:null
+ if(e.bal>=OPCFG.bal+opPh(e)*30){e.bal=0;say('자세 붕괴!',50);opOpen(e,OPOPEN.brk);rumble(.9,.6,300);return knock&&knock!=='pop'?knock:'down'}
  // 가벼운 주먹은 서 있을 때 확률로 그냥 버틴다 (잽 연타로는 안 무너짐)
  if(knock!=='pop'&&['idle','walk'].includes(e.st)&&key&&!/^c_/.test(key)&&atkKind(key)==='p'&&random()<[.5,.7][opPh(e)]){if(G.tick-(e.armT||-99)>40){e.armT=G.tick;fxTag(e,'버팀','#ffd27a')}return 'armor'}
  if(e.st==='atk'&&e.ph!=='rec'&&!['opus_taunt','opus_evade'].includes(e.mvKey)){if(G.tick-(e.armT||-99)>40){e.armT=G.tick;fxTag(e,'버팀','#ffd27a')}return 'armor'}
@@ -355,6 +361,8 @@ function opPounce(e){const p=G.p,d=abs(p.x-e.x),dz=abs(p.z-e.z)
 function opAA(e){const p=G.p
  if(p.y<=0||['fall','hurt','down','getup','kc','counter'].includes(p.st)){if(p.y<=0)e.aaJ=false;return false}
  if(e.aaJ||abs(p.x-e.x)>230||abs(p.z-e.z)>30)return false
+ // 테스트판: 대공은 점프로 달려들 때만 (공중 콤보 중이거나 틈일 때는 안 함)
+ if(TESTB&&(opIsOpen(e)||G.hits>=2&&G.comboT>=70||!['jump','pre'].includes(p.st)))return false
  e.aaJ=true;if(random()>=OPCFG.aa[opPh(e)])return false
  e.vx=e.vz=0;e.next=null;startEAtk(e,'opus_aa');e.phLen=14;e.inv=0;fxTag(e,'대공!','#ffd27a');return true}
 
@@ -577,7 +585,7 @@ function startDodge(r){
  if(kind==='back')fxDashLines({...p,face:-p.face},.28,16,150)
  if(threats.length){
   G.training=0;G.lesson=false
-  for(let e of threats)e.evaded=true
+  for(let e of threats){e.evaded=true;opOpen(e,OPOPEN.ctr)}
   G.slow=TUNE.slowPerfect;p.sp=min(100,p.sp+(true&&kind!=='back'?DASHHEAT.refund:TUNE.spPerfect));if(p.sk.vamp)p.hp=min(p.max,p.hp+p.sk.vamp)
   addStyle('dodge',4);G.comboT=110;if(true)G.evG=G.tick+EVG
   let target=kind==='back'&&threats.map(e=>e).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x)).find(e=>sign(e.x-p.x)===p.face&&abs(e.x-p.x)<380&&abs(e.z-p.z)<120&&!(true&&e.wakeAtk))
@@ -880,7 +888,7 @@ function hitEnemy(e,m,hb){
   if(e.st==='atk'){e.ph=null}
   if(!knock){
    if(e.st==='fall'){e.rf=null;e.vy=max(e.vy,m.jv||5);if(m.jx)e.vx=dir*m.jx;e.juggle++}
-   else{setSt(e,'hurt');e.stun=round(((m.stun||14)+(e.intr||0))*(e.type.opus?.5:1));e.intr=0;e.vx=0;e.slide={x0:e.x,d:dir*(m.push??(m.f==='c'?30:m.big?60:40))*FXSC*(m.f==='c'?1:kind==='p'?.6:kind==='k'?1.6:1)};e.hk=m.f==='c'?(m.act==='body'?'hurtLo':m.act==='high'?((e.hitN=(e.hitN||0)+1)%2?'hurtHi':'stagger'):'stagger'):m.big||m.dmg>=10?'stagger':(e.hitN=(e.hitN||0)+1)%2?'hurtHi':'hurtLo'}
+   else{setSt(e,'hurt');e.stun=round(((m.stun||14)+(e.intr||0))*(e.type.opus?(opIsOpen(e)?.9:.5):1));e.intr=0;e.vx=0;e.slide={x0:e.x,d:dir*(m.push??(m.f==='c'?30:m.big?60:40))*FXSC*(m.f==='c'?1:kind==='p'?.6:kind==='k'?1.6:1)};e.hk=m.f==='c'?(m.act==='body'?'hurtLo':m.act==='high'?((e.hitN=(e.hitN||0)+1)%2?'hurtHi':'stagger'):'stagger'):m.big||m.dmg>=10?'stagger':(e.hitN=(e.hitN||0)+1)%2?'hurtHi':'hurtLo'}
   }else{
    if(knock==='slam'){if(e.st!=='fall'){setSt(e,'fall');e.juggle=1}e.y=max(e.y,1);e.vy=-17;e.vx=dir*1.2;e.slam=true;e.blast=false}
    else if(knock==='pop'&&e.st!=='fall'&&e.y<=0&&key!=='super'){setSt(e,'hurt');e.stun=18;e.vx=dir*2;e.hk='hurtHi'}
@@ -948,7 +956,7 @@ function hurtPlayer(e,m){
  // 맷집 훈련: 서 있거나 걷다가 앞에서 맞으면 확률로 자동 가드
  if(['idle','walk'].includes(p.st)&&sign(e.x-p.x)===p.face&&random()<GROW.guard[trLv('vit')-1]&&stamUse(STAM.guard,1)){p.guardT=16;p.inv=max(p.inv,10);p.vx=-p.face*3;say('가드!',40);sfx('r-step-38',.8);fxImpact(p.x+p.face*30,GY+p.z-130,0,.45,-p.face);return}
  G.waveHurt=G.stageHurt=true
- p.hp=max(0,p.hp-m.dmg*(true&&!e.type.opus?EDMG:1));p.hurtN++;rumble(m.knock?.7:.5,m.knock?.8:.6,m.knock?150:80);p.hurtT=90;resetCombo();p.chainT=0;p.linked=false;p.mv=null
+ p.hp=max(0,p.hp-m.dmg*(!e.type.opus?EDMG:TESTB?OPOPEN.dmg:1));p.hurtN++;rumble(m.knock?.7:.5,m.knock?.8:.6,m.knock?150:80);p.hurtT=90;resetCombo();p.chainT=0;p.linked=false;p.mv=null
  p.face=-dir||p.face
  // 민첩성 훈련: 넘어질 공격을 맞아도 확률로 낙법 (몸을 추스르고 바로 선다)
  if((m.knock||p.hurtN>=3||p.y>0)&&p.hp>0&&!INPUT2&&random()<GROW.ukemi[trLv('agi')-1]){p.hurtN=0;recStart(p,'upper');setSt(p,'hurt');p.inv=max(p.inv,30);say('낙법!',45);fxDashLines(p,.3,20);return}
@@ -1045,7 +1053,7 @@ function updEnemy(e,i){
    if(!e.hitDone&&!e.evaded&&p.inv<=0&&!['down','getup','fall'].includes(p.st)&&abs(dz)<=TUNE.zr){
     if(overlap(boxWorld(e,m.box),hurtWorld(p))){e.hitDone=true;if(m.hitSnd)sfx(m.hitSnd,1);hurtPlayer(e,m.rehit&&e.pt>=m.rehit?{...m,...m.h2}:m)}
    }
-   if(e.pt>=seqLen(m.act)){e.ph='rec';e.pt=0;if(t.opus&&!e.hitDone&&m.dmg)fxTag(e,'빈틈!','#7fe9ff')}
+   if(e.pt>=seqLen(m.act)){e.ph='rec';e.pt=0;if(t.opus&&!e.hitDone&&m.dmg){fxTag(e,'빈틈!','#7fe9ff');opOpen(e,OPOPEN.whiff)}}
   }else if(e.ph==='rec'){
    e.vx*=.75
    if(e.pt>=seqLen(m.rec)){
@@ -1207,7 +1215,8 @@ function ctrPush(e,m,dir,hx,hy){
 function weaveTarget(){const p=G.p;return G.ents.filter(e=>inWindow(e)&&abs(e.x-p.x)<300&&abs(e.z-p.z)<TUNE.zr+30).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x))[0]||null}
 function weaveCounter(e){const p=G.p
  if(INPUT2&&e.type.boss){e.wcN=G.tick-(e.wcT??-999)<DMG.weaveRead.window?(e.wcN||0)+1:1;e.wcT=G.tick
-  if(e.wcN>=DMG.weaveRead.n){fxTag(e,'읽혔다!','#ffd27a');e.cd=0;e.wcRead=1;return}}  // 보스는 같은 위빙을 연달아 당하면 읽어낸다: 보상 없음, 바로 반격
+  if(e.wcN>=DMG.weaveRead.n){fxTag(e,'읽혔다!','#ffd27a');e.cd=0;e.wcRead=1;return}}
+ opOpen(e,OPOPEN.ctr)  // 보스는 같은 위빙을 연달아 당하면 읽어낸다: 보상 없음, 바로 반격
  e.evaded=true;p.face=sign(e.x-p.x)||p.face;p.inv=max(p.inv,34);p.wc={e,t:0};p.cd=0;if(true)G.evG=G.tick+EVG
  G.perfect++;G.slow=24;gainExp(8);addStyle('dodge',4);G.comboT=110;p.sp=min(100,p.sp+TUNE.spPerfect)
  say('위빙 카운터!',60);rumble(.3,.7,120);G.flashC={c:'255,170,210',t:12,T:12};fxSpeed(.6);sound('ok');if(G.prac)pracMark('counter')}
