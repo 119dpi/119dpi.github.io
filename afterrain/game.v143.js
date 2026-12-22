@@ -2884,8 +2884,8 @@ const OPUS_TALK=[
  {speaker:'오수진',id:'OPUS',img:'img/opus/talk0.v1.jpg',text:'학교가 좀 시끄럽더니… 넌 누구야? 처음 보는 얼굴인데.'},
  {speaker:'솔',id:'SOL',img:'img/opus/talk1.v1.jpg',text:'작년, 이 옥상에서 떨어진 애. 그날 일, 알고 있지?'},
  {speaker:'오수진',id:'OPUS',img:'img/opus/talk2.v1.jpg',text:'글쎄..? 날 굴복시키면 생각날 거 같기도 하고?'}]
-// 테스트판: 원래 오수진 그림을 새 원화 톤으로 보정한 판 (talk0 소파, talk2 얼굴)
-if(TESTB)OPUS_TALK.forEach(d=>d.img=d.img.replace(/talk([02])\.v1/,'talk$1.v4'))
+// 테스트판: 사용자가 다시 그린 오수진 v2 (talk0 소파, talk2 얼굴), 톤 보정판
+if(TESTB)OPUS_TALK.forEach(d=>d.img=d.img.replace(/talk([02])\.v1/,'talk$1.v5'))
 // 엔딩 (확정 대본 v3 수정판, 9장: end4·5·6 그림 뺌, end8은 대사 없이 짧게)
 const OPUS_END=[{"speaker": "오수진", "id": "OPUS", "img": 0, "text": "너 재밌네. 내 앞까지 운 좋게 온 건 아니구나."}, {"speaker": "오수진", "id": "OPUS", "img": 1, "text": "그런데… 그 전투 스타일… 설마… 그 여자랑 무슨 관계지?"}, {"speaker": "솔", "id": "SOL", "img": 2, "text": "당신이 알 바 아니야.", "text2": "그날 옥상에 함께 있었던 거, 당신이지?"}, {"speaker": "오수진", "id": "OPUS", "img": 3, "text": "글쎄? 말했을 텐데. 질문은 날 굴복시킨 뒤에 하라고."}, {"speaker": "오수진", "id": "OPUS", "img": 7, "text": "오늘은 더 이상 지겨우니, 날 굴복시킬 자신 있을 때 다시 도전해 봐."}, {"speaker": "", "id": "", "img": 8, "text": "", "kind": "reveal", "auto": 75}, {"speaker": "솔", "id": "SOL", "img": 9, "text": "기다려!!"}, {"speaker": "솔", "id": "SOL", "img": 10, "text": "!!!!!!!?"}, {"speaker": "", "id": "", "img": 11, "text": "", "kind": "reveal"}, {"speaker": "", "id": "", "img": 11, "text": "에피소드 01 끝", "kind": "title", "sub": "잘못된 옥상의 진실"}].map(d=>({...d,img:`img/opus/end${d.img}.v${d.img===9?2:1}.jpg`}))
 const OPIMG={}
