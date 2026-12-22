@@ -470,7 +470,7 @@ function animFrame(set,name,t){let seq=ANIMS[set][name]||ANIMS[set].idle,L=seqLe
 function say(t,d=70){G.say=t;G.sayT=d}
 function trail(o,frame,sheet,metaKey){if(G.tick%2)return;G.fx.push({k:'trail',x:o.x,z:o.z,y:o.y,face:o.face,frame,sheet,meta:metaKey,t:.2})}
 // 대시 속도선 (Tempest 팩 dash: 몸 뒤로 분홍·하늘색 가는 선 28개, lighter)
-function fxTag(e,t,c){G.fx.push({k:'tag',x:e.x,z:e.z,y:e.y,t:.7,T:.7,txt:t,c})}
+function fxTag(e,t,c){if(TESTB)G.fx=G.fx.filter(o=>!(o.k==='tag'&&o.e===e));G.fx.push({k:'tag',e,x:e.x,z:e.z,y:e.y,t:.7,T:.7,txt:t,c})} // 테스트판: 한 캐릭터 머리 위 글자는 하나만 (새 글자가 이전 글자를 바꾼다)
 function fxDashLines(o,life=.3,n=28,spread=320){G.fx.push({k:'dashl',x:o.x,z:o.z,y:o.y,face:o.face,t:life,T:life,n,spread,seed:floor(rand(0,500))})}
 
 // ── 새 게임 / 구역 ──
@@ -1668,11 +1668,11 @@ function shDmg(e,dmg,key){const c=shCfg(e);if(!c)return dmg;if(e.sh==null)e.sh=s
  if(p.ctr&&key==='rush')a+=c.ctr
  if(p.wcJab)a+=c.wjab
  e.sh=max(0,e.sh-a);e.shT=G.tick
- if(e.sh<=0){G.shN=(G.shN||0)+1;e.shB=G.tick+c.brk;e.opOpen=0;e.opHits=0;e.bal=0;say('브레이크!',80);fxTag(e,'쉴드 붕괴','#7fe9ff');fxBeat(1.4);rumble(1,.8,320);sfx('kick3',1);G.flashC={c:'127,233,255',t:16,T:16};G.slow=max(G.slow||0,20)
+ if(e.sh<=0){G.shN=(G.shN||0)+1;e.shB=G.tick+c.brk;e.opOpen=0;e.opHits=0;e.bal=0;say('브레이크!',80);G.fx=G.fx.filter(o=>!(o.k==='tag'&&o.e===e));fxBeat(1.4);rumble(1,.8,320);sfx('kick3',1);G.flashC={c:'127,233,255',t:16,T:16};G.slow=max(G.slow||0,20)
   if(!['fall','down'].includes(e.st)){setSt(e,'hurt');e.stun=40;e.ph=null}}
  return dmg*c.hpUp}
 function shTick(e){const c=shCfg(e);if(!c||e.hp<=0||e.draw)return;if(e.sh==null)e.sh=shMax(e)
- if(!e.rage&&e.hp<=e.maxhp*c.rage){e.rage=1;e.sh=min(e.sh,c.rageMax);say('광폭!',90);fxTag(e,'광폭!','#ff5c7a');sound('warn');G.flashC={c:'255,70,110',t:20,T:20};fxBeat(1.2);rumble(.8,.8,300)}
+ if(!e.rage&&e.hp<=e.maxhp*c.rage){e.rage=1;e.sh=min(e.sh,c.rageMax);say('광폭!',90);sound('warn');G.flashC={c:'255,70,110',t:20,T:20};fxBeat(1.2);rumble(.8,.8,300)}
  if(shBroken(e)&&['idle','walk','guard'].includes(e.st)){setSt(e,'hurt');e.hk='stagger';e.stun=e.shB-G.tick;e.vx=0;e.ph=null}
  if(e.shB&&G.tick>=e.shB){e.shB=0;e.sh=shMax(e);const p=G.p,d=sign(p.x-e.x)||-e.face
   fxTag(e,'쉴드 회복','#9fd8ff');fxBeat(1.1);sfx('kick1',.9);fxImpact(e.x,GY+e.z-110,0,1.3,d)
@@ -2091,13 +2091,13 @@ function hud(){
  }
  if(G.training>0){box(337,147,606,71,'#0a162bf2',6,lemon,2);txt('지금!   '+(p.face>0?'←  ←':'→  →')+'   뒤로 두 번',640,172,25,lemon);prose('발밑 게이지가 끝(금색)에 닿을 때 백대쉬하면 카운터, A를 누르면 위빙으로 붙어서 잽.',640,200,17,paper,'center')}
  if(G.go>0&&G.go%40<26){push();move(1120+sin(G.tick/6)*8,330);for(let i=0;i<2;i++){path([i*34,-38,38+i*34,0,i*34,38],navy,20);path([i*34,-38,38+i*34,0,i*34,38],lemon,12)}pop();txt('GO',1150,268,40,lemon,'center',8,navy,'Impact')}
- if(G.sayT>0||G.intro>0){
+ if((G.sayT>0||G.intro>0)&&!window.MOCKUI){
   let t=G.sayT>0?G.say:(STAGES[G.stage]?.ep2?'':'0'+(G.stage+1)+'  /  ')+chapters[G.stage]
   push();move(640,229);ctx.transform(1,0,-.13,1,0,0);box(-300,-36,600,72,gradient(-300,0,300,0,'#150e2c00',navy,navy,navy,'#150e2c00'));txt(t,0,1,40,lemon,'center',2,lemon);pop()
  }
  const K=a=>keyLabel(BIND.k[a]);let keysHelp=[[K('left')+' '+K('up')+' '+K('down')+' '+K('right'),'이동'],[K('punch'),'펀치'],[K('kick'),'킥'],[K('jump'),'점프'],[K('right')+K('right'),'대시'],[K('left')+K('left'),'백스텝'],[BIND.k.spin?K('spin'):K('punch')+'+'+K('kick'),'회오리'],[K('list'),'콤보'],['H','조작법']]
- box(0,684,1280,36,gradient(0,684,0,720,'#130d3300','#130d33da'))
- let x=70;for(let [k,t] of keysHelp){let w=k.length>5?86:k.length>1?50:28;box(x,690,w,24,cream,5);txt(k,x+w/2,702,15,navy);txt(t,x+w+8,702,15,'white','left',3);x+=w+86}
+ if(!window.MOCKUI){box(0,684,1280,36,gradient(0,684,0,720,'#130d3300','#130d33da'))
+ let x=70;for(let [k,t] of keysHelp){let w=k.length>5?86:k.length>1?50:28;box(x,690,w,24,cream,5);txt(k,x+w/2,702,15,navy);txt(t,x+w+8,702,15,'white','left',3);x+=w+86}}
  if(G.cutin>0)cutIn((46-G.cutin)/60)
 }
 const ceil=Math.ceil
