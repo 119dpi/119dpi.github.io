@@ -2019,7 +2019,7 @@ function world(){
  if(G.flashC){const k=G.flashC.t/G.flashC.T;box(0,0,W,H,`rgba(${G.flashC.c},${(.32*k).toFixed(3)})`)}
 }
 function drawFx(){
- for(let f of G.fx){if(f.k==='impact')drawImpact(f);else if(f.k==='splash')drawSplash(f);else if(f.k==='dashl')drawDashLines(f);else if(f.k==='tag'){const u=1-f.t/f.T;push();ctx.globalAlpha=min(1,(1-u)*2);txt(f.txt,f.x-G.cam,GY+f.z-f.y-230-u*30,24,f.c,'center',5,navy);pop()}}
+ for(let f of G.fx){if(f.k==='impact')drawImpact(f);else if(f.k==='zap')drawZap(f);else if(f.k==='splash')drawSplash(f);else if(f.k==='dashl')drawDashLines(f);else if(f.k==='tag'){const u=1-f.t/f.T;push();ctx.globalAlpha=min(1,(1-u)*2);txt(f.txt,f.x-G.cam,GY+f.z-f.y-230-u*30,24,f.c,'center',5,navy);pop()}}
 }
 function drawDashLines(f){
  const u=1-f.t/f.T,a=sin(PI*min(1,u*1.6))*(1-u*.4),sc=FXSC,frand2=i=>frand(i+f.seed)
@@ -2306,9 +2306,26 @@ function fxSpeed(s=1,len=18){G.speed={t:0,len,s}}
 function fxHit(key,hx,hy,dir,big,kind){
  const r=(HITR[key]||(big?1.1:.75))*(kind==='k'?1.2:kind==='p'?.85:1)
  fxImpact(hx,hy,HITA[key]??-.1,r,dir,{i:key==='k7'||key==='aaxe'?6:undefined})
+ if(FIT.fx==='zap'&&(kind||atkKind(key))==='p')fxZap(hx,hy,r,dir)
  sfx(HITSND[key]||(big?'kick2':'kick0'),.95)
  fxBeat(r)
  if(SPEEDK[key])fxSpeed(SPEEDK[key])
+}
+// 전격 (커스터마이징 '주먹 → 전격'): 닿은 자리에서 번개 줄기가 퍼진다. 그림뿐이고 판정과 무관
+function fxZap(x,y,r,face){G.fx.push({k:'zap',x,y,r,face,t:20/60,T:20/60,seed:floor(rand(0,300))})}
+function drawZap(f){
+ const d=(f.T-f.t)*60,u=d/20;if(u<0||u>=1)return
+ const n=4+round(f.r*3),sd=f.seed+floor(d/3)*17,R=(40+f.r*34)*(.55+.45*min(1,d/5)),B=[]
+ for(let i=0;i<n;i++){
+  if(u>.45&&frand(sd+i*5)<u-.2)continue // 뒤로 갈수록 줄기가 줄어든다
+  const a=(i/n+frand(f.seed+i)*.12)*FXT,L=R*(.6+.6*frand(sd+i*7)),dx=cos(a),dy=sin(a)*.85,P=[[0,0]]
+  for(let j=1;j<=5;j++){const o=j===5?0:(frand(sd+i*31+j*3)-.5)*L*.34,q=L*j/5;P.push([dx*q-dy*o,dy*q+dx*o])}
+  B.push(P);if(i%2===0){const m=P[3],g=a+(frand(sd+i)<.5?-.8:.8),l=L*.34;B.push([m,[m[0]+cos(g)*l*.5+4,m[1]+sin(g)*l*.5-4],[m[0]+cos(g)*l,m[1]+sin(g)*l]])}
+ }
+ // 줄기는 끝으로 갈수록 가늘다
+ const go=(w,c)=>{ctx.strokeStyle=c;for(let j=1;j<=5;j++){ctx.lineWidth=w*(1.15-j*.19);ctx.beginPath();for(const P of B)if(P[j]){ctx.moveTo(P[j-1][0],P[j-1][1]);ctx.lineTo(P[j][0],P[j][1])}ctx.stroke()}}
+ ctx.save();ctx.translate(f.x-G.cam,f.y);ctx.lineCap='round';ctx.globalAlpha=u<.6?1:(1-u)/.4
+ go(7,'#6db6ff');go(3.4,'#f4fbff');ctx.restore()
 }
 // 카메라: 영상의 흔들림(감쇠 진동)·섬광
 function camFx(){
@@ -3472,16 +3489,18 @@ function ep2Clear(){const next=G.stage+1,p=G.p;p.hp=min(p.max,p.hp+25)
  storyPlay(['E2-END'],()=>{saveClear();home()})}
 // ───────────────────────── 솔 차림 (캐릭터 커스터마이징 BETA) ─────────────────────────
 // 맨다리 + 운동화 시트 위에 다리·신발 레이어(img/fit/<시트>.<이름>.v1.webp)를 겹쳐 시트를 다시 만든다
-const FIT={hair:'pink',skirt:'gray',leg:'bare',shoe:'sneak'}
-const FITHAIR=[['pink','분홍','#d3a0ab'],['hairk','검정','#4a424e'],['hairb','갈색','#92684c'],['hairy','금발','#e4c68a'],['hairs','은발','#b0b6cc'],['hairu','파랑','#627eb2'],['hairp','금발+분홍','linear-gradient(150deg,#e8ca8c 48%,#ee97b2 72%)']]
-const FITSKIRT=[['gray','회색','#57505c'],['skirtn','남색','#3e4e7a'],['skirtw','와인색','#703442'],['skirtg','초록','#3a6254'],['skirtp','하늘색 체크','linear-gradient(90deg,#84406f 0 2px,#0000 2px) 5px 0/9px 100%,linear-gradient(#84406f 0 2px,#0000 2px) 0 5px/100% 9px,#7eb0e0']]
+const FIT={hair:'pink',skirt:'gray',leg:'bare',shoe:'sneak',fx:'none'}
+const FITHAIR=[['pink','분홍','#d3a0ab'],['hairk','검정','#4a424e'],['hairb','갈색','#92684c'],['hairr','적갈색','#ac6242'],['hairy','금발','#e4c68a'],['hairs','은발','#b0b6cc'],['hairu','파랑','#627eb2'],['hairp','금발+분홍','linear-gradient(150deg,#e8ca8c 48%,#ee97b2 72%)']]
+const FITSKIRT=[['gray','회색','#57505c'],['skirtn','남색','#3e4e7a'],['skirtw','와인색','#703442'],['skirtg','초록','#3a6254'],['skirtp','하늘색 체크','linear-gradient(90deg,#84406f 0 2px,#0000 2px) 5px 0/9px 100%,linear-gradient(#84406f 0 2px,#0000 2px) 0 5px/100% 9px,#7eb0e0'],['skirtb','남색 체크','linear-gradient(90deg,#c4864e 0 2px,#0000 2px) 5px 0/9px 100%,linear-gradient(#c4864e 0 2px,#0000 2px) 0 5px/100% 9px,#3c4870']]
 // 치마 색에 맞춰 리본·머리핀·재킷 선·운동화 밑창·긴 양말 띠도 같은 계열로 바뀐다 (회색 치마 = 원래 청록)
-const FITACC={skirtn:'n',skirtw:'w',skirtg:'g',skirtp:'p'}
+const FITACC={skirtn:'n',skirtw:'w',skirtg:'g',skirtp:'p',skirtb:'r'}
 // 한 번에 입히는 세트
-const FITSETS=[['base','기본','#d3a0ab',{hair:'pink',skirt:'gray',leg:'bare',shoe:'sneak'}],['sky','하늘색 체크','linear-gradient(#e8ca8c 34%,#7eb0e0 34% 68%,#54332a 68%)',{hair:'hairp',skirt:'skirtp',leg:'crew',shoe:'loaferd'}]]
-const FITLEG=[['bare','맨다리','#ecc8bb'],['mid','커피색 스타킹','#9d7e6f'],['dark','진한 스타킹','#745a4e'],['black','검정 스타킹','#2b2830'],['crew','짧은 양말','linear-gradient(#ecc8bb 62%,#3e3940 62%)'],['knee','니삭스','linear-gradient(#ecc8bb 32%,#3e3940 32%)'],['kneet','긴 양말 (띠)','linear-gradient(#ecc8bb 20%,#62b8b0 20% 36%,#3e3940 36%)'],['loose','토시양말','repeating-linear-gradient(#eae7e8 0 5px,#b9b3c0 5px 7px)']]
+const FITSETS=[['base','기본','#d3a0ab',{hair:'pink',skirt:'gray',leg:'bare',shoe:'sneak',fx:'none'}],['sky','하늘색 체크','linear-gradient(#e8ca8c 34%,#7eb0e0 34% 68%,#54332a 68%)',{hair:'hairp',skirt:'skirtp',leg:'crew',shoe:'loaferd',fx:'none'}],['navy','남색 체크','linear-gradient(#ac6242 34%,#3c4870 34% 68%,#8a5638 68%)',{hair:'hairr',skirt:'skirtb',leg:'calf',shoe:'loafer',fx:'zap'}]]
+const FITLEG=[['bare','맨다리','#ecc8bb'],['mid','커피색 스타킹','#9d7e6f'],['dark','진한 스타킹','#745a4e'],['black','검정 스타킹','#2b2830'],['crew','짧은 양말','linear-gradient(#ecc8bb 62%,#3e3940 62%)'],['calf','무릎 아래 양말','linear-gradient(#ecc8bb 46%,#383e5c 46%)'],['knee','니삭스','linear-gradient(#ecc8bb 32%,#3e3940 32%)'],['kneet','긴 양말 (띠)','linear-gradient(#ecc8bb 20%,#62b8b0 20% 36%,#3e3940 36%)'],['loose','토시양말','repeating-linear-gradient(#eae7e8 0 5px,#b9b3c0 5px 7px)']]
 const FITSHOE=[['sneak','흰 운동화','#f1eef2'],['loaferb','검정 구두','linear-gradient(135deg,#2a2530 38%,#d9d6e4 48%,#2a2530 58%)'],['loaferd','진한 갈색','#54332a'],['loafer','밝은 갈색','#8a5638']]
-try{const o=JSON.parse(localStorage.getItem('afterrain-fit')||'{}');if(FITHAIR.some(a=>a[0]===o.hair))FIT.hair=o.hair;if(FITSKIRT.some(a=>a[0]===o.skirt))FIT.skirt=o.skirt;if(FITLEG.some(a=>a[0]===o.leg))FIT.leg=o.leg;if(FITSHOE.some(a=>a[0]===o.shoe))FIT.shoe=o.shoe}catch{}
+// 주먹이 맞을 때 보이는 효과 (공격력·판정은 그대로)
+const FITFX=[['none','기본','radial-gradient(#ffe2a8 30%,#f08a4a 70%)'],['zap','전격','radial-gradient(#fff 24%,#7fc4ff 62%,#3a6ad0)']]
+try{const o=JSON.parse(localStorage.getItem('afterrain-fit')||'{}');if(FITHAIR.some(a=>a[0]===o.hair))FIT.hair=o.hair;if(FITSKIRT.some(a=>a[0]===o.skirt))FIT.skirt=o.skirt;if(FITLEG.some(a=>a[0]===o.leg))FIT.leg=o.leg;if(FITSHOE.some(a=>a[0]===o.shoe))FIT.shoe=o.shoe;if(FITFX.some(a=>a[0]===o.fx))FIT.fx=o.fx}catch{}
 const FITSH=['sol','solk','solc','solr','solj','solf','solu','soln','solv'],FITK=['side','chain','spin','sky','air']
 const FITURL={}
 if(BARE){FITSH.forEach(k=>FITURL[k]=IMG[k].src);FITK.forEach(k=>FITURL[k]=KART[k].src);FITURL.hudFace=IMG.hudFace.src;for(const k of ['ready','down'])FITURL[k]='img/ep2/'+k+'.v2.webp'}
@@ -3542,10 +3561,10 @@ function fitDraw(g,w,h,pose,t){
 }
 function fitPanel(){
  if(!BARE)return null
- return {rows:[{id:'set',name:'세트',items:FITSETS},{id:'hair',name:'머리',items:FITHAIR,cols:4},{id:'skirt',name:'치마',items:FITSKIRT},{id:'leg',name:'다리',items:FITLEG},{id:'shoe',name:'신발',items:FITSHOE,cols:4}],poses:[['idle','서기'],['walk','걷기'],['kick','옆차기']],
+ return {rows:[{id:'set',name:'세트',items:FITSETS},{id:'hair',name:'머리',items:FITHAIR,cols:4},{id:'skirt',name:'치마',items:FITSKIRT},{id:'leg',name:'다리',items:FITLEG},{id:'shoe',name:'신발',items:FITSHOE,cols:4},{id:'fx',name:'주먹',items:FITFX,cols:4}],poses:[['idle','서기'],['walk','걷기'],['kick','옆차기']],
   get:id=>id==='set'?(FITSETS.find(a=>Object.keys(a[3]).every(k=>FIT[k]===a[3][k]))||[])[0]:FIT[id],
-  open:()=>['base','cut',...['n','w','g','p'].flatMap(a=>['ac'+a,'bd'+a]),...FITHAIR.slice(1).map(a=>a[0]),...FITSKIRT.slice(1).map(a=>a[0]),...FITLEG.slice(1).map(a=>a[0]),...FITSHOE.slice(1).map(a=>a[0])].forEach(fitPv),
-  set:(id,v)=>{if(id==='set')Object.assign(FIT,FITSETS.find(a=>a[0]===v)[3]);else FIT[id]=v;fitSave();clearTimeout(fitT);return new Promise((ok,no)=>{fitT=setTimeout(()=>fitApply().then(ok,no),250)})},
+  open:()=>['base','cut',...['n','w','g','p','r'].flatMap(a=>['ac'+a,'bd'+a]),...FITHAIR.slice(1).map(a=>a[0]),...FITSKIRT.slice(1).map(a=>a[0]),...FITLEG.slice(1).map(a=>a[0]),...FITSHOE.slice(1).map(a=>a[0])].forEach(fitPv),
+  set:(id,v)=>{if(id==='set')Object.assign(FIT,FITSETS.find(a=>a[0]===v)[3]);else FIT[id]=v;fitSave();if(id==='fx')return Promise.resolve();clearTimeout(fitT);return new Promise((ok,no)=>{fitT=setTimeout(()=>fitApply().then(ok,no),250)})},
   draw:fitDraw}
 }
 // ───────────────────────── 이야기 · 메뉴 (데모의 장면을 그대로 옮김) ─────────────────────────
