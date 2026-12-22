@@ -86,7 +86,7 @@ footer .actions{display:flex;gap:12px}
 .primary img{filter:brightness(.19)}
 .action:hover,.action.nav,.action:focus-visible{filter:brightness(1.2);background:white}
 .action:active{transform:translateY(2px)}
-#feedback{margin-right:auto;color:#ffd2e3;font-size:15px;max-width:500px}
+#feedback{word-break:keep-all;margin-right:auto;color:#ffd2e3;font-size:15px;max-width:500px}
 #veil{position:absolute;inset:0;background:#050916b8;display:grid;place-items:center}
 .modal{width:485px;padding:35px;text-align:center;border:1px solid #f2c2da;border-radius:9px;background:linear-gradient(135deg,#27304e,#111a30);box-shadow:0 14px 50px #0007}
 .modal h3{font:26px Diph,Petal;margin:0;color:#ffd8e7}
@@ -96,9 +96,8 @@ footer .actions{display:flex;gap:12px}
 .rumble{animation:buzz .105s linear 4}
 @media(prefers-reduced-motion:reduce){.rumble{animation:none}}
 
-#fitopen{margin:0 22px 0 auto;height:42px;padding:0 18px;font-size:16px;border:1px solid #f2c2da;color:#ffe3ec;background:#3a2c49}
-#fitopen b{font-weight:600}
-header em{font:700 13px Arial,sans-serif;letter-spacing:1px;color:#34182c;background:var(--pink);border-radius:4px;padding:3px 7px}
+#fitopen{width:auto;padding:0 18px;gap:10px;white-space:nowrap}
+header em,#fitopen em{font:700 13px Arial,sans-serif;letter-spacing:1px;color:#34182c;background:var(--pink);border-radius:4px;padding:3px 7px}
 .fitbody{display:grid;grid-template-columns:470px 1fr;gap:44px;padding:0 44px;height:540px}
 .fitpv{position:relative;display:flex;flex-direction:column;align-items:center}
 .fitpv:after{content:"";position:absolute;right:0;top:0;height:483px;border-right:1px solid var(--line)}

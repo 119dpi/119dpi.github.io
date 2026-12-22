@@ -38,10 +38,10 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  const levels=[['fx','효과음','effect'],['rain','빗소리','rain'],['music','음악','music']]
  const label=(n,t)=>'<span class="label">'+img(n)+t+'</span>'
  const toggle=(id,t)=>'<button class="switch" role="switch" data-toggle="'+id+'">'+t+img('switch-on')+'</button>'
- dom.innerHTML=`<link rel="stylesheet" href="${root}settings.css?v=8"><div class="shade"></div>
+ dom.innerHTML=`<link rel="stylesheet" href="${root}settings.css?v=9"><div class="shade"></div>
  <div class="shell" role="dialog" aria-modal="true" aria-labelledby="ar-heading">
  <div class="basic">
- <header><div class="line">${img('sakura')}<h1 id="ar-heading">설정</h1><i>Settings</i></div>${custom?'<button id="fitopen"><b>캐릭터 커스터마이징</b><em>BETA</em></button>':''}<button id="dismiss">닫기 <kbd>Esc</kbd></button></header>
+ <header><div class="line">${img('sakura')}<h1 id="ar-heading">설정</h1><i>Settings</i></div><button id="dismiss">닫기 <kbd>Esc</kbd></button></header>
  <article>
  <section class="audio">
  <div class="between"><h2>사운드</h2>${toggle('mute','전체 음소거')}</div>
@@ -58,7 +58,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  ${actionIcons.map((icon,i)=>'<div class="row"><div class="bindlabel">'+img(icon)+names[i+4]+'</div><button class="cell" data-key="'+(i+4)+'"></button><button class="cell" data-pad="'+i+'"></button></div>').join('')}
  </section>
  </article>
- <footer><button class="base" id="reset">${img('reset')}기본값 복원</button><span id="feedback" role="status"></span><div class="actions"><button class="action" id="cancel">취소</button><button class="action primary" id="save">${img('check')}적용</button></div></footer>
+ <footer><button class="base" id="reset">${img('reset')}기본값 복원</button><span id="feedback" role="status"></span><div class="actions">${custom?'<button class="action" id="fitopen">캐릭터 커스터마이징<em>BETA</em></button>':''}<button class="action" id="cancel">취소</button><button class="action primary" id="save">${img('check')}적용</button></div></footer>
  </div>
  ${custom?`<div class="fitv" hidden>
  <header><div class="line">${img('sakura')}<h1>캐릭터 커스터마이징</h1><em>BETA</em></div><button id="fitback">설정으로 <kbd>Esc</kbd></button></header>
