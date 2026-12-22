@@ -39,7 +39,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  const levels=[['fx','효과음','effect'],['rain','빗소리','rain'],['music','음악','music']]
  const label=(n,t)=>'<span class="label">'+img(n)+t+'</span>'
  const toggle=(id,t)=>'<button class="switch" role="switch" data-toggle="'+id+'">'+t+img('switch-on')+'</button>'
- dom.innerHTML=`<link rel="stylesheet" href="${root}settings.css?v=14"><div class="shade"></div>
+ dom.innerHTML=`<link rel="stylesheet" href="${root}settings.css?v=15"><div class="shade"></div>
  <div class="shell" role="dialog" aria-modal="true" aria-labelledby="ar-heading">
  <div class="basic">
  <header><div class="line">${img('sakura')}<h1 id="ar-heading">설정</h1><i>Settings</i></div><button id="dismiss">닫기 <kbd>Esc</kbd></button></header>
@@ -134,7 +134,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
   $('#fitopen').onclick=()=>fitView(true);$('#fitback').onclick=()=>fitView(false)
   for(const b of $$('[data-fit]'))b.onclick=()=>fitPick(b.dataset.fit,b.dataset.v)
   for(const b of $$('[data-pose]'))b.onclick=()=>{pose=b.dataset.pose;poseT=performance.now();fitMarks()}
-  $('#fitcv').onclick=e=>{const r=e.target.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;if(y>.83)fitNext('shoe');else if(y>.56)fitNext('leg');else if(y>.42&&custom.rows.some(r=>r.id==='skirt'))fitNext('skirt');else if(y<.3&&custom.rows.some(r=>r.id==='hair'))fitNext('hair')}
+  $('#fitcv').onclick=e=>{const r=e.target.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;if(y>.83)fitNext('shoe');else if(y>.56)fitNext('leg');else if(y>.42&&custom.rows.some(r=>r.id==='skirt'))fitNext('skirt');else if(y>.24&&y<=.42&&custom.rows.some(r=>r.id==='jacket'))fitNext('jacket');else if(y<.3&&custom.rows.some(r=>r.id==='hair'))fitNext('hair')}
  }
  function rebind(type,i){
  const kb=type==='keys',name=names[kb?i:i+4]
