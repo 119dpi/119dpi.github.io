@@ -3387,13 +3387,15 @@ const TMENU=[['story',()=>startStory()],['cont',()=>continueGame()],['practice',
 if(TESTB)TMENU[0][1]=()=>{EPSEL.on=true;EPSEL.i=0;EPSEL.t=time}
 const EPSEL={on:false,i:0,t:0,fight:false,items:[['에피소드 01','잘못된 옥상의 진실',()=>startStory()],['에피소드 02','테스트 중',()=>startEp2()],['전투 고르기','스테이지·보스전 바로 시작',()=>{EPSEL.on=true;EPSEL.fight=true;EPSEL.i=0;EPSEL.t=time}]]}
 // 테스트판 (사용자: 테스트할 게 많은데 일일이 스테이지 깨면서 갈 수 없다): 스테이지·보스전으로 바로. 능력치는 거기까지 보통 진행했을 때와 비슷하게 (포인트 0/3/6/7)
-const FSEL=[['1-1 옥상 입구','잡몹부터',0,0],['보스 · 소지현','1-1 보스 구간 바로',0,'boss'],['1-2 옥상 서편','잡몹부터',1,0],['보스 · 우나현','1-2 보스 구간 바로',1,'boss'],
- ['보스 · 우나현 + 소지현','1 대 2',2,0],['보스 · 오수진','대화 없이 바로',3,0],['에피소드 2 · 2-1 복도','오프닝 없이',4,0],['에피소드 2 · 2-2 계단참','',5,0],['에피소드 2 · 2-3 소각장','',6,0]]
+// 보스전은 진입 스토리부터 (사용자): 소지현 S1-1·2, 우나현 S2-1, 1 대 2 S3-1, 오수진 B1~B3 → 대화 → 소파 등장
+const FSEL=[['1-1 옥상 입구','잡몹부터',0,0],['보스 · 소지현','진입 대화부터',0,'boss',['S1-1','S1-2']],['1-2 옥상 서편','잡몹부터',1,0],['보스 · 우나현','진입 대화부터',1,'boss',['S2-1']],
+ ['보스 · 우나현 + 소지현','진입 대화부터',2,0,['S3-1']],['보스 · 오수진','진입 대화·등장부터',3,0,['B1','B2','B3']],['에피소드 2 · 2-1 복도','오프닝 없이',4,0],['에피소드 2 · 2-2 계단참','',5,0],['에피소드 2 · 2-3 소각장','',6,0]]
 const FPTS=[0,3,6,7]
-function fightGo([,,n,part]){narrative=true;newRun();const p=G.p
+function fightGo([,,n,part,story]){narrative=true;newRun();const p=G.p
  if(n<4){const k=FPTS[n],o=['str','vit','agi'];for(let i=0;i<k;i++)p.tr[o[i%3]]++;p.lv=1+k;p.pts=0;growApply(p,true)}
- if(n===3)OPUS.ok=true;beginStage(n);OPUS.ok=false;G.lesson=false
+ const go=()=>{beginStage(n);G.lesson=false
  if(part==='boss'){const s=stageDef(),bi=s.waves.findIndex(w=>w.boss);if(bi>0){G.waveIdx=bi;G.wave=null;const at=s.waves[bi].at;G.cam=at;G.p.x=at+640}}}
+ if(story)storyPlay(story,go);else go()}
 function epSelKey(k){const L=EPSEL.fight?FSEL:EPSEL.items,n=L.length
  if(k==='ArrowUp'||k==='KeyW'||k==='ArrowLeft'){EPSEL.i=(EPSEL.i+n-1)%n;sfx('j-step-19',.5);return}
  if(k==='ArrowDown'||k==='KeyS'||k==='ArrowRight'){EPSEL.i=(EPSEL.i+1)%n;sfx('j-step-19',.5);return}
