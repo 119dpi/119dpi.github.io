@@ -3454,7 +3454,7 @@ function ep2Clear(){const next=G.stage+1,p=G.p;p.hp=min(p.max,p.hp+25)
 // ───────────────────────── 솔 차림 (캐릭터 커스터마이징 BETA) ─────────────────────────
 // 맨다리 + 운동화 시트 위에 다리·신발 레이어(img/fit/<시트>.<이름>.v1.webp)를 겹쳐 시트를 다시 만든다
 const FIT={leg:'bare',shoe:'sneak'}
-const FITLEG=[['bare','맨다리','#ecc8bb'],['mid','커피색 스타킹','#9d7e6f'],['dark','진한 커피색 스타킹','#745a4e'],['black','검정 스타킹','#4a434e']]
+const FITLEG=[['bare','맨다리','#ecc8bb'],['mid','커피색 스타킹','#9d7e6f'],['dark','진한 커피색 스타킹','#745a4e'],['black','검정 스타킹','#4a434e'],['knee','니삭스','linear-gradient(#ecc8bb 32%,#3e3940 32%)'],['loose','토시양말','repeating-linear-gradient(#eae7e8 0 5px,#b9b3c0 5px 7px)']]
 const FITSHOE=[['sneak','흰 운동화','#f1eef2'],['loaferb','검정 구두 (유광)','linear-gradient(135deg,#2a2530 38%,#d9d6e4 48%,#2a2530 58%)'],['loaferd','어두운 갈색 구두','#54332a'],['loafer','밝은 갈색 구두','#8a5638']]
 try{const o=JSON.parse(localStorage.getItem('afterrain-fit')||'{}');if(FITLEG.some(a=>a[0]===o.leg))FIT.leg=o.leg;if(FITSHOE.some(a=>a[0]===o.shoe))FIT.shoe=o.shoe}catch{}
 const FITSH=['sol','solk','solc','solr','solj','solf','solu','soln','solv'],FITK=['side','chain','spin','sky','air']
@@ -3463,9 +3463,11 @@ if(BARE){FITSH.forEach(k=>FITURL[k]=IMG[k].src);FITK.forEach(k=>FITURL[k]=KART[k
 const fitLayers=(f=FIT)=>[f.leg!=='bare'&&f.leg,f.shoe!=='sneak'&&f.shoe].filter(Boolean)
 const fitImg=src=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>no(new Error('fit '+src));i.src=src})
 // 스타킹 그림은 대기 자세(I0~I35)만 다리 바깥 선을 양쪽 1px씩 안으로 줄여 그렸다. cut = 원래 다리 자리를 지우는 틀
-const fitFile=(k,n)=>'img/fit/'+k+'.'+n+(['mid','dark','black'].includes(n)?'.v3':'.v1')+'.webp'
-const fitNames=()=>{const L=fitLayers();return FIT.leg==='bare'?L:['cut',...L]}
-function fitPut(g,n,...a){g.globalCompositeOperation=n==='cut'?'destination-out':n===FIT.leg?'source-over':'source-atop';g.drawImage(...a)}
+const fitFile=(k,n)=>'img/fit/'+k+'.'+n+(FITTIGHT.includes(n)?'.v3':'.v1')+'.webp'
+// 스타킹은 다리 자리를 지우고 새로 그린다. 니삭스는 다리 위에, 토시양말은 신발까지 그린 뒤 맨 위에 겹친다
+const FITTIGHT=['mid','dark','black']
+const fitNames=()=>{const L=fitLayers();return FITTIGHT.includes(FIT.leg)?['cut',...L]:FIT.leg==='loose'?L.reverse():L}
+function fitPut(g,n,...a){g.globalCompositeOperation=n==='cut'?'destination-out':n==='loose'||FITTIGHT.includes(n)?'source-over':'source-atop';g.drawImage(...a)}
 let fitRun=0
 // 시트 하나를 지금 차림으로 다시 그린다 (시트마다 캔버스 하나를 계속 다시 쓴다)
 async function fitSheet(k,run){

@@ -105,9 +105,9 @@ header em{font:700 13px Arial,sans-serif;letter-spacing:1px;color:#34182c;backgr
 #fitcv{width:470px;height:464px;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 .poses{display:flex;gap:10px;margin-top:29px}
 .poses button{height:44px;width:98px;font-size:16px;border:1px solid #5d6886;background:#323c596e}
-.fitopts{display:flex;flex-direction:column;gap:30px;padding-top:26px}
-.chips{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
-.chips button{height:58px;justify-content:flex-start;padding:0 16px;font-size:17px;border:1px solid #5d6886;background:#323c596e;gap:13px}
+.fitopts{display:flex;flex-direction:column;gap:22px;padding-top:20px}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:12px}
+.chips button{height:52px;justify-content:flex-start;padding:0 16px;font-size:17px;border:1px solid #5d6886;background:#323c596e;gap:13px}
 .chips i{width:26px;height:26px;border-radius:50%;border:2px solid #14101f;flex:none}
 .poses button[aria-pressed=true],.chips button[aria-pressed=true]{border-color:var(--pink);background:#5b3a55;color:#fff1f6;box-shadow:inset 0 0 0 1px var(--pink)}
 #fitmsg{margin:0;color:#ffd2e3;font-size:15px;min-height:22px}
