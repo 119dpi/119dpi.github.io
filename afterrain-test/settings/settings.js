@@ -19,7 +19,7 @@ function symbols(n){
  if(n==8||n==9)return btn(padlabels[n],true)
  return padlabels[n].split(' / ').map(a=>btn(a)).join(sep)
 }
-function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApply=()=>{},onClose=()=>{}}={}){
+function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApply=()=>{},onClose=()=>{},custom=null}={}){
  const host=document.createElement('div');host.className='ar-settings'
  parent.append(host);host.hidden=true
  const dom=host.attachShadow({mode:'open'}),$=s=>dom.querySelector(s),$$=s=>[...dom.querySelectorAll(s)]
@@ -38,10 +38,10 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  const levels=[['fx','효과음','effect'],['rain','빗소리','rain'],['music','음악','music']]
  const label=(n,t)=>'<span class="label">'+img(n)+t+'</span>'
  const toggle=(id,t)=>'<button class="switch" role="switch" data-toggle="'+id+'">'+t+img('switch-on')+'</button>'
- dom.innerHTML=`<link rel="stylesheet" href="${root}settings.css"><div class="shade"></div>
+ dom.innerHTML=`<link rel="stylesheet" href="${root}settings.css?v=6"><div class="shade"></div>
  <div class="shell" role="dialog" aria-modal="true" aria-labelledby="ar-heading">
  <div class="basic">
- <header><div class="line">${img('sakura')}<h1 id="ar-heading">설정</h1><i>Settings</i></div><button id="dismiss">닫기 <kbd>Esc</kbd></button></header>
+ <header><div class="line">${img('sakura')}<h1 id="ar-heading">설정</h1><i>Settings</i></div>${custom?'<button id="fitopen"><b>캐릭터 커스터마이징</b><em>BETA</em></button>':''}<button id="dismiss">닫기 <kbd>Esc</kbd></button></header>
  <article>
  <section class="audio">
  <div class="between"><h2>사운드</h2>${toggle('mute','전체 음소거')}</div>
@@ -60,6 +60,11 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  </article>
  <footer><button class="base" id="reset">${img('reset')}기본값 복원</button><span id="feedback" role="status"></span><div class="actions"><button class="action" id="cancel">취소</button><button class="action primary" id="save">${img('check')}적용</button></div></footer>
  </div>
+ ${custom?`<div class="fitv" hidden>
+ <header><div class="line">${img('sakura')}<h1>캐릭터 커스터마이징</h1><em>BETA</em></div><button id="fitback">설정으로 <kbd>Esc</kbd></button></header>
+ <div class="fitbody"><div class="fitpv"><canvas id="fitcv" width="680" height="672"></canvas><div class="poses">${custom.poses.map(([k,t])=>'<button data-pose="'+k+'">'+t+'</button>').join('')}</div></div>
+ <div class="fitopts">${custom.rows.map(r=>'<div class="fitrow"><h2>'+r.name+'</h2><div class="chips">'+r.items.map(([k,t,c])=>'<button data-fit="'+r.id+'" data-v="'+k+'"><i style="background:'+c+'"></i>'+t+'</button>').join('')+'</div></div>').join('')}<p id="fitmsg" role="status"></p></div></div>
+ </div>`:''}
  <div id="veil" hidden><div class="modal" role="alertdialog" aria-labelledby="prompt"><h3 id="prompt"></h3><p></p><div class="line"><button id="no" class="action">취소</button><button id="yes" class="action primary">확인</button></div></div></div>
  </div>`
  const fit=()=>host.style.setProperty('--s',Math.min(host.clientWidth/1280,host.clientHeight/720))
@@ -104,6 +109,32 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  function popdown(){
   mode=null;$('#veil').hidden=true;$('.basic').inert=false;focus(backTo)
  }
+ // 캐릭터 커스터마이징 화면: 고르면 바로 저장되고 게임 그림에 바로 입힌다
+ let fitOn=false,pose='idle',poseT=0,pick=0
+ const FITMSG='고르면 바로 적용돼요. 솔의 다리나 신발을 눌러도 바뀌어요.'
+ function fitMarks(){
+  for(const b of $$('[data-fit]'))b.setAttribute('aria-pressed',String(custom.get(b.dataset.fit)===b.dataset.v))
+  for(const b of $$('[data-pose]'))b.setAttribute('aria-pressed',String(b.dataset.pose===pose))
+ }
+ function fitPick(id,v){
+  if(custom.get(id)===v)return
+  const n=++pick;$('#fitmsg').textContent='게임에 입히는 중...'
+  custom.set(id,v).then(()=>{if(n===pick)$('#fitmsg').textContent='적용했어요.'},()=>{if(n===pick)$('#fitmsg').textContent='그림을 다 불러오지 못했어요. 연결을 확인하고 다시 골라 주세요.'})
+  fitMarks()
+ }
+ function fitNext(id){const L=custom.rows.find(r=>r.id===id).items,i=L.findIndex(a=>a[0]===custom.get(id));fitPick(id,L[(i+1)%L.length][0])}
+ function fitView(on){
+  if(!custom||fitOn===on)return
+  fitOn=on;$('.fitv').hidden=!on;$('.basic').hidden=on
+  if(on){custom.open();pose='idle';poseT=performance.now();$('#fitmsg').textContent=FITMSG;fitMarks();fitTick();focus($('[data-fit][aria-pressed=true]'))}else focus($('#fitopen'))
+ }
+ function fitTick(){if(!fitOn||host.hidden)return;const c=$('#fitcv');custom.draw(c.getContext('2d'),c.width,c.height,pose,(performance.now()-poseT)/1000);requestAnimationFrame(fitTick)}
+ if(custom){
+  $('#fitopen').onclick=()=>fitView(true);$('#fitback').onclick=()=>fitView(false)
+  for(const b of $$('[data-fit]'))b.onclick=()=>fitPick(b.dataset.fit,b.dataset.v)
+  for(const b of $$('[data-pose]'))b.onclick=()=>{pose=b.dataset.pose;poseT=performance.now();fitMarks()}
+  $('#fitcv').onclick=e=>{const r=e.target.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;if(y>.86)fitNext('shoe');else if(y>.55)fitNext('leg')}
+ }
  function rebind(type,i){
  const kb=type==='keys',name=names[kb?i:i+4]
  let text=kb?'지정할 키를 누르세요.':'연결된 게임패드에서 버튼을 누르세요.'
@@ -124,10 +155,12 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  function close(){
   if(host.hidden)return
   if(mode)popdown()
+  if(fitOn)fitView(false)
   host.hidden=true;cancelAnimationFrame(raf);clearTimeout(toastT);focus(caller);onClose(copy(saved))
  }
  function dismiss(){
   if(mode)return popdown()
+  if(fitOn)return fitView(false)
   if(JSON.stringify(saved)===JSON.stringify(draft))return close()
   popup('변경 사항 취소','변경한 내용을 저장하지 않고 닫을까요?',close)
  }
@@ -164,7 +197,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
   if(dev())return toast('패드에 진동 기능이 없어서 기기 진동으로 대신 울려요. 안 느껴지면 기기 설정의 진동을 확인해 주세요.'+info(vr))
   toast('진동을 쓸 수 없어요. 화면을 한 번 터치한 뒤 다시 눌러 보세요.'+info(vr))
  }
- function targets(){return [...(mode?$('#veil'):$('.basic')).querySelectorAll('button,input')].filter(b=>!b.hidden&&!b.disabled)}
+ function targets(){return [...(mode?$('#veil'):fitOn?$('.fitv'):$('.basic')).querySelectorAll('button,input')].filter(b=>!b.hidden&&!b.disabled)}
  function navigate(d){
   const el=dom.activeElement,list=targets()
   if(!el||!list.includes(el))return focus(list[0])
