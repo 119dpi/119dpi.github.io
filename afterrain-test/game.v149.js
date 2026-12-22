@@ -481,7 +481,7 @@ function newRun(){
 }
 function checkpoint(){let p=G.p;G.retry={narrative,stage:G.stage,score:G.score,elapsed:G.elapsed,best:G.best,peak:G.peak,perfect:G.perfect,max:p.max,sp:p.sp,atk:p.atk,sk:{...p.sk},hp:p.hp,lv:p.lv,exp:p.exp,pts:p.pts,tr:{...p.tr}}}
 function restart(){let r=G.retry,p=G.p;Object.assign(G,{score:r.score,elapsed:r.elapsed,best:r.best,peak:r.peak,perfect:r.perfect});Object.assign(p,{max:r.max,sp:r.sp,atk:r.atk,sk:{...r.sk},lv:r.lv,exp:r.exp,pts:r.pts,tr:{...r.tr}});p.hp=p.max;beginStage(r.stage)}
-function beginStage(n){if(G.p)G.p.lastAtk=null;G.items=[];G.itemWave=-1;
+function beginStage(n){if(G.p)G.p.lastAtk=null;G.items=[];G.itemWave=-1;G.itemCnt=0;G.itemT=-1e9;
  // 데모: 마지막 스테이지(옥상 출입문) 진입 때 오수진 대화 3컷 → 소파에서 일어나 걸어오는 등장 → 보스전 곡
  if(n===3&&!OPUS.ok&&!G.prac&&!pracBoot){opusStart(()=>{OPUS.ok=true;try{beginStage(3)}finally{OPUS.ok=false}});return}
  G.stageHurt=false;G.stExp=0;if(INPUT2&&G.p){G.p.sp=100;G.p.supCd=0}
@@ -1694,20 +1694,24 @@ function shAura(e){if(!shOn(e)||e.hp<=0||e.draw)return;const x=e.x-G.cam,y=GY+e.
 // 회복 아이템 (테스트판, 사용자: 생존 피드백 → 잡몹을 쓰러뜨리면 확률로 빵·우유, 먹으면 HP 소량 회복)
 // 가까이 가면 자동으로 먹는다. 8초 뒤 깜빡이다 사라진다. 한 화면에 2개까지. HP가 낮을수록 잘 나온다.
 // 보스 바로 앞 구간에서는 마지막 잡몹이 하나는 꼭 떨군다
-const ITEM={base:.2,low:.18,max:2,life:480,blink:120,kinds:{bread:{heal:.14,name:'빵'},milk:{heal:.09,name:'우유'}}}
+const ITEM={base:.1,low:.12,lowAt:.4,cd:1200,cap:3,max:2,life:480,blink:120,kinds:{bread:{heal:.14,name:'빵'},milk:{heal:.09,name:'우유'}}}
 function itemsOf(){if(G.itemStage!==G.stage){G.items=[];G.itemStage=G.stage;G.itemWave=-1}return G.items||(G.items=[])}
 function itemDrop(e){if(!TESTB||/noitem/.test(location.search)||G.prac||e.type.boss||e.type.opus||e.dummy)return
  const it=itemsOf(),p=G.p,s=stageDef(),r=p.hp/p.max
  const preBoss=s.waves[G.waveIdx+1]?.boss&&G.wave&&G.spawnQ.every(q=>q.done)&&!G.ents.some(o=>o!==e&&o.st!=='dead')
  const must=preBoss&&G.itemWave!==G.waveIdx
- let ch=ITEM.base+(r<.5?ITEM.low*(1-r/.5):0)
- if(!must&&(it.length>=ITEM.max||Math.random()>=ch))return
+ // 테스트판 조절 (사용자: 너무 자주 떨어져 쉬워지지 않게): 기본 10%, HP 40% 아래에서만 최대 +12%, 하나 나오면 20초 동안 안 나옴, 스테이지당 최대 3개 (보스 앞 보장분 포함)
+ const n=G.itemCnt||0,cool=G.tick-(G.itemT??-1e9)<ITEM.cd
+ let ch=ITEM.base+(r<ITEM.lowAt?ITEM.low*(1-r/ITEM.lowAt):0)
+ if(n>=ITEM.cap)return
+ if(!must&&(cool||it.length>=ITEM.max||Math.random()>=ch))return
+ G.itemCnt=n+1;G.itemT=G.tick;const L=(G.itemLog||(G.itemLog={}));(L[G.stage]||(L[G.stage]=[0,0]))[0]++
  const k=r<.35||Math.random()<.4?'bread':'milk'
  it.push({k,x:e.x,z:e.z,y:40,vy:6,vx:(Math.random()-.5)*3,t:0});G.itemWave=G.waveIdx}
 function itemTick(){if(!TESTB||!G.items)return;const it=itemsOf(),p=G.p
  for(const o of it){o.t++;if(o.y>0||o.vy>0){o.vy-=.7;o.y=Math.max(0,o.y+o.vy);o.x+=o.vx;if(o.y===0){o.vy=0;o.vx=0}}
   if(o.y===0&&o.t>20&&!['down','getup','fall','kc'].includes(p.st)&&Math.abs(p.x-o.x)<46&&Math.abs(p.z-o.z)<24){const K=ITEM.kinds[o.k],h=Math.max(1,Math.round(p.max*K.heal)),got=Math.min(h,p.max-p.hp)
-   p.hp=Math.min(p.max,p.hp+h);o.gone=1;G.itemN=(G.itemN||0)+1;G.itemHp=(G.itemHp||0)+got;G.fx.push({k:'tag',e:null,x:p.x,z:p.z,y:p.y,t:.9,T:.9,txt:K.name+' +'+Math.max(got,0),c:'#b9e8b0'});beep(880,1320,.08,.06,'sine')}}
+   p.hp=Math.min(p.max,p.hp+h);o.gone=1;G.itemN=(G.itemN||0)+1;G.itemHp=(G.itemHp||0)+got;{const L=(G.itemLog||(G.itemLog={}));(L[G.stage]||(L[G.stage]=[0,0]))[1]+=Math.round(got/p.max*100)}G.fx.push({k:'tag',e:null,x:p.x,z:p.z,y:p.y,t:.9,T:.9,txt:K.name+' +'+Math.max(got,0),c:'#b9e8b0'});beep(880,1320,.08,.06,'sine')}}
  G.items=it.filter(o=>!o.gone&&o.t<ITEM.life)}
 // 납작한 색 + 어두운 외곽선 (임시 그림)
 function itemDraw(){if(!TESTB||!G.items||!G.items.length)return;const INK='#2a2140'
