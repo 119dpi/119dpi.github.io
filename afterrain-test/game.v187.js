@@ -553,7 +553,7 @@ function startMove(key){
   let e=nearest(190,p.face);if(e&&abs(e.z-p.z)<TUNE.zr+18)p.z=near(p.z,e.z,TUNE.assistZ)
  }
  // 테스트판: 일어난 뒤 무적(30틱)은 공격을 시작하면 끝난다 (일어나자마자 연타로 상대 공격을 흘리지 못하게)
- if(TESTB&&G.tick-(p.guInv??-99)<30){p.inv=0;p.guInv=null}
+ if(true&&G.tick-(p.guInv??-99)<30){p.inv=0;p.guInv=null}
  if(m.inv)p.inv=max(p.inv,m.inv)
  if(!m.snd)sfx(SWING[key]||'swing0',.6)
  if(key==='launch'){sfx('leap',.5);fxSplash(p.x,p.z,1.1,-p.face)}
@@ -649,7 +649,7 @@ function ykey(K,t){if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<
 function lateKnock(p,m){for(let e of p.hitList)if(e.st==='hurt'&&e.hp>0){setSt(e,'fall');e.juggle=1;e.y=1;e.vy=m.late.lv;e.vx=p.face*m.late.lx;e.blast=true;e.blastHit=new Set([e]);sfx('kick6');fxBeat(1.1)}}
 function updPlayer(){
  let p=G.p;p.t++
- if(true&&(p.st==='atk'||p.st==='aatk')&&p.mv!=='rush'&&!p.wc&&!(TESTB&&/^c_bob/.test(p.mv||''))||p.lastAtk==null)p.lastAtk=G.tick
+ if(true&&(p.st==='atk'||p.st==='aatk')&&p.mv!=='rush'&&!p.wc&&!(true&&/^c_bob/.test(p.mv||''))||p.lastAtk==null)p.lastAtk=G.tick
  // 사용자: 공격 직후 ↑↑/↓↓ 옆걸음이 바로 안 나간다 → 공격 중 두 번 누름은 5틱 기다려 Z·X가 안 따라오면(↓↓Z 같은 커맨드가 아니면) 옆걸음
  if(G.sidePend&&G.tick-G.sidePend.t>=5){const s=G.sidePend;G.sidePend=null;const cmd=['KeyZ','KeyX'].some(k=>pressAt[k]!==undefined&&pressAt[k]>=s.t-2)||p.mv==='c_inside'||p.mv==='c_inside~';if(!cmd&&['atk','idle','walk','brake','land'].includes(p.st))dodgeReq={x:0,z:s.z,face:p.face,t:G.tick,side:1}}
  if(p.wc)weaveTick(p)
@@ -1117,7 +1117,7 @@ function updEnemy(e,i){
   if(R)e.pose=e.dhold==null?(e.t<=5?'x7':e.t<=11?'x8':'x9'):'x9'
   if(e.hp<=0){setSt(e,'dead');gainExp(t.boss?100:10);itemDrop(e);break}
   e.wk=(R?(e.dhold??R.hold):t.boss?30:40)-e.t
-  if(e.t>=(R?(e.dhold??R.hold):t.boss?30:40)){e.dhold=null;if(t.opus&&opRoll(e))break;e.wkC=true&&abs(p.x-e.x)<WAKE.r+20&&abs(p.z-e.z)<WAKE.rz+10;e.wFs=!TESTB||e.dummy?1:t.opus?(abs(p.x-e.x)<230&&abs(p.z-e.z)<40?WAKE.opFast:1):e.wkC?WAKE.fast:1;setSt(e,'getup');e.otg=0;e.jug=0;e.gx0=e.x;e.face=sign(p.x-e.x)||e.face;e.inv=R?R.clips.rise.length:22}break}
+  if(e.t>=(R?(e.dhold??R.hold):t.boss?30:40)){e.dhold=null;if(t.opus&&opRoll(e))break;e.wkC=true&&abs(p.x-e.x)<WAKE.r+20&&abs(p.z-e.z)<WAKE.rz+10;e.wFs=e.dummy?1:t.opus?(abs(p.x-e.x)<230&&abs(p.z-e.z)<40?WAKE.opFast:1):e.wkC?WAKE.fast:1;setSt(e,'getup');e.otg=0;e.jug=0;e.gx0=e.x;e.face=sign(p.x-e.x)||e.face;e.inv=R?R.clips.rise.length:22}break}
  case 'getup':{e.vx=0
   // 사용자 2026-12-22 (테스트판): 기상 공격이 너무 늦게 나온다 (일어나는 동안 위빙 연타·선타가 된다) → 일어나기 시작할 때 솔이 원 근처면
   // 일어나는 동작을 WAKE.fast배로 빨리 돌리고 예비동작도 짧게: 일어나자마자 친다. 원은 쓰러져 있는 동안 내내 보인다
@@ -1247,7 +1247,7 @@ function weaveMove(p){if(!p.mv||!/^c_(bob|weave)/.test(p.mv)||p.bobT>=18||['hurt
 // 직전 위빙 뒤 WVSPAM.gap 틱 안에 다시 누른 위빙(직전이 성공한 카운터였으면 예외: 연속 공격을 하나씩 피하는 건 그대로)은
 // 카운터가 안 나가고 회피 무적도 없으며 기력이 더 든다. 쓰러진 적 옆에서 연타해도 똑같다
 const WVSPAM={gap:40,cost:8}
-function weaveSpam(p){return TESTB&&G.tick-(p.wvLast??-999)<WVSPAM.gap&&!p.wvOk}
+function weaveSpam(p){return true&&G.tick-(p.wvLast??-999)<WVSPAM.gap&&!p.wvOk}
 function weaveMark(p,ok){p.wvN=ok?0:weaveSpam(p)?(p.wvN||0)+1:0;p.wvLast=G.tick;p.wvOk=!!ok}
 function weaveCost(p){return STAM.weave+(weaveSpam(p)?WVSPAM.cost*min(3,(p.wvN||0)+1):0)}
 function weaveTarget(){const p=G.p;return G.ents.filter(e=>inWindow(e)&&abs(e.x-p.x)<300&&abs(e.z-p.z)<TUNE.zr+30).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x))[0]||null}
@@ -1453,7 +1453,7 @@ function cmdReach(p,m){
 }
 function cmdTick(p,m){
  if(m.pos)cmdReach(p,m)
- const ev=TESTB?p.evT:m.evade;if(m.evade&&ev&&p.t>=ev[0]&&p.t<=ev[1])p.inv=max(p.inv,2)
+ const ev=p.evT;if(m.evade&&ev&&p.t>=ev[0]&&p.t<=ev[1])p.inv=max(p.inv,2)
  // 강하: 누른 순간 높이·상승 속도에서 시작해 타격 순간 땅에 닿는 포물선 (팩 곡선은 수직으로 뚝 떨어졌다)
  if(m.dive){const h=m.hits[0].t,t=min(p.t,h),v0=p.dv0||0,g=2*(p.y0+v0*h)/(h*h),y=max(0,p.y0+v0*t-.5*g*t*t);p.vy=y-p.y;if(y<=0&&p.y<=0){p.y=0;p.vy=0}}
  for(const h of m.hits){
@@ -1674,7 +1674,7 @@ function mpDraw(e){const m=e.mp;if(!m)return;const v=Midboss.pose(m),img=MP.art[
 const MBARM={dmg:.5}
 function mbLate(e){if(e.st==='mp'&&e.mp){const r=Midboss.zone(e.mp);return !!r&&r.t-e.mp.t<=TUNE.counterWin}
  return e.st==='atk'&&(e.ph==='act'||e.ph==='wind'&&e.phLen-e.pt<=TUNE.counterWin)&&!['opus_taunt','opus_evade','opus_roll'].includes(e.mvKey)}
-function mbArmor(e,key){const p=G.p;if(!TESTB||e.hp<=0||e.dummy||p.wcJab)return false
+function mbArmor(e,key){const p=G.p;if(e.hp<=0||e.dummy||p.wcJab)return false
  if(!(e.typeKey==='sonnet'||e.typeKey==='luna'||e.type.opus&&!shBroken(e)))return false
  return mbLate(e)}
 function mpHit(e,key){if(e.st!=='mp'||!e.mp)return false
