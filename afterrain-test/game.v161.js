@@ -444,7 +444,7 @@ function gameKey(code){
   if(INPUT2&&z){if(keys.KeyA&&!inCombat()){dodgeReq={x:0,z,face:p.face,t:G.tick};tapInfo=null;cmdNote(code);return}if(inCombat()&&tapInfo&&tapInfo.code===code){if(true&&G.tick-tapInfo.t<=16)G.sidePend={z,t:G.tick,f:p.face};tapInfo=null}}
   // 가까운 적 쪽으로 두 번 = 항상 대시 (등지고 있다가 적 쪽으로 →→ 하면 백스텝이 나가던 문제)
   // 첫 입력을 8틱 넘게 눌렀으면(걸어서 돌아선 것) 지금 바라보는 방향 기준 → 그쪽으로 대시. 짧게 톡톡이면 처음 바라보던 방향 기준
-  if(tapInfo&&tapInfo.code===code&&G.tick-tapInfo.t<=16){const held=(tapInfo.up??G.tick)-tapInfo.t;const er=x&&true?backRef():0;dodgeReq={x,z,face:er?er:x&&cmdRef(0)===x?x:held>8?p.face:tapInfo.face,t:G.tick};tapInfo=null}
+  if(tapInfo&&tapInfo.code===code&&G.tick-tapInfo.t<=16){const held=(tapInfo.up??G.tick)-tapInfo.t;const er=x&&tapInfo.face!==x&&held<=8?backRef():0; /* 적에게 등 돌리고 달아나던 중이면 적 기준 백스텝 대신 그 방향 대시: 노란 타이밍에 걸려 적에게 되돌아 카운터 돌진하던 문제 (사용자 2026-12-22) */dodgeReq={x,z,face:er?er:x&&cmdRef(0)===x?x:held>8?p.face:tapInfo.face,t:G.tick};tapInfo=null}
   else tapInfo={code,t:G.tick,face:p.face}
   cmdNote(code)
   return
@@ -2914,7 +2914,7 @@ function growKey(k){
   if(gSel===4){growClose();pick(0);return}
   if(gSel===5){trainUndo();gLast={...G.p.tr}}
   else if(growCan(gSel)){gLast={...G.p.tr};trainAdd(gSel);rumble(.3,.4,60)
-   if(!growCan(gSel)){const n=[0,1,2,3].find(growCan);gSel=n==null?4:n}}
+   /* 꽉 차도 선택은 그 자리에 (사용자 2026-12-22: 다음 칸으로 넘어가면 헷갈림) */}
   else beep(240,180,.08,.05)}
  else if(/^Digit[1-4]$/.test(k)){const i=+k.slice(-1)-1;gSel=i;gLast={...G.p.tr};if(growCan(i))trainAdd(i);else beep(240,180,.08,.05)}
  else return
