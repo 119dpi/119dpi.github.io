@@ -1719,7 +1719,7 @@ function shAura(e){if(!shOn(e)||e.hp<=0||e.draw)return;const x=e.x-G.cam,y=GY+e.
 // 보스 바로 앞 구간에서는 마지막 잡몹이 하나는 꼭 떨군다
 const ITEM={base:.1,low:.12,lowAt:.4,cd:1200,cap:3,max:2,life:480,blink:120,kinds:{bread:{heal:.14,name:'빵'},milk:{heal:.09,name:'우유'}}}
 // 사용자 그림 (2026-12-22): 우유 3맛·빵 2종. 시트 칸 [x,y,w,h], 그림은 0.3×1.6배(약 60px)로 그린다. 회복량·확률은 종류(bread/milk)대로
-IMG.items=art('img/items.v1.webp')
+IMG.items=art('img/items.v2.webp')  // v2: 채도·밝기 낮추고 외곽선을 솔 선 색으로, 광택 줄임 (사용자: 그래픽이 튐)
 const ITEMV={milk:[['milk','흰 우유',25,12,109,128],['smilk','딸기 우유',180,12,119,128],['cmilk','초코 우유',338,12,123,128]],bread:[['bun','빵',485,32,150,108],['melon','멜론빵',645,21,150,119]]}
 function itemsOf(){if(G.itemStage!==G.stage){G.items=[];G.itemStage=G.stage;G.itemWave=-1}return G.items||(G.items=[])}
 function itemDrop(e){if(!NEWUI||/noitem/.test(location.search)||G.prac||e.type.boss||e.type.opus||e.dummy)return
@@ -1745,16 +1745,16 @@ function itemTick(){if(!NEWUI||!G.items)return;const it=itemsOf(),p=G.p
 // 멜론빵을 먹으면 솔 머리 위에 하트 말풍선 (사용자). 1.2초, 싸움은 그대로
 function heartDraw(){const d=G.tick-(G.heartT??-999);if(d<0||d>72||!G.p)return;const p=G.p,INK='#2a2140'
  const sc=d<8?.4+.6*d/8+(d<6?0:.12*Math.sin((d-6)/2*Math.PI)):1,al=d>60?1-(d-60)/12:1,x=p.x-G.cam+p.face*72,y=GY+p.z-p.y-195-Math.min(d,20)*.4
- ctx.save();ctx.globalAlpha=al;ctx.translate(x,y);ctx.scale(sc,sc);ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.lineJoin='round';ctx.fillStyle='#fff6ee'
+ ctx.save();ctx.globalAlpha=al;ctx.translate(x,y);ctx.scale(sc,sc);ctx.lineWidth=3;ctx.strokeStyle=INK;ctx.lineJoin='round';ctx.fillStyle='#ece2dc'
  ctx.beginPath();ctx.ellipse(0,0,30,25,0,0,7);ctx.fill();ctx.stroke()
  ctx.beginPath();ctx.moveTo(-p.face*8,22);ctx.lineTo(-p.face*20,38);ctx.lineTo(-p.face*16,19);ctx.closePath();ctx.fill();ctx.stroke()
- ctx.fillStyle='#fff6ee';ctx.fillRect(-p.face*16-4,15,8,6)
- ctx.fillStyle='#ef7f9c';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(0,13);ctx.bezierCurveTo(-24,-2,-12,-20,0,-8);ctx.bezierCurveTo(12,-20,24,-2,0,13);ctx.closePath();ctx.fill();ctx.stroke()
+ ctx.fillStyle='#ece2dc';ctx.fillRect(-p.face*16-4,15,8,6)
+ ctx.fillStyle='#d98799';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(0,13);ctx.bezierCurveTo(-24,-2,-12,-20,0,-8);ctx.bezierCurveTo(12,-20,24,-2,0,13);ctx.closePath();ctx.fill();ctx.stroke()
  ctx.restore()}
 function itemDraw(){heartDraw();if(!NEWUI||!G.items||!G.items.length)return;const INK='#2a2140'
  for(const o of G.items){if(o.t>ITEM.life-ITEM.blink&&(o.t>>3)&1)continue
   const x=o.x-G.cam,y=GY+o.z,bob=o.y>0?0:Math.sin(o.t*.08)*2
-  ctx.save();ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(x,y,30,8,0,0,7);ctx.fill()
+  ctx.save();ctx.fillStyle='#1b143040';ctx.beginPath();ctx.ellipse(x,y,22,6,0,0,7);ctx.fill()
   ctx.translate(x,y-o.y-bob);ctx.scale(1.6,1.6);ctx.lineWidth=2.2;ctx.strokeStyle=INK;ctx.lineJoin='round'
   const V=ITEMV[o.k][o.v??0],F=IMG.items
   if(F&&F.complete&&F.naturalWidth&&V){const s=.3;ctx.drawImage(F,V[2],V[3],V[4],V[5],-V[4]*s/2,-V[5]*s,V[4]*s,V[5]*s)}
