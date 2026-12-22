@@ -7,6 +7,7 @@ const actionIcons=['punch','kick','jump','weave','spin','combo']
 // 게임 기본값 (팩 캡처의 J·LT는 예시라 게임 기본 Z·X 배치로)
 const original={fx:90,rain:60,music:60,mute:false,vibration:true,keys:['ArrowUp','ArrowLeft','ArrowDown','ArrowRight','KeyZ','KeyX','KeyC','KeyA',null,'KeyL'],pad:[2,3,0,1,4,8]}
 const glyph={ArrowUp:'↑',ArrowLeft:'←',ArrowDown:'↓',ArrowRight:'→',Space:'Space',ShiftLeft:'L Shift',ShiftRight:'R Shift',AltLeft:'L Alt',AltRight:'R Alt',ControlLeft:'L Ctrl',ControlRight:'R Ctrl',Backquote:'~',Minus:'−',Equal:'=',Backslash:'\\',BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/'}
+function defs(){const o=copy(original);if(window.AR_KEYDEF)o.keys=window.AR_KEYDEF.slice();return o}
 function code(k){return glyph[k]||k.replace(/^Key|^Digit/,'')}
 const copy=o=>JSON.parse(JSON.stringify(o))
 const img=(name,text='')=>'<img draggable="false" alt="'+text+'" src="'+root+'assets/svg/'+name+'.svg">'
@@ -26,8 +27,8 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  const read=()=>{
  let o
  try{o=value||JSON.parse(localStorage.getItem(storeKey))}catch{}
- if(!o)return copy(original)
- let d=copy(original)
+ if(!o)return defs()
+ let d=defs()
  for(let name of ['fx','music','rain'])if(Number.isInteger(o[name]))d[name]=Math.max(0,Math.min(100,o[name]))
  for(let name of ['mute','vibration'])if(typeof o[name]==='boolean')d[name]=o[name]
  if(o.keys?.length===10&&Array.isArray(o.keys)&&o.keys.every((k,i)=>k===null&&i===8||typeof k==='string'&&/^[A-Za-z0-9]{1,20}$/.test(k)))d.keys=o.keys.slice()
@@ -174,7 +175,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  $('#no').onclick=popdown
  $('#yes').onclick=()=>{let cb=mode?.cb;popdown();cb?.()}
  $('#cancel').onclick=$('#dismiss').onclick=dismiss
- $('#reset').onclick=()=>popup('기본값 복원','사운드, 진동, 조작 설정을 기본값으로 되돌릴까요?',()=>{draft=copy(original);render();toast('기본값을 불러왔어요. 적용을 눌러 저장하세요.')})
+ $('#reset').onclick=()=>popup('기본값 복원','사운드, 진동, 조작 설정을 기본값으로 되돌릴까요?',()=>{draft=defs();render();toast('기본값을 불러왔어요. 적용을 눌러 저장하세요.')})
  $('#save').onclick=save
  for(let [name]of levels)$('#'+name).oninput=e=>{draft[name]=Number(e.target.value);level(name)}
  for(let el of $$('[data-toggle]'))el.onclick=()=>{let key=el.dataset.toggle;draft[key]=!draft[key];render()}
