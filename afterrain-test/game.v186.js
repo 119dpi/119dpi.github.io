@@ -352,7 +352,7 @@ function opRoll(e){const now=G.tick,ph=opPh(e)
 // 일어나면 바로 긴 발차기로 반격 (가까우면 옆차기, 멀면 날아차기). 준비 동작 동안 무적이라 피해야 한다
 function opWake(e){const p=G.p,d=abs(p.x-e.x)
  if(e.hp<=0||shBroken(e)||d>460||abs(p.z-e.z)>40||p.st==='down'||p.st==='getup')return false
- e.face=sign(p.x-e.x)||e.face;startEAtk(e,d<230?'opus_lance':'opus_fly');e.inv=e.phLen;fxTag(e,'기상 반격!','#ffd27a');return true}
+ e.face=sign(p.x-e.x)||e.face;startEAtk(e,d<230?'opus_lance':'opus_fly');if((e.wFs||1)>1)e.phLen=min(e.phLen,WAKE.opWind);e.inv=e.phLen;fxTag(e,'기상 반격!','#ffd27a');return true}
 // 사정거리에 들어오면 쉬지 않고 바로 친다 (자리 잡기 기다리지 않음). 거리에 맞는 기술로
 function opPounce(e){const p=G.p,d=abs(p.x-e.x),dz=abs(p.z-e.z)
  if(shBroken(e)||e.cd>6||dz>14||['down','getup','fall'].includes(p.st)||p.inv>20)return false
@@ -552,6 +552,8 @@ function startMove(key){
   else if(!G.noTurn){let e=nearest(170);if(e&&sign(e.x-p.x)!==p.face&&abs(e.x-p.x)<120)p.face=sign(e.x-p.x)||p.face}
   let e=nearest(190,p.face);if(e&&abs(e.z-p.z)<TUNE.zr+18)p.z=near(p.z,e.z,TUNE.assistZ)
  }
+ // 테스트판: 일어난 뒤 무적(30틱)은 공격을 시작하면 끝난다 (일어나자마자 연타로 상대 공격을 흘리지 못하게)
+ if(TESTB&&G.tick-(p.guInv??-99)<30){p.inv=0;p.guInv=null}
  if(m.inv)p.inv=max(p.inv,m.inv)
  if(!m.snd)sfx(SWING[key]||'swing0',.6)
  if(key==='launch'){sfx('leap',.5);fxSplash(p.x,p.z,1.1,-p.face)}
@@ -647,13 +649,13 @@ function ykey(K,t){if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<
 function lateKnock(p,m){for(let e of p.hitList)if(e.st==='hurt'&&e.hp>0){setSt(e,'fall');e.juggle=1;e.y=1;e.vy=m.late.lv;e.vx=p.face*m.late.lx;e.blast=true;e.blastHit=new Set([e]);sfx('kick6');fxBeat(1.1)}}
 function updPlayer(){
  let p=G.p;p.t++
- if(true&&(p.st==='atk'||p.st==='aatk')&&p.mv!=='rush'&&!p.wc||p.lastAtk==null)p.lastAtk=G.tick
+ if(true&&(p.st==='atk'||p.st==='aatk')&&p.mv!=='rush'&&!p.wc&&!(TESTB&&/^c_bob/.test(p.mv||''))||p.lastAtk==null)p.lastAtk=G.tick
  // 사용자: 공격 직후 ↑↑/↓↓ 옆걸음이 바로 안 나간다 → 공격 중 두 번 누름은 5틱 기다려 Z·X가 안 따라오면(↓↓Z 같은 커맨드가 아니면) 옆걸음
  if(G.sidePend&&G.tick-G.sidePend.t>=5){const s=G.sidePend;G.sidePend=null;const cmd=['KeyZ','KeyX'].some(k=>pressAt[k]!==undefined&&pressAt[k]>=s.t-2)||p.mv==='c_inside'||p.mv==='c_inside~';if(!cmd&&['atk','idle','walk','brake','land'].includes(p.st))dodgeReq={x:0,z:s.z,face:p.face,t:G.tick,side:1}}
  if(p.wc)weaveTick(p)
  if(p.bobV)weaveMove(p)
  // 위빙 카운터는 공격 중에도 바로 (게이지 끝 타이밍에 A)
- if(!p.wc&&p.y<=0&&peek('KeyA')&&['idle','walk','run','atk','brake','land'].includes(p.st)&&cmdLv('bob')){const wt=weaveTarget();if(wt&&stamUse(STAM.weave)){took('KeyA');p.mv=null;setSt(p,'idle');cStart('bob',false);weaveCounter(wt)}}
+ if(!p.wc&&p.y<=0&&peek('KeyA')&&['idle','walk','run','atk','brake','land'].includes(p.st)&&cmdLv('bob')){const wt=weaveSpam(p)?null:weaveTarget();if(wt&&stamUse(STAM.weave)){took('KeyA');p.mv=null;setSt(p,'idle');cStart('bob',false);weaveMark(p,weaveCounter(wt))}}
  if(p.ctr&&p.mv!=='rush')p.ctr=false
  stamTick(p);if(p.inv>0)p.inv--;if(p.cd>0)p.cd--;if(p.hurtT>0)p.hurtT--;else p.hurtN=0
  if(p.chainT>0){p.chainT--;if(!p.chainT){p.chainNext=null;p.linked=false}}
@@ -795,7 +797,7 @@ function updPlayer(){
   if(p.clip==='ukemi'){if(p.t===AIRTECH.foot)fxSplash(p.x,p.z,.7,-p.face);if(p.t>=AIRTECH.control){setSt(p,'idle');p.inv=20}break}
   if(p.t>=SOLREC.knockdown.length-1){setSt(p,'down')}break}
  case 'down':{p.vx=p.vy=p.vz=0;p.y=0;if(p.hp>0&&cmdLv('wake')&&took('KeyX')){cStart('wake',false);p.inv=40;break}if(p.t>=(p.hp<=0?999:6)){recStart(p,'rise');setSt(p,'getup');p.inv=99}break}
- case 'getup':{if(p.t<24&&cmdLv('wake')&&took('KeyX')){p.y=0;cStart('wake',false);p.inv=40;break}recTick(p);if(p.t>=SOLREC.rise.length-1){setSt(p,'idle');p.inv=30}break}
+ case 'getup':{if(p.t<24&&cmdLv('wake')&&took('KeyX')){p.y=0;cStart('wake',false);p.inv=40;break}recTick(p);if(p.t>=SOLREC.rise.length-1){setSt(p,'idle');p.inv=30;p.guInv=G.tick}break}
  case 'win':{p.vx=p.vz=0;break}
  }
  // 물리
@@ -885,6 +887,7 @@ function hitEnemy(e,m,hb){
  if(p.mv==='super'&&p.burst)dmg*=DMG.counter.burst
  if(e.st==='fall')dmg*=INPUT2?max(DMG.air.min,1-e.juggle*DMG.air.per):max(.45,1-e.juggle*.12)
  if(armor)dmg*=DMG.enemy.armor
+ const mbA=mbArmor(e,key);if(mbA)dmg*=MBARM.dmg
  if(INPUT2&&e.type.boss)dmg*=DMG.enemy.boss
  if(shOn(e))dmg=shDmg(e,dmg,key)
  dmg=max(1,round(dmg));e.hp-=dmg;e.flash=6;G.lastFoe=e;G.lastFoeT=240
@@ -898,6 +901,7 @@ function hitEnemy(e,m,hb){
   if(inStr&&knock==='down'){knock='launch';m={...m,lv:7,lx:2}}
   if(e.hp<=0)knock=knock==='blast'?'blast':'down'
   // 오수진: 균형이 무너지기 전에는 넘어지지 않고, 기술 중에는 버틴다
+  if(mbA&&e.hp>0){e.shk=7;G.hstop=max(G.hstop||0,3);fxHit(key,hx,hy,dir,0,kind);countHit(key,dmg);koMark(e);if(G.tick-(e.armTag??-99)>40){fxTag(e,'버팀','#ffd35a');e.armTag=G.tick}return}
   if(e.type.opus&&e.st!=='fall'&&!p.wcJab){const o=opPoise(e,knock,dmg,key);if(o==='armor'){e.shk=7;G.hstop=max(G.hstop||0,3);fxHit(key,hx,hy,dir,0,kind);countHit(key,dmg);koMark(e);return}knock=o}
   // 펀치: 공격을 준비하는 적을 끊는다 (경직 더 길게)
   if(e.st==='atk'&&e.ph==='wind'&&!knock&&e.hp>0&&kind==='p'){fxTag(e,'끊기!','#ffd35a');e.intr=16}
@@ -1113,17 +1117,19 @@ function updEnemy(e,i){
   if(R)e.pose=e.dhold==null?(e.t<=5?'x7':e.t<=11?'x8':'x9'):'x9'
   if(e.hp<=0){setSt(e,'dead');gainExp(t.boss?100:10);itemDrop(e);break}
   e.wk=(R?(e.dhold??R.hold):t.boss?30:40)-e.t
-  if(e.t>=(R?(e.dhold??R.hold):t.boss?30:40)){e.dhold=null;if(t.opus&&opRoll(e))break;e.wkC=true&&abs(p.x-e.x)<WAKE.r+20&&abs(p.z-e.z)<WAKE.rz+10;setSt(e,'getup');e.otg=0;e.jug=0;e.gx0=e.x;e.face=sign(p.x-e.x)||e.face;e.inv=R?R.clips.rise.length:22}break}
+  if(e.t>=(R?(e.dhold??R.hold):t.boss?30:40)){e.dhold=null;if(t.opus&&opRoll(e))break;e.wkC=true&&abs(p.x-e.x)<WAKE.r+20&&abs(p.z-e.z)<WAKE.rz+10;e.wFs=!TESTB||e.dummy?1:t.opus?(abs(p.x-e.x)<230&&abs(p.z-e.z)<40?WAKE.opFast:1):e.wkC?WAKE.fast:1;setSt(e,'getup');e.otg=0;e.jug=0;e.gx0=e.x;e.face=sign(p.x-e.x)||e.face;e.inv=R?R.clips.rise.length:22}break}
  case 'getup':{e.vx=0
-  const R=EREC[e.meta],rc=R&&R.clips.rise,rn=rc?rc.length-4:(t.boss?34:18)
-  if(rc){const i=e.t-1,v=rc[min(i,rc.length-1)];e.pose=v[0]||null;e.x=e.gx0+e.face*v[1]
+  // 사용자 2026-12-22 (테스트판): 기상 공격이 너무 늦게 나온다 (일어나는 동안 위빙 연타·선타가 된다) → 일어나기 시작할 때 솔이 원 근처면
+  // 일어나는 동작을 WAKE.fast배로 빨리 돌리고 예비동작도 짧게: 일어나자마자 친다. 원은 쓰러져 있는 동안 내내 보인다
+  const R=EREC[e.meta],rc=R&&R.clips.rise,rn=rc?rc.length-4:(t.boss?34:18),fs=e.wFs||1,et=ceil(e.t*fs)
+  if(rc){const i=min(et-1,rn+3),v=rc[min(i,rc.length-1)];e.pose=v[0]||null;e.x=e.gx0+e.face*v[1]
    if(i===17)sfx('r-step-31',.48);if(i===rc.length-6)sfx('r-step-119',.61)}
-  if(e.t>=rn){
+  if(et>=rn){
    // 기상 반격: 일어날 때 바로 붙어 있으면 무적 상태로 걷어찬다
    if(t.opus&&opWake(e))break
    if(!e.dummy&&(true?(abs(p.x-e.x)<WAKE.r||e.wkC&&abs(p.x-e.x)<WAKE.r+WAKE.ext)&&abs(p.z-e.z)<WAKE.rz+(e.wkC?20:0)&&!(true&&G.tick-(G.wakeLast??-999)<WAKE.gap):abs(p.x-e.x)<135&&abs(p.z-e.z)<34)&&p.st!=='down'&&p.st!=='getup'){e.face=sign(p.x-e.x)||e.face;startEAtk(e,e.type.opus?'opus_axe':META[e.meta]&&META[e.meta].O3?'wake':e.type.moves[0]);e.inv=24;say('기상 반격!',40)
     // 사용자: 쓰러진 적 위에서 연타하거나 움직이면 기상 반격을 절대 안 맞는다 → 테스트판: 짧은 예비동작, 끝날 때까지 무적, 붉은 원 안이면 앞뒤 상관없이 맞는다
-    if(true&&!e.type.opus&&e.st==='atk'){e.phLen=min(e.phLen,8);e.wakeAtk=1;G.wakeLast=G.tick;e.inv=e.phLen+seqLen(EMOVES[e.mvKey].act||[])+4}}
+    if(true&&!e.type.opus&&e.st==='atk'){e.phLen=min(e.phLen,fs>1?WAKE.wind:8);e.wakeAtk=1;G.wakeLast=G.tick;e.inv=e.phLen+seqLen(EMOVES[e.mvKey].act||[])+4}}
    else{setSt(e,'idle');e.cd=max(e.cd,t.boss?8:30);e.inv=30;if(true)eWake(e)}}break}
  case 'dead':{e.vx*=.8;if(EREC[e.meta])e.pose='x9';break}
  }
@@ -1237,15 +1243,22 @@ function weaveMove(p){if(!p.mv||!/^c_(bob|weave)/.test(p.mv)||p.bobT>=18||['hurt
  const k=2*(1-p.bobT/18)/18,dx=p.bobV*k*p.face;p.bobT++
  if(MOVES[p.mv]&&MOVES[p.mv].pos&&p.x0!==undefined)p.x0+=dx;else p.x+=dx
  p.z+=p.bobS*16*k*(p.bobT<=9?1:-.35)}
+// 사용자 2026-12-22 (테스트판): 기다렸다 위빙만 연타하면 그중 하나가 카운터로 걸린다 → 연타 위빙은 보상이 없다.
+// 직전 위빙 뒤 WVSPAM.gap 틱 안에 다시 누른 위빙(직전이 성공한 카운터였으면 예외: 연속 공격을 하나씩 피하는 건 그대로)은
+// 카운터가 안 나가고 회피 무적도 없으며 기력이 더 든다. 쓰러진 적 옆에서 연타해도 똑같다
+const WVSPAM={gap:40,cost:8}
+function weaveSpam(p){return TESTB&&G.tick-(p.wvLast??-999)<WVSPAM.gap&&!p.wvOk}
+function weaveMark(p,ok){p.wvN=ok?0:weaveSpam(p)?(p.wvN||0)+1:0;p.wvLast=G.tick;p.wvOk=!!ok}
+function weaveCost(p){return STAM.weave+(weaveSpam(p)?WVSPAM.cost*min(3,(p.wvN||0)+1):0)}
 function weaveTarget(){const p=G.p;return G.ents.filter(e=>inWindow(e)&&abs(e.x-p.x)<300&&abs(e.z-p.z)<TUNE.zr+30).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x))[0]||null}
 function weaveCounter(e){const p=G.p
- if(ctrRead(e)){ctrReadHit(e);return}ctrNote(e)
+ if(ctrRead(e)){ctrReadHit(e);return false}ctrNote(e)
  if(INPUT2&&e.type.boss){e.wcN=G.tick-(e.wcT??-999)<DMG.weaveRead.window?(e.wcN||0)+1:1;e.wcT=G.tick
-  if(e.wcN>=DMG.weaveRead.n){fxTag(e,'읽혔다!','#ffd27a');e.cd=0;e.wcRead=1;return}}
+  if(e.wcN>=DMG.weaveRead.n){fxTag(e,'읽혔다!','#ffd27a');e.cd=0;e.wcRead=1;return false}}
  opOpen(e,OPOPEN.ctr)  // 보스는 같은 위빙을 연달아 당하면 읽어낸다: 보상 없음, 바로 반격
  e.evaded=true;p.face=sign(e.x-p.x)||p.face;p.inv=max(p.inv,34);p.wc={e,t:0};p.cd=0;if(true)G.evG=G.tick+EVG
  G.perfect++;G.slow=24;gainExp(8);addStyle('dodge',4);G.comboT=110;p.sp=min(100,p.sp+TUNE.spPerfect)
- say('위빙 카운터!',60);rumble(.3,.7,120);G.flashC={c:'255,170,210',t:12,T:12};fxSpeed(.6);sound('ok');if(G.prac)pracMark('counter')}
+ say('위빙 카운터!',60);rumble(.3,.7,120);G.flashC={c:'255,170,210',t:12,T:12};fxSpeed(.6);sound('ok');if(G.prac)pracMark('counter');return true}
 function weaveTick(p){const w=p.wc,e=w.e;w.t++
  if(!e||!G.ents.includes(e)||e.st==='dead'||['hurt','fall','down'].includes(p.st)){p.wc=null;p.wcJab=false;return}
  if(w.jab){if(p.mv!=='jab'||w.t>w.jab+24){p.wc=null;p.wcJab=false;return}
@@ -1259,7 +1272,7 @@ function weaveTick(p){const w=p.wc,e=w.e;w.t++
 // 사용자: 적 이동 속도를 올려 템포를 빠르게. 걷기 그림은 움직인 거리만큼 넘기므로(walkAdv) 발이 미끄러지지 않는다
 const ESPD=true?1.15:1.3
 // 테스트판 (사용자: 백스텝으로 원을 못 벗어남, 기상 타이밍 겹침): 원 r85, 붙잡기 +10, 백스텝 거리 ×1.4, 기상 공격은 한 번에 하나 (80틱 간격)
-const WAKE={r:true?85:150,rz:true?34:40,ext:true?10:80,gap:80,retreat:.45,rush:.4}
+const WAKE={r:true?85:150,rz:true?34:40,ext:true?10:80,gap:80,retreat:.45,rush:.4,fast:2.5,wind:5,opFast:2,opWind:14}
 function eWake(e){const p=G.p,d=abs(p.x-e.x),t=e.type;if(e.dummy||t.opus)return
  const q=random()
  if(d<300&&q<WAKE.retreat){e.retreat=28;fxTag(e,'물러남','#c8d8ff')}
@@ -1384,7 +1397,7 @@ function pullCtx(){const p=G.p;if(G.prac)return true;return G.ents.some(e=>e.st=
 // 서 있을 때: 버튼을 누른 순간 방향 기록으로 기술을 고른다
 function cmdGround(){
  const p=G.p
- if(took('KeyA')){if(cmdLv('bob')&&stamUse(STAM.weave)){const wt=weaveTarget();cStart('bob',false);if(wt)weaveCounter(wt);else weaveDir(G.p);return true}return false}
+ if(took('KeyA')){const sp=weaveSpam(p);if(cmdLv('bob')&&stamUse(weaveCost(p))){const wt=sp?null:weaveTarget();cStart('bob',false);let ok=false;if(wt)ok=weaveCounter(wt);else weaveDir(G.p);if(sp)p.evT=null;weaveMark(p,ok);return true}return false}
  for(const b of ['Z','X']){
   if(!peek('Key'+b))continue
   const fwd=p.face>0?keys.ArrowRight:keys.ArrowLeft
@@ -1440,7 +1453,7 @@ function cmdReach(p,m){
 }
 function cmdTick(p,m){
  if(m.pos)cmdReach(p,m)
- if(m.evade&&p.t>=m.evade[0]&&p.t<=m.evade[1])p.inv=max(p.inv,2)
+ const ev=TESTB?p.evT:m.evade;if(m.evade&&ev&&p.t>=ev[0]&&p.t<=ev[1])p.inv=max(p.inv,2)
  // 강하: 누른 순간 높이·상승 속도에서 시작해 타격 순간 땅에 닿는 포물선 (팩 곡선은 수직으로 뚝 떨어졌다)
  if(m.dive){const h=m.hits[0].t,t=min(p.t,h),v0=p.dv0||0,g=2*(p.y0+v0*h)/(h*h),y=max(0,p.y0+v0*t-.5*g*t*t);p.vy=y-p.y;if(y<=0&&p.y<=0){p.y=0;p.vy=0}}
  for(const h of m.hits){
@@ -1655,8 +1668,18 @@ function mpDraw(e){const m=e.mp;if(!m)return;const v=Midboss.pose(m),img=MP.art[
  if(img.complete)ctx.drawImage(img,(v.frame%4)*MP.cw,(v.frame>>2)*MP.ch,MP.cw,MP.ch,-MP.px,-MP.py,MP.cw,MP.ch);pop()
  if(Midboss.zone(m))txt(m.d.name,e.x-G.cam,GY+e.z-v.z-262,18,lemon,'center',5)}
 // 피격: 팩처럼 맞으면 기술이 끊긴다. 소지현 위빙(10~23틱)은 펀치를 흘린다
+// 사용자 2026-12-22 (테스트판): 중간보스부터는 노란색(카운터 타이밍)이 뜨면 위빙·백스텝으로 피해야 하는데, 공격 버튼만 누르고 있으면 기술이 끊겨 그냥 팰 수 있다.
+// → 중간보스·오수진은 노란색이 뜬 뒤(타격이 끝날 때까지)는 맞아도 기술이 끊기지 않는다 (피해 절반, '버팀'). 노란색 전에는 지금처럼 때려서 끊는다.
+// 위빙 카운터 잽, 오수진 브레이크(쉴드 깨짐) 중에는 그대로. 잡몹은 그대로
+const MBARM={dmg:.5}
+function mbLate(e){if(e.st==='mp'&&e.mp){const r=Midboss.zone(e.mp);return !!r&&r.t-e.mp.t<=TUNE.counterWin}
+ return e.st==='atk'&&(e.ph==='act'||e.ph==='wind'&&e.phLen-e.pt<=TUNE.counterWin)&&!['opus_taunt','opus_evade','opus_roll'].includes(e.mvKey)}
+function mbArmor(e,key){const p=G.p;if(!TESTB||e.hp<=0||e.dummy||p.wcJab)return false
+ if(!(e.typeKey==='sonnet'||e.typeKey==='luna'||e.type.opus&&!shBroken(e)))return false
+ return mbLate(e)}
 function mpHit(e,key){if(e.st!=='mp'||!e.mp)return false
  if(e.mp.id==='SonnetCounter'&&e.mp.t>=10&&e.mp.t<24&&atkKind(key)==='p'){fxTag(e,'위빙','#ffd27a');G.p.hitAny=true;return true}
+ if(mbArmor(e,key))return false
  mpStop(e);setSt(e,'idle');return false}
 // 모든 적의 공격 예고를 팩과 같은 바닥 가이드로 (사용자: 예시처럼 바닥에 패턴 가이드). 테스트판 전용
 // 범위 = 공격 판정 + 돌진 거리, 차오르는 정도 = 준비 동작 진행, 카운터 타이밍이면 금색
