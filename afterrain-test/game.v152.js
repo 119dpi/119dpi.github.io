@@ -6,9 +6,11 @@ const navy='#121e27',cream='#fcf5e6',hot='#e96456',lemon='#ffca85',mint='#98dad1
 const rose='#ffbdc1',ice='#afe5e6',paper='#fff7ee'
 // 솔 리마스터 1.1.1 그림 (v112 테스트판 → v115 본 베타)
 const RM=true  // v115: 본 베타에도 적용 (사용자)
+// v152: 솔 맨다리 그림 (테스트판만). 본판에 올릴 때는 BARE=true
+const BARE=/afterrain-test|[?&]bare/.test(location.pathname+location.search),solArtV=(a,b)=>BARE?b:a
 const art=src=>{let im=new Image;im.src=src;return im}
 const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
- sol:art(RM?'img/sol.v9.webp':'img/sol.v8.webp'),solk:art(RM?'img/solk.v2.webp':'img/solk.v1.webp'),solc:art(RM?'img/solc.v2.webp':'img/solc.v1.webp'),solr:art(RM?'img/solr.v2.webp':'img/solr.v1.webp'),solj:art(RM?'img/solj.v2.webp':'img/solj.v1.webp'),solf:art(RM?'img/solf.v2.webp':'img/solf.v1.webp'),solu:art(RM?'img/solu.v2.webp':'img/solu.v1.webp'),soln:art('img/soln.v1.webp'),solv:art('img/solv.v1.webp'),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v1.webp'),wave2:art('img/wave2.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
+ sol:art(solArtV('img/sol.v9.webp','img/sol.v10.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v1.webp'),wave2:art('img/wave2.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
 function fill(c,l,w=2){if(c){ctx.fillStyle=c;ctx.fill()}if(l){ctx.strokeStyle=l;ctx.lineWidth=w;ctx.stroke()}}
@@ -2442,7 +2444,7 @@ function speedLines(c,f){let speed=max(sat((10-abs(f-89))/9)*.68,sat((12-abs(f-1
  c.restore()}
 return {SC,sol,luna,view,camera,scene,speedLines,beats}
 })()
-const KART={side:art(RM?'img/kick/side.v2.webp':'img/kick/side.webp'),chain:art(RM?'img/kick/chain.v2.webp':'img/kick/chain.webp'),spin:art(RM?'img/kick/spin.v2.webp':'img/kick/spin.webp'),sky:art(RM?'img/kick/sky.v2.webp':'img/kick/sky.webp'),air:art(RM?'img/kick/air.v2.webp':'img/kick/air.webp'),luna:art('img/kick/luna.webp')}
+const KART={side:art(solArtV('img/kick/side.v2.webp','img/kick/side.v3.webp')),chain:art(solArtV('img/kick/chain.v2.webp','img/kick/chain.v3.webp')),spin:art(solArtV('img/kick/spin.v2.webp','img/kick/spin.v3.webp')),sky:art(solArtV('img/kick/sky.v2.webp','img/kick/sky.v3.webp')),air:art(solArtV('img/kick/air.v2.webp','img/kick/air.v3.webp')),luna:art('img/kick/luna.webp')}
 const KSEG=[31,45,64,102,129,150,206]
 // 원본 좌표 → 게임 월드
 function kcMap(k,x,h){return {x:k.ax+(k.sh||0)+k.face*(x-486)*KC.SC,y:h*KC.SC}}
@@ -3358,7 +3360,7 @@ STAGES.push(
   {at:0,px:382,spawns:[['kendo','R',77,0],['taekwon','L',168,15],['bag','R',130,70],['kendo','L',90,110],['taekwon','R',190,150],['bag','L',120,190],['kendo','R',100,230]]}]})
 STAGES.slice(4).forEach(s=>chapters.push(s.name))
 const E2IMG={}
-function e2im(k){return E2IMG[k]||(E2IMG[k]=art('img/ep2/'+k+'.v1.'+(['ready','bread','down'].includes(k)?'webp':'jpg')))}
+function e2im(k){return E2IMG[k]||(E2IMG[k]=art('img/ep2/'+k+(BARE&&(k==='ready'||k==='down')?'.v2.':'.v1.')+(['ready','bread','down'].includes(k)?'webp':'jpg')))}
 const e2ok=g=>g&&g.complete&&g.naturalWidth
 // 팩 시트 한 칸 (448x384, 기준점 224,352)을 .6959 로 줄여 둔 시트 (312x267)
 function e2cell(k,n,cols,X,Y,face=1,a=1){const g=e2im(k);if(!e2ok(g))return;push();ctx.globalAlpha*=a;move(X,Y);scale(face,1)
