@@ -113,17 +113,13 @@ header em,#fitopen em{font:700 13px Arial,sans-serif;letter-spacing:1px;color:#3
 #fitcv{width:514px;height:483px;margin:0 0 0 -44px;flex:none;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 .poses{display:flex;gap:10px;margin:10px 0 0 -44px}
 .poses button{height:44px;width:98px;font-size:16px;border:1px solid #5d6886;background:#323c596e}
-.fitopts{display:flex;flex-flow:row wrap;align-content:flex-start;gap:11px 10px;padding-top:13px;min-width:0;width:540px}
+.fitopts{display:flex;flex-flow:row wrap;align-content:flex-start;gap:15px 0;padding-top:20px;min-width:0;width:548px}
+.fitrow{display:grid;grid-template-columns:62px 1fr}
+.fitrow h2{height:36px;display:flex;align-items:center;font-size:21px}
 .fitopts>*{width:100%}
-.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px;margin-top:9px}
-.chips.c2{grid-template-columns:repeat(2,1fr)}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:7px 8px}
 .chips.c4{grid-template-columns:repeat(4,1fr)}
-.chips.c5{grid-template-columns:repeat(5,auto)}
-.chips.c2 button,.chips.c4 button,.chips.c5 button{font-size:15px;padding:0 9px;gap:7px}
-.chips.c2 button{font-size:14px;padding:0 7px}
-.chips.c2 i,.chips.c4 i,.chips.c5 i{width:22px;height:22px}
-.fitrow.half{width:calc(50% - 5px)}
-.chips button{height:40px;justify-content:flex-start;padding:0 11px;font-size:16px;white-space:nowrap;border:1px solid #5d6886;background:#323c596e;gap:9px}
-.chips i{width:26px;height:26px;border-radius:50%;border:2px solid #14101f;flex:none}
+.chips button{height:36px;min-width:0;justify-content:flex-start;padding:0 8px;font-size:15px;white-space:nowrap;border:1px solid #5d6886;background:#323c596e;gap:7px}
+.chips i{width:21px;height:21px;border-radius:50%;border:2px solid #14101f;flex:none}
 .poses button[aria-pressed=true],.chips button[aria-pressed=true]{border-color:var(--pink);background:#5b3a55;color:#fff1f6;box-shadow:inset 0 0 0 1px var(--pink)}
-#fitmsg{margin:0;color:#ffd2e3;font-size:15px;min-height:22px}
+#fitmsg{margin:-4px 0 0;color:#ffd2e3;font-size:15px;min-height:22px}

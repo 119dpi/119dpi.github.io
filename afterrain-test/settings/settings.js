@@ -39,7 +39,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  const levels=[['fx','효과음','effect'],['rain','빗소리','rain'],['music','음악','music']]
  const label=(n,t)=>'<span class="label">'+img(n)+t+'</span>'
  const toggle=(id,t)=>'<button class="switch" role="switch" data-toggle="'+id+'">'+t+img('switch-on')+'</button>'
- dom.innerHTML=`<link rel="stylesheet" href="${root}settings.css?v=12"><div class="shade"></div>
+ dom.innerHTML=`<link rel="stylesheet" href="${root}settings.css?v=13"><div class="shade"></div>
  <div class="shell" role="dialog" aria-modal="true" aria-labelledby="ar-heading">
  <div class="basic">
  <header><div class="line">${img('sakura')}<h1 id="ar-heading">설정</h1><i>Settings</i></div><button id="dismiss">닫기 <kbd>Esc</kbd></button></header>
@@ -64,7 +64,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  ${custom?`<div class="fitv" hidden>
  <header><div class="line">${img('sakura')}<h1>캐릭터 커스터마이징</h1><em>BETA</em></div><button id="fitback">설정으로 <kbd>Esc</kbd></button></header>
  <div class="fitbody"><div class="fitpv"><canvas id="fitcv" width="744" height="700"></canvas><div class="poses">${custom.poses.map(([k,t])=>'<button data-pose="'+k+'">'+t+'</button>').join('')}</div></div>
- <div class="fitopts">${custom.rows.map(r=>'<div class="fitrow'+(r.half?' half':'')+'"><h2>'+r.name+'</h2><div class="chips'+(r.cols?' c'+r.cols:'')+'">'+r.items.map(([k,t,c])=>'<button data-fit="'+r.id+'" data-v="'+k+'"><i style="background:'+c+'"></i>'+t+'</button>').join('')+'</div></div>').join('')}<p id="fitmsg" role="status"></p></div></div>
+ <div class="fitopts">${custom.rows.map(r=>'<div class="fitrow"><h2>'+r.name+'</h2><div class="chips'+(r.cols?' c'+r.cols:'')+'">'+r.items.map(([k,t,c])=>'<button data-fit="'+r.id+'" data-v="'+k+'"><i style="background:'+c+'"></i>'+t+'</button>').join('')+'</div></div>').join('')}<p id="fitmsg" role="status"></p></div></div>
  </div>`:''}
  <div id="veil" hidden><div class="modal" role="alertdialog" aria-labelledby="prompt"><h3 id="prompt"></h3><p></p><div class="line"><button id="no" class="action">취소</button><button id="yes" class="action primary">확인</button></div></div></div>
  </div>`
