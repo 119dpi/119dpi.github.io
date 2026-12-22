@@ -3385,15 +3385,28 @@ function continueGame(){const s=saveGet();if(!s){beep(240,180,.25,.08);return}
 const TMENU=[['story',()=>startStory()],['cont',()=>continueGame()],['practice',()=>startPractice()],['opt',()=>volPanel()]]
 // 테스트판만: '이야기 시작'을 누르면 에피소드를 고른다 (사용자: 테스트판에서는 에피소드 고를 수 있게)
 if(TESTB)TMENU[0][1]=()=>{EPSEL.on=true;EPSEL.i=0;EPSEL.t=time}
-const EPSEL={on:false,i:0,t:0,items:[['에피소드 01','잘못된 옥상의 진실',()=>startStory()],['에피소드 02','테스트 중',()=>startEp2()]]}
-function epSelKey(k){const n=EPSEL.items.length
+const EPSEL={on:false,i:0,t:0,fight:false,items:[['에피소드 01','잘못된 옥상의 진실',()=>startStory()],['에피소드 02','테스트 중',()=>startEp2()],['전투 고르기','스테이지·보스전 바로 시작',()=>{EPSEL.on=true;EPSEL.fight=true;EPSEL.i=0;EPSEL.t=time}]]}
+// 테스트판 (사용자: 테스트할 게 많은데 일일이 스테이지 깨면서 갈 수 없다): 스테이지·보스전으로 바로. 능력치는 거기까지 보통 진행했을 때와 비슷하게 (포인트 0/3/6/7)
+const FSEL=[['1-1 옥상 입구','잡몹부터',0,0],['보스 · 소지현','1-1 보스 구간 바로',0,'boss'],['1-2 옥상 서편','잡몹부터',1,0],['보스 · 우나현','1-2 보스 구간 바로',1,'boss'],
+ ['보스 · 우나현 + 소지현','1 대 2',2,0],['보스 · 오수진','대화 없이 바로',3,0],['에피소드 2 · 2-1 복도','오프닝 없이',4,0],['에피소드 2 · 2-2 계단참','',5,0],['에피소드 2 · 2-3 소각장','',6,0]]
+const FPTS=[0,3,6,7]
+function fightGo([,,n,part]){narrative=true;newRun();const p=G.p
+ if(n<4){const k=FPTS[n],o=['str','vit','agi'];for(let i=0;i<k;i++)p.tr[o[i%3]]++;p.lv=1+k;p.pts=0;growApply(p,true)}
+ if(n===3)OPUS.ok=true;beginStage(n);OPUS.ok=false;G.lesson=false
+ if(part==='boss'){const s=stageDef(),bi=s.waves.findIndex(w=>w.boss);if(bi>0){G.waveIdx=bi;G.wave=null;const at=s.waves[bi].at;G.cam=at;G.p.x=at+640}}}
+function epSelKey(k){const L=EPSEL.fight?FSEL:EPSEL.items,n=L.length
  if(k==='ArrowUp'||k==='KeyW'||k==='ArrowLeft'){EPSEL.i=(EPSEL.i+n-1)%n;sfx('j-step-19',.5);return}
  if(k==='ArrowDown'||k==='KeyS'||k==='ArrowRight'){EPSEL.i=(EPSEL.i+1)%n;sfx('j-step-19',.5);return}
- if(k==='Escape'||k==='Backspace'||k==='KeyX'){EPSEL.on=false;sfx('j-step-19',.4);return}
- if(k==='Enter'||k==='KeyZ'||k==='Space'){const f=EPSEL.items[EPSEL.i][2];EPSEL.on=false;sfx('j-swing-jab',.45);f()}}
+ if(k==='Escape'||k==='Backspace'||k==='KeyX'){if(EPSEL.fight){EPSEL.fight=false;EPSEL.i=2}else EPSEL.on=false;sfx('j-step-19',.4);return}
+ if(k==='Enter'||k==='KeyZ'||k==='Space'){sfx('j-swing-jab',.45);if(EPSEL.fight){const it=FSEL[EPSEL.i];EPSEL.on=false;EPSEL.fight=false;fightGo(it);return}const f=EPSEL.items[EPSEL.i][2];EPSEL.on=false;f()}}
 function epSelDraw(){const a=min(1,(time-EPSEL.t)/.2);push();ctx.globalAlpha=a;box(0,0,W,H,'rgba(8,9,26,.8)')
- dtxt('에피소드 선택',640,190,40,'#fff','center',14)
- EPSEL.items.forEach(([a1,b1],i)=>{const y=300+i*120,cur=EPSEL.i===i
+ if(EPSEL.fight){dtxt('전투 고르기',640,96,36,'#fff','center',14)
+  FSEL.forEach(([a1,b1],i)=>{const y=168+i*54,cur=EPSEL.i===i
+   if(ui(340,y-30,600,50,()=>{EPSEL.i=i;epSelKey('Enter')})&&EPSEL.i!==i){EPSEL.i=i}
+   dtxt(a1,620,y,28,cur?'#fff':'#cfc3d6','right',cur?18:0);if(b1)dtxt(b1,650,y,18,cur?'#ffd0e4':'#a99fb8','left',0)})
+  prose('↑ ↓  선택     Enter  바로 시작     Esc  돌아가기     능력치는 그 지점까지 온 것과 비슷하게 맞춰요',640,672,15,'#e7ddea','center');pop();return}
+ dtxt('에피소드 선택',640,150,40,'#fff','center',14)
+ EPSEL.items.forEach(([a1,b1],i)=>{const y=260+i*120,cur=EPSEL.i===i
   if(ui(390,y-44,500,100,()=>{EPSEL.i=i;epSelKey('Enter')})&&EPSEL.i!==i){EPSEL.i=i}
   dtxt(a1,640,y,44,cur?'#fff':'#cfc3d6','center',cur?20:0);dtxt(b1,640,y+44,22,cur?'#ffd0e4':'#a99fb8','center',0)})
  prose('↑ ↓  선택     Enter  결정     Esc  돌아가기',640,640,15,'#e7ddea','center');pop()}
