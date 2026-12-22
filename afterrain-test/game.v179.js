@@ -3582,33 +3582,53 @@ const fitFile=(k,n)=>'img/fit/'+k+'.'+n+(n==='black'?'.v4':n==='kneet'||n==='jkw
 // 스타킹은 다리 자리를 지우고 새로 그린다. 니삭스는 다리 위에, 토시양말은 신발까지 그린 뒤 맨 위에 겹친다
 const FITTIGHT=['mid','dark','black']
 const fitNames=()=>{const A=fitLayers(),L=A.filter(n=>n!=='loose');if(A.length>L.length)L.push('loose');return L.some(n=>FITTIGHT.includes(n))?['cut',...L]:L}
-function fitPut(g,n,...a){g.globalCompositeOperation=n==='cut'?'destination-out':n==='loose'||FITTIGHT.includes(n)?'source-over':'source-atop';g.drawImage(...a)}
+function fitPut(g,n,...a){g.globalCompositeOperation=fitOp(n);g.drawImage(...a)}
+const fitOp=n=>n==='cut'?'destination-out':n==='loose'||FITTIGHT.includes(n)?'source-over':'source-atop'
+// 그림을 받아 풀고 겹치는 일은 일꾼(Worker)이 한다. 화면을 그리는 쪽에서 하면 옷을 고를 때마다 최대 1초씩 멈췄다
+const fitWk=(()=>{try{
+ if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap||!new OffscreenCanvas(1,1).getContext('2d'))return null
+ const src=`const get=async(u,n=0)=>{try{const r=await fetch(u+(n?'?r='+n:''));if(!r.ok)throw new Error(u);return await createImageBitmap(await r.blob())}catch(e){if(n>1)throw e;await new Promise(f=>setTimeout(f,500*(n+1)));return get(u,n+1)}}
+onmessage=async({data:{id,urls,ops}})=>{let im=[];try{const R=await Promise.allSettled(urls.map(u=>get(u)));im=R.filter(r=>r.value).map(r=>r.value);if(im.length<urls.length)throw new Error('fit '+urls[0])
+const c=new OffscreenCanvas(im[0].width,im[0].height),g=c.getContext('2d',{willReadFrequently:true});im.forEach((m,i)=>{g.globalCompositeOperation=i?ops[i-1]:'copy';g.drawImage(m,0,0)});const b=c.transferToImageBitmap();postMessage({id,b},[b])}catch(e){postMessage({id,e:String(e)})}finally{im.forEach(m=>m.close())}}`
+ const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'}))),wait=new Map;let id=0
+ const fail=e=>{for(const [,no] of wait.values())no(e);wait.clear()}
+ w.onmessage=({data:d})=>{const f=wait.get(d.id);wait.delete(d.id);if(f)d.b?f[0](d.b):f[1](new Error(d.e));else if(d.b)d.b.close()}
+ w.onerror=()=>fail(new Error('fit worker'))
+ return (urls,ops)=>new Promise((ok,no)=>{wait.set(++id,[ok,no]);w.postMessage({id,urls:urls.map(u=>new URL(u,location.href).href),ops})})
+}catch{return null}})()
 let fitRun=0
 // 시트 하나를 지금 차림으로 다시 그린다. PC는 새 캔버스에 그려 swap에 모아 두고, 터치 기기는 메모리를 아끼려고 쓰던 캔버스에 바로 그린다
 const FITINPLACE='ontouchstart' in window
 async function fitSheet(k,run,swap){
  const face=k==='hudFace',L=face?fitNames().filter(n=>n.startsWith('hair')||n.startsWith('ac')):fitNames(),old=face||FITSH.includes(k)?IMG[k]:FITK.includes(k)?KART[k]:E2IMG[k]
- const im=await Promise.all([FITURL[k],...L.map(n=>fitFile(face?'face':k,n))].map(fitImg))
+ const urls=[FITURL[k],...L.map(n=>fitFile(face?'face':k,n))]
+ if(fitWk){const c=await fitWk(urls,L.map(fitOp));if(run!==fitRun)return c.close();c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;fitSwap(k,c,old,swap);return}
+ const im=await Promise.all(urls.map(u=>fitImg(u)))
  if(run!==fitRun)return
  const c=FITINPLACE&&old&&old.fit?old:document.createElement('canvas'),w=im[0].naturalWidth,h=im[0].naturalHeight
  if(!c.fit){c.width=w;c.height=h;c.fit=1}
  const g=c.getContext('2d');g.globalCompositeOperation='copy';g.drawImage(im[0],0,0)
  L.forEach((n,i)=>fitPut(g,n,im[i+1],0,0))
  c.complete=true;c.naturalWidth=w;c.naturalHeight=h
- swap.push(()=>{
-  if(face)IMG[k]=c;else if(FITSH.includes(k)){IMG[k]=c;SHEETS[k]=c}else if(FITK.includes(k))KART[k]=c;else E2IMG[k]=c
+ fitSwap(k,c,old,swap)
+}
+function fitSwap(k,c,old,swap){
+ const put=()=>{
+  if(k==='hudFace')IMG[k]=c;else if(FITSH.includes(k)){IMG[k]=c;SHEETS[k]=c}else if(FITK.includes(k))KART[k]=c;else E2IMG[k]=c
   if(old&&old!==c){if(old.close)old.close();else if(old.fit)old.width=old.height=0}
- })
+ }
+ put.drop=()=>{if(c.close)c.close()}
+ swap.push(put)
 }
 async function fitApply(){
  if(!BARE)return
  const run=++fitRun,todo=['hudFace',...FITSH,...FITK,...['ready','down'].filter(k=>E2IMG[k])]
  // 옷을 다 그린 뒤 모든 동작을 한꺼번에 바꾼다: 받는 중에 싸우면 동작마다 다른 옷이 섞여 보였다
  const swap=[],N=fitNames(),F=N.filter(n=>n.startsWith('hair')||n.startsWith('ac'))
- if(FITINPLACE)await Promise.all(todo.flatMap(k=>k==='hudFace'?F.map(n=>fitFile('face',n)):N.map(n=>fitFile(k,n))).map(u=>fetch(u).then(r=>r.blob()).catch(()=>{})))
+ if(FITINPLACE&&!fitWk)await Promise.all(todo.flatMap(k=>k==='hudFace'?F.map(n=>fitFile('face',n)):N.map(n=>fitFile(k,n))).map(u=>fetch(u).then(r=>r.blob()).catch(()=>{})))
  const work=async()=>{while(todo.length&&run===fitRun)await fitSheet(todo.shift(),run,swap)}
  await Promise.all([work(),work(),work()])
- if(run===fitRun)swap.forEach(f=>f())
+ if(run===fitRun)swap.forEach(f=>f());else swap.forEach(f=>f.drop&&f.drop())
 }
 // 시작할 때: 기본 차림이면 아무것도 하지 않는다. 실패하면 받은 만큼만 입힌 채 시작한다
 function fitBoot(){return BARE&&fitLayers().length?fitApply().catch(e=>console.warn(e)):null}
@@ -3616,6 +3636,12 @@ function fitSave(){try{localStorage.setItem('afterrain-fit',JSON.stringify(FIT))
 // 설정 창의 미리보기: 한 칸 340x336, 7칸씩
 // 미리보기: [첫 칸, 칸마다 보여줄 틱]. 걷기는 게임과 같은 16칸 4틱, 옆차기는 게임 옆차기 시트 10칸
 const FITPV={idle:[0,Array(8).fill(11)],walk:[8,Array(16).fill(4)],kick:[24,[16,4,3,2,3,9,3,4,4,8]]},FITPI={}
+let fitPm={key:'',im:null,want:''}
+function fitPvMix(){
+ const N=fitNames(),key=N.join()
+ if(fitPm.key!==key&&fitPm.want!==key){fitPm.want=key;fitWk(['base',...N].map(n=>'img/fit/pw.'+n+'.v1.webp'),N.map(fitOp)).then(b=>{if(fitPm.want!==key)return b.close();if(fitPm.im)fitPm.im.close();fitPm.im=b;fitPm.key=key},()=>{setTimeout(()=>{if(fitPm.want===key)fitPm.want=''},1500)})}
+ return fitPm.im
+}
 function fitPv(n){if(!FITPI[n]){FITPI[n]=new Image;FITPI[n].src='img/fit/pw.'+n+'.v1.webp'}return FITPI[n]}
 let fitPc=null,fitT=0,fitBg=null
 // 미리보기 배경: 게임 옥상(원경+바닥)을 한 번만 그려 둔다. 발 자리는 게임 바닥 높이에 맞춘다
@@ -3629,13 +3655,13 @@ function fitRoof(w,h,foot){
 }
 function fitDraw(g,w,h,pose,t){
  const [a,D]=FITPV[pose];let T0=floor(t*60)%D.reduce((x,y)=>x+y,0),i=a;while(T0>=D[i-a])T0-=D[i++-a]
- const X=i%7*340,Y=floor(i/7)*336,b=fitPv('base')
+ const X=i%7*340,Y=floor(i/7)*336,b=fitWk?fitPvMix():fitPv('base')
  const cx=(w-680)/2,foot=656,R=fitRoof(w,h,foot);g.clearRect(0,0,w,h);if(R)g.drawImage(R,0,0)
  g.fillStyle='#14102a66';g.beginPath();g.ellipse(w/2-(pose==='kick'?58:0),foot-6,132,19,0,0,TAU);g.fill()
- if(!b.complete||!b.naturalWidth)return
+ if(!b||!fitWk&&(!b.complete||!b.naturalWidth))return
  if(!fitPc){fitPc=document.createElement('canvas');fitPc.width=340;fitPc.height=336}
  const q=fitPc.getContext('2d');q.globalCompositeOperation='copy';q.drawImage(b,X,Y,340,336,0,0,340,336)
- const N=fitNames();if(N.every(n=>{const im=fitPv(n);return im.complete&&im.naturalWidth}))for(const n of N)fitPut(q,n,fitPv(n),X,Y,340,336,0,0,340,336)
+ if(!fitWk){const N=fitNames();if(N.every(n=>{const im=fitPv(n);return im.complete&&im.naturalWidth}))for(const n of N)fitPut(q,n,fitPv(n),X,Y,340,336,0,0,340,336)}
  g.imageSmoothingQuality='high';g.drawImage(fitPc,cx,0,680,672)
  if(FITEMBER[FIT.hair])for(let i=0;i<14;i++){const T=1.1+frand(i)*.7,k=t/T+frand(i+20),n=floor(k),u=k-n,r=frand(i*9+n*5);emberShape(g,w/2-30-r*150-u*46,150+frand(i*3+n*7)*190-u*70,(5+r*5)*(1-u*.5),u,k*5+i)}
 }
@@ -3643,8 +3669,8 @@ function fitPanel(){
  if(!BARE)return null
  return {rows:[{id:'set',name:'세트',items:FITSETS,cols:5},{id:'hair',name:'머리',items:FITHAIR,cols:5},{id:'jacket',name:'상의',items:FITTOP,cols:4},{id:'skirt',name:'치마',items:FITSKIRT,cols:4},{id:'leg',name:'다리',items:FITLEG,cols:4},{id:'shoe',name:'신발',items:FITSHOE,cols:4},{id:'fx',name:'주먹',items:FITFX,cols:4}],poses:[['idle','서기'],['walk','걷기'],['kick','옆차기']],
   get:id=>id==='set'?(FITSETS.find(a=>Object.keys(a[3]).every(k=>FIT[k]===a[3][k]))||[])[0]:FIT[id],
-  open:()=>['base','cut','jkw','jkg','jkb',...['n','w','g','p','r','o','y'].flatMap(a=>['ac'+a,'bd'+a]),...FITHAIR.slice(1).map(a=>a[0]),...FITSKIRT.slice(1).map(a=>a[0]),...FITLEG.slice(1).map(a=>a[0]).filter(n=>n!=='bkloose'),...FITSHOE.slice(1).map(a=>a[0])].forEach(fitPv),
-  set:(id,v)=>{if(id==='set')Object.assign(FIT,FITSETS.find(a=>a[0]===v)[3]);else FIT[id]=v;fitSave();if(id==='fx')return Promise.resolve();clearTimeout(fitT);return new Promise((ok,no)=>{fitT=setTimeout(()=>fitApply().then(ok,no),250)})},
+  open:()=>['base','cut','jkw','jkg','jkb',...['n','w','g','p','r','o','y'].flatMap(a=>['ac'+a,'bd'+a]),...FITHAIR.slice(1).map(a=>a[0]),...FITSKIRT.slice(1).map(a=>a[0]),...FITLEG.slice(1).map(a=>a[0]).filter(n=>n!=='bkloose'),...FITSHOE.slice(1).map(a=>a[0])].forEach(fitWk?n=>fetch('img/fit/pw.'+n+'.v1.webp').catch(()=>{}):fitPv),
+  set:(id,v)=>{if(id==='set')Object.assign(FIT,FITSETS.find(a=>a[0]===v)[3]);else FIT[id]=v;fitSave();if(id==='fx')return Promise.resolve();clearTimeout(fitT);return new Promise((ok,no)=>{fitT=setTimeout(()=>fitApply().then(ok,no),fitWk?600:250)})},
   draw:fitDraw}
 }
 // ───────────────────────── 이야기 · 메뉴 (데모의 장면을 그대로 옮김) ─────────────────────────
