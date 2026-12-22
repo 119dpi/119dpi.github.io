@@ -2238,7 +2238,7 @@ function h2tick(){if(G.h2t===G.tick)return;G.h2t=G.tick;const p=G.p
  G.h2php=p.hp;if(G.h2lagT>0)G.h2lagT--;else G.h2lag=max(p.hp,(G.h2lag??p.hp)-p.max*.006)}
 function h2sol(c){const p=G.p,r=clamp(p.hp/p.max,0,1),lag=clamp((G.h2lag??p.hp)/p.max,0,1),sp=clamp(p.sp/100,0,1)
  const st=r<=.25?2:r<=.5?1:0,hit=G.tick-(G.h2hitT??-99)<17?3:0,F=IMG.hudFace
- if(F.complete&&F.naturalWidth)c.drawImage(F,(st+hit)*224,0,224,224,8,6,112,112)
+ if(F.complete&&F.naturalWidth)c.drawImage(F,(st+hit)*224,0,224,224,-1,-1,121,121) /* 사용자 2026-12-22: 왼쪽·위가 반듯하게 잘린 그림이니 화면 모서리에 딱 붙인다 (-1: 반 픽셀 겹쳐 그리기 틈 방지) */
  const L=100,Hy=18,Sy=48,sf=G.tick-(G.stamFail??-99)<40&&(G.tick>>2)%2
  h2bar(c,[[L,Hy],[L+320,Hy],[L+314,Hy+22],[L+6,Hy+22]],7,H2.glass,L+3,Hy,22,6,[[L+3+317*lag,H2.lag],[L+3+317*r,r<.3?H2.hpLow:H2.hp]])
  h2bar(c,[[L+2,Sy],[L+222,Sy],[L+219,Sy+10],[L+5,Sy+10]],3.5,H2.glassB,L+3.5,Sy,10,3,[[L+3.5+218*sp,sf?'#e78d9e':H2.sp]])
