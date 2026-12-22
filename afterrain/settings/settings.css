@@ -87,6 +87,7 @@ footer .actions{display:flex;gap:12px}
 .action:hover,.action.nav,.action:focus-visible{filter:brightness(1.2);background:white}
 .action:active{transform:translateY(2px)}
 #feedback{word-break:keep-all;margin-right:auto;color:#ffd2e3;font-size:15px;max-width:500px}
+footer:has(#fitopen) #feedback{font-size:14px;line-height:1.35;max-width:270px}
 #veil{position:absolute;inset:0;background:#050916b8;display:grid;place-items:center}
 .modal{width:485px;padding:35px;text-align:center;border:1px solid #f2c2da;border-radius:9px;background:linear-gradient(135deg,#27304e,#111a30);box-shadow:0 14px 50px #0007}
 .modal h3{font:26px Diph,Petal;margin:0;color:#ffd8e7}
@@ -96,18 +97,32 @@ footer .actions{display:flex;gap:12px}
 .rumble{animation:buzz .105s linear 4}
 @media(prefers-reduced-motion:reduce){.rumble{animation:none}}
 
-#fitopen{width:auto;padding:0 18px;gap:10px;white-space:nowrap}
+/* 커스터마이징 버튼: 아래 줄 가운데, 테두리만 은은하게 빛난다 */
+footer:has(#fitopen){position:relative}
+#fitopen{position:absolute;left:50%;top:15px;width:auto;height:48px;padding:0 24px;clip-path:none;border-radius:10px;border:1.5px solid #ffc4d8;background:linear-gradient(#57385a,#3a2a4c);white-space:nowrap;transform:translateX(-50%);animation:fitglow 2.6s ease-in-out infinite}
+#fitopen::before{content:none}
+#fitopen b{display:flex;align-items:center;gap:10px;font:inherit;color:#fff1f6}
+#fitopen:hover,#fitopen:focus-visible{background:linear-gradient(#74476f,#4d3560);filter:none}
+#fitopen:active{transform:translateX(-50%) translateY(2px)}
+@keyframes fitglow{0%,100%{box-shadow:0 0 6px #ff9dc073}50%{box-shadow:0 0 18px #ff9dc0d9}}
+@media(prefers-reduced-motion:reduce){#fitopen{animation:none;box-shadow:0 0 12px #ff9dc0a6}}
 header em,#fitopen em{font:700 13px Arial,sans-serif;letter-spacing:1px;color:#34182c;background:var(--pink);border-radius:4px;padding:3px 7px}
 .fitbody{display:grid;grid-template-columns:470px 1fr;gap:44px;padding:0 44px;height:540px}
 .fitpv{position:relative;display:flex;flex-direction:column;align-items:center}
 .fitpv:after{content:"";position:absolute;right:0;top:0;height:483px;border-right:1px solid var(--line)}
 #fitcv{width:514px;height:483px;margin:0 0 0 -44px;flex:none;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 .poses{display:flex;gap:10px;margin:10px 0 0 -44px}
-.poses button{height:44px;width:98px;font-size:16px;border:1px solid #5d6886;background:#323c596e}
-.fitopts{display:flex;flex-direction:column;gap:14px;padding-top:14px}
-.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px;margin-top:9px}
+.poses button{height:44px;width:98px;font:18px Petal,serif;border-radius:0;color:#b4bdd6}
+.fitopts{display:flex;flex-flow:row wrap;align-content:flex-start;gap:0;padding-top:6px;min-width:0;width:548px}
+.fitrow{display:grid;grid-template-columns:70px 1fr;padding:5px 0;border-bottom:1px solid #a2acc533}
+.fitrow:last-of-type{border-bottom:0}
+.fitrow h2{height:35px;display:flex;align-items:center;font-size:19px}
+.fitopts>*{width:100%}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:0 4px}
 .chips.c4{grid-template-columns:repeat(4,1fr)}
-.chips button{height:44px;justify-content:flex-start;padding:0 11px;font-size:16px;white-space:nowrap;border:1px solid #5d6886;background:#323c596e;gap:9px}
-.chips i{width:26px;height:26px;border-radius:50%;border:2px solid #14101f;flex:none}
-.poses button[aria-pressed=true],.chips button[aria-pressed=true]{border-color:var(--pink);background:#5b3a55;color:#fff1f6;box-shadow:inset 0 0 0 1px var(--pink)}
-#fitmsg{margin:0;color:#ffd2e3;font-size:15px;min-height:22px}
+.chips.c5{grid-template-columns:repeat(5,1fr)}
+.chips button{height:35px;min-width:0;justify-content:flex-start;padding:0 5px;font:15px Petal,serif;white-space:nowrap;border-radius:0;gap:7px;color:#b4bdd6}
+.chips i{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 1.5px #0d0f24,0 0 0 2.5px #8d96b066;flex:none}
+.chips button[aria-pressed=true],.poses button[aria-pressed=true]{color:#fff;text-shadow:0 0 5px #ff5c9a,0 0 13px #ff5c9a;background:linear-gradient(90deg,#ff9dc000,#ffb2ca 22%,#ffb2ca 60%,#ff9dc000) 0 calc(100% - 3px)/100% 1.5px no-repeat}
+.chips button[aria-pressed=true] i{box-shadow:0 0 0 1.5px #0d0f24,0 0 0 3px var(--pink),0 0 10px 3px #ff5c9a99}
+#fitmsg{margin:18px 0 0;color:#ffd2e3;font-size:15px;min-height:22px}
