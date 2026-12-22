@@ -1233,7 +1233,7 @@ function ctrPush(e,m,dir,hx,hy){
 // 테스트판 (사용자 2026-12-22): 위빙 + 방향 = 가까운 적 쪽(→)이면 파고들며 전진, 반대(←)면 뒤로 빠짐. 연달아 누르면 깊이 방향으로 번갈아 흔든다
 function weaveDir(p){p.bobV=0;const d=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0);if(!d)return
  const ref=cmdRef(p.face);p.face=ref;p.bobV=d===ref?120:-90;p.bobT=0;p.bobS=G.tick-(p.bobL??-99)<90?-(p.bobS||1):1;p.bobL=G.tick}
-function weaveMove(p){if(!p.mv||!(TESTB?/^c_(bob|weave)/:/^c_bob/).test(p.mv)||p.bobT>=18||['hurt','fall','down'].includes(p.st)){p.bobV=0;return}
+function weaveMove(p){if(!p.mv||!/^c_(bob|weave)/.test(p.mv)||p.bobT>=18||['hurt','fall','down'].includes(p.st)){p.bobV=0;return}
  const k=2*(1-p.bobT/18)/18,dx=p.bobV*k*p.face;p.bobT++
  if(MOVES[p.mv]&&MOVES[p.mv].pos&&p.x0!==undefined)p.x0+=dx;else p.x+=dx
  p.z+=p.bobS*16*k*(p.bobT<=9?1:-.35)}
@@ -1401,7 +1401,7 @@ function cmdCancel(p){
  // 무릎 → ↓X 강하 (맞히지 않아도 5~22틱)
  if(m.cmd==='knee'&&p.t>=m.tmap(5)&&p.t<=m.tmap(22)&&peek('KeyX')&&(keys.ArrowDown||cmdSeq().s.endsWith('D'))&&cmdLv('dive')&&strCan('c_dive')){took('KeyX');p.y0=max(p.y,40);return cStart('dive',true)}
  // 위빙 중 Z → 위빙·보디·어퍼
- if(m.cmd==='bob'&&p.t<=m.tmap(26)&&peek('KeyZ')&&cmdLv('weave')){took('KeyZ');if(!TESTB)return cStart('weave',true)
+ if(m.cmd==='bob'&&p.t<=m.tmap(26)&&peek('KeyZ')&&cmdLv('weave')){took('KeyZ')
   // 테스트판 (사용자 2026-12-22: 위빙하면서 펀치가 바로 안 나감): 이미 숙인 상태라 위빙·보디·어퍼의 숙이는 앞부분(z8~z16)을 건너뛰고 빠른 판으로 바로 보디.
   // 숙인 지 얼마 안 됐으면 조금만 건너뛴다. 회피 무적은 여기서 끝 (펀치까지 무적이 이어지지 않게)
   if(!cStart('weave',true))return false
@@ -2195,7 +2195,7 @@ function spinLook(p,opt,fr){const t=p.t,L=seqLen(MOVES.spin.seq),u=t/L
 // 솔: 오린 얼굴(평소/지침/위험 + 맞을 때) 옆 위쪽에 HP·기력, 아래 '솔 Lv.N'. 점수는 오른쪽 위 SCORE.
 // 보스: 위 가운데 한 줄, 쉴드 = 체력 위 투명 유리(금·빛 지나감, 위아래로 살짝 넘침), 중간 보스 둘이면 위아래 두 줄.
 // 잡몹: 한 번 맞은 적은 죽을 때까지 머리 위 작은 바. 모든 적: 콤보로 깎인 만큼 흰색, 끊기거나 넘어지면 쭉 꺼짐.
-const H2={ink:'#1b1430',cr:'#fff3e6',hp:'#f2a7bf',hpLow:'#e78d9e',sp:'#98d4e0',lag:'#f4ece2',boss:'#f0ad86',rage:'#de7f90',mob:TESTB?'#d65a5f':'#e9b48f',
+const H2={ink:'#1b1430',cr:'#fff3e6',hp:'#f2a7bf',hpLow:'#e78d9e',sp:'#98d4e0',lag:'#f4ece2',boss:'#f0ad86',rage:'#de7f90',mob:'#d65a5f',
  glass:'rgba(20,15,36,.46)',glassB:'rgba(15,26,38,.46)',F:'"Black Han Sans"',N:'PNum',tint:'#8a7090',top:230}
 IMG.hudFace=art('img/hudface.v1.webp')
 let H2C=null,H2X=null,H2G=null,H2F=false
@@ -3756,7 +3756,7 @@ function mute(){muted=!muted;volApply();volSync();beep(620,760)}
 // 설정 창: 사용자 팩 AfterRain-Settings (settings/settings.js, Shadow DOM). 열 때마다 지금 게임 값으로 채운다
 let SETUI=null
 const SKEYS=['up','left','down','right','punch','kick','jump','weave','spin','list'],SPAD=['punch','kick','jump','weave','spin','list']
-function setValue(){const dk={up:'ArrowUp',left:'ArrowLeft',down:'ArrowDown',right:'ArrowRight',punch:'KeyZ',kick:'KeyX',jump:TESTB?'KeyC':'Space',weave:TESTB?'Space':'KeyC',spin:null,list:'KeyL'},dp={punch:2,kick:3,jump:0,weave:1,spin:4,list:8}
+function setValue(){const dk={up:'ArrowUp',left:'ArrowLeft',down:'ArrowDown',right:'ArrowRight',punch:'KeyZ',kick:'KeyX',jump:'KeyC',weave:'Space',spin:null,list:'KeyL'},dp={punch:2,kick:3,jump:0,weave:1,spin:4,list:8}
  return {fx:round(VOL.sfx*100),rain:round(VOL.rain*100),music:round(VOL.bgm*100),mute:!!muted,vibration:!!RUMBLE,
   keys:SKEYS.map(a=>BIND.k[a]||(a==='spin'?null:dk[a])),pad:SPAD.map(a=>Number.isInteger(BIND.p[a])?BIND.p[a]:dp[a])}}
 function setApply(v){VOL.sfx=v.fx/100;VOL.rain=v.rain/100;VOL.bgm=v.music/100;muted=!!v.mute;volApply()
@@ -4116,10 +4116,10 @@ const KACTS=[['left','← 왼쪽','ArrowLeft',null],['right','→ 오른쪽','Ar
 const KINT={left:['ArrowLeft'],right:['ArrowRight'],up:['ArrowUp'],down:['ArrowDown'],punch:['KeyZ'],kick:['KeyX'],jump:['KeyC'],weave:['KeyA'],spin:['KeyZ','KeyX'],list:['KeyL']}
 const PADNAME=['A / ×','B / ○','X / □','Y / △','LB / L1','RB / R1','LT / L2','RT / R2','SELECT','START','L3','R3']
 let BIND={k:{},p:{}}
-function bindDefault(){BIND={k:{},p:{}};for(const [a,,k,p] of KACTS){BIND.k[a]=k;if(p!==null)BIND.p[a]=p}if(TESTB){BIND.k.jump='KeyC';BIND.k.weave='Space'}else{BIND.k.jump='Space';BIND.k.weave='KeyC'}}
-bindDefault();try{const o=JSON.parse(localStorage['afterrain-keys-v1']||'null');if(o){const k=o.k||{};if(k.jump==='KeyC'&&k.weave==='KeyA'||TESTB&&k.jump==='Space'&&k.weave==='KeyC'){delete k.jump;delete k.weave}Object.assign(BIND.k,k);Object.assign(BIND.p,o.p||{})}}catch{}
-// 기본 키 (사용자 2026-12-22, 본판도): C = 위빙(낙법 포함), Space = 점프. 예전 기본값(C 점프·A 위빙) 그대로였던 저장만 새 기본값으로, 직접 바꾼 키는 그대로
-window.AR_KEYDEF=['ArrowUp','ArrowLeft','ArrowDown','ArrowRight','KeyZ','KeyX',TESTB?'KeyC':'Space',TESTB?'Space':'KeyC',null,'KeyL']  // 테스트판 (사용자 2026-12-22 저녁): C 점프, Space 위빙(낙법·옆 피하기·방향 위빙 포함)
+function bindDefault(){BIND={k:{},p:{}};for(const [a,,k,p] of KACTS){BIND.k[a]=k;if(p!==null)BIND.p[a]=p}BIND.k.jump='KeyC';BIND.k.weave='Space'}
+bindDefault();try{const o=JSON.parse(localStorage['afterrain-keys-v1']||'null');if(o){const k=o.k||{};if(k.jump==='KeyC'&&k.weave==='KeyA'||k.jump==='Space'&&k.weave==='KeyC'){delete k.jump;delete k.weave}Object.assign(BIND.k,k);Object.assign(BIND.p,o.p||{})}}catch{}
+// 기본 키 (사용자 2026-12-22, 본판도): C = 점프, Space = 위빙(낙법 포함). 예전 기본값들(C 점프·A 위빙, Space 점프·C 위빙) 그대로였던 저장만 새 기본값으로, 직접 바꾼 키는 그대로
+window.AR_KEYDEF=['ArrowUp','ArrowLeft','ArrowDown','ArrowRight','KeyZ','KeyX','KeyC','Space',null,'KeyL']  // 테스트판 (사용자 2026-12-22 저녁): C 점프, Space 위빙(낙법·옆 피하기·방향 위빙 포함)
 // 화면 안내의 버튼 글자: 게임 안 이름 A(위빙)·C(점프) → 실제 눌러야 하는 키
 function KD(b){return b==='A'?keyLabel(BIND.k.weave):b==='C'?keyLabel(BIND.k.jump):b}
 function KDs(s){return typeof s==='string'?s.replace(/(?<![A-Za-z])[CA](?![A-Za-z])/g,KD):s}
