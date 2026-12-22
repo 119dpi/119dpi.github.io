@@ -312,8 +312,8 @@ function opPick(e){const p=G.p,d=abs(p.x-e.x),ph=opPh(e),r=random(),spin=OP_STOR
 // 맞을 때: 연타 2타 이후 가드·패링 (쿨다운), 기술 중에는 균형이 남아 있으면 버팀(슈퍼아머)
 // 테스트판 (사용자: 오수진 공략 불가): 카운터·완벽 회피·위빙 카운터·헛친 뒤·자세 붕괴 = 틈. 틈 동안은 가드·패링·콤보 끊기·버팀 없음
 const OPOPEN={ctr:150,whiff:90,brk:150,dmg:.85}
-function opOpen(e,n){if(true&&e&&e.type&&e.type.opus){e.opOpen=max(e.opOpen||0,G.tick+n);fxTag(e,'틈!','#7fe9ff')}}
-function opIsOpen(e){return true&&G.tick<(e.opOpen||0)}
+function opOpen(e,n){if(true&&e&&e.type&&e.type.opus){if(shOn(e)){if(shBroken(e))return;n=round(n*.5)}e.opOpen=max(e.opOpen||0,G.tick+n);fxTag(e,'틈!','#7fe9ff')}}
+function opIsOpen(e){return true&&G.tick<(e.opOpen||0)||shBroken(e)}
 function opDefend(e,key,dir,hx,hy){
  const ph=opPh(e),now=G.tick
  if(opIsOpen(e))return false
@@ -334,7 +334,9 @@ function opDefend(e,key,dir,hx,hy){
 function opPoise(e,knock,dmg,key){
  e.bal=(e.bal||0)+dmg
  if(e.hp<=0)return knock||'down'
+ if(shBroken(e))return knock||null
  if(opIsOpen(e)&&!(e.st==='atk'&&e.ph!=='rec'))return knock==='pop'?knock:null
+ if(shOn(e)){e.bal=0;if(e.st==='atk'&&e.ph!=='rec'&&!['opus_taunt','opus_evade'].includes(e.mvKey)){if(G.tick-(e.armT||-99)>40){e.armT=G.tick;fxTag(e,'버팀','#ffd27a')}return 'armor'}return knock==='pop'?knock:null}
  if(e.bal>=OPCFG.bal+opPh(e)*30){e.bal=0;say('자세 붕괴!',50);opOpen(e,OPOPEN.brk);rumble(.9,.6,300);return knock&&knock!=='pop'?knock:'down'}
  // 가벼운 주먹은 서 있을 때 확률로 그냥 버틴다 (잽 연타로는 안 무너짐)
  if(knock!=='pop'&&['idle','walk'].includes(e.st)&&key&&!/^c_/.test(key)&&atkKind(key)==='p'&&random()<[.5,.7][opPh(e)]){if(G.tick-(e.armT||-99)>40){e.armT=G.tick;fxTag(e,'버팀','#ffd27a')}return 'armor'}
@@ -342,15 +344,15 @@ function opPoise(e,knock,dmg,key){
  return knock==='pop'?knock:null}
 // 다운에서 일어날 때: 확률로 후방 낙법 반격
 function opRoll(e){const now=G.tick,ph=opPh(e)
- if(e.hp<=0||now<(e.rcd||0)||random()>=OPCFG.roll[ph])return false
+ if(e.hp<=0||shBroken(e)||now<(e.rcd||0)||random()>=OPCFG.roll[ph])return false
  e.rcd=now+OPCFG.rollCooldown;e.face=sign(G.p.x-e.x)||e.face;startEAtk(e,'opus_roll');e.inv=40;say('낙법 반격!',45);fxTag(e,'!','#ffd27a');return true}
 // 일어나면 바로 긴 발차기로 반격 (가까우면 옆차기, 멀면 날아차기). 준비 동작 동안 무적이라 피해야 한다
 function opWake(e){const p=G.p,d=abs(p.x-e.x)
- if(e.hp<=0||d>460||abs(p.z-e.z)>40||p.st==='down'||p.st==='getup')return false
+ if(e.hp<=0||shBroken(e)||d>460||abs(p.z-e.z)>40||p.st==='down'||p.st==='getup')return false
  e.face=sign(p.x-e.x)||e.face;startEAtk(e,d<230?'opus_lance':'opus_fly');e.inv=e.phLen;fxTag(e,'기상 반격!','#ffd27a');return true}
 // 사정거리에 들어오면 쉬지 않고 바로 친다 (자리 잡기 기다리지 않음). 거리에 맞는 기술로
 function opPounce(e){const p=G.p,d=abs(p.x-e.x),dz=abs(p.z-e.z)
- if(e.cd>6||dz>14||['down','getup','fall'].includes(p.st)||p.inv>20)return false
+ if(shBroken(e)||e.cd>6||dz>14||['down','getup','fall'].includes(p.st)||p.inv>20)return false
  let k=null
  if(d<150)k=random()<.5?'opus_axe':OP_STORM?'opus_gale':'opus_spin'
  else if(d<215)k='opus_lance'
@@ -860,14 +862,14 @@ function hitEnemy(e,m,hb){
  let front=sign(p.x-e.x)===e.face
  if(p.ctr&&key==='rush'&&ctrPush(e,m,dir,hx,hy))return
  if(e.type.opus&&!p.wcJab&&e.st!=='down'&&e.st!=='fall'&&e.st!=='getup'&&opDefend(e,key,dir,hx,hy))return
- if(e.type.opus&&e.st==='fall'&&(e.jug=(e.jug||0)+1)>3){if(e.jug===4){fxTag(e,'공중 낙법','#9fd8ff');resetCombo()}e.inv=max(e.inv,8);p.hitAny=true;return} // 오수진: 띄운 뒤 공중 추가타는 세 번까지
+ if(e.type.opus&&e.st==='fall'&&!shBroken(e)&&(e.jug=(e.jug||0)+1)>3){if(e.jug===4){fxTag(e,'공중 낙법','#9fd8ff');resetCombo()}e.inv=max(e.inv,8);p.hitAny=true;return} // 오수진: 띄운 뒤 공중 추가타는 세 번까지
  if(e.type.guard&&front&&e.open<=0&&['idle','walk','guard'].includes(e.st)&&!['super','rush','spin'].includes(key)){
   const gk=atkKind(key)==='k';e.guardN+=gk?2:1;setSt(e,'guard');mbGuarded(e);if(gk){e.vx=dir*7;fxTag(e,'가드 흔들기','#9fd8ff')}else e.vx=dir*4;fxImpact(hx,hy,0,.45,-dir);sfx('kick0',.45);fxBeat(.45)
   if(e.guardN>=4){e.guardN=0;e.open=80;setSt(e,'hurt');e.stun=40;say('가드 붕괴!',50);fxImpact(hx,hy,0,1.2,dir);sfx('kick1',.9);fxBeat(1.2)}
   p.hitAny=true;return
  }
  if(e.st==='down'){ // 내려찍기: 쓰러진 적 추가타
-  if(e.type.opus&&(e.otg=(e.otg||0)+1)>1){p.hitAny=true;return} // 오수진: 다운 추가타는 한 번만
+  if(e.type.opus&&(e.otg=(e.otg||0)+1)>(shBroken(e)?3:1)){p.hitAny=true;return} // 오수진: 다운 추가타는 한 번만
   let d=max(1,round(dmgBase(key,m)*(INPUT2?DMG.down:.6)*p.atk*dmgCombo()));e.hp-=d;e.flash=6;e.t=0;e.y=1;e.vy=3;setSt(e,'fall');e.juggle=9;G.lastFoe=e;G.lastFoeT=240;p.hitAny=true
   fxImpact(hx,GY+e.z-60,-.37,1.3,dir);sfx('kick3',.9);fxBeat(1.3);countHit(key,d)
   koMark(e)
@@ -880,6 +882,7 @@ function hitEnemy(e,m,hb){
  if(e.st==='fall')dmg*=INPUT2?max(DMG.air.min,1-e.juggle*DMG.air.per):max(.45,1-e.juggle*.12)
  if(armor)dmg*=DMG.enemy.armor
  if(INPUT2&&e.type.boss)dmg*=DMG.enemy.boss
+ if(shOn(e))dmg=shDmg(e,dmg,key)
  dmg=max(1,round(dmg));e.hp-=dmg;e.flash=6;G.lastFoe=e;G.lastFoeT=240
  p.hitAny=true;p.lastHitT=p.t;if(p.y>1)p.jHit=true;rumble(min(1,.18+dmg/45),.5,45+min(60,dmg*2));p.sp=min(100,p.sp+(key==='super'||INPUT2?0:TUNE.spPerHit*(p.sk.charge?2:1)*(m.f==='p'?2:1)))  // 펀치는 SP 2배
  let knock=m.knock,heavy=!!knock&&knock!=='pop'||m.dmg>=12
@@ -1007,6 +1010,7 @@ function updEnemy(e,i){
  let p=G.p;e.t++
  if(e.st==='kc')return
  if(e.dr){ep2DoorStep(e);return}
+ shTick(e)
  if(e.inv>0)e.inv--;if(e.flash>0)e.flash--;if(e.cd>0)e.cd--;if(e.open>0)e.open--;if(e.tokT>0)e.tokT--
  let dx=p.x-e.x,dz=p.z-e.z,t=e.type
  // 오수진: 이야기상 승리가 아니라 공방 끝 무승부 → 쓰러지지 않고 밀려난 뒤 그대로 선다
@@ -1214,7 +1218,7 @@ function updFx(){
 // 백대쉬 카운터: 뒤로 빠졌다 돌진. 일반몹은 날아가 쓰러지고, 보스·큰 상대는 뒤로 크게 밀려난다 (콤보는 이어지지 않음)
 function ctrPush(e,m,dir,hx,hy){
  const p=G.p;if(!(e.type.boss||e.typeKey==='heavy'))return false
- const dmg=max(1,round(dmgBase('rush',m)*p.atk*(INPUT2?DMG.counter.backdash*(e.type.boss?DMG.enemy.boss:1):1.2)));e.hp-=dmg;e.flash=6;G.lastFoe=e;G.lastFoeT=240
+ let dmg=max(1,round(dmgBase('rush',m)*p.atk*(INPUT2?DMG.counter.backdash*(e.type.boss?DMG.enemy.boss:1):1.2)));if(shOn(e))dmg=max(1,round(shDmg(e,dmg,'rush')));e.hp-=dmg;e.flash=6;G.lastFoe=e;G.lastFoeT=240
  if(e.hp<=0)return false
  if(e.st==='atk')e.ph=null
  setSt(e,'hurt');e.stun=14;e.vx=0;e.hk='stagger';e.slide={x0:e.x,d:dir*170*FXSC};e.shk=12;e.bal=(e.bal||0)+dmg
@@ -1645,6 +1649,48 @@ function zoneGuide(e,gold){const m=EMOVES[e.mvKey];if(!m||!m.box)return
  ctx.beginPath();ctx.rect(from,-ry,reach-from,ry*2);ctx.fill();ctx.stroke();ctx.clip();ctx.fillStyle=gold?'#ffd84a44':'#ff3c685c'
  ctx.fillRect(from,-ry,(reach-from)*q,2*ry);for(let a=8;a<reach-12;a+=38){ctx.beginPath();ctx.moveTo(a,-8);ctx.lineTo(a+9,0);ctx.lineTo(a,8);ctx.stroke()}
  pop()}
+// 보스 쉴드 + 광폭 (테스트판, 사용자: 쉴드 게이지를 다 까면 잠깐 풀콤보, 보스 HP 30% 이하 광폭모드)
+// 오수진부터. 다른 보스는 SHIELD 에 같은 칸만 넣으면 똑같이 붙는다.
+// 쉴드가 있는 동안: HP 피해 절반, 넘어지지 않음, 가드·패링·콤보 끊기·버팀 그대로 (예전 숨은 균형 수치 대신)
+// 깎기: 일반 타격은 조금, 카운터·완벽 회피·위빙 카운터 직후 짧은 틈(1.2초)에 넣은 타격은 3배, 카운터 돌진·위빙 잽은 한 방에 크게
+// 브레이크: 4.5초 무방비 (가드·패링·콤보 끊기·버팀·낙법 반격·기상 반격·대공·달려들기 없음, 경직 보통, 넘어뜨리기 가능, HP 피해 1.2배)
+// 끝나면 쉴드가 다시 차며 솔을 크게 밀쳐 낸다. 광폭(HP 30%↓): 예비동작 ×0.75, 쉬는 시간 ×0.6, 대신 쉴드 최대치 70
+const SHIELD={opus:{max:85,brk:300,hit:.55,open:3,ctr:30,wjab:18,kick:1.25,hpUp:.8,hpBrk:1.6,rage:.3,rageMax:70}}
+function shCfg(e){return TESTB&&e&&!e.dummy&&SHIELD[e.typeKey]||null}
+function shOn(e){return !!shCfg(e)}
+function shBroken(e){return shOn(e)&&G.tick<(e.shB||0)}
+function shMax(e){const c=shCfg(e);return e.rage?c.rageMax:c.max}
+// 타격 하나: 쉴드를 깎고 HP 피해 배율을 돌려준다
+function shDmg(e,dmg,key){const c=shCfg(e);if(!c)return dmg;if(e.sh==null)e.sh=shMax(e)
+ if(shBroken(e))return dmg*c.hpBrk
+ const p=G.p;let a=dmg*c.hit*(atkKind(key)==='k'?c.kick:1)
+ if(typeof opIsOpen==='function'&&opIsOpen(e))a*=c.open
+ if(p.ctr&&key==='rush')a+=c.ctr
+ if(p.wcJab)a+=c.wjab
+ e.sh=max(0,e.sh-a);e.shT=G.tick
+ if(e.sh<=0){G.shN=(G.shN||0)+1;e.shB=G.tick+c.brk;e.opOpen=0;e.opHits=0;e.bal=0;say('브레이크!',80);fxTag(e,'쉴드 붕괴','#7fe9ff');fxBeat(1.4);rumble(1,.8,320);sfx('kick3',1);G.flashC={c:'127,233,255',t:16,T:16};G.slow=max(G.slow||0,20)
+  if(!['fall','down'].includes(e.st)){setSt(e,'hurt');e.stun=40;e.ph=null}}
+ return dmg*c.hpUp}
+function shTick(e){const c=shCfg(e);if(!c||e.hp<=0||e.draw)return;if(e.sh==null)e.sh=shMax(e)
+ if(!e.rage&&e.hp<=e.maxhp*c.rage){e.rage=1;e.sh=min(e.sh,c.rageMax);say('광폭!',90);fxTag(e,'광폭!','#ff5c7a');sound('warn');G.flashC={c:'255,70,110',t:20,T:20};fxBeat(1.2);rumble(.8,.8,300)}
+ if(shBroken(e)&&['idle','walk','guard'].includes(e.st)){setSt(e,'hurt');e.hk='stagger';e.stun=e.shB-G.tick;e.vx=0;e.ph=null}
+ if(e.shB&&G.tick>=e.shB){e.shB=0;e.sh=shMax(e);const p=G.p,d=sign(p.x-e.x)||-e.face
+  fxTag(e,'쉴드 회복','#9fd8ff');fxBeat(1.1);sfx('kick1',.9);fxImpact(e.x,GY+e.z-110,0,1.3,d)
+  if(abs(p.x-e.x)<300&&abs(p.z-e.z)<80&&!['down','getup','fall'].includes(p.st)){p.vx=d*18;p.vz=0;p.inv=max(p.inv,12);resetCombo()}
+  if(['hurt','idle','walk'].includes(e.st)){setSt(e,'idle');e.cd=8}}}
+// 보스 HP바 위 쉴드 막대 (DOM HUD 안). 브레이크 동안은 남은 시간
+function shHud(){const b=document.querySelector('.sol-hud .sh-boss');if(!b)return;let d=b.querySelector('.sh-shd');const e=G.ents.find(o=>shOn(o)&&o.hp>0&&!o.draw)
+ if(!e||mode!=='game'){if(d)d.style.display='none';return}
+ if(!d){d=document.createElement('section');d.className='sh-shd';d.style.cssText='margin:0 0 6px;display:flex;align-items:center;gap:10px;font:700 13px var(--k);letter-spacing:.08em';d.innerHTML='<span style="min-width:64px;text-align:left"></span><i style="flex:1;height:6px;background:#26324a;transform:skewX(-20deg);display:block;position:relative;overflow:hidden"><b style="position:absolute;left:0;top:0;bottom:0;display:block"></b></i>';b.prepend(d)}
+ d.style.display='flex';const s=d.querySelector('span'),f=d.querySelector('b'),br=shBroken(e),c=shCfg(e)
+ const u=br?(e.shB-G.tick)/c.brk:(e.sh??shMax(e))/c.max
+ s.textContent=br?'브레이크':(e.rage?'광폭 · ':'')+'쉴드';s.style.color=br?'#ffd27a':e.rage?'#ff8aa5':'#9fe6ff'
+ f.style.width=(u*100).toFixed(1)+'%';f.style.background=br?'#ffd27a':e.rage?'linear-gradient(90deg,#ff6b8a,#ffb0c4)':'linear-gradient(90deg,#5fc8ff,#c4f2ff)'
+ b.style.boxShadow=e.rage?'0 0 18px #ff3b6a66':''}
+// 광폭 오라 / 브레이크 표시 (발밑)
+function shAura(e){if(!shOn(e)||e.hp<=0||e.draw)return;const x=e.x-G.cam,y=GY+e.z
+ if(e.rage){push();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.25+.12*sin(G.tick*.3);oval(x,y,70,16,'#ff3b6a55','#ff5c7a',2);pop()}
+ if(shBroken(e)){push();ctx.globalAlpha=.55+.3*sin(G.tick*.5);oval(x,y,62,14,'#7fe9ff22','#ffd27a',2);pop()}}
 // ───────────────────────── 그리기 ─────────────────────────
 const SHEETS={}
 // 패거리 대역: 피부색은 두고 나머지 색만 돌려 다른 인물처럼 보이게 한다 (임시)
@@ -1854,6 +1900,7 @@ function world(){
  let p=G.p,list=[p,...G.ents].filter(o=>o.st!=='kc'&&!(o.dr&&(o.dr.hide||o.z<-5))).sort((a,b)=>a.z-b.z||(a===p?1:-1))
  for(let o of list)if(!(o.st==='dead'&&o.t%6<3))shadow(o)
  // 바닥 가이드는 그림자와 같이 먼저 깐다 (캐릭터 발을 덮지 않게)
+ for(const e of G.ents)shAura(e)
  if(MB2)for(const e of G.ents){if(e.st==='atk'&&e.ph==='wind'&&!e.evaded&&!e.silent&&e.phLen>0&&danger(e))zoneGuide(e,inWindow(e));if(e.st==='mp'&&e.mp&&!e.evaded&&Midboss.zone(e.mp)){push();ctx.translate(-G.cam,GY);Midboss.warning(ctx,e.mp,inWindow(e));pop()}}
  // 기상 공격 범위: 일어나기 직전·일어나는 중인 적 둘레에 붉은 원 (안에 서 있으면 맞는다)
  if(true)for(const e of G.ents){if(e.dummy||e.hp<=0||e.type.opus)continue;const on=e.st==='down'&&e.wk!=null&&e.wk<=45,gu=e.st==='getup';if(!on&&!gu)continue
@@ -1997,6 +2044,7 @@ function hudDom(){
  SHUD.update({stage:STAGES[G.stage]?.ep2?G.stage-3:G.stage+1,area:chapters[G.stage],level:p.lv,exp:p.exp/expNeed(p.lv),hp:max(0,p.hp),max:p.max,sp:p.sp,cd:p.cd/60,canDodge:p.sp>=12,
   score:round(G.score),paused:mode==='pause',muted:!!muted,special:G.tick<(p.supCd||0)?'초필살 '+ceil((p.supCd-G.tick)/60)+'초':'',
   boss:bs.length?{name:bs.map(e=>e.type.name).join(' · '),hp:bs.reduce((a,e)=>a+e.hp,0),max:bs.reduce((a,e)=>a+e.maxhp,0)}:null})
+ shHud()
  SHUD.root.classList.toggle('sh-empty',G.tick-(G.stamFail??-99)<40)
  return true
 }
