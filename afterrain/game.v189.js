@@ -655,7 +655,7 @@ function updPlayer(){
  if(p.wc)weaveTick(p)
  if(p.bobV)weaveMove(p)
  // 위빙 카운터는 공격 중에도 바로 (게이지 끝 타이밍에 A)
- if((!p.wc||TESTB&&p.wc.jab)&&p.y<=0&&peek('KeyA')&&['idle','walk','run','atk','brake','land'].includes(p.st)&&cmdLv('bob')){const wt=weaveSpam(p)?null:weaveTarget();if(wt&&stamUse(STAM.weave)){took('KeyA');p.mv=null;setSt(p,'idle');cStart('bob',false);weaveMark(p,weaveCounter(wt))}}
+ if((!p.wc||true&&p.wc.jab)&&p.y<=0&&peek('KeyA')&&['idle','walk','run','atk','brake','land'].includes(p.st)&&cmdLv('bob')){const wt=weaveSpam(p)?null:weaveTarget();if(wt&&stamUse(STAM.weave)){took('KeyA');p.mv=null;setSt(p,'idle');cStart('bob',false);weaveMark(p,weaveCounter(wt))}}
  if(p.ctr&&p.mv!=='rush')p.ctr=false
  stamTick(p);if(p.inv>0)p.inv--;if(p.cd>0)p.cd--;if(p.hurtT>0)p.hurtT--;else p.hurtN=0
  if(p.chainT>0){p.chainT--;if(!p.chainT){p.chainNext=null;p.linked=false}}
@@ -866,13 +866,13 @@ function hitEnemy(e,m,hb){
   if(e.y<=0&&!e.type.boss){const tx=p.tipW.x+dir*(TUNE.hurtBox[1]-CONTACT_IN);e.x+=dir*clamp((tx-e.x)*dir,-22,18)}}
  // 루나 가드: 앞에서 오는 일반 공격을 막는다. 공격 직후 빈틈, 뒤, 필살기, 카운터는 통한다
  let front=sign(p.x-e.x)===e.face
- if(p.ctr&&key==='rush'&&TESTB&&e.st==='atk'&&e.ph!=='rec'&&['son_c3','luna_ck'].includes(e.mvKey)){e.hitDone=false;e.evaded=true;e.ph='act';e.pt=seqLen(EMOVES[e.mvKey].act);mbWhiff(e)}
+ if(p.ctr&&key==='rush'&&true&&e.st==='atk'&&e.ph!=='rec'&&['son_c3','luna_ck'].includes(e.mvKey)){e.hitDone=false;e.evaded=true;e.ph='act';e.pt=seqLen(EMOVES[e.mvKey].act);mbWhiff(e)}
  if(p.ctr&&key==='rush'&&ctrPush(e,m,dir,hx,hy))return
  if(e.type.opus&&!p.wcJab&&e.st!=='down'&&e.st!=='fall'&&e.st!=='getup'&&opDefend(e,key,dir,hx,hy))return
  if(e.type.opus&&e.st==='fall'&&!shBroken(e)&&(e.jug=(e.jug||0)+1)>3){if(e.jug===4){fxTag(e,'공중 낙법','#9fd8ff');resetCombo()}e.inv=max(e.inv,8);p.hitAny=true;return} // 오수진: 띄운 뒤 공중 추가타는 세 번까지
  if(e.type.guard&&front&&e.open<=0&&['idle','walk','guard'].includes(e.st)&&!['super','rush','spin'].includes(key)){
   const gk=atkKind(key)==='k';e.guardN+=gk?2:1;setSt(e,'guard');mbGuarded(e);if(gk){e.vx=dir*7;fxTag(e,'가드 흔들기','#9fd8ff')}else e.vx=dir*4;fxImpact(hx,hy,0,.45,-dir);sfx('kick0',.45);fxBeat(.45)
-  if(e.guardN>=4&&!(TESTB&&e.typeKey==='luna')){e.guardN=0;e.open=80;setSt(e,'hurt');e.stun=40;say('가드 붕괴!',50);fxImpact(hx,hy,0,1.2,dir);sfx('kick1',.9);fxBeat(1.2)}
+  if(e.guardN>=4&&!(true&&e.typeKey==='luna')){e.guardN=0;e.open=80;setSt(e,'hurt');e.stun=40;say('가드 붕괴!',50);fxImpact(hx,hy,0,1.2,dir);sfx('kick1',.9);fxBeat(1.2)}
   p.hitAny=true;return
  }
  if(e.st==='down'){ // 내려찍기: 쓰러진 적 추가타
@@ -1085,7 +1085,7 @@ function updEnemy(e,i){
    }
   }else{setSt(e,'idle')}
   break}
- case 'guard':{e.vx*=.8;e.vz=0;if(e.gcT&&G.tick>=e.gcT){e.gcT=0;e.face=sign(p.x-e.x)||e.face;startEAtk(e,'luna_ck');if(TESTB)e.phLen=max(e.phLen,MBP.ckWind);break}const R=EREC[e.meta];if(R){const c=R.clips.guard;e.pose=c[min(e.t-1,c.length-1)][0]||null}if(e.t>=(R?R.clips.guard.length-3:12)&&!e.gcT)setSt(e,'idle');break}
+ case 'guard':{e.vx*=.8;e.vz=0;if(e.gcT&&G.tick>=e.gcT){e.gcT=0;e.face=sign(p.x-e.x)||e.face;startEAtk(e,'luna_ck');if(true)e.phLen=max(e.phLen,MBP.ckWind);break}const R=EREC[e.meta];if(R){const c=R.clips.guard;e.pose=c[min(e.t-1,c.length-1)][0]||null}if(e.t>=(R?R.clips.guard.length-3:12)&&!e.gcT)setSt(e,'idle');break}
  case 'hurt':{e.vx*=.82;e.vz=0
   // Enemy-Reactions-Pack 피격 클립: 상단(high)·몸통(body)·비틀(stagger). 경직이 클립보다 길면 맞은 자세를 그만큼 더 붙잡는다
   {const R=EREC[e.meta],c=R&&R.clips[e.hk==='stagger'?'stagger':e.hk==='hurtLo'?'body':'high']
@@ -1617,16 +1617,16 @@ function mbTick(e){if(!isMid(e))return false;const p=G.p,o=mbPartner(e),dx=p.x-e
  // 포위: 같은 쪽에 있으면 먼 쪽이 뒤로 돌아간다 (동료가 공격 중이어도)
  if(!e.flank&&!e.rescue&&sign(e.x-p.x)===sign(o.x-p.x)&&abs(e.x-p.x)>abs(o.x-p.x)+20)e.flank=-sign(e.x-p.x)
  return mbMove(e)}
-function mbGuarded(e){if(MB2&&e.typeKey==='luna'&&!e.gcT&&(TESTB||random()<MB.guardCounter[e.rage?1:0]))e.gcT=G.tick+(TESTB?MBP.ckDelay:MB.guardDelay)}
+function mbGuarded(e){if(MB2&&e.typeKey==='luna'&&!e.gcT&&(true||random()<MB.guardCounter[e.rage?1:0]))e.gcT=G.tick+(true?MBP.ckDelay:MB.guardDelay)}
 // 테스트판 공략 패턴 (사용자 2026-12-22: 패턴을 익혀 공략해야지 그냥 패면 그만인 건 아쉽다)
 // 소지현: 3연타는 처음부터 끝까지 때려도 안 끊긴다(피해 절반). 마지막 킥을 피하면(헛치면) 크게 비틀거린다 → 마음껏 팰 틈
 // 우나현: 가드 중에 때리면 언제나 반격 킥. 때려서는 가드가 안 깨진다. 반격 킥을 피하면(헛치면) 가드가 풀리고 비틀거린다
 const MBP={c1:.4,ckDelay:10,ckWind:12,stagger:80,open:150}
-if(TESTB){EMOVES.son_c1.wind=[['N9',16]];EMOVES.son_c3.wind=[['O3',20]]}  // 첫 잽(3연타! 예고)과 마지막 킥은 준비 동작을 길게: 보고 물러나거나 피할 수 있게
+if(true){EMOVES.son_c1.wind=[['N9',16]];EMOVES.son_c3.wind=[['O3',20]]}  // 첫 잽(3연타! 예고)과 마지막 킥은 준비 동작을 길게: 보고 물러나거나 피할 수 있게
 // 공략 포인트(소지현 마지막 킥, 우나현 반격 킥)는 카운터를 거듭해도 '읽혔다'가 안 된다: 이걸 피하는 게 공략이다
-function mbKey(e){return TESTB&&e.st==='atk'&&(e.mvKey==='son_c3'||e.mvKey==='luna_ck')}
-function mbString(e){return TESTB&&e.st==='atk'&&e.ph!=='rec'&&/^son_c[123]$/.test(e.mvKey||'')}
-function mbWhiff(e){if(!TESTB||e.hitDone||!(e.mvKey==='son_c3'||e.mvKey==='luna_ck'))return false
+function mbKey(e){return true&&e.st==='atk'&&(e.mvKey==='son_c3'||e.mvKey==='luna_ck')}
+function mbString(e){return true&&e.st==='atk'&&e.ph!=='rec'&&/^son_c[123]$/.test(e.mvKey||'')}
+function mbWhiff(e){if(!true||e.hitDone||!(e.mvKey==='son_c3'||e.mvKey==='luna_ck'))return false
  if(!e.evaded&&['hurt','fall','down','getup'].includes(G.p.st))return false  // 솔이 이미 맞고 쓰러져 있어서 빗나간 건 '피한' 게 아니다
  const luna=e.mvKey==='luna_ck';setSt(e,'hurt');e.stun=MBP.stagger;e.hk='stagger';e.vx=0;e.open=MBP.open;e.guardN=0;e.cd=max(e.cd,MBP.stagger)
  fxTag(e,luna?'가드 풀림!':'헛침! 빈틈','#7fe9ff');say(luna?'가드 풀림!':'빈틈!',50);sound('ok');return true}
@@ -1655,7 +1655,7 @@ function mpSelect(e){const p=G.p,dx=p.x-e.x,dz=p.z-e.z,range=abs(dx),skin=mpSkin
  e.face=sign(dx)||e.face
  if(e.approach==null){const far=skin===2?'SonnetStep':'LunaFlight';e.approach=(e.lastMp===far?315:random()<.46?(skin===2?420:440):random()<.55?320:175)*MP.approach}
  if(e.cd<=0&&range<=e.approach&&abs(dz)<39&&!busy&&!['down','getup'].includes(p.st)){
-  if(skin===2&&range<160&&!(TESTB&&['hurt','fall'].includes(p.st))&&random()<(TESTB?MBP.c1:MP.c1)){e.approach=null;startEAtk(e,'son_c1');return}
+  if(skin===2&&range<160&&!(true&&['hurt','fall'].includes(p.st))&&random()<(true?MBP.c1:MP.c1)){e.approach=null;startEAtk(e,'son_c1');return}
   const id=Midboss.choose(skin,range,e.lastMp);if(id){mpStart(e,id);return}}
  const keep=busy?290:e.cd>0?205:122,sp=((skin===2?226:196)+(e.rage?36:0))/60
  e.vx=range>keep+24?e.face*sp:0
@@ -1688,7 +1688,7 @@ const MBARM={dmg:.5}
 function mbLate(e){if(e.st==='mp'&&e.mp){const r=Midboss.zone(e.mp);return !!r&&r.t-e.mp.t<=TUNE.counterWin}
  return e.st==='atk'&&(e.ph==='act'||e.ph==='wind'&&e.phLen-e.pt<=TUNE.counterWin)&&!['opus_taunt','opus_evade','opus_roll'].includes(e.mvKey)}
 function mbArmor(e,key){const p=G.p;if(e.hp<=0||e.dummy)return false
- if(typeof mbString==='function'&&(mbString(e)||TESTB&&e.st==='atk'&&e.ph!=='rec'&&e.mvKey==='luna_ck'))return true  // 공략 패턴: 끝까지 나가야 헛침 → 비틀
+ if(typeof mbString==='function'&&(mbString(e)||true&&e.st==='atk'&&e.ph!=='rec'&&e.mvKey==='luna_ck'))return true  // 공략 패턴: 끝까지 나가야 헛침 → 비틀
  if(p.wcJab)return false
  if(!(e.typeKey==='sonnet'||e.typeKey==='luna'||e.type.opus&&!shBroken(e)))return false
  return mbLate(e)}
