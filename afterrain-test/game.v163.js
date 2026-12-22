@@ -1666,7 +1666,8 @@ function zoneGuide(e,gold){const m=EMOVES[e.mvKey];if(!m||!m.box)return
 // 깎기: 일반 타격은 조금, 카운터·완벽 회피·위빙 카운터 직후 짧은 틈(1.2초)에 넣은 타격은 3배, 카운터 돌진·위빙 잽은 한 방에 크게
 // 브레이크: 4.5초 무방비 (가드·패링·콤보 끊기·버팀·낙법 반격·기상 반격·대공·달려들기 없음, 경직 보통, 넘어뜨리기 가능, HP 피해 1.2배)
 // 끝나면 쉴드가 다시 차며 솔을 크게 밀쳐 낸다. 광폭(HP 30%↓): 예비동작 ×0.75, 쉬는 시간 ×0.6, 대신 쉴드 최대치 70
-const SHIELD={opus:{max:85,brk:300,hit:.55,open:3,ctr:30,wjab:18,kick:1.25,hpUp:.8,hpBrk:1.6,rage:.3,rageMax:70}}
+// 사용자 2026-12-22: 쉴드가 너무 빨리 깨짐 (봇: 7~15대, 5~10초) → 약 2배 단단하게
+const SHIELD={opus:{max:135,brk:300,hit:.42,open:2.2,ctr:22,wjab:12,kick:1.25,hpUp:.8,hpBrk:1.6,rage:.3,rageMax:110}}
 function shCfg(e){return NEWUI&&e&&!e.dummy&&SHIELD[e.typeKey]||null}
 function shOn(e){return !!shCfg(e)}
 function shBroken(e){return shOn(e)&&G.tick<(e.shB||0)}
@@ -1684,6 +1685,10 @@ function shDmg(e,dmg,key){const c=shCfg(e);if(!c)return dmg;if(e.sh==null)e.sh=s
  return dmg*c.hpUp}
 function shTick(e){const c=shCfg(e);if(!c||e.hp<=0||e.draw)return;if(e.sh==null)e.sh=shMax(e)
  if(!e.rage&&e.hp<=e.maxhp*c.rage){e.rage=1;e.sh=min(e.sh,c.rageMax);say('광폭!',90);sound('warn');G.flashC={c:'255,70,110',t:20,T:20};fxBeat(1.2);rumble(.8,.8,300)}
+ // 사용자: 브레이크 중 넘어졌다 일어나면 그로기는 끝 (쉴드 다시 참)
+ if(shBroken(e)&&['fall','down'].includes(e.st))e.shDn=1
+ if(e.shDn&&shBroken(e)&&!['fall','down','getup'].includes(e.st))e.shB=G.tick
+ if(!shBroken(e))e.shDn=0
  if(shBroken(e)&&['idle','walk','guard'].includes(e.st)){setSt(e,'hurt');e.hk='stagger';e.stun=e.shB-G.tick;e.vx=0;e.ph=null}
  if(e.shB&&G.tick>=e.shB){e.shB=0;e.sh=shMax(e);const p=G.p,d=sign(p.x-e.x)||-e.face
   fxTag(e,'쉴드 회복','#9fd8ff');fxBeat(1.1);sfx('kick1',.9);fxImpact(e.x,GY+e.z-110,0,1.3,d)
@@ -2205,15 +2210,15 @@ function h2txt(c,s,x,y,size,font,col,align='left',sw=5){c.font=size+'px '+font;c
  if(sw){c.strokeStyle=H2.ink;c.lineWidth=sw;c.strokeText(s,x,y)}c.fillStyle=col;c.fillText(s,x,y)}
 function h2rng(s){let r=s;return()=>(r=(r*16807)%2147483647)/2147483647}
 // 쉴드 유리: 체력 위를 덮고 위아래로 5px 넘침. 오른쪽 끝은 깨진 단면(밝은 반투명 선), 금은 손상만큼, 빛 한 줄기가 왼→오
-function h2glass(c,x,y,hpW,h,sh,seed){const o=5,Y0=y-o,Y1=y+h+o,w=hpW*sh;if(w<2)return;const R=h2rng(seed*97+13),sl=(Y1-Y0)/4,n=5
+function h2glass(c,x,y,hpW,h,sh,seed){const o=5,Y0=y-o,Y1=y+h+o,w=hpW;if(sh<=0)return; /* 사용자 2026-12-22: 쉴드는 HP와 상관없이 늘 바 전체를 덮는다. 깎인 정도는 금(균열)과 옅어짐으로 */const R=h2rng(seed*97+13),sl=(Y1-Y0)/4,n=5
  const edge=new Path2D(),brk=new Path2D();edge.moveTo(x+1.25,Y0);edge.lineTo(x+1.25+w,Y0);brk.moveTo(x+1.25+w,Y0)
  for(let i=1;i<=n;i++){const yy=Y0+(Y1-Y0)*i/n,xx=x+1.25+w-sl*i/n-(i<n?(i%2?R()*14+4:R()*4):0);edge.lineTo(xx,yy);brk.lineTo(xx,yy)}
  edge.lineTo(x+1.25-sl,Y1);edge.closePath()
- c.save();c.fillStyle='rgba(212,236,255,.24)';c.fill(edge);c.strokeStyle='rgba(244,251,255,.75)';c.lineWidth=2.4;c.lineJoin='miter';c.stroke(brk)
+ c.save();c.fillStyle='rgba(212,236,255,'+(.12+.12*sh).toFixed(3)+')';c.fill(edge);c.strokeStyle='rgba(244,251,255,.75)';c.lineWidth=2.4;c.lineJoin='miter';c.stroke(brk)
  const sw=(G.tick%200)/70;if(sw<=1){const bx=x-60+(w+120)*sw;c.save();c.clip(edge);c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.moveTo(bx,Y0);c.lineTo(bx+26,Y0);c.lineTo(bx-4,Y1);c.lineTo(bx-30,Y1);c.fill()
   c.fillStyle='rgba(255,255,255,.4)';c.beginPath();c.moveTo(bx+36,Y0);c.lineTo(bx+43,Y0);c.lineTo(bx+13,Y1);c.lineTo(bx+6,Y1);c.fill();c.restore()}
- const k=Math.round((1-sh)*14),R2=h2rng(seed*31+7);c.strokeStyle='rgba(238,250,255,.95)';c.lineWidth=1.3;c.lineJoin='bevel'
- for(let i=0;i<k;i++){let cx=x+w-Math.pow(R2(),1.6)*Math.min(w,260)-4,cy=Y0+R2()*(Y1-Y0);c.beginPath();c.moveTo(cx,cy);const sg=3+Math.floor(R2()*3)
+ const k=Math.round((1-sh)*26),R2=h2rng(seed*31+7);c.strokeStyle='rgba(238,250,255,.95)';c.lineWidth=1.3;c.lineJoin='bevel'
+ for(let i=0;i<k;i++){let cx=x+4+R2()*(w-8),cy=Y0+R2()*(Y1-Y0);c.beginPath();c.moveTo(cx,cy);const sg=3+Math.floor(R2()*3)
   for(let j=0;j<sg;j++){cx=clamp(cx+(R2()-.5)*22,x,x+w);cy=clamp(cy+(R2()-.5)*16,Y0,Y1);c.lineTo(cx,cy)}c.stroke()}
  c.restore()}
 // 브레이크 순간 유리 조각
@@ -2243,8 +2248,8 @@ function h2sol(c){const p=G.p,r=clamp(p.hp/p.max,0,1),lag=clamp((G.h2lag??p.hp)/
 function h2bossBar(c,e,X,Y,W,Hh,r){const hp=clamp(e.hp/e.maxhp,0,1),cw=clamp((e.cw||0)/e.maxhp,0,1-hp),x0=X+3,w=W-4
  const on=typeof shOn==='function'&&shOn(e),br=on&&shBroken(e),col=e.rage?H2.rage:H2.boss
  const path=h2bar(c,[[X+3,Y],[X+W-1,Y],[X+W-7,Y+Hh],[X-3,Y+Hh]],r,H2.glass,x0,Y,Hh,6,[[x0+w*(hp+cw),'#fbf6ee'],[x0+w*hp,col]])
- if(on&&!br){const k=shCfg(e);h2glass(c,x0,Y,w*hp,Hh,clamp((e.sh??shMax(e))/k.max,0,1),7)}
- if(br){c.strokeStyle='#efd28f';c.lineWidth=2.5;c.stroke(path);h2shards(c,x0+w*hp*.5,Y,w*hp,Hh,G.tick-(e.shB-shCfg(e).brk))}}
+ if(on&&!br){const k=shCfg(e);h2glass(c,x0,Y,w,Hh,clamp((e.sh??shMax(e))/k.max,0,1),7)}
+ if(br){c.strokeStyle='#efd28f';c.lineWidth=2.5;c.stroke(path);h2shards(c,x0+w*.5,Y,w,Hh,G.tick-(e.shB-shCfg(e).brk))}}
 function h2boss(c){const bs=G.ents.filter(e=>e.type.boss&&e.hp>0&&!e.gone);if(!bs.length)return
  if(bs.length===1){const e=bs[0];h2bossBar(c,e,300,134,680,24,7);h2txt(c,e.type.name,296,196,28,H2.F,e.rage?'#ffb3c0':H2.cr,'left',6);return}
  bs.slice(0,3).forEach((e,i)=>{const Y=128+i*30;h2bossBar(c,e,330,Y,650,18,6);h2txt(c,e.type.name,318,Y+17,22,H2.F,e.rage?'#ffb3c0':H2.cr,'right',5)})}
