@@ -411,7 +411,7 @@ const keys={},pressAt={}
 let tapInfo=null,dodgeReq=null,specialReq=0,lastTap={}
 // 입력 v2 (테스트판 전용: 주소에 afterrain-test 또는 ?input2): ↑↓ 짧게 톡 = 커맨드 입력만, 6틱 이상 눌러야 위아래로 걷는다.
 // 옆걸음은 ↑↑/↓↓ (공격 중·직후 제외) 또는 A+↑/↓, ↓↓Z 는 옆걸음을 취소하고 원래 줄에서 기술. 내려찍기는 ↑↓X (쓰러진 적 근처에서는 ↓X도)
-const TESTB=/afterrain-test|[?&]input2/.test(location.pathname+location.search),INPUT2=true,MB2=true,dirT={}  // INPUT2: 테스트판 규칙, 2026-12-20 본 베타에도 적용 (사용자). TESTB: 테스트판 전용 실험
+const TESTB=/afterrain-test|[?&]input2/.test(location.pathname+location.search),INPUT2=true,MB2=true,NEWUI=true,dirT={}  // INPUT2: 테스트판 규칙, 2026-12-20 본 베타에도 적용 (사용자). TESTB: 테스트판 전용 실험
 // 사용자: 타격 중에는 ↑↓가 이동보다 커맨드 우선 — 공격 중과 공격이 끝난 뒤 20틱은 ↑↓로 걷지 않고 옆걸음도 안 나간다
 // 기력 (테스트판): SP를 기술에서 떼고 이동·방어 스태미나로. 사용자: 달리기가 무한인 게 말이 안 됨
 // 달리기 초당 21, 대시 12, 백스텝 15, 옆걸음 12, 위빙 10, 자동 가드 8, 낙법 20. 0.5초 쉬면 초당 30 회복. 완벽 회피·카운터는 +25
@@ -470,7 +470,7 @@ function animFrame(set,name,t){let seq=ANIMS[set][name]||ANIMS[set].idle,L=seqLe
 function say(t,d=70){G.say=t;G.sayT=d}
 function trail(o,frame,sheet,metaKey){if(G.tick%2)return;G.fx.push({k:'trail',x:o.x,z:o.z,y:o.y,face:o.face,frame,sheet,meta:metaKey,t:.2})}
 // 대시 속도선 (Tempest 팩 dash: 몸 뒤로 분홍·하늘색 가는 선 28개, lighter)
-function fxTag(e,t,c){if(TESTB)G.fx=G.fx.filter(o=>!(o.k==='tag'&&o.e===e));G.fx.push({k:'tag',e,x:e.x,z:e.z,y:e.y,t:.7,T:.7,txt:t,c})} // 테스트판: 한 캐릭터 머리 위 글자는 하나만 (새 글자가 이전 글자를 바꾼다)
+function fxTag(e,t,c){if(NEWUI)G.fx=G.fx.filter(o=>!(o.k==='tag'&&o.e===e));G.fx.push({k:'tag',e,x:e.x,z:e.z,y:e.y,t:.7,T:.7,txt:t,c})} // 테스트판: 한 캐릭터 머리 위 글자는 하나만 (새 글자가 이전 글자를 바꾼다)
 function fxDashLines(o,life=.3,n=28,spread=320){G.fx.push({k:'dashl',x:o.x,z:o.z,y:o.y,face:o.face,t:life,T:life,n,spread,seed:floor(rand(0,500))})}
 
 // ── 새 게임 / 구역 ──
@@ -1155,7 +1155,7 @@ function separate(){
 // ── 한 틱 ──
 function tick(){
  G.tick++
- if(TESTB&&mode==='game'&&G.p)h2tick()
+ if(NEWUI&&mode==='game'&&G.p)h2tick()
  if(mode!=='title'&&!(mode==='help'&&returnMode==='title'))lobbyMusic(false)
  if(mode==='pause'||mode==='clist'||mode==='help'&&returnMode!=='title'){if(bgmS.src||opS.src)music();return}
 if(mode==='opus'){opusTick();return}
@@ -1657,7 +1657,7 @@ function zoneGuide(e,gold){const m=EMOVES[e.mvKey];if(!m||!m.box)return
 // 브레이크: 4.5초 무방비 (가드·패링·콤보 끊기·버팀·낙법 반격·기상 반격·대공·달려들기 없음, 경직 보통, 넘어뜨리기 가능, HP 피해 1.2배)
 // 끝나면 쉴드가 다시 차며 솔을 크게 밀쳐 낸다. 광폭(HP 30%↓): 예비동작 ×0.75, 쉬는 시간 ×0.6, 대신 쉴드 최대치 70
 const SHIELD={opus:{max:85,brk:300,hit:.55,open:3,ctr:30,wjab:18,kick:1.25,hpUp:.8,hpBrk:1.6,rage:.3,rageMax:70}}
-function shCfg(e){return TESTB&&e&&!e.dummy&&SHIELD[e.typeKey]||null}
+function shCfg(e){return NEWUI&&e&&!e.dummy&&SHIELD[e.typeKey]||null}
 function shOn(e){return !!shCfg(e)}
 function shBroken(e){return shOn(e)&&G.tick<(e.shB||0)}
 function shMax(e){const c=shCfg(e);return e.rage?c.rageMax:c.max}
@@ -1697,7 +1697,7 @@ function shAura(e){if(!shOn(e)||e.hp<=0||e.draw)return;const x=e.x-G.cam,y=GY+e.
 // 보스 바로 앞 구간에서는 마지막 잡몹이 하나는 꼭 떨군다
 const ITEM={base:.1,low:.12,lowAt:.4,cd:1200,cap:3,max:2,life:480,blink:120,kinds:{bread:{heal:.14,name:'빵'},milk:{heal:.09,name:'우유'}}}
 function itemsOf(){if(G.itemStage!==G.stage){G.items=[];G.itemStage=G.stage;G.itemWave=-1}return G.items||(G.items=[])}
-function itemDrop(e){if(!TESTB||/noitem/.test(location.search)||G.prac||e.type.boss||e.type.opus||e.dummy)return
+function itemDrop(e){if(!NEWUI||/noitem/.test(location.search)||G.prac||e.type.boss||e.type.opus||e.dummy)return
  const it=itemsOf(),p=G.p,s=stageDef(),r=p.hp/p.max
  const preBoss=s.waves[G.waveIdx+1]?.boss&&G.wave&&G.spawnQ.every(q=>q.done)&&!G.ents.some(o=>o!==e&&o.st!=='dead')
  const must=preBoss&&G.itemWave!==G.waveIdx
@@ -1709,13 +1709,13 @@ function itemDrop(e){if(!TESTB||/noitem/.test(location.search)||G.prac||e.type.b
  G.itemCnt=n+1;G.itemT=G.tick;const L=(G.itemLog||(G.itemLog={}));(L[G.stage]||(L[G.stage]=[0,0]))[0]++
  const k=r<.35||Math.random()<.4?'bread':'milk'
  it.push({k,x:e.x,z:e.z,y:40,vy:6,vx:(Math.random()-.5)*3,t:0});G.itemWave=G.waveIdx}
-function itemTick(){if(!TESTB||!G.items)return;const it=itemsOf(),p=G.p
+function itemTick(){if(!NEWUI||!G.items)return;const it=itemsOf(),p=G.p
  for(const o of it){o.t++;if(o.y>0||o.vy>0){o.vy-=.7;o.y=Math.max(0,o.y+o.vy);o.x+=o.vx;if(o.y===0){o.vy=0;o.vx=0}}
   if(o.y===0&&o.t>20&&!['down','getup','fall','kc'].includes(p.st)&&Math.abs(p.x-o.x)<46&&Math.abs(p.z-o.z)<24){const K=ITEM.kinds[o.k],h=Math.max(1,Math.round(p.max*K.heal)),got=Math.min(h,p.max-p.hp)
    p.hp=Math.min(p.max,p.hp+h);o.gone=1;G.itemN=(G.itemN||0)+1;G.itemHp=(G.itemHp||0)+got;{const L=(G.itemLog||(G.itemLog={}));(L[G.stage]||(L[G.stage]=[0,0]))[1]+=Math.round(got/p.max*100)}G.fx.push({k:'tag',e:null,x:p.x,z:p.z,y:p.y,t:.9,T:.9,txt:K.name+' +'+Math.max(got,0),c:'#b9e8b0'});beep(880,1320,.08,.06,'sine')}}
  G.items=it.filter(o=>!o.gone&&o.t<ITEM.life)}
 // 납작한 색 + 어두운 외곽선 (임시 그림)
-function itemDraw(){if(!TESTB||!G.items||!G.items.length)return;const INK='#2a2140'
+function itemDraw(){if(!NEWUI||!G.items||!G.items.length)return;const INK='#2a2140'
  for(const o of G.items){if(o.t>ITEM.life-ITEM.blink&&(o.t>>3)&1)continue
   const x=o.x-G.cam,y=GY+o.z,bob=o.y>0?0:Math.sin(o.t*.08)*2
   ctx.save();ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(x,y,30,8,0,0,7);ctx.fill()
@@ -1803,7 +1803,7 @@ const VMETA={"V0":[0,0,97,218,53.6,218.0,0],"V1":[99,0,129,204,66.2,204.1,0],"V2
 const W360={pack:{prep:[3,4,5,3],rot:1,rec:[3,4,3]},fast:{prep:[2,2,3,2],rot:1,rec:[2,3,2]}}
 function w360Set(k){const o=W360[k]||W360.fast,seq=[];o.prep.forEach((n,i)=>seq.push(['V'+i,n]));for(let i=4;i<=20;i++)seq.push(['V'+i,o.rot]);o.rec.forEach((n,i)=>seq.push(['V'+(21+i),n]))
  const a=o.prep.reduce((x,y)=>x+y,0),b=a+17*o.rot-1;Object.assign(MOVES.spin,{seq,hit:[a,b],inv:b+1});W360.cur=k}
-if(TESTB){Object.assign(META.sol,VMETA);w360Set(/[?&]w360=pack/.test(location.search)?'pack':'fast')}
+if(NEWUI){Object.assign(META.sol,VMETA);w360Set(/[?&]w360=pack/.test(location.search)?'pack':'fast')}
 function rmFrame(p){
  switch(p.st){
   case 'back':return 'Nb'+min(7,floor(p.t*8/TUNE.backT))
@@ -2079,8 +2079,8 @@ function hudDom(){
  SHUD.update({stage:STAGES[G.stage]?.ep2?G.stage-3:G.stage+1,area:chapters[G.stage],level:p.lv,exp:p.exp/expNeed(p.lv),hp:max(0,p.hp),max:p.max,sp:p.sp,cd:p.cd/60,canDodge:p.sp>=12,
   score:round(G.score),paused:mode==='pause',muted:!!muted,special:G.tick<(p.supCd||0)?'초필살 '+ceil((p.supCd-G.tick)/60)+'초':'',
   boss:bs.length?{name:bs.map(e=>e.type.name).join(' · '),hp:bs.reduce((a,e)=>a+e.hp,0),max:bs.reduce((a,e)=>a+e.maxhp,0)}:null})
- if(!TESTB)shHud()
- SHUD.root.classList.toggle('h2',TESTB)
+ if(!NEWUI)shHud()
+ SHUD.root.classList.toggle('h2',NEWUI)
  SHUD.root.classList.toggle('sh-empty',G.tick-(G.stamFail??-99)<40)
  return true
 }
@@ -2101,7 +2101,7 @@ function hud(){
  if(INPUT2&&p.st==='fall'&&p.clip==='knockdown'&&p.hp>0&&(true?p.t>=1&&p.t<=AIRTECH.land+(true?UKX:0)&&!p.ukReq:p.t>=AIRTECH.from&&p.t<=AIRTECH.until)){const x=p.x-G.cam,y=GY+p.z-p.y-250;push();box(x-58,y-20,116,40,'#ffdd92',8,'#18182b',2);txt('지금!  '+keyLabel(BIND.k.jump||'KeyC'),x,y,20,'#18182b');pop()}
  const dom=hudDom()
  hurtVignette()
- if(TESTB)hud2()
+ if(NEWUI)hud2()
  if(!dom){
  box(0,0,W,127,gradient(0,0,0,127,'#1817319c','#18173100'))
  box(51,29,357,78,'#111c27ed',16,navy,3)
@@ -2120,7 +2120,7 @@ function hud(){
  let bosses=G.ents.filter(e=>e.type.boss)
  if(!dom)bosses.forEach((b,i)=>{let y=650-i*42;box(330,y,620,30,navy,10);bar(336,y+5,608,20,b.hp/b.maxhp,hot,'#3a2238');txt(b.type.name+(b.type.guard?'  ·  가드':b.type.armor?'  ·  공격 중 아머':''),346,y+15,16,'#fff','left',4)})
  let f=G.lastFoe
- if(!TESTB&&f&&G.lastFoeT>0&&!f.type.boss&&G.ents.includes(f)){box(860,80,330,40,'#111c27d8',8);txt(f.type.name,875,100,17,'#fff','left',3);bar(990,92,186,14,f.hp/f.maxhp,hot,'#3a2238')}
+ if(!NEWUI&&f&&G.lastFoeT>0&&!f.type.boss&&G.ents.includes(f)){box(860,80,330,40,'#111c27d8',8);txt(f.type.name,875,100,17,'#fff','left',3);bar(990,92,186,14,f.hp/f.maxhp,hot,'#3a2238')}
  if(G.hits>0&&G.comboT>0)comboHud()
  // 카운터 안내
  if(p.cd<=0&&['idle','walk','run','atk','brake'].includes(p.st)&&G.ents.some(e=>inWindow(e)&&sign(e.x-p.x)===p.face)){
@@ -2130,10 +2130,10 @@ function hud(){
  if(G.go>0&&G.go%40<26){push();move(1120+sin(G.tick/6)*8,330);for(let i=0;i<2;i++){path([i*34,-38,38+i*34,0,i*34,38],navy,20);path([i*34,-38,38+i*34,0,i*34,38],lemon,12)}pop();txt('GO',1150,268,40,lemon,'center',8,navy,'Impact')}
  if((G.sayT>0||G.intro>0)&&!window.MOCKUI){
   let t=G.sayT>0?G.say:(STAGES[G.stage]?.ep2?'':'0'+(G.stage+1)+'  /  ')+chapters[G.stage]
-  if(TESTB)h2say(t);else{push();move(640,229);ctx.transform(1,0,-.13,1,0,0);box(-300,-36,600,72,gradient(-300,0,300,0,'#150e2c00',navy,navy,navy,'#150e2c00'));txt(t,0,1,40,lemon,'center',2,lemon);pop()}
+  if(NEWUI)h2say(t);else{push();move(640,229);ctx.transform(1,0,-.13,1,0,0);box(-300,-36,600,72,gradient(-300,0,300,0,'#150e2c00',navy,navy,navy,'#150e2c00'));txt(t,0,1,40,lemon,'center',2,lemon);pop()}
  }
  const K=a=>keyLabel(BIND.k[a]);let keysHelp=[[K('left')+' '+K('up')+' '+K('down')+' '+K('right'),'이동'],[K('punch'),'펀치'],[K('kick'),'킥'],[K('jump'),'점프'],[K('right')+K('right'),'대시'],[K('left')+K('left'),'백스텝'],[BIND.k.spin?K('spin'):K('punch')+'+'+K('kick'),'회오리'],[K('list'),'콤보'],['H','조작법']]
- if(!window.MOCKUI&&!TESTB){box(0,684,1280,36,gradient(0,684,0,720,'#130d3300','#130d33da'))
+ if(!window.MOCKUI&&!NEWUI){box(0,684,1280,36,gradient(0,684,0,720,'#130d3300','#130d33da'))
  let x=70;for(let [k,t] of keysHelp){let w=k.length>5?86:k.length>1?50:28;box(x,690,w,24,cream,5);txt(k,x+w/2,702,15,navy);txt(t,x+w+8,702,15,'white','left',3);x+=w+86}}
  if(G.cutin>0)cutIn((46-G.cutin)/60)
 }
@@ -2160,14 +2160,14 @@ function spFoot(p){if(p.sp<99.5)p.spSeen=G.tick;const k=G.tick-(p.spSeen??-999);
 // 발 주위에 도는 바람 고리 두 줄 + 잔상. 제대로 한 바퀴는 회전 시트가 있어야 한다
 function spinLook(p,opt,fr){const t=p.t,L=seqLen(MOVES.spin.seq),u=t/L
  const turn=(a,b)=>t>=a&&t<=b?abs(cos((t-a)/(b-a)*PI)):1
- if(!TESTB)opt.sx=max(.3,min(turn(1,11),turn(25,L)))
+ if(!NEWUI)opt.sx=max(.3,min(turn(1,11),turn(25,L)))
  if(t%2===0)trail(p,fr,'sol','sol')
  const x=p.x-G.cam,y=GY+p.z-p.y,ang=u*TAU*1.25
  push();ctx.globalCompositeOperation='lighter';ctx.lineCap='round'
  for(const [ry,yo,col,w] of [[26,-40,'#ffb6d6',5],[34,-120,'#bfeaff',3]]){ctx.strokeStyle=col;ctx.lineWidth=w;ctx.globalAlpha=.55*Math.sin(PI*clamp(u*1.15,0,1))
   ctx.beginPath();ctx.ellipse(x,y+yo,118,ry,0,ang,ang+2.4);ctx.stroke()}
  pop()}
-// 새 인게임 HUD (테스트판 TESTB) — 사용자 확정 시안 2026-12-22 (ui-mock/X-font-4, Y-duo-boss 오른쪽)
+// 새 인게임 HUD (NEWUI: 2026-12-22 본판에도 적용, 사용자) — 사용자 확정 시안 2026-12-22 (ui-mock/X-font-4, Y-duo-boss 오른쪽)
 // 애니 한 장면처럼: 단색 파스텔, 외곽선·광택·박스 없음, 둥근 모서리, 빈 칸은 어두운 유리, 글씨는 검은고딕(숫자는 Pretendard)
 // 솔: 오린 얼굴(평소/지침/위험 + 맞을 때) 옆 위쪽에 HP·기력, 아래 '솔 Lv.N'. 점수는 오른쪽 위 SCORE.
 // 보스: 위 가운데 한 줄, 쉴드 = 체력 위 투명 유리(금·빛 지나감, 위아래로 살짝 넘침), 중간 보스 둘이면 위아래 두 줄.
