@@ -2193,7 +2193,7 @@ function spinLook(p,opt,fr){const t=p.t,L=seqLen(MOVES.spin.seq),u=t/L
 // 솔: 오린 얼굴(평소/지침/위험 + 맞을 때) 옆 위쪽에 HP·기력, 아래 '솔 Lv.N'. 점수는 오른쪽 위 SCORE.
 // 보스: 위 가운데 한 줄, 쉴드 = 체력 위 투명 유리(금·빛 지나감, 위아래로 살짝 넘침), 중간 보스 둘이면 위아래 두 줄.
 // 잡몹: 한 번 맞은 적은 죽을 때까지 머리 위 작은 바. 모든 적: 콤보로 깎인 만큼 흰색, 끊기거나 넘어지면 쭉 꺼짐.
-const H2={ink:'#1b1430',cr:'#fff3e6',hp:'#f2a7bf',hpLow:'#e78d9e',sp:'#98d4e0',lag:'#f4ece2',boss:'#f0ad86',rage:'#de7f90',mob:'#e9b48f',
+const H2={ink:'#1b1430',cr:'#fff3e6',hp:'#f2a7bf',hpLow:'#e78d9e',sp:'#98d4e0',lag:'#f4ece2',boss:'#f0ad86',rage:'#de7f90',mob:'#d65a5f',
  glass:'rgba(20,15,36,.46)',glassB:'rgba(15,26,38,.46)',F:'"Black Han Sans"',N:'PNum',tint:'#8a7090',top:230}
 IMG.hudFace=art('img/hudface.v1.webp')
 let H2C=null,H2X=null,H2G=null,H2F=false
