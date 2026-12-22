@@ -102,8 +102,8 @@ header em{font:700 13px Arial,sans-serif;letter-spacing:1px;color:#34182c;backgr
 .fitbody{display:grid;grid-template-columns:470px 1fr;gap:44px;padding:0 44px;height:540px}
 .fitpv{position:relative;display:flex;flex-direction:column;align-items:center}
 .fitpv:after{content:"";position:absolute;right:0;top:0;height:483px;border-right:1px solid var(--line)}
-#fitcv{width:470px;height:464px;cursor:pointer;pointer-events:auto;touch-action:manipulation}
-.poses{display:flex;gap:10px;margin-top:29px}
+#fitcv{width:514px;height:483px;margin:0 0 0 -44px;flex:none;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.poses{display:flex;gap:10px;margin:10px 0 0 -44px}
 .poses button{height:44px;width:98px;font-size:16px;border:1px solid #5d6886;background:#323c596e}
 .fitopts{display:flex;flex-direction:column;gap:22px;padding-top:20px}
 .chips{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-top:12px}

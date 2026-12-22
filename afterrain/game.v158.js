@@ -3454,7 +3454,7 @@ function ep2Clear(){const next=G.stage+1,p=G.p;p.hp=min(p.max,p.hp+25)
 // ───────────────────────── 솔 차림 (캐릭터 커스터마이징 BETA) ─────────────────────────
 // 맨다리 + 운동화 시트 위에 다리·신발 레이어(img/fit/<시트>.<이름>.v1.webp)를 겹쳐 시트를 다시 만든다
 const FIT={leg:'bare',shoe:'sneak'}
-const FITLEG=[['bare','맨다리','#ecc8bb'],['mid','커피색 스타킹','#9d7e6f'],['dark','진한 커피색 스타킹','#745a4e'],['black','검정 스타킹','#4a434e']]
+const FITLEG=[['bare','맨다리','#ecc8bb'],['mid','커피색 스타킹','#9d7e6f'],['dark','진한 커피색 스타킹','#745a4e'],['black','검정 스타킹','#4a434e'],['knee','니삭스','linear-gradient(#ecc8bb 32%,#3e3940 32%)'],['loose','토시양말','repeating-linear-gradient(#eae7e8 0 5px,#b9b3c0 5px 7px)']]
 const FITSHOE=[['sneak','흰 운동화','#f1eef2'],['loaferb','검정 구두 (유광)','linear-gradient(135deg,#2a2530 38%,#d9d6e4 48%,#2a2530 58%)'],['loaferd','어두운 갈색 구두','#54332a'],['loafer','밝은 갈색 구두','#8a5638']]
 try{const o=JSON.parse(localStorage.getItem('afterrain-fit')||'{}');if(FITLEG.some(a=>a[0]===o.leg))FIT.leg=o.leg;if(FITSHOE.some(a=>a[0]===o.shoe))FIT.shoe=o.shoe}catch{}
 const FITSH=['sol','solk','solc','solr','solj','solf','solu','soln','solv'],FITK=['side','chain','spin','sky','air']
@@ -3463,9 +3463,11 @@ if(BARE){FITSH.forEach(k=>FITURL[k]=IMG[k].src);FITK.forEach(k=>FITURL[k]=KART[k
 const fitLayers=(f=FIT)=>[f.leg!=='bare'&&f.leg,f.shoe!=='sneak'&&f.shoe].filter(Boolean)
 const fitImg=src=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>no(new Error('fit '+src));i.src=src})
 // 스타킹 그림은 대기 자세(I0~I35)만 다리 바깥 선을 양쪽 1px씩 안으로 줄여 그렸다. cut = 원래 다리 자리를 지우는 틀
-const fitFile=(k,n)=>'img/fit/'+k+'.'+n+(['mid','dark','black'].includes(n)?'.v3':'.v1')+'.webp'
-const fitNames=()=>{const L=fitLayers();return FIT.leg==='bare'?L:['cut',...L]}
-function fitPut(g,n,...a){g.globalCompositeOperation=n==='cut'?'destination-out':n===FIT.leg?'source-over':'source-atop';g.drawImage(...a)}
+const fitFile=(k,n)=>'img/fit/'+k+'.'+n+(FITTIGHT.includes(n)?'.v3':'.v1')+'.webp'
+// 스타킹은 다리 자리를 지우고 새로 그린다. 니삭스는 다리 위에, 토시양말은 신발까지 그린 뒤 맨 위에 겹친다
+const FITTIGHT=['mid','dark','black']
+const fitNames=()=>{const L=fitLayers();return FITTIGHT.includes(FIT.leg)?['cut',...L]:FIT.leg==='loose'?L.reverse():L}
+function fitPut(g,n,...a){g.globalCompositeOperation=n==='cut'?'destination-out':n==='loose'||FITTIGHT.includes(n)?'source-over':'source-atop';g.drawImage(...a)}
 let fitRun=0
 // 시트 하나를 지금 차림으로 다시 그린다 (시트마다 캔버스 하나를 계속 다시 쓴다)
 async function fitSheet(k,run){
@@ -3492,15 +3494,25 @@ function fitSave(){try{localStorage.setItem('afterrain-fit',JSON.stringify(FIT))
 // 설정 창의 미리보기: 한 칸 340x336, 7칸씩
 const FITPV={idle:[0,8,11],walk:[8,12,6],kick:[20,8,8]},FITPI={}
 function fitPv(n){if(!FITPI[n]){FITPI[n]=new Image;FITPI[n].src=fitFile('pv',n)}return FITPI[n]}
-let fitPc=null,fitT=0
+let fitPc=null,fitT=0,fitBg=null
+// 미리보기 배경: 게임 옥상(원경+바닥)을 한 번만 그려 둔다. 발 자리는 게임 바닥 높이에 맞춘다
+function fitRoof(w,h,foot){
+ if(fitBg||!IMG.rcityS)return fitBg
+ const c=document.createElement('canvas'),g=c.getContext('2d'),s=1.7;c.width=w;c.height=h
+ const vy=foot/s-(GY+22) // 게임 y → 미리보기 y (배율 전)
+ g.imageSmoothingQuality='high';g.scale(s,s);g.translate(-880,vy)
+ g.drawImage(IMG.rcity,RF.cx,RF.cy,RF.cw,RF.ch);g.drawImage(IMG.rfield,RF.fx,RF.fy)
+ return fitBg=c
+}
 function fitDraw(g,w,h,pose,t){
  const [a,n,s]=FITPV[pose],i=a+floor(t*60/s)%n,X=i%7*340,Y=floor(i/7)*336,b=fitPv('base')
- g.clearRect(0,0,w,h)
+ const cx=(w-680)/2,foot=656,R=fitRoof(w,h,foot);g.clearRect(0,0,w,h);if(R)g.drawImage(R,0,0)
+ g.fillStyle='#14102a66';g.beginPath();g.ellipse(w/2-(pose==='kick'?58:0),foot-6,132,19,0,0,TAU);g.fill()
  if(!b.complete||!b.naturalWidth)return
  if(!fitPc){fitPc=document.createElement('canvas');fitPc.width=340;fitPc.height=336}
  const q=fitPc.getContext('2d');q.globalCompositeOperation='copy';q.drawImage(b,X,Y,340,336,0,0,340,336)
  const N=fitNames();if(N.every(n=>{const im=fitPv(n);return im.complete&&im.naturalWidth}))for(const n of N)fitPut(q,n,fitPv(n),X,Y,340,336,0,0,340,336)
- g.imageSmoothingQuality='high';g.drawImage(fitPc,0,0,w,h)
+ g.imageSmoothingQuality='high';g.drawImage(fitPc,cx,0,680,672)
 }
 function fitPanel(){
  if(!BARE)return null
@@ -3547,7 +3559,19 @@ function finish(m){if(m==='win')saveClear();record=max(round(G.score),record);tr
   r.open({stage:st+1,area:(STAGES[st]||{}).name||'',score:round(G.score),record,combo:G.best|0,counter:G.perfect|0,rank:ranks[G.peak]||'D',seconds:G.elapsed|0,tip:tips[(G.rtry=(G.rtry|0)+1)%2?0:1]})}}}
 function pause(){if(mode==='game')go('pause');else if(mode==='pause')go('game')}
 function help(){returnMode=mode;go('help')}
-function full(){if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen?.().catch(()=>{})}
+function full(){
+ const d=document,el=d.documentElement
+ if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
+ if(el.requestFullscreen)el.requestFullscreen().catch(()=>{})
+ else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen()
+ else if(!navigator.standalone)fullTip()
+}
+// 아이폰 사파리는 전체화면을 지원하지 않는다. 대신 되는 방법을 잠깐 알려 준다
+function fullTip(){
+ let t=document.getElementById('fulltip')
+ if(!t){t=document.createElement('div');t.id='fulltip';t.textContent='이 브라우저는 전체화면이 안 돼요. 공유 → 홈 화면에 추가로 열면 전체화면으로 할 수 있어요.';t.style.cssText='position:fixed;left:50%;top:22%;transform:translateX(-50%);max-width:80vw;z-index:95;pointer-events:none;background:#1b1430e6;color:#fff6fb;font:600 15px/1.5 sans-serif;padding:10px 18px;border-radius:8px;text-align:center';document.body.appendChild(t)}
+ t.hidden=false;clearTimeout(fullTip.h);fullTip.h=setTimeout(()=>{t.hidden=true},3500)
+}
 function mute(){muted=!muted;volApply();volSync();beep(620,760)}
 // 볼륨 창: 스피커 아이콘을 누르면 열린다 (PC·폰 공용 DOM 슬라이더)
 // 설정 창: 사용자 팩 AfterRain-Settings (settings/settings.js, Shadow DOM). 열 때마다 지금 게임 값으로 채운다
@@ -4002,8 +4026,8 @@ function rumbleToggle(){RUMBLE=!RUMBLE;try{localStorage['afterrain-rumble']=RUMB
  const show=()=>{tc.classList.add('on');tc.classList.remove('padhide')}
  addEventListener('touchstart',show,{passive:true})
  // 폰 브라우저의 두 번 탭 확대, 핀치 확대, 길게 눌러 메뉴, 스크롤을 게임 화면에서는 막는다 (편집 창은 제외)
- // 설정 창(.ar-settings)은 터치 기본 동작을 막지 않는다 (막으면 아이폰에서 버튼 클릭이 사라짐)
- const game=e=>!e.target.closest||!e.target.closest('#editor,#vol,.ar-settings,.rr-ui,.gr-ui,.rc-ui')
+ // 설정 창(.ar-settings)과 위쪽 일시정지·소리·전체화면 버튼(.sol-hud button)은 터치 기본 동작을 막지 않는다 (막으면 아이폰에서 버튼 클릭이 사라짐)
+ const game=e=>!e.target.closest||!e.target.closest('#editor,#vol,.sol-hud button,.ar-settings,.rr-ui,.gr-ui,.rc-ui')
  for(const ev of ['touchstart','touchmove','touchend'])document.addEventListener(ev,e=>{if(game(e)&&e.cancelable)e.preventDefault()},{passive:false})
  for(const ev of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,e=>{if(game(e))e.preventDefault()},{passive:false})
  document.addEventListener('contextmenu',e=>{if(game(e))e.preventDefault()})
