@@ -3472,15 +3472,20 @@ function ep2Clear(){const next=G.stage+1,p=G.p;p.hp=min(p.max,p.hp+25)
  storyPlay(['E2-END'],()=>{saveClear();home()})}
 // ───────────────────────── 솔 차림 (캐릭터 커스터마이징 BETA) ─────────────────────────
 // 맨다리 + 운동화 시트 위에 다리·신발 레이어(img/fit/<시트>.<이름>.v1.webp)를 겹쳐 시트를 다시 만든다
-const FIT={skirt:'gray',leg:'bare',shoe:'sneak'}
-const FITSKIRT=[['gray','회색 (기본)','#57505c'],['skirtn','남색','#3e4e7a'],['skirtw','와인색','#703442'],['skirtg','초록','#3a6254']]
-const FITLEG=[['bare','맨다리','#ecc8bb'],['mid','커피색 스타킹','#9d7e6f'],['dark','진한 커피색 스타킹','#745a4e'],['black','검정 스타킹','#2b2830'],['knee','니삭스','linear-gradient(#ecc8bb 32%,#3e3940 32%)'],['kneet','긴 양말 (민트 띠)','linear-gradient(#ecc8bb 20%,#62b8b0 20% 36%,#3e3940 36%)'],['loose','토시양말','repeating-linear-gradient(#eae7e8 0 5px,#b9b3c0 5px 7px)']]
-const FITSHOE=[['sneak','흰 운동화','#f1eef2'],['loaferb','검정 구두 (유광)','linear-gradient(135deg,#2a2530 38%,#d9d6e4 48%,#2a2530 58%)'],['loaferd','어두운 갈색 구두','#54332a'],['loafer','밝은 갈색 구두','#8a5638']]
-try{const o=JSON.parse(localStorage.getItem('afterrain-fit')||'{}');if(FITSKIRT.some(a=>a[0]===o.skirt))FIT.skirt=o.skirt;if(FITLEG.some(a=>a[0]===o.leg))FIT.leg=o.leg;if(FITSHOE.some(a=>a[0]===o.shoe))FIT.shoe=o.shoe}catch{}
+const FIT={hair:'pink',skirt:'gray',leg:'bare',shoe:'sneak'}
+const FITHAIR=[['pink','분홍','#d3a0ab'],['hairp','금발·분홍 끝','linear-gradient(150deg,#e8ca8c 48%,#ee97b2 72%)']]
+const FITSKIRT=[['gray','회색','#57505c'],['skirtn','남색','#3e4e7a'],['skirtw','와인색','#703442'],['skirtg','초록','#3a6254'],['skirtp','하늘색 체크','linear-gradient(90deg,#84406f 0 2px,#0000 2px) 5px 0/9px 100%,linear-gradient(#84406f 0 2px,#0000 2px) 0 5px/100% 9px,#7eb0e0']]
+// 치마 색에 맞춰 리본·머리핀·재킷 선·운동화 밑창·긴 양말 띠도 같은 계열로 바뀐다 (회색 치마 = 원래 청록)
+const FITACC={skirtn:'n',skirtw:'w',skirtg:'g',skirtp:'p'}
+// 한 번에 입히는 세트
+const FITSETS=[['base','기본','#d3a0ab',{hair:'pink',skirt:'gray',leg:'bare',shoe:'sneak'}],['sky','하늘색 체크','linear-gradient(#e8ca8c 34%,#7eb0e0 34% 68%,#54332a 68%)',{hair:'hairp',skirt:'skirtp',leg:'crew',shoe:'loaferd'}]]
+const FITLEG=[['bare','맨다리','#ecc8bb'],['mid','커피색 스타킹','#9d7e6f'],['dark','진한 커피색 스타킹','#745a4e'],['black','검정 스타킹','#2b2830'],['crew','짧은 양말','linear-gradient(#ecc8bb 62%,#3e3940 62%)'],['knee','니삭스','linear-gradient(#ecc8bb 32%,#3e3940 32%)'],['kneet','긴 양말 (띠)','linear-gradient(#ecc8bb 20%,#62b8b0 20% 36%,#3e3940 36%)'],['loose','토시양말','repeating-linear-gradient(#eae7e8 0 5px,#b9b3c0 5px 7px)']]
+const FITSHOE=[['sneak','흰 운동화','#f1eef2'],['loaferb','검정 구두','linear-gradient(135deg,#2a2530 38%,#d9d6e4 48%,#2a2530 58%)'],['loaferd','어두운 갈색','#54332a'],['loafer','밝은 갈색','#8a5638']]
+try{const o=JSON.parse(localStorage.getItem('afterrain-fit')||'{}');if(FITHAIR.some(a=>a[0]===o.hair))FIT.hair=o.hair;if(FITSKIRT.some(a=>a[0]===o.skirt))FIT.skirt=o.skirt;if(FITLEG.some(a=>a[0]===o.leg))FIT.leg=o.leg;if(FITSHOE.some(a=>a[0]===o.shoe))FIT.shoe=o.shoe}catch{}
 const FITSH=['sol','solk','solc','solr','solj','solf','solu','soln','solv'],FITK=['side','chain','spin','sky','air']
 const FITURL={}
-if(BARE){FITSH.forEach(k=>FITURL[k]=IMG[k].src);FITK.forEach(k=>FITURL[k]=KART[k].src);for(const k of ['ready','down'])FITURL[k]='img/ep2/'+k+'.v2.webp'}
-const fitLayers=(f=FIT)=>[f.skirt!=='gray'&&f.skirt,f.leg!=='bare'&&f.leg,f.shoe!=='sneak'&&f.shoe].filter(Boolean)
+if(BARE){FITSH.forEach(k=>FITURL[k]=IMG[k].src);FITK.forEach(k=>FITURL[k]=KART[k].src);FITURL.hudFace=IMG.hudFace.src;for(const k of ['ready','down'])FITURL[k]='img/ep2/'+k+'.v2.webp'}
+const fitLayers=(f=FIT)=>[f.skirt!=='gray'&&f.skirt,FITACC[f.skirt]&&'ac'+FITACC[f.skirt],f.hair!=='pink'&&f.hair,f.leg!=='bare'&&f.leg,f.leg==='kneet'&&FITACC[f.skirt]&&'bd'+FITACC[f.skirt],f.shoe!=='sneak'&&f.shoe].filter(Boolean)
 const fitImg=src=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>no(new Error('fit '+src));i.src=src})
 // 스타킹 그림은 대기 자세(I0~I35)만 다리 바깥 선을 양쪽 1px씩 안으로 줄여 그렸다. cut = 원래 다리 자리를 지우는 틀
 const fitFile=(k,n)=>'img/fit/'+k+'.'+n+(n==='black'?'.v4':n==='kneet'?'.v3':n==='knee'?'.v2':FITTIGHT.includes(n)?'.v3':'.v1')+'.webp'
@@ -3492,20 +3497,20 @@ function fitPut(g,n,...a){g.globalCompositeOperation=n==='cut'?'destination-out'
 let fitRun=0
 // 시트 하나를 지금 차림으로 다시 그린다 (시트마다 캔버스 하나를 계속 다시 쓴다)
 async function fitSheet(k,run){
- const L=fitNames(),old=FITSH.includes(k)?IMG[k]:FITK.includes(k)?KART[k]:E2IMG[k]
- const im=await Promise.all([FITURL[k],...L.map(n=>fitFile(k,n))].map(fitImg))
+ const face=k==='hudFace',L=face?fitNames().filter(n=>n.startsWith('hair')||n.startsWith('ac')):fitNames(),old=face||FITSH.includes(k)?IMG[k]:FITK.includes(k)?KART[k]:E2IMG[k]
+ const im=await Promise.all([FITURL[k],...L.map(n=>fitFile(face?'face':k,n))].map(fitImg))
  if(run!==fitRun)return
  const c=old&&old.fit?old:document.createElement('canvas'),w=im[0].naturalWidth,h=im[0].naturalHeight
  if(!c.fit){c.width=w;c.height=h;c.fit=1}
  const g=c.getContext('2d');g.globalCompositeOperation='copy';g.drawImage(im[0],0,0)
  L.forEach((n,i)=>fitPut(g,n,im[i+1],0,0))
  c.complete=true;c.naturalWidth=w;c.naturalHeight=h
- if(FITSH.includes(k)){IMG[k]=c;SHEETS[k]=c}else if(FITK.includes(k))KART[k]=c;else E2IMG[k]=c
+ if(face)IMG[k]=c;else if(FITSH.includes(k)){IMG[k]=c;SHEETS[k]=c}else if(FITK.includes(k))KART[k]=c;else E2IMG[k]=c
  if(old&&old!==c&&old.close)old.close()
 }
 async function fitApply(){
  if(!BARE)return
- const run=++fitRun,todo=[...FITSH,...FITK,...['ready','down'].filter(k=>E2IMG[k])]
+ const run=++fitRun,todo=['hudFace',...FITSH,...FITK,...['ready','down'].filter(k=>E2IMG[k])]
  const work=async()=>{while(todo.length&&run===fitRun)await fitSheet(todo.shift(),run)}
  await Promise.all([work(),work(),work()])
 }
@@ -3537,10 +3542,10 @@ function fitDraw(g,w,h,pose,t){
 }
 function fitPanel(){
  if(!BARE)return null
- return {rows:[{id:'skirt',name:'치마',items:FITSKIRT,cols:4},{id:'leg',name:'다리',items:FITLEG},{id:'shoe',name:'신발',items:FITSHOE}],poses:[['idle','서기'],['walk','걷기'],['kick','옆차기']],
-  get:id=>FIT[id],
-  open:()=>['base','cut',...FITSKIRT.slice(1).map(a=>a[0]),...FITLEG.slice(1).map(a=>a[0]),...FITSHOE.slice(1).map(a=>a[0])].forEach(fitPv),
-  set:(id,v)=>{FIT[id]=v;fitSave();clearTimeout(fitT);return new Promise((ok,no)=>{fitT=setTimeout(()=>fitApply().then(ok,no),250)})},
+ return {rows:[{id:'set',name:'세트',items:FITSETS,cols:2,half:1},{id:'hair',name:'머리',items:FITHAIR,cols:2,half:1},{id:'skirt',name:'치마',items:FITSKIRT,cols:5},{id:'leg',name:'다리',items:FITLEG},{id:'shoe',name:'신발',items:FITSHOE,cols:4}],poses:[['idle','서기'],['walk','걷기'],['kick','옆차기']],
+  get:id=>id==='set'?(FITSETS.find(a=>Object.keys(a[3]).every(k=>FIT[k]===a[3][k]))||[])[0]:FIT[id],
+  open:()=>['base','cut',...['n','w','g','p'].flatMap(a=>['ac'+a,'bd'+a]),...FITHAIR.slice(1).map(a=>a[0]),...FITSKIRT.slice(1).map(a=>a[0]),...FITLEG.slice(1).map(a=>a[0]),...FITSHOE.slice(1).map(a=>a[0])].forEach(fitPv),
+  set:(id,v)=>{if(id==='set')Object.assign(FIT,FITSETS.find(a=>a[0]===v)[3]);else FIT[id]=v;fitSave();clearTimeout(fitT);return new Promise((ok,no)=>{fitT=setTimeout(()=>fitApply().then(ok,no),250)})},
   draw:fitDraw}
 }
 // ───────────────────────── 이야기 · 메뉴 (데모의 장면을 그대로 옮김) ─────────────────────────

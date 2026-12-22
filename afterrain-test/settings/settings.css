@@ -87,6 +87,7 @@ footer .actions{display:flex;gap:12px}
 .action:hover,.action.nav,.action:focus-visible{filter:brightness(1.2);background:white}
 .action:active{transform:translateY(2px)}
 #feedback{word-break:keep-all;margin-right:auto;color:#ffd2e3;font-size:15px;max-width:500px}
+footer:has(#fitopen) #feedback{font-size:14px;line-height:1.35;max-width:270px}
 #veil{position:absolute;inset:0;background:#050916b8;display:grid;place-items:center}
 .modal{width:485px;padding:35px;text-align:center;border:1px solid #f2c2da;border-radius:9px;background:linear-gradient(135deg,#27304e,#111a30);box-shadow:0 14px 50px #0007}
 .modal h3{font:26px Diph,Petal;margin:0;color:#ffd8e7}
@@ -96,7 +97,15 @@ footer .actions{display:flex;gap:12px}
 .rumble{animation:buzz .105s linear 4}
 @media(prefers-reduced-motion:reduce){.rumble{animation:none}}
 
-#fitopen{width:auto;padding:0 18px;gap:10px;white-space:nowrap}
+/* 커스터마이징 버튼: 아래 줄 가운데, 테두리만 은은하게 빛난다 */
+footer:has(#fitopen){position:relative}
+#fitopen{position:absolute;left:50%;top:15px;width:auto;height:48px;padding:0 24px;clip-path:none;border-radius:10px;border:1.5px solid #ffc4d8;background:linear-gradient(#57385a,#3a2a4c);white-space:nowrap;transform:translateX(-50%);animation:fitglow 2.6s ease-in-out infinite}
+#fitopen::before{content:none}
+#fitopen b{display:flex;align-items:center;gap:10px;font:inherit;color:#fff1f6}
+#fitopen:hover,#fitopen:focus-visible{background:linear-gradient(#74476f,#4d3560);filter:none}
+#fitopen:active{transform:translateX(-50%) translateY(2px)}
+@keyframes fitglow{0%,100%{box-shadow:0 0 6px #ff9dc073}50%{box-shadow:0 0 18px #ff9dc0d9}}
+@media(prefers-reduced-motion:reduce){#fitopen{animation:none;box-shadow:0 0 12px #ff9dc0a6}}
 header em,#fitopen em{font:700 13px Arial,sans-serif;letter-spacing:1px;color:#34182c;background:var(--pink);border-radius:4px;padding:3px 7px}
 .fitbody{display:grid;grid-template-columns:470px 1fr;gap:44px;padding:0 44px;height:540px}
 .fitpv{position:relative;display:flex;flex-direction:column;align-items:center}
@@ -104,10 +113,17 @@ header em,#fitopen em{font:700 13px Arial,sans-serif;letter-spacing:1px;color:#3
 #fitcv{width:514px;height:483px;margin:0 0 0 -44px;flex:none;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 .poses{display:flex;gap:10px;margin:10px 0 0 -44px}
 .poses button{height:44px;width:98px;font-size:16px;border:1px solid #5d6886;background:#323c596e}
-.fitopts{display:flex;flex-direction:column;gap:14px;padding-top:14px}
+.fitopts{display:flex;flex-flow:row wrap;align-content:flex-start;gap:11px 10px;padding-top:13px;min-width:0;width:540px}
+.fitopts>*{width:100%}
 .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 10px;margin-top:9px}
+.chips.c2{grid-template-columns:repeat(2,1fr)}
 .chips.c4{grid-template-columns:repeat(4,1fr)}
-.chips button{height:44px;justify-content:flex-start;padding:0 11px;font-size:16px;white-space:nowrap;border:1px solid #5d6886;background:#323c596e;gap:9px}
+.chips.c5{grid-template-columns:repeat(5,auto)}
+.chips.c2 button,.chips.c4 button,.chips.c5 button{font-size:15px;padding:0 9px;gap:7px}
+.chips.c2 button{font-size:14px;padding:0 7px}
+.chips.c2 i,.chips.c4 i,.chips.c5 i{width:22px;height:22px}
+.fitrow.half{width:calc(50% - 5px)}
+.chips button{height:40px;justify-content:flex-start;padding:0 11px;font-size:16px;white-space:nowrap;border:1px solid #5d6886;background:#323c596e;gap:9px}
 .chips i{width:26px;height:26px;border-radius:50%;border:2px solid #14101f;flex:none}
 .poses button[aria-pressed=true],.chips button[aria-pressed=true]{border-color:var(--pink);background:#5b3a55;color:#fff1f6;box-shadow:inset 0 0 0 1px var(--pink)}
 #fitmsg{margin:0;color:#ffd2e3;font-size:15px;min-height:22px}
