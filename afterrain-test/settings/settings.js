@@ -134,7 +134,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
   $('#fitopen').onclick=()=>fitView(true);$('#fitback').onclick=()=>fitView(false)
   for(const b of $$('[data-fit]'))b.onclick=()=>fitPick(b.dataset.fit,b.dataset.v)
   for(const b of $$('[data-pose]'))b.onclick=()=>{pose=b.dataset.pose;poseT=performance.now();fitMarks()}
-  $('#fitcv').onclick=e=>{const r=e.target.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;if(y>.83)fitNext('shoe');else if(y>.56)fitNext('leg');else if(y>.42&&custom.rows.some(r=>r.id==='skirt'))fitNext('skirt');else if(y>.24&&y<=.42&&custom.rows.some(r=>r.id==='jacket'))fitNext('jacket');else if(y<.3&&custom.rows.some(r=>r.id==='hair'))fitNext('hair')}
+  $('#fitcv').onclick=e=>{if(pose!=='idle')return;const r=e.target.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;if(y>.83)fitNext('shoe');else if(y>.56)fitNext('leg');else if(y>.42&&custom.rows.some(r=>r.id==='skirt'))fitNext('skirt');else if(y>.24&&y<=.42&&custom.rows.some(r=>r.id==='jacket'))fitNext('jacket');else if(y<.3&&custom.rows.some(r=>r.id==='hair'))fitNext('hair')}
  }
  function rebind(type,i){
  const kb=type==='keys',name=names[kb?i:i+4]
