@@ -6,8 +6,8 @@ const navy='#121e27',cream='#fcf5e6',hot='#e96456',lemon='#ffca85',mint='#98dad1
 const rose='#ffbdc1',ice='#afe5e6',paper='#fff7ee'
 // 솔 리마스터 1.1.1 그림 (v112 테스트판 → v115 본 베타)
 const RM=true  // v115: 본 베타에도 적용 (사용자)
-// v152: 솔 맨다리 그림 (테스트판만). 본판에 올릴 때는 BARE=true
-const BARE=/afterrain-test|[?&]bare/.test(location.pathname+location.search),solArtV=(a,b)=>BARE?b:a
+// v152: 솔 맨다리 그림. v156부터 본판에도 적용
+const BARE=true,solArtV=(a,b)=>BARE?b:a
 const art=src=>{let im=new Image;im.src=src;return im}
 const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
  sol:art(solArtV('img/sol.v9.webp','img/sol.v10.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v1.webp'),wave2:art('img/wave2.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
