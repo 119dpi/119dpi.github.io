@@ -481,7 +481,7 @@ function newRun(){
 }
 function checkpoint(){let p=G.p;G.retry={narrative,stage:G.stage,score:G.score,elapsed:G.elapsed,best:G.best,peak:G.peak,perfect:G.perfect,max:p.max,sp:p.sp,atk:p.atk,sk:{...p.sk},hp:p.hp,lv:p.lv,exp:p.exp,pts:p.pts,tr:{...p.tr}}}
 function restart(){let r=G.retry,p=G.p;Object.assign(G,{score:r.score,elapsed:r.elapsed,best:r.best,peak:r.peak,perfect:r.perfect});Object.assign(p,{max:r.max,sp:r.sp,atk:r.atk,sk:{...r.sk},lv:r.lv,exp:r.exp,pts:r.pts,tr:{...r.tr}});p.hp=p.max;beginStage(r.stage)}
-function beginStage(n){if(G.p)G.p.lastAtk=null;
+function beginStage(n){if(G.p)G.p.lastAtk=null;G.items=[];G.itemWave=-1;
  // 데모: 마지막 스테이지(옥상 출입문) 진입 때 오수진 대화 3컷 → 소파에서 일어나 걸어오는 등장 → 보스전 곡
  if(n===3&&!OPUS.ok&&!G.prac&&!pracBoot){opusStart(()=>{OPUS.ok=true;try{beginStage(3)}finally{OPUS.ok=false}});return}
  G.stageHurt=false;G.stExp=0;if(INPUT2&&G.p){G.p.sp=100;G.p.supCd=0}
@@ -1107,7 +1107,7 @@ function updEnemy(e,i){
  case 'down':{e.vx*=.7;const R=EREC[e.meta]
   // 팩: 바닥에 닿은 뒤 hold 틱 누워 있다가 일어난다 (물리로 떨어진 경우는 착지·미끄러짐 그림부터)
   if(R)e.pose=e.dhold==null?(e.t<=5?'x7':e.t<=11?'x8':'x9'):'x9'
-  if(e.hp<=0){setSt(e,'dead');gainExp(t.boss?100:10);break}
+  if(e.hp<=0){setSt(e,'dead');gainExp(t.boss?100:10);itemDrop(e);break}
   e.wk=(R?(e.dhold??R.hold):t.boss?30:40)-e.t
   if(e.t>=(R?(e.dhold??R.hold):t.boss?30:40)){e.dhold=null;if(t.opus&&opRoll(e))break;e.wkC=true&&abs(p.x-e.x)<WAKE.r+20&&abs(p.z-e.z)<WAKE.rz+10;setSt(e,'getup');e.otg=0;e.jug=0;e.gx0=e.x;e.face=sign(p.x-e.x)||e.face;e.inv=R?R.clips.rise.length:22}break}
  case 'getup':{e.vx=0
@@ -1203,7 +1203,7 @@ lobbyMusic(mode==='title'||mode==='help'&&returnMode==='title')
  // 솔이 왼쪽이면 허수아비는 리스트 왼쪽 빈 화면의 오른쪽(560), 솔이 오른쪽이면 왼쪽(330)
  if(G.prac&&G.ents[0]){const e=G.ents[0],F=pracFold?195:0,ax=(e.x>=p.x?560:330)+F;target=e.x-ax;G.cam=abs(target-G.cam)>900?target:G.cam+clamp(target-G.cam,-40,40);target=G.cam}
  G.cam+=clamp((target-G.cam)*.08,-16,16)
- updWaves()
+ updWaves();itemTick()
  if(G.go>0)G.go--
  if(G.clearT>0){G.clearT++;if(G.clearT===40&&G.stage!==3&&p.st!=='fall'&&p.st!=='down')setSt(p,'win');if(G.clearT>110)clearStage()}
  if(p.hp<=0&&p.st==='down'&&p.t>50)finish('lose')
@@ -1691,6 +1691,35 @@ function shHud(){const b=document.querySelector('.sol-hud .sh-boss');if(!b)retur
 function shAura(e){if(!shOn(e)||e.hp<=0||e.draw)return;const x=e.x-G.cam,y=GY+e.z
  if(e.rage){push();ctx.globalCompositeOperation='lighter';ctx.globalAlpha=.25+.12*sin(G.tick*.3);oval(x,y,70,16,'#ff3b6a55','#ff5c7a',2);pop()}
  if(shBroken(e)){push();ctx.globalAlpha=.55+.3*sin(G.tick*.5);oval(x,y,62,14,'#7fe9ff22','#ffd27a',2);pop()}}
+// 회복 아이템 (테스트판, 사용자: 생존 피드백 → 잡몹을 쓰러뜨리면 확률로 빵·우유, 먹으면 HP 소량 회복)
+// 가까이 가면 자동으로 먹는다. 8초 뒤 깜빡이다 사라진다. 한 화면에 2개까지. HP가 낮을수록 잘 나온다.
+// 보스 바로 앞 구간에서는 마지막 잡몹이 하나는 꼭 떨군다
+const ITEM={base:.2,low:.18,max:2,life:480,blink:120,kinds:{bread:{heal:.14,name:'빵'},milk:{heal:.09,name:'우유'}}}
+function itemsOf(){if(G.itemStage!==G.stage){G.items=[];G.itemStage=G.stage;G.itemWave=-1}return G.items||(G.items=[])}
+function itemDrop(e){if(!TESTB||/noitem/.test(location.search)||G.prac||e.type.boss||e.type.opus||e.dummy)return
+ const it=itemsOf(),p=G.p,s=stageDef(),r=p.hp/p.max
+ const preBoss=s.waves[G.waveIdx+1]?.boss&&G.wave&&G.spawnQ.every(q=>q.done)&&!G.ents.some(o=>o!==e&&o.st!=='dead')
+ const must=preBoss&&G.itemWave!==G.waveIdx
+ let ch=ITEM.base+(r<.5?ITEM.low*(1-r/.5):0)
+ if(!must&&(it.length>=ITEM.max||Math.random()>=ch))return
+ const k=r<.35||Math.random()<.4?'bread':'milk'
+ it.push({k,x:e.x,z:e.z,y:40,vy:6,vx:(Math.random()-.5)*3,t:0});G.itemWave=G.waveIdx}
+function itemTick(){if(!TESTB||!G.items)return;const it=itemsOf(),p=G.p
+ for(const o of it){o.t++;if(o.y>0||o.vy>0){o.vy-=.7;o.y=Math.max(0,o.y+o.vy);o.x+=o.vx;if(o.y===0){o.vy=0;o.vx=0}}
+  if(o.y===0&&o.t>20&&!['down','getup','fall','kc'].includes(p.st)&&Math.abs(p.x-o.x)<46&&Math.abs(p.z-o.z)<24){const K=ITEM.kinds[o.k],h=Math.max(1,Math.round(p.max*K.heal)),got=Math.min(h,p.max-p.hp)
+   p.hp=Math.min(p.max,p.hp+h);o.gone=1;G.itemN=(G.itemN||0)+1;G.itemHp=(G.itemHp||0)+got;G.fx.push({k:'tag',e:null,x:p.x,z:p.z,y:p.y,t:.9,T:.9,txt:K.name+' +'+Math.max(got,0),c:'#b9e8b0'});beep(880,1320,.08,.06,'sine')}}
+ G.items=it.filter(o=>!o.gone&&o.t<ITEM.life)}
+// 납작한 색 + 어두운 외곽선 (임시 그림)
+function itemDraw(){if(!TESTB||!G.items||!G.items.length)return;const INK='#2a2140'
+ for(const o of G.items){if(o.t>ITEM.life-ITEM.blink&&(o.t>>3)&1)continue
+  const x=o.x-G.cam,y=GY+o.z,bob=o.y>0?0:Math.sin(o.t*.08)*2
+  ctx.save();ctx.fillStyle='#0004';ctx.beginPath();ctx.ellipse(x,y,30,8,0,0,7);ctx.fill()
+  ctx.translate(x,y-o.y-bob);ctx.scale(1.6,1.6);ctx.lineWidth=2.2;ctx.strokeStyle=INK;ctx.lineJoin='round'
+  if(o.k==='bread'){ctx.fillStyle='#e9b77c';ctx.beginPath();ctx.moveTo(-17,-4);ctx.quadraticCurveTo(-18,-22,0,-23);ctx.quadraticCurveTo(18,-22,17,-4);ctx.closePath();ctx.fill();ctx.stroke()
+   ctx.lineWidth=2;for(const dx of [-8,0,8]){ctx.beginPath();ctx.moveTo(dx-3,-17);ctx.lineTo(dx+3,-12);ctx.stroke()}}
+  else{ctx.fillStyle='#f5efe6';ctx.beginPath();ctx.moveTo(-9,-4);ctx.lineTo(-9,-24);ctx.lineTo(0,-31);ctx.lineTo(9,-24);ctx.lineTo(9,-4);ctx.closePath();ctx.fill();ctx.stroke()
+   ctx.fillStyle='#9fcde0';ctx.fillRect(-7.6,-18,15.2,7);ctx.beginPath();ctx.moveTo(-9,-24);ctx.lineTo(9,-24);ctx.stroke()}
+  ctx.restore()}}
 // ───────────────────────── 그리기 ─────────────────────────
 const SHEETS={}
 // 패거리 대역: 피부색은 두고 나머지 색만 돌려 다른 인물처럼 보이게 한다 (임시)
@@ -1901,6 +1930,7 @@ function world(){
  for(let o of list)if(!(o.st==='dead'&&o.t%6<3))shadow(o)
  // 바닥 가이드는 그림자와 같이 먼저 깐다 (캐릭터 발을 덮지 않게)
  for(const e of G.ents)shAura(e)
+ itemDraw()
  if(MB2)for(const e of G.ents){if(e.st==='atk'&&e.ph==='wind'&&!e.evaded&&!e.silent&&e.phLen>0&&danger(e))zoneGuide(e,inWindow(e));if(e.st==='mp'&&e.mp&&!e.evaded&&Midboss.zone(e.mp)){push();ctx.translate(-G.cam,GY);Midboss.warning(ctx,e.mp,inWindow(e));pop()}}
  // 기상 공격 범위: 일어나기 직전·일어나는 중인 적 둘레에 붉은 원 (안에 서 있으면 맞는다)
  if(true)for(const e of G.ents){if(e.dummy||e.hp<=0||e.type.opus)continue;const on=e.st==='down'&&e.wk!=null&&e.wk<=45,gu=e.st==='getup';if(!on&&!gu)continue
