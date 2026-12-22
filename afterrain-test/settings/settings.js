@@ -39,7 +39,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  const levels=[['fx','효과음','effect'],['rain','빗소리','rain'],['music','음악','music']]
  const label=(n,t)=>'<span class="label">'+img(n)+t+'</span>'
  const toggle=(id,t)=>'<button class="switch" role="switch" data-toggle="'+id+'">'+t+img('switch-on')+'</button>'
- dom.innerHTML=`<link rel="stylesheet" href="${root}settings.css?v=10"><div class="shade"></div>
+ dom.innerHTML=`<link rel="stylesheet" href="${root}settings.css?v=11"><div class="shade"></div>
  <div class="shell" role="dialog" aria-modal="true" aria-labelledby="ar-heading">
  <div class="basic">
  <header><div class="line">${img('sakura')}<h1 id="ar-heading">설정</h1><i>Settings</i></div><button id="dismiss">닫기 <kbd>Esc</kbd></button></header>
@@ -64,7 +64,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  ${custom?`<div class="fitv" hidden>
  <header><div class="line">${img('sakura')}<h1>캐릭터 커스터마이징</h1><em>BETA</em></div><button id="fitback">설정으로 <kbd>Esc</kbd></button></header>
  <div class="fitbody"><div class="fitpv"><canvas id="fitcv" width="744" height="700"></canvas><div class="poses">${custom.poses.map(([k,t])=>'<button data-pose="'+k+'">'+t+'</button>').join('')}</div></div>
- <div class="fitopts">${custom.rows.map(r=>'<div class="fitrow"><h2>'+r.name+'</h2><div class="chips">'+r.items.map(([k,t,c])=>'<button data-fit="'+r.id+'" data-v="'+k+'"><i style="background:'+c+'"></i>'+t+'</button>').join('')+'</div></div>').join('')}<p id="fitmsg" role="status"></p></div></div>
+ <div class="fitopts">${custom.rows.map(r=>'<div class="fitrow"><h2>'+r.name+'</h2><div class="chips'+(r.cols===4?' c4':'')+'">'+r.items.map(([k,t,c])=>'<button data-fit="'+r.id+'" data-v="'+k+'"><i style="background:'+c+'"></i>'+t+'</button>').join('')+'</div></div>').join('')}<p id="fitmsg" role="status"></p></div></div>
  </div>`:''}
  <div id="veil" hidden><div class="modal" role="alertdialog" aria-labelledby="prompt"><h3 id="prompt"></h3><p></p><div class="line"><button id="no" class="action">취소</button><button id="yes" class="action primary">확인</button></div></div></div>
  </div>`
@@ -112,7 +112,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  }
  // 캐릭터 커스터마이징 화면: 고르면 바로 저장되고 게임 그림에 바로 입힌다
  let fitOn=false,pose='idle',poseT=0,pick=0
- const FITMSG='고르면 바로 적용돼요. 솔의 다리나 신발을 눌러도 바뀌어요.'
+ const FITMSG='고르면 바로 적용돼요. 솔의 치마, 다리, 신발을 눌러도 바뀌어요.'
  function fitMarks(){
   for(const b of $$('[data-fit]'))b.setAttribute('aria-pressed',String(custom.get(b.dataset.fit)===b.dataset.v))
   for(const b of $$('[data-pose]'))b.setAttribute('aria-pressed',String(b.dataset.pose===pose))
@@ -134,7 +134,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
   $('#fitopen').onclick=()=>fitView(true);$('#fitback').onclick=()=>fitView(false)
   for(const b of $$('[data-fit]'))b.onclick=()=>fitPick(b.dataset.fit,b.dataset.v)
   for(const b of $$('[data-pose]'))b.onclick=()=>{pose=b.dataset.pose;poseT=performance.now();fitMarks()}
-  $('#fitcv').onclick=e=>{const r=e.target.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;if(y>.83)fitNext('shoe');else if(y>.53)fitNext('leg')}
+  $('#fitcv').onclick=e=>{const r=e.target.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;if(y>.83)fitNext('shoe');else if(y>.56)fitNext('leg');else if(y>.42&&custom.rows.some(r=>r.id==='skirt'))fitNext('skirt')}
  }
  function rebind(type,i){
  const kb=type==='keys',name=names[kb?i:i+4]
