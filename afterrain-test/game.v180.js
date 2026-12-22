@@ -3588,13 +3588,13 @@ const fitOp=n=>n==='cut'?'destination-out':n==='loose'||FITTIGHT.includes(n)?'so
 const fitWk=(()=>{try{
  if(!window.Worker||!window.OffscreenCanvas||!window.createImageBitmap||!new OffscreenCanvas(1,1).getContext('2d'))return null
  const src=`const get=async(u,n=0)=>{try{const r=await fetch(u+(n?'?r='+n:''));if(!r.ok)throw new Error(u);return await createImageBitmap(await r.blob())}catch(e){if(n>1)throw e;await new Promise(f=>setTimeout(f,500*(n+1)));return get(u,n+1)}}
-onmessage=async({data:{id,urls,ops}})=>{let im=[];try{const R=await Promise.allSettled(urls.map(u=>get(u)));im=R.filter(r=>r.value).map(r=>r.value);if(im.length<urls.length)throw new Error('fit '+urls[0])
-const c=new OffscreenCanvas(im[0].width,im[0].height),g=c.getContext('2d',{willReadFrequently:true});im.forEach((m,i)=>{g.globalCompositeOperation=i?ops[i-1]:'copy';g.drawImage(m,0,0)});const b=c.transferToImageBitmap();postMessage({id,b},[b])}catch(e){postMessage({id,e:String(e)})}finally{im.forEach(m=>m.close())}}`
+onmessage=async({data:{id,urls,ops,cuts}})=>{let im=[];try{const R=await Promise.allSettled(urls.map(u=>get(u)));im=R.filter(r=>r.value).map(r=>r.value);if(im.length<urls.length)throw new Error('fit '+urls[0])
+const c=new OffscreenCanvas(im[0].width,im[0].height),g=c.getContext('2d',{willReadFrequently:true});im.forEach((m,i)=>{g.globalCompositeOperation=i?ops[i-1]:'copy';g.drawImage(m,0,0)});if(cuts){const b=await Promise.all(cuts.map(([y,h])=>createImageBitmap(c,0,y,c.width,h)));postMessage({id,b},b)}else{const b=c.transferToImageBitmap();postMessage({id,b},[b])}}catch(e){postMessage({id,e:String(e)})}finally{im.forEach(m=>m.close())}}`
  const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'}))),wait=new Map;let id=0
  const fail=e=>{for(const [,no] of wait.values())no(e);wait.clear()}
- w.onmessage=({data:d})=>{const f=wait.get(d.id);wait.delete(d.id);if(f)d.b?f[0](d.b):f[1](new Error(d.e));else if(d.b)d.b.close()}
+ w.onmessage=({data:d})=>{const f=wait.get(d.id);wait.delete(d.id);if(f)d.b?f[0](d.b):f[1](new Error(d.e));else if(d.b)[].concat(d.b).forEach(b=>b.close())}
  w.onerror=()=>fail(new Error('fit worker'))
- return (urls,ops)=>new Promise((ok,no)=>{wait.set(++id,[ok,no]);w.postMessage({id,urls:urls.map(u=>new URL(u,location.href).href),ops})})
+ return (urls,ops,cuts)=>new Promise((ok,no)=>{wait.set(++id,[ok,no]);w.postMessage({id,urls:urls.map(u=>new URL(u,location.href).href),ops,cuts})})
 }catch{return null}})()
 let fitRun=0
 // 시트 하나를 지금 차림으로 다시 그린다. PC는 새 캔버스에 그려 swap에 모아 두고, 터치 기기는 메모리를 아끼려고 쓰던 캔버스에 바로 그린다
@@ -3620,26 +3620,28 @@ function fitSwap(k,c,old,swap){
  put.drop=()=>{if(c.close)c.close()}
  swap.push(put)
 }
-async function fitApply(){
+async function fitApply(par=fitWk?1:3){ // par = 동시에 입히는 장수. 고르는 중에는 하나씩 해서 화면이 안 밀리게, 시작할 때는 셋
  if(!BARE)return
  const run=++fitRun,todo=['hudFace',...FITSH,...FITK,...['ready','down'].filter(k=>E2IMG[k])]
  // 옷을 다 그린 뒤 모든 동작을 한꺼번에 바꾼다: 받는 중에 싸우면 동작마다 다른 옷이 섞여 보였다
  const swap=[],N=fitNames(),F=N.filter(n=>n.startsWith('hair')||n.startsWith('ac'))
  if(FITINPLACE&&!fitWk)await Promise.all(todo.flatMap(k=>k==='hudFace'?F.map(n=>fitFile('face',n)):N.map(n=>fitFile(k,n))).map(u=>fetch(u).then(r=>r.blob()).catch(()=>{})))
  const work=async()=>{while(todo.length&&run===fitRun)await fitSheet(todo.shift(),run,swap)}
- await Promise.all([work(),work(),work()])
+ await Promise.all(Array.from({length:par},work))
  if(run===fitRun)swap.forEach(f=>f());else swap.forEach(f=>f.drop&&f.drop())
 }
 // 시작할 때: 기본 차림이면 아무것도 하지 않는다. 실패하면 받은 만큼만 입힌 채 시작한다
-function fitBoot(){return BARE&&fitLayers().length?fitApply().catch(e=>console.warn(e)):null}
+function fitBoot(){return BARE&&fitLayers().length?fitApply(3).catch(e=>console.warn(e)):null}
 function fitSave(){try{localStorage.setItem('afterrain-fit',JSON.stringify(FIT))}catch{}}
 // 설정 창의 미리보기: 한 칸 340x336, 7칸씩
 // 미리보기: [첫 칸, 칸마다 보여줄 틱]. 걷기는 게임과 같은 16칸 4틱, 옆차기는 게임 옆차기 시트 10칸
 const FITPV={idle:[0,Array(8).fill(11)],walk:[8,Array(16).fill(4)],kick:[24,[16,4,3,2,3,9,3,4,4,8]]},FITPI={}
+// 자세마다 쓰는 줄만 잘라 받는다 (큰 그림 한 장을 통째로 올리면 고를 때마다 잠깐 멈칫한다)
+const FITCUT={idle:[0,2],walk:[1,3],kick:[3,2]}
 let fitPm={key:'',im:null,want:''}
 function fitPvMix(){
  const N=fitNames(),key=N.join()
- if(fitPm.key!==key&&fitPm.want!==key){fitPm.want=key;fitWk(['base',...N].map(n=>'img/fit/pw.'+n+'.v1.webp'),N.map(fitOp)).then(b=>{if(fitPm.want!==key)return b.close();if(fitPm.im)fitPm.im.close();fitPm.im=b;fitPm.key=key},()=>{setTimeout(()=>{if(fitPm.want===key)fitPm.want=''},1500)})}
+ if(fitPm.key!==key&&fitPm.want!==key){fitPm.want=key;fitWk(['base',...N].map(n=>'img/fit/pw.'+n+'.v1.webp'),N.map(fitOp),Object.values(FITCUT).map(([y,h])=>[y*336,h*336])).then(b=>{const shut=L=>L&&L.forEach(m=>m.close());if(fitPm.want!==key)return shut(b);shut(fitPm.im);fitPm.im=b;fitPm.key=key},()=>{setTimeout(()=>{if(fitPm.want===key)fitPm.want=''},1500)})}
  return fitPm.im
 }
 function fitPv(n){if(!FITPI[n]){FITPI[n]=new Image;FITPI[n].src='img/fit/pw.'+n+'.v1.webp'}return FITPI[n]}
@@ -3655,7 +3657,7 @@ function fitRoof(w,h,foot){
 }
 function fitDraw(g,w,h,pose,t){
  const [a,D]=FITPV[pose];let T0=floor(t*60)%D.reduce((x,y)=>x+y,0),i=a;while(T0>=D[i-a])T0-=D[i++-a]
- const X=i%7*340,Y=floor(i/7)*336,b=fitWk?fitPvMix():fitPv('base')
+ const X=i%7*340,Y=(floor(i/7)-(fitWk?FITCUT[pose][0]:0))*336,M=fitWk&&fitPvMix(),b=fitWk?M&&M[Object.keys(FITCUT).indexOf(pose)]:fitPv('base')
  const cx=(w-680)/2,foot=656,R=fitRoof(w,h,foot);g.clearRect(0,0,w,h);if(R)g.drawImage(R,0,0)
  g.fillStyle='#14102a66';g.beginPath();g.ellipse(w/2-(pose==='kick'?58:0),foot-6,132,19,0,0,TAU);g.fill()
  if(!b||!fitWk&&(!b.complete||!b.naturalWidth))return
