@@ -675,6 +675,7 @@ function lateKnock(p,m){for(let e of p.hitList)if(e.st==='hurt'&&e.hp>0){setSt(e
 // 사용자 (Lv12): 콤보가 시원하게 이어지지 않고 타이밍을 세심하게 맞춰야 한다. 레벨로 공격이 빨라지면 맞힌 뒤 다음 기술을 넣을 틈도 같이 짧아졌다
 // → 빨라진 만큼(lkPad) 마지막 자세를 더 잡아 준다. 치는 것과 다음 기술은 빠른 그대로, 이을 수 있는 시간은 Lv1과 같다
 function linkHold(p){const m=MOVES[p.mv];if(!LVGATE||!m||!p.hitAny||m.sp||p.y>0||!(p.lkPad>0)||p.t<seqLen(m.seq)-2)return false
+ if(peek('KeyZ')||peek('KeyX')||dodgeReq||INBUF.wait?.())return false  // 이미 누른 게 기다리고 있으면 붙잡지 않는다
  p.lkPad--;p.t--;return true}
 function updPlayer(){
  let p=G.p;p.t++
@@ -5100,9 +5101,11 @@ function kfDebris(){const q=G.quake;if(!q)return;const d=G.tick-q.t;if(d>58||d<0
 // ── 커맨드 이어 치기 입력 기억 (테스트판) ──
 // 사용자: "커멘드 연속으로 이어갈때 씹히는경우가 종종 있어"
 // 예전: 버튼을 0.27초(16틱)만 기억하고 커맨드는 나가는 순간에 다시 읽었다 → 앞 기술이 맞기 전에 지워지거나, 다음 기술 방향키가 섞여 다른 기술이 나갔다
-// 지금: 공격 중 버튼을 누른 순간 커맨드를 확정하고, 앞 기술이 맞아 연결이 열릴 때까지 순서대로 최대 2개 기억한다
+// 지금: 공격 중 버튼을 누른 순간 커맨드를 확정하고, 앞 기술이 맞아 연결이 열릴 때까지 가장 새 것 하나를 기억한다
 // hold: 연결을 기다리는 상한, late: 앞 기술이 끝난 뒤(헛침) 단독으로 내보내는 상한 — 너무 늦게 튀어나오지 않게
-const INBUF={hold:40,late:32,max:2,order:3,dodge:8,foe:45,zx:2,zxMash:1}
+// 사용자 12-23: 데모 때 시원시원 이어지던 막콤보가 끊긴다, 어퍼가 늦게 나간다 → 2개를 줄 세워 40틱까지 들고 있던 탓에 막 치면 지난 입력이 뒤늦게 나왔다
+// 그래서 하나만 기억하고 언제나 새 입력이 이긴다 (데모와 같다). plain: 커맨드를 누른 지 이 틱이 지나 그냥 Z·X 를 누르면 기억한 커맨드는 버린다
+const INBUF={hold:32,late:12,max:1,plain:6,order:3,dodge:8,foe:45,zx:2,zxMash:1}
 // 위빙: reach = 돌아서며 누른 위빙에 봐주는 거리(px, 위빙이 파고드는 만큼), turn = 방향키를 누른 지 이 틱 안이면 '막 돌아선 것'
 const WV={reach:130,turn:9}
 if(TESTB){
@@ -5111,6 +5114,7 @@ if(TESTB){
  // 확정만 하고 상태는 건드리지 않는 판독.
  const read=b=>{const f0=G.cmdFace,s0=G.supNow
   let r;try{r={k:cmdFor0(b,{near:false,hold:false,still:false}),f:G.cmdFace,s:G.supNow}}finally{G.cmdFace=f0;G.supNow=s0}return r}
+ INBUF.wait=()=>Q.length>0
  const clean=()=>{const p=G.p
   if(['hurt','fall','down','getup'].includes(p.st)||mode!=='game'){Q.length=0;return}
   while(Q.length&&(G.tick<Q[0].t||G.tick-Q[0].t>(Q[0].no?TUNE.buffer:INBUF.hold)))Q.shift()}
@@ -5173,7 +5177,7 @@ if(TESTB){
   const p=G.p;if(!p||pressAt[code]!==G.tick)return
   const b=code.slice(3),m=MOVES[p.mv],r=read(b)
   if(p.st!=='atk'||!m||m.cmd==='bob'||m.sp)return
-  if(!r.k){SNAP[code]=G.tick;return}
+  if(!r.k){SNAP[code]=G.tick;if(Q.length&&G.tick-Q[Q.length-1].t>=INBUF.plain)Q.length=0;return}
   delete pressAt[code];Q.push({...r,t:G.tick});if(Q.length>INBUF.max)Q.shift()
   tapInfo=null;dodgeReq=null;G.sidePend=null;G.dh=[]
  }
