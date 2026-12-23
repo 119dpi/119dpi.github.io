@@ -2348,7 +2348,7 @@ function h2sol(c){const p=G.p,r=clamp(p.hp/p.max,0,1),lag=clamp((G.h2lag??p.hp)/
  h2bar(c,[[L+2,Sy],[L+222,Sy],[L+219,Sy+10],[L+5,Sy+10]],3.5,H2.glassB,L+3.5,Sy,10,3,[[L+3.5+218*sp,sf?'#e78d9e':H2.sp]])
  h2txt(c,'솔',L+9,Sy+41,30,'Petal',H2.cr,'left',5);h2txt(c,'Lv.'+p.lv,L+50,Sy+39,17,H2.N,H2.cr,'left',4.5)  // 사용자 2026-12-23: '솔'이 '솜'처럼 보인다 (Black Han Sans는 ㄹ 틈이 메워짐) → 대화창 이름과 같은 글꼴
  if(!LVGATE&&G.tick<(p.supCd||0))h2txt(c,'초필살 '+ceil((p.supCd-G.tick)/60)+'초',L+316,Sy+38,14,H2.F,'#d9cfe6','right',4)
- h2txt(c,String(round(G.score)),1086,42,20,H2.N,H2.cr,'right',5);h2txt(c,'SCORE',1018,40,13,H2.N,'#d9cfe6','right',4)}
+ if(!(TESTB&&G.prac)){h2txt(c,String(round(G.score)),1086,42,20,H2.N,H2.cr,'right',5);h2txt(c,'SCORE',1018,40,13,H2.N,'#d9cfe6','right',4)}}  // 연습 모드에서는 점수 숨김
 function h2bossBar(c,e,X,Y,W,Hh,r){const hp=clamp(e.hp/e.maxhp,0,1),cw=clamp((e.cw||0)/e.maxhp,0,1-hp),x0=X+3,w=W-4
  const on=typeof shOn==='function'&&shOn(e),br=on&&shBroken(e),col=e.rage?H2.rage:H2.boss
  const path=h2bar(c,[[X+3,Y],[X+W-1,Y],[X+W-7,Y+Hh],[X-3,Y+Hh]],r,H2.glass,x0,Y,Hh,6,[[x0+w*(hp+cw),'#fbf6ee'],[x0+w*hp,col]])
@@ -5008,4 +5008,108 @@ if(TESTB){
  const ref0=cmdRef,tick0=tick;let foe=null,foeT=-999
  tick=function(){tick0();const p=G.p;if(p&&p.st==='atk'&&p.hitAny&&p.hitList)for(const e of p.hitList)if((e.x-p.x)*p.face>0){foe=e;foeT=G.tick}}
  cmdRef=function(d){const p=G.p;if(foe&&G.tick>=foeT&&G.tick-foeT<=INBUF.foe&&foe.hp>0&&G.ents.includes(foe)&&abs(foe.x-p.x)<380)return sign(foe.x-p.x)||p.face;return ref0(d)}
+}
+// ── 연습 모드 새 화면 (테스트판, 사용자 2026-12-23: 콤보 리스트에 맞춰 연습해보기도 리뉴얼, 화면 글은 늘리지 말 것) ──
+// 오른쪽 창 = 콤보 리스트와 같은 모양의 기술 이름만. 위쪽 = 커맨드 칩 + 조이스틱: 넣은 만큼 칩이 켜지고, 기술이 나오면 전부 민트색
+// 예시: 조이스틱이 커맨드를 먼저 굴려 보이고 솔이 그 기술을 쓴다 (콤보 리스트와 같은 순서). 예시 중 아무 조작이나 하면 바로 넘겨받는다
+const PR2={x:940,y:140,w:310,row:36,auto:34,step:14,ink:'#2a1030',pink:'#ff8fb8',mint:'#bfeed4',cell:'#232643',line:'#6e6990'}
+if(TESTB){
+ const tick0=pracTick,key0=pracKey,press0=demoPress,reset0=pracReset,start0=startPractice,pick0=pracPick,DIRS=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'],PLAY=[...DIRS,'KeyZ','KeyX','KeyC','KeyA']
+ // 칩: 콤보 리스트와 같은 해석. '(X 계속)' 같은 괄호 설명은 빼고, 'Z 또는 X'는 칩 하나로
+ const CHIP=new Map()
+ const chips=c=>{let r=CHIP.get(c);if(r)return r
+  const ev=clEvents(c.in.replace(/\(.*?\)/g,''));if(/또는/.test(c.in)){const b=ev.pop();ev.at(-1).alt=b.b[0]}
+  const flat=sw=>ev.flatMap((e,i)=>e.gap?[]:[...(e.d?[{s:e.d,i}]:[]),...(sw?[...e.b].reverse():e.b).map(b=>({s:b+(e.alt||''),i}))])
+  r={ev,seq:[flat(0),flat(1)],dir:ev.some(e=>e.d),chain:!ev.some(e=>e.d||e.gap||e.b.length>1)&&c.tg.length===ev.length}
+  CHIP.set(c,r);return r}
+ // 실제로 쓸 수 있게 되는 레벨 (lvgate.js 표). 게임에서 정해진 레벨이 없으면 0
+ const lvOf=c=>{if(c.tg.includes('c_gale'))return 0
+  if(c.route){const n=c.tg.filter(k=>k.startsWith('c_')).length;return n>2?0:n>1?ULV.link2:ULV.link1}
+  return max(1,...c.tg.map(k=>k==='counter'?ULV.back:k==='spin'?ULV.spin:k==='axe'?ULV.axe:k==='apunch'||k==='aknee'?ULV.aknee:k.startsWith('c_')?ULVC[k.slice(2)]??1:1))}
+ // 넣은 입력 기록 (앞 = 상대 쪽)
+ const note=k=>{const P=G.prac,p=G.p;let s={ArrowUp:'↑',ArrowDown:'↓'}[k]
+  if(k==='ArrowLeft'||k==='ArrowRight')s=(k==='ArrowRight'?1:-1)===cmdRef(p.face)?'→':'←'
+  else if(!s)s=k.slice(3)
+  P.tk.push({s,t:G.tick});if(P.tk.length>30)P.tk.shift();if(P.ok<60)P.ok=0}
+ // 지금까지 맞게 넣은 칩 수: 입력 기록의 끝이 커맨드 앞부분과 가장 길게 겹치는 만큼. 연타는 실제로 나온 타수로 센다
+ const lit=(c,P)=>{const q=chips(c),n=q.ev.length
+  if(P.ok>0)return n
+  if(q.chain){for(let k=min(n,P.hist.length);k>0;k--)if(P.hist.slice(-k).every((v,j)=>v===c.tg[j]))return k;return 0}
+  let best=0;for(const S of q.seq)for(let k=min(S.length,P.tk.length);k>best;k--)if(P.tk.slice(-k).every((v,j)=>S[j].s.includes(v.s))){best=k;break}
+  if(!best)return 0
+  return best>=q.seq[0].length?n:q.seq[0][best].i}
+ startPractice=function(){pracTab=0;pracSel=tabList(0)[0];start0();Object.assign(G.prac,{tk:[],ok:0,auto:0,kn:{x:0,y:0}})}
+ pracReset=function(){reset0();G.prac.tk=[];G.prac.ok=0;G.prac.auto=0}
+ pracPick=function(i){pick0(i);if(G.prac){G.prac.tk=[];G.prac.hist=[];G.prac.ok=0;G.prac.auto=PR2.auto}}
+ pracDemo=function(show){pracReset();const c=COMBOS[pracSel],q=chips(c);G.demo={t:0,c,up:[],pre:show&&q.dir&&c.ev.length&&q.ev.length<=6?q.ev.length*PR2.step+6:0};G.demo.T=G.demo.pre}
+ demoPress=function(k,h=3){note(k);press0(k,h)}
+ const stopDemo=()=>{G.demo=null;for(const k in keys)delete keys[k];if(G.prac)G.prac.tk=[]}
+ pracKey=function(k){
+  if(!G.prac||mode!=='game')return false
+  if(k==='KeyR'){pracDemo(true);return true}
+  if(PLAY.includes(k)){if(G.demo)stopDemo();G.prac.auto=0;note(k);return false}
+  return key0(k)}
+ pracTick=function(){
+  const P=G.prac;if(!P)return
+  const p=G.p,c=COMBOS[pracSel],D=G.demo
+  if(P.auto>0&&!--P.auto){pracDemo(true);return}
+  if(D&&D.pre>0){D.pre--;G.demo=null;tick0();G.demo=D}else tick0()
+  // 기상 기술: 누워서 버튼을 기다린다 (예전엔 예시 때만 누웠다)
+  if(c.down){if(p.st==='idle'&&P.still>45&&!G.demo){setSt(p,'down');P.still=0}if(p.st==='down'&&(!G.demo||G.demo.pre>0))p.t=0}
+  if(P.tk.length&&G.tick-P.tk.at(-1).t>45&&['idle','walk','run','down'].includes(p.st))P.tk=[]
+  // 조이스틱: 누르고 있는 방향으로 테두리를 따라 굴러간다
+  const f=cmdRef(p.face),x=((keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0))*f,y=(keys.ArrowDown?1:0)-(keys.ArrowUp?1:0),K=P.kn
+  if(!x&&!y){K.x*=.72;K.y*=.72}
+  else{const a=Math.atan2(y,x),r=Math.hypot(K.x,K.y);if(r<.4){K.x+=(Math.cos(a)-K.x)*.5;K.y+=(Math.sin(a)-K.y)*.5}
+   else{let b=Math.atan2(K.y,K.x),d=a-b;while(d>PI)d-=TAU;while(d<-PI)d+=TAU
+    if(abs(d)>2.8){K.x*=.3;K.y*=.3}else{b+=d*.45;const q=r+(1-r)*.5;K.x=Math.cos(b)*q;K.y=Math.sin(b)*q}}}
+ }
+ // 키 이름표 (버튼 안에 작게)
+ const cap=(k,x,y)=>{const w=k.length>1?30:18;box(x-w/2,y-9,w,18,'#0b0c1e',4,PR2.line,1);prose(k,x,y+1,11,'#c9c4de','center',700)}
+ const strip=()=>{
+  const P=G.prac,c=COMBOS[pracSel],{ev,dir}=chips(c),D=G.demo,pre=D&&D.pre>0,tt=pre?D.T-D.pre:0
+  const n=pre?min(ev.length,floor(tt/PR2.step)+1):lit(c,P),ok=!D&&P.ok>0
+  const size=s=>ev.reduce((a,e)=>a+(e.gap?s*.55:(e.d?s:0)+e.b.length*s+((e.d?1:0)+e.b.length-1)*s*.4+(e.alt?s*1.2:0)+6),0)
+  const s=size(36)>620?29:36,R=dir?24:0,wd=size(s)+(dir?R*2+16:0),y=144;let x=(pracFold?640:480)-wd/2
+  const kk=ok&&P.ok>80?1+(P.ok-80)*.012:1
+  push();ctx.translate((pracFold?640:480),y);scale(kk);ctx.translate(-(pracFold?640:480),-y)
+  if(dir){const k=pre?clKnob(ev,tt,PR2.step):P.kn,cx=x+R,on=Math.hypot(k.x,k.y)>.5
+   ctx.beginPath();ctx.arc(cx,y,R,0,7);fill('#0b0c1ed8',PR2.line,2)
+   ctx.beginPath();ctx.arc(cx+k.x*R*.5,y+k.y*R*.5,12,0,7);fill(on?PR2.pink:'#b9b3d4',PR2.ink,2);x+=R*2+16}
+  ev.forEach((e,i)=>{
+   if(e.gap){prose('›',x+s*.22,y,s*.7,'#ffd0e2','center',700);x+=s*.55;return}
+   const on=i<n,bg=on?ok?PR2.mint:PR2.pink:PR2.cell+'e6',fg=on?PR2.ink:'#f3eefc'
+   const plus=t=>{prose(t,x+s*.2,y,s*.5,'#f3eefc','center',700);x+=s*.4}
+   const bt=b=>{const l=KD(b);ctx.beginPath();ctx.arc(x+s/2,y,s/2-1,0,7);fill(bg,PR2.line,1.5);txt(l,x+s/2,y+1,l.length>2?s*.27:s*.45,fg);x+=s}
+   if(e.d){box(x+1,y-s/2+1,s-2,s-2,bg,7,PR2.line,1.5);clArrow(x+s/2,y,e.d,s*.31,fg);x+=s}
+   e.b.forEach((b,k)=>{if(e.d||k)plus('+');bt(b)})
+   if(e.alt){prose('/',x+s*.1,y,s*.5,'#f3eefc','center',700);x+=s*.2;bt(e.alt)}
+   x+=6})
+  pop()}
+ const wrap=(t,mw)=>{prose('',0,0,13);const o=[''];for(const q of t.split(/(?= )/)){if(o.at(-1)&&ctx.measureText(o.at(-1)+q).width>mw)o.push(q.trim());else o[o.length-1]+=q}return o}
+ const flat=(t,x,y,sz,col)=>{ctx.font=sz+'px Diph,Petal,serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=col;ctx.fillText(t,x,y)}
+ pracPanel=function(){
+  const P=G.prac;if(!P)return
+  strip()
+  const {x,y,w,row}=PR2,c=COMBOS[pracSel]
+  if(pracFold){const on=ui(x+w-190,y,190,40,()=>pracFold=false);box(x+w-190,y,190,40,on?'#232643e6':'#11132ad8',10,'#ffb5ce40',1.5);path([x+w-172,y+14,x+w-178,y+20,x+w-172,y+26],'#f3eefc',2.5);cap('V',x+w-154,y+20);dtxt(c.nm,x+w-14,y+20,18,'#fff','right');return}
+  const L=tabList(pracTab),nt=[/[가-힣]/.test(c.in)&&!/또는/.test(c.in)?c.in:'',c.note||''].filter(Boolean).flatMap(t=>wrap(KDs(t),w-40)),h=70+L.length*row+(nt.length?nt.length*20+8:0)+58
+  box(x,y,w,h,'#11132ad8',14,'#ffb5ce40',1.5)
+  PTABS.forEach((t,i)=>{const tx=x+18+[0,92,176][i],a=i===pracTab,on=ui(tx-6,y+8,86,42,()=>pracSetTab(i));dtxt(t,tx,y+30,18,a||on?'#fff':'#9a95b5');if(a)box(tx,y+46,t.length>3?72:34,3,PR2.pink,2)})
+  cap('Tab',x+w-28,y+30)
+  L.forEach((i,j)=>{const e=COMBOS[i],yy=y+76+j*row,a=i===pracSel,lv=lvOf(e)
+   const on=ui(x+8,yy-row/2,w-16,row,()=>{if(pracSel===i)pracDemo(true);else pracPick(i)})
+   if(a||on)box(x+8,yy-row/2+1,w-16,row-2,a?'#ff6fa638':'#ffffff10',6);if(a)box(x+8,yy-row/2+1,4,row-2,PR2.pink,2)
+   dtxt(e.nm,x+24,yy,a?20:19,a?'#fff':'#dcd7ee')
+   if(a){cap('Q',x-12,yy-10);cap('E',x-12,yy+10)}
+   if(P.done[i])path([x+w-72,yy,x+w-67,yy+5,x+w-58,yy-6],PR2.mint,3)
+   if(lv>1)prose('Lv'+lv,x+w-18,yy,12,'#b9b3d4','right')})
+  let by=y+70+L.length*row
+  nt.forEach((t,i)=>prose(t,x+20,by+8+i*20,13,'#c9c4de'))
+  // 예시 · 접기
+  by=y+h-48
+  const on=ui(x+14,by,w-88,36,()=>pracDemo(true)),f=ui(x+w-64,by,50,36,()=>pracFold=true)
+  box(x+14,by,w-88,36,on||G.demo?PR2.pink:PR2.cell,8,PR2.line,1.5);cap('R',x+34,by+18);flat('예시 보기',x+14+(w-88)/2+8,by+19,18,on||G.demo?PR2.ink:'#fff')
+  box(x+w-64,by,50,36,f?PR2.pink:PR2.cell,8,PR2.line,1.5);cap('V',x+w-47,by+18);path([x+w-30,by+12,x+w-24,by+18,x+w-30,by+24],f?PR2.ink:'#f3eefc',2.5)
+ }
 }
