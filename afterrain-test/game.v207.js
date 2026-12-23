@@ -1822,6 +1822,7 @@ function itemDraw(){heartDraw();if(!NEWUI||!G.items||!G.items.length)return;cons
   else{ctx.fillStyle='#f5efe6';ctx.beginPath();ctx.moveTo(-9,-4);ctx.lineTo(-9,-24);ctx.lineTo(0,-31);ctx.lineTo(9,-24);ctx.lineTo(9,-4);ctx.closePath();ctx.fill();ctx.stroke()
    ctx.fillStyle='#9fcde0';ctx.fillRect(-7.6,-18,15.2,7);ctx.beginPath();ctx.moveTo(-9,-24);ctx.lineTo(9,-24);ctx.stroke()}
   ctx.restore()}}
+let H2DEMO=null
 // ───────────────────────── 그리기 ─────────────────────────
 const SHEETS={}
 // 패거리 대역: 피부색은 두고 나머지 색만 돌려 다른 인물처럼 보이게 한다 (임시)
@@ -2179,6 +2180,7 @@ function hudDom(){
  SHUD.update({stage:stageLab(G.stage),area:chapters[G.stage],level:p.lv,exp:min(1,p.exp/expNeed(p.lv)),hp:max(0,p.hp),max:p.max,sp:p.sp,cd:p.cd/60,canDodge:p.sp>=12,
   score:round(G.score),paused:mode==='pause',muted:!!muted,special:!LVGATE&&G.tick<(p.supCd||0)?'초필살 '+ceil((p.supCd-G.tick)/60)+'초':'',
   boss:bs.length?{name:bs.map(e=>e.type.name).join(' · '),hp:bs.reduce((a,e)=>a+e.hp,0),max:bs.reduce((a,e)=>a+e.maxhp,0)}:null})
+ {const d=H2DEMO||(H2DEMO=document.querySelector('.sh-flags span'));if(d)d.style.visibility=LVGATE&&(G.rcpt||G.shop)?'hidden':''}  // 정산·상점 창이 열려 있는 동안 DEMO ONLY 띠 숨김
  if(!NEWUI)shHud()
  SHUD.root.classList.toggle('h2',NEWUI)
  SHUD.root.classList.toggle('sh-empty',G.tick-(G.stamFail??-99)<40)
