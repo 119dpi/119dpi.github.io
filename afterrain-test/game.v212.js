@@ -4958,20 +4958,14 @@ function kfDebris(){const q=G.quake;if(!q)return;const d=G.tick-q.t;if(d>58||d<0
 // hold: 연결을 기다리는 상한, late: 앞 기술이 끝난 뒤(헛침) 단독으로 내보내는 상한 — 너무 늦게 튀어나오지 않게
 const INBUF={hold:40,late:32,max:2,order:3,dodge:8,foe:45}
 if(TESTB){
- const Q=[],SNAP={},LOCKX={k:null}
- const cmdFor0=cmdFor,gameKey0=gameKey,cmdCancel0=cmdCancel,ground0=groundActions,upd0=updPlayer,drawFx0=drawFx
- // 확정만 하고 상태는 건드리지 않는 판독. any = 레벨 잠금을 무시하고 무슨 커맨드였는지만 본다
- const read=(b,any)=>{const f0=G.cmdFace,s0=G.supNow,lv0=cmdLv;if(any)cmdLv=()=>true
-  let r;try{r={k:cmdFor0(b,{near:false,hold:false,still:false}),f:G.cmdFace,s:G.supNow}}finally{cmdLv=lv0;G.cmdFace=f0;G.supNow=s0}return r}
- const nameOf=k=>MOVES['c_'+k]?.kr||''
- // 막힌 이유: 솔 곁에 작게 한 줄. 연타해도 쌓이지 않는다
- const note=t=>{const n=G.inbN;if(n&&G.tick>=n.at&&(G.tick-n.at<50||n.t===t&&G.tick-n.at<150))return;G.inbN={t,at:G.tick}}
- const why=k=>{const s=G.p.str,f='c_'+k;if(k===MOVES[G.p.mv]?.cmd||s&&s.used.has(f))return '이미 쓴 기술'
-  if(gateOn())return linkCap()?'연결은 '+linkCap()+'번까지':'연결은 Lv'+ULV.link1+'부터';return '더 못 이어요'}
- const drop=q=>{if(q.why)note(q.why);else if(G.p.st==='atk'&&!G.p.hitAny)note('빗나감')}
+ const Q=[],SNAP={}
+ const cmdFor0=cmdFor,gameKey0=gameKey,cmdCancel0=cmdCancel,ground0=groundActions,upd0=updPlayer
+ // 확정만 하고 상태는 건드리지 않는 판독.
+ const read=b=>{const f0=G.cmdFace,s0=G.supNow
+  let r;try{r={k:cmdFor0(b,{near:false,hold:false,still:false}),f:G.cmdFace,s:G.supNow}}finally{G.cmdFace=f0;G.supNow=s0}return r}
  const clean=()=>{const p=G.p
   if(['hurt','fall','down','getup'].includes(p.st)||mode!=='game'){Q.length=0;return}
-  while(Q.length&&(G.tick<Q[0].t||G.tick-Q[0].t>(Q[0].why?TUNE.buffer:INBUF.hold)))drop(Q.shift())}
+  while(Q.length&&(G.tick<Q[0].t||G.tick-Q[0].t>(Q[0].no?TUNE.buffer:INBUF.hold)))Q.shift()}
  // 기술이 나갈 때 입력 기록을 비우는데, 그 뒤에 이미 넣기 시작한 방향키(다음 커맨드·회피)는 남긴다
  const fire=(q,link)=>{const h=(G.dh||[]).filter(e=>e.t>=q.t),t=tapInfo,d=dodgeReq;G.cmdFace=q.f;G.supNow=q.s;const r=cStart(q.k,link);if(!r)G.supNow=0;G.dh=h;tapInfo=t;dodgeReq=d;return r}
  gameKey=function(code){
@@ -4983,11 +4977,9 @@ if(TESTB){
   if(specialReq===G.tick){while(Q.length&&G.tick-Q[Q.length-1].t<=6)Q.pop();return}
   const p=G.p;if(!p||pressAt[code]!==G.tick)return
   const b=code.slice(3),m=MOVES[p.mv],r=read(b)
-  if(!r.k&&gateOn()&&['idle','walk','atk','brake','land'].includes(p.st)){const h=cmdHist(),l=read(b,true).k
-   if(l&&l!=='jabstep'&&!cmdLv(l)&&h.length&&G.tick-h[h.length-1].t<=12&&!MOVES['c_'+l].sp)note(nameOf(l)+' Lv'+(ULVC[l]??ULV.cmd)+'부터')}
   if(p.st!=='atk'||!m||m.cmd==='bob'||m.sp)return
   if(!r.k){SNAP[code]=G.tick;return}
-  delete pressAt[code];Q.push({...r,t:G.tick});if(Q.length>INBUF.max)drop(Q.shift())
+  delete pressAt[code];Q.push({...r,t:G.tick});if(Q.length>INBUF.max)Q.shift()
   tapInfo=null;dodgeReq=null;G.sidePend=null;G.dh=[]
  }
  // 그냥 Z·X 로 누른 것은 뒤에 넣은 방향키 때문에 커맨드로 바뀌지 않는다 (버튼이 방향보다 살짝 빨랐던 3틱까지는 커맨드로 봐 준다)
@@ -4999,11 +4991,11 @@ if(TESTB){
    G.supNow=q.s;const ok=q.k!==MOVES[p.mv].cmd&&strCan('c_'+q.k);G.supNow=0
    if(ok){Q.shift();return fire(q,true)}
    // 규칙으로 막힘: 뒤에 다른 기술이 있으면 넘기고, 없으면 잠깐 두었다가 앞 기술이 끝나면 단독으로 나간다
-   q.why=why(q.k);if(Q.length<2)return false;drop(Q.shift())}
+   q.no=1;if(Q.length<2)return false;Q.shift()}
   return false}
  groundActions=function(ix){
   clean();if(dodgeReq&&G.p.cd<=0)Q.length=0
-  while(Q.length){const q=Q.shift();if(G.tick-q.t<=INBUF.late&&(!q.s||willOn()))return fire(q,false);drop(q)}
+  while(Q.length){const q=Q.shift();if(G.tick-q.t<=INBUF.late&&(!q.s||willOn()))return fire(q,false)}
   return ground0(ix)}
  updPlayer=function(){
   clean()
@@ -5016,6 +5008,4 @@ if(TESTB){
  const ref0=cmdRef,tick0=tick;let foe=null,foeT=-999
  tick=function(){tick0();const p=G.p;if(p&&p.st==='atk'&&p.hitAny&&p.hitList)for(const e of p.hitList)if((e.x-p.x)*p.face>0){foe=e;foeT=G.tick}}
  cmdRef=function(d){const p=G.p;if(foe&&G.tick>=foeT&&G.tick-foeT<=INBUF.foe&&foe.hp>0&&G.ents.includes(foe)&&abs(foe.x-p.x)<380)return sign(foe.x-p.x)||p.face;return ref0(d)}
- drawFx=function(){drawFx0();const n=G.inbN;if(!n||!G.p||G.prac&&G.demo)return;const d=G.tick-n.at;if(d<0||d>48)return
-  const p=G.p;push();ctx.globalAlpha=min(1,(48-d)/10);txt(n.t,p.x-G.cam-p.face*52,GY+p.z-p.y-150,19,'#ffd9e4',p.face>0?'right':'left',4,navy);pop()}
 }
