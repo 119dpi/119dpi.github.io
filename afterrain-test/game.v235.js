@@ -314,7 +314,7 @@ function opRetime(m){const seg=(q,k,min0)=>{const old=seqLen(q);let tgt=Math.max
  let o=0;for(const P of [W,A,R]){for(let j=0;j<P.n;j++)map.push(o+Math.floor(j*P.old/P.n));o+=P.old}
  const rs=arr=>arr&&map.map(i=>arr[Math.min(i,arr.length-1)])
  return {...m,wind:W.q,act:A.q,rec:R.q,pos:rs(m.pos),lift:rs(m.lift)}}
-function opFast(){if(!/afterrain-test|[?&]input2/.test(location.pathname+location.search))return;  // 테스트판만 (TESTB는 sim.js에서 나중에 정해진다)
+function opFast(){  // 2026-12-23 본판에도
  for(const D of [DATA,DATA_DEFAULT])for(const k of OPFAST.keys)if(D.EMOVES[k]&&!D.EMOVES[k].fastT)D.EMOVES[k]={...opRetime(D.EMOVES[k]),fastT:1}}
 opBuild();opFast()
 {const rb=rebindData;rebindData=function(){rb();opBuild();opFast()}}
@@ -429,7 +429,9 @@ const keys={},pressAt={}
 let tapInfo=null,dodgeReq=null,specialReq=0,lastTap={}
 // 입력 v2 (테스트판 전용: 주소에 afterrain-test 또는 ?input2): ↑↓ 짧게 톡 = 커맨드 입력만, 6틱 이상 눌러야 위아래로 걷는다.
 // 옆걸음은 ↑↑/↓↓ (공격 중·직후 제외) 또는 A+↑/↓, ↓↓Z 는 옆걸음을 취소하고 원래 줄에서 기술. 내려찍기는 ↑↓X (쓰러진 적 근처에서는 ↓X도)
-const TESTB=/afterrain-test|[?&]input2/.test(location.pathname+location.search),INPUT2=true,MB2=true,NEWUI=true,UKK='KeyA',dirT={}  // INPUT2: 테스트판 규칙, 2026-12-20 본 베타에도 적용 (사용자). TESTB: 테스트판 전용 실험
+// 2026-12-23 본판 BETA V1 (사용자: 지금까지 버전 본베타에 다 올려): 테스트판 기능(TESTB)은 본판에서도 켠다.
+// 테스트판 주소에서만 보이는 것(전투 고르기, 'TEST v번호')은 TSITE로 가른다
+const TSITE=/afterrain-test|[?&]input2/.test(location.pathname+location.search),TESTB=true,INPUT2=true,MB2=true,NEWUI=true,UKK='KeyA',dirT={}  // INPUT2: 테스트판 규칙, 2026-12-20 본 베타에도 적용 (사용자). TESTB: 테스트판 전용 실험
 // 사용자: 타격 중에는 ↑↓가 이동보다 커맨드 우선 — 공격 중과 공격이 끝난 뒤 20틱은 ↑↓로 걷지 않고 옆걸음도 안 나간다
 // 기력 (테스트판): SP를 기술에서 떼고 이동·방어 스태미나로. 사용자: 달리기가 무한인 게 말이 안 됨
 // 달리기 초당 21, 대시 12, 백스텝 15, 옆걸음 12, 위빙 10, 자동 가드 8, 낙법 20. 0.5초 쉬면 초당 30 회복. 완벽 회피·카운터는 +25
@@ -4101,7 +4103,7 @@ function title(){
  {const sub=LVGATE&&EPSEL.on&&!EPSEL.fight;prose((sub&&HS.mode==='list'?'← →  난이도     ':'')+'↑ ↓  선택     Enter  결정'+(sub?'     Esc  뒤로':''),72,690,15,'#e7ddea')
   if(sub)ui(230,672,230,36,()=>epSelKey('Escape'))}
  // 사용자 12-23: 오른쪽 아래엔 점수 대신 버전 (본판/테스트판 헷갈리지 않게)
- prose((TESTB?'TEST ':'')+GAMEVER,1240,690,14,'#d4cbe6','right')
+ prose(TSITE?'TEST '+GAMEVER:BETAV,1240,690,14,'#d4cbe6','right')  // 본판은 'BETA V1' (사용자 12-23)
  if(INSTALL.ev)control(1030,612,210,'앱으로 설치',appInstall)
  else if(INSTALL.hint&&age>4)prose('앱 설치: 크롬 오른쪽 위 ⋮ 메뉴 → 앱 설치 (또는 홈 화면에 추가)',1240,660,14,'#e7ddea','right')
  if(tPress&&time-tPress.t>.16){const f=tPress.fn;tPress=null;f()}
@@ -5286,9 +5288,13 @@ const HSTAGE=[null,1,2].map(d=>d&&Object.fromEntries(HARDORD.map((n,k)=>{const D
 let DSV=null
 const dsGrow=o=>({lv:o.lv,exp:o.exp,pts:o.pts,shop:{...o.shop},tr:{...o.tr},awk:o.awk||0})
 const normalSave=saveGet
+// 본판 BETA V1 (12-23): 예전 본판(v191) 저장은 깬 스테이지·상점 기록이 없다 → 그 스테이지에 맞는 레벨과 앞 스테이지를 깬 것으로 채워 옮긴다
+function oldFix(s){if(!s||s.clr||s.ep2||!(s.stage>=0&&s.stage<4))return s
+ const o={...s,clr:{},shop:{},star3:{}};for(let k=PRE;k<PRE+6;k++)o.clr[k]=1;for(let k=0;k<s.stage;k++)o.clr[k]=1
+ o.lv=max(s.lv||1,stageLv(s.stage)-1);o.exp=0;o.pts=max(s.pts||0,o.lv-1);return o}
 function dsGet(){if(DSV)return DSV;try{DSV=JSON.parse(localStorage[DIFFKEY]||'null')}catch{}DSV=DSV||{open:0,last:0,p:null,d:{}}
  // 예전 저장(노말 하나)을 옮긴다
- const n=normalSave();if(!DSV.d[0]&&n&&HARDORD.includes(n.stage)){DSV.d[0]={clr:{...n.clr},star3:{...n.star3},stars:{},run:n};if(!DSV.p)DSV.p=dsGrow(n)}
+ const n=oldFix(normalSave());if(!DSV.d[0]&&n&&HARDORD.includes(n.stage)){DSV.d[0]={clr:{...n.clr},star3:{...n.star3},stars:{},run:n};if(!DSV.p)DSV.p=dsGrow(n)}
  return DSV}
 function dsPut(){try{localStorage[DIFFKEY]=JSON.stringify(DSV)}catch{}}
 function dsKeep(o,run,done){const s=dsGet(),h=G.hard||0;s.last=h;s.p=dsGrow(o);s.d[h]={...s.d[h],clr:{...o.clr},star3:{...o.star3},stars:{...G.stars},run};if(done)s.d[h].done=1;dsPut()}
@@ -5372,7 +5378,7 @@ function wheelN(){if(HS.mode==='try')return 10;let n=0;while(n<10&&contOpen(HS.d
 function wheelTo(d,roll){HS.d=d;HS.k=HS.mode==='try'?0:contNext(d);HS.wp=roll?max(0,HS.k-4):HS.k;HS.wt=time}
 function wheelBy(v){const n=wheelN(),q=clamp(HS.k+v,0,n-1);if(n&&q!==HS.k)HS.k=q}
 if(LVGATE){TMENU[0][1]=()=>winOpen('ep');TMENU[1][1]=contRun
- EPSEL.items.splice(0,EPSEL.items.length,['에피소드 1',''],['에피소드 2','준비중'],['처음부터 다시시작',''],...(TESTB?[['전투 고르기','']]:[]))
+ EPSEL.items.splice(0,EPSEL.items.length,['에피소드 1',''],['에피소드 2','준비중'],['처음부터 다시시작',''],...(TSITE?[['전투 고르기','']]:[]))
  FSEL.splice(12,0,['하드 모드','스테이지 고르기',1,'hard'],['헬 모드','스테이지 고르기',2,'hard'],['에피소드 2','오프닝부터',4,'ep2'])
  let acc=0;addEventListener('wheel',e=>{if(mode!=='title'||!EPSEL.on||EPSEL.fight)return
   acc+=e.deltaY*(e.deltaMode===1?33:1);const n=Math.trunc(acc/100);if(!n)return;acc-=n*100
