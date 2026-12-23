@@ -5097,7 +5097,7 @@ function kfDebris(){const q=G.quake;if(!q)return;const d=G.tick-q.t;if(d>58||d<0
 // 예전: 버튼을 0.27초(16틱)만 기억하고 커맨드는 나가는 순간에 다시 읽었다 → 앞 기술이 맞기 전에 지워지거나, 다음 기술 방향키가 섞여 다른 기술이 나갔다
 // 지금: 공격 중 버튼을 누른 순간 커맨드를 확정하고, 앞 기술이 맞아 연결이 열릴 때까지 순서대로 최대 2개 기억한다
 // hold: 연결을 기다리는 상한, late: 앞 기술이 끝난 뒤(헛침) 단독으로 내보내는 상한 — 너무 늦게 튀어나오지 않게
-const INBUF={hold:40,late:32,max:2,order:3,dodge:8,foe:45}
+const INBUF={hold:40,late:32,max:2,order:3,dodge:8,foe:45,zx:2,zxMash:1}
 if(TESTB){
  const Q=[],SNAP={}
  const cmdFor0=cmdFor,gameKey0=gameKey,cmdCancel0=cmdCancel,ground0=groundActions,upd0=updPlayer
@@ -5127,7 +5127,16 @@ if(TESTB){
   if(!['jab','jab2','jab3','lhook','rhook'].includes(p.mv)||p.t>INBUF.order+1||p.hitAny)return
   if(p.str&&p.str.n>1){if(!strCan('c_inside'))return}else p.str=null  // 막 시작한 잽 → 보디 연타로 바꾼다
   done();G.cmdFace=r.f;cStart('inside',false)}
+ // 회오리(Z+X 동시): 예전엔 0.1초(6틱) 안이면 동시로 봐서 Z·X를 빠르게 번갈아 치면 자꾸 나갔다 (사용자). 거의 동시일 때만 (zx 틱)
+ // 같은 버튼을 방금(16틱 안) 누르고 다른 버튼을 거쳐 돌아온 것이면 번갈아 치는 중 → 더 엄하게 (zxMash 틱)
+ // 프레임이 떨어져 두 입력이 한 틱에 몰려도 구분되게 실제 시간도 같이 본다
+ const atkP={KeyZ:{t:-99,ms:-1e4},KeyX:{t:-99,ms:-1e4}}
+ const zxGate=code=>{const o=code==='KeyZ'?'KeyX':'KeyZ',q=atkP[o],me=atkP[code],ms=performance.now()
+  const gap=max(G.tick-q.t,(ms-q.ms)/16.67-.5)
+  if(gap>(me.t<q.t&&G.tick-me.t<=16?INBUF.zxMash:INBUF.zx))delete lastTap[o]
+  atkP[code]={t:G.tick,ms}}
  gameKey=function(code){
+  if(code==='KeyZ'||code==='KeyX')zxGate(code)
   key1(code)
   if(code==='KeyZ')zT=G.tick
   if(code.startsWith('Arrow')){ar.push({k:code,t:G.tick});if(ar.length>2)ar.shift();if(code==='ArrowDown')lateDown();return}
