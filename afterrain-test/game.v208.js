@@ -1375,6 +1375,7 @@ function cmdFor(btn,ctx){
  let k=null;G.cmdFace=null;G.supNow=0
  // 불굴의 의지 중 ↓←↓→ + Z/X = 필살기가 먼저 (겹치는 ↓→ 기술보다). 꺼져 있으면 원래 기술
  if(LVGATE&&willOn()&&sk('sup')&&(btn==='Z'||btn==='X')&&end('DBDF')){const s=supFor(btn);if(!s)return null;G.supNow=1;return s}
+ if(LVGATE&&G.prac&&(btn==='Z'||btn==='X')&&end('DBDF'))return 'gale'  // 연습에서는 불굴 없이도 필살기
  if(btn==='ZX')k=!LVGATE&&end('DFDF')?'rain':null  // 테스트판: 비 가르기 뺌 (사용자: 쓸 일 없음). 동작은 남겨 둔다
  else if(btn==='A')k='bob'
  else if(btn==='Z')k=end('DBDF')?'storm':end('DU')?'knee':end('DF')?'rush':end('FF')?'jabstep':end('DB')?'weave':end('DD')?'inside':end('FD')?'over':
@@ -1389,7 +1390,7 @@ function cmdFor(btn,ctx){
 function strFam(key){const m=MOVES[key];return m.f==='c'?'c_'+m.cmd:m.f==='p'?'P':m.f==='k'?'K':key}
 function strBegin(key){G.p.str={n:1,used:new Set([strFam(key)]),first:strFam(key)}}
 function strCan(key){const s=G.p.str;if(!s)return true;const f=strFam(key);if(s.used.has(f))return false
- if(G.supNow&&MOVES[key]?.sp)return true  // 필살기는 연결 수를 다 써도 마무리로 이어진다
+ if((G.supNow||LVGATE&&G.prac)&&MOVES[key]?.sp)return true  // 필살기는 연결 수를 다 써도 마무리로 이어진다
  // 테스트판: 기본 펀치·킥은 자유롭게 섞고, 커맨드 기술을 이어 붙이는 수만 레벨로 연다 (Lv5 +1)
  if(gateOn()){if(!f.startsWith('c_'))return true;const n=[...s.used].filter(x=>x.startsWith('c_')&&x!==s.first).length;return n+1<=linkCap()}
  return s.n<CMD_CAP[trLv('tec')-1]}
@@ -3248,7 +3249,7 @@ cv.addEventListener('wheel',e=>{if(!G.prac||mode!=='game')return;if(pointer.x<90
 
 // 테스트판: 비 가르기 뺌, 필살기는 불굴의 의지 중에만 (사용자 12-23)
 if(TESTB){for(let i=COMBOS.length-1;i>=0;i--)if(COMBOS[i].tg.includes('c_rain'))COMBOS.splice(i,1)
- for(const c of COMBOS)if(c.tg.includes('c_storm'))c.note='필살기 · 불굴의 의지 중에만 (쓰면 불굴이 끝남) · 연습에서는 언제나'}
+ for(const c of COMBOS)if(c.tg.includes('c_storm'))Object.assign(c,{nm:'필살기',in:'↓ ← ↓ →  Z 또는 X',tg:['c_gale'],len:330,note:'불굴의 의지 중에만 (쓰면 불굴이 끝남) · 연습에서는 언제나'})}
 // ── 오수진: 진입 대화 3컷(OPUS-Story) → 옥상 소파 등장(OPUS-Complete entrance) → 보스전 → 엔딩 13장(OPUS-Ending-v2) ──
 // 대화 화면은 팩 story.js frame() 그대로 (글꼴 Petal = 고운바탕 Bold), 등장은 게임 옥상 위에 팩 entrance 동작 그대로
 const OPUS_TALK=[
@@ -4470,10 +4471,10 @@ function willStart(){const p=G.p;if(!sk('will')||(p.awk||0)<100||p.will||p.hp<=0
 function willEnd(){const p=G.p;if(!p.will)return;p.will=null;p.awk=0}
 function willTick(){const p=G.p;if(!p||!p.will)return;if(++p.will.t>=p.will.T)willEnd();else p.awk=100*(1-p.will.t/p.will.T)}
 // 필살기: 불굴의 의지가 켜져 있을 때만 ↓←↓→ + Z 또는 X. 사용자: 주먹·킥을 섞은 필살기 하나 → Z와 X 모두 같은 기술
-// 지금은 폭우 연타(임시). 새 동작이 통과되면 SUPMV 두 칸만 그 기술 키로 바꾼다
-const SUPMV={Z:'storm',X:'storm'}
+// 동작은 src/kfin.js 의 c_gale (제자리 난타 → 공중 뒤돌려차기 → 공중 내려찍기). 타격별 피해는 거기서 SKILL.sup 총합을 나눠 준다
+const SUPMV={Z:'gale',X:'gale'}
 function supFor(btn){if(!willOn()||!sk('sup')||!SUPMV[btn])return null;return SUPMV[btn]}
-function supBegin(k){const p=G.p,m=MOVES['c_'+k];p.willSup={per:SKILL.sup[sk('sup')-1]/max(1,(m.hits||[]).length),mv:'c_'+k};willEnd()}
+function supBegin(k){const p=G.p,m=MOVES['c_'+k];const tot=SKILL.sup[sk('sup')-1];p.willSup={per:tot/max(1,(m.kfh||m.hits||[]).length),tot,mv:'c_'+k};willEnd()}
 
 // ── 맷집단련 쉴드 ──
 function toughBegin(p){p.shield=sk('tough')?round(p.max*SKILL.tough[sk('tough')-1]):0}
@@ -4733,3 +4734,162 @@ function rumbleToggle(){RUMBLE=!RUMBLE;try{localStorage['afterrain-rumble']=RUMB
  tc.addEventListener('contextmenu',e=>e.preventDefault())
  window.__touch=tc
 })()
+// ── 솔 필살기: 제자리 주먹·발 난타 → 공중 뒤돌려차기 연속 → 공중 내려찍기 (사용자 2026-12-23, 테스트판만) ──
+// 그림은 전부 기존 솔 시트. 불굴의 의지 중 ↓←↓→ + Z/X (will.js SUPMV, combo.js cmdFor). 동작 순서표 = KFSEQ
+// 총 피해 = SKILL.sup (상점 단계), 타격 무게(d)대로 나눠 한 적에게 정확히 그 합이 들어간다. 콤보 보정·치명타 없음, 보스·쉴드 배율은 그대로
+// 보스: 가드·패링·콤보 끊기·버팀을 뚫고 붙잡는다. 단, 노란 신호가 뜬 공격은 못 끊는다(그동안 피해 절반, 솔은 무적). 띄우는 어퍼부터는 그것도 뚫는다
+const KF={adv:290,D:122,dim:.46,zoom:1.2}
+// [그림, 틱, 타격?]  타격 = {r 뻗은 끝까지 거리, y 끝 높이(발바닥에서), s 소리, d 피해, k 킥, st 멈춤}
+const KFH=(r,y,s,d,k=0,o={})=>({r,y,s,d,k,st:2,...o})
+const KFSEQ=[
+ // 모으기
+ ['z69',3],['z70',3],['z71',4],['z72',12],
+ // 1) 제자리 난타: 원투 → 보디 → 옆차기 → 하이킥 → 원투 → 로우 → 옆차기 → 훅 → 뒤돌려차기 → 어퍼로 띄움
+ ['z3',1],['z4',4,KFH(105,165,'c-hit-snap',4)],
+ ['z6',1],['z7',4,KFH(107,168,'c-hit-snap',4)],
+ ['z40',2],['z39',4,KFH(122,122,'c-hit-body',5)],
+ ['Q7',2],['Q8',1],['Q9',5,KFH(128,132,'c-hit-side',6,1)],
+ ['Q11',2],['Q12',1],['Q13',5,KFH(108,196,'c-hit-side',6,1)],
+ ['z3',1],['z4',3,KFH(105,165,'c-hit-snap',3)],
+ ['z6',1],['z7',3,KFH(107,168,'c-hit-snap',3)],
+ ['z117',1],['z114',4,KFH(112,45,'c-hit-side',5,1)],
+ ['z117',1],['z115',4,KFH(126,135,'c-hit-side',5,1)],
+ ['z83',1],['z130',3,KFH(103,128,'c-hit-body',4)],
+ ['S1',2],['S2',2],['S3',2],['S4',1],['S5',6,KFH(112,196,'c-hit-spin',9,1,{st:4,big:1})],
+ ['S7',2],['z72',4],['z73',2],['z74',1],['z75',8,KFH(53,196,'c-hit-upper',9,0,{st:6,big:1,up:1})],
+ // 2) 뛰어올라 공중 뒤돌려차기 3바퀴 (한 바퀴에 두 번씩, 점점 빨라진다)
+ ['z47',2,{jump:1}],['z49',4],['z50',3],
+ ['Q35',2],['Q36',3],['Q37',2],['Q38',4,KFH(104,106,'c-hit-spin',5,1,{air:1})],['Q40',1],['Q41',3,KFH(108,62,'c-hit-side',4,1,{air:1})],
+ ['Q35',1],['Q36',2],['Q37',2],['Q38',3,KFH(104,106,'c-hit-spin',5,1,{air:1})],['Q40',1],['Q41',2,KFH(108,62,'c-hit-side',4,1,{air:1})],
+ ['Q35',1],['Q36',2],['Q37',1],['Q38',3,KFH(104,106,'c-hit-spin',5,1,{air:1})],['Q40',1],['Q41',4,KFH(108,62,'c-hit-side',6,1,{air:1,st:4})],
+ // 3) 더 솟구쳐 다리를 끝까지 들고 → 내려찍기 → 착지
+ ['z66',4],['z88',3],['z89',3],['z90',13,{hang:1}],['z91',1],['z92',7,KFH(100,66,'c-hit-heavy',34,1,{air:1,st:11,big:2,axe:1})],
+ ['z52',4],['z67',30,{land:1}],['z66',1],['z53',5],['z93',5],['z26',6]]
+function kfBuild(){
+ const fr=[],hits=[],marks={},seq=[];let t=0
+ for(const [f,d,h] of KFSEQ){seq.push([f,d]);if(h){if(h.d)hits.push({...h,t,i:hits.length});for(const k of ['jump','hang','land'])if(h[k])marks[k]=t}
+  t+=d}
+ // 위치: 바닥에서는 뻗는 끝이 상대 몸에 닿게 조금만 앞뒤로. 높이: 뜀 → 맴돌며 조금씩 상승 → 정점 → 착지
+ const L=t,axe=hits[hits.length-1].t,lastSpin=hits[hits.length-2].t,xk=[[0,0]],yk=[[0,0],[marks.jump+1,0],[marks.jump+9,112],[marks.jump+16,138],[lastSpin+4,156],[marks.hang+2,205],[marks.hang+11,208],[axe,186],[axe+3,176],[marks.land-1,8],[marks.land,0]]
+ // 공중 뒤돌려차기: 뛰어오른 힘으로 앞으로 나아간다. 찰 때마다 밀고 나가고, 끝나면 속도가 풀리며 내려찍기로 (사용자)
+ const air=hits.filter(h=>h.air&&!h.axe);for(const h of hits)if(!h.air)xk.push([h.t,clamp(KF.D-24-h.r,-16,40)])
+ xk.push([marks.jump,40],[marks.jump+9,82]);air.forEach((h,i)=>xk.push([h.t,82+KF.adv*(i+1)/air.length]))
+ const X=82+KF.adv;xk.push([lastSpin+6,X+34],[marks.hang,X+58],[axe,X+70],[marks.land,X+82],[L,X+82])
+ const pos=[];for(let i=0;i<L;i++)pos.push([ykey(xk,i),ykey(yk,i)])
+ MOVES.c_gale={kind:'k',f:'c',cmd:'gale',lvl:1,nm:'RAINSTORM',kr:'소나기 난무',seq,pos,hits:[],kfh:hits,kfm:marks,evade:null,sp:1,tmap:x=>x,snd:[],style:3,big:1}
+ MOVES.c_gale['hi']=0
+}
+CNAME.gale='RAINSTORM';CMD_LV.gale=1;CKICK.add('gale')
+kfBuild();{const rb=rebindData;rebindData=function(){rb();kfBuild()}}
+// 필살기 중에는 다른 기술·회피로 끊지 않는다
+{const c0=cmdCancel;cmdCancel=function(p){return p.mv==='c_gale'?false:c0(p)}}
+{const a0=contactAssist;contactAssist=function(p,m){if(p.mv!=='c_gale')a0(p,m)}}
+{const b0=dmgBase;dmgBase=function(k,m){return k==='c_gale'?m.dmg:b0(k,m)}}
+{const u0=updPlayer;updPlayer=function(){const p=G.p;if(p.mv==='c_gale'&&p.st==='atk'){dodgeReq=null;G.sidePend=null;specialReq=0;for(const k in pressAt)delete pressAt[k]}else if(G.kf)G.kf=null;u0()}}
+function kfCan(e){return !['dead','down','getup','enter','kc'].includes(e.st)&&!e.gone&&!e.dr&&!e.draw&&e.hp>0}
+// 노란 신호가 뜬 보스 공격: 끝날 때까지 붙잡지 못한다 (띄우기부터는 뚫는다)
+let KFH_ON=0,KFH_ALL=0
+function kfArm(e){return !(G.kf&&G.kf.up)&&mbArmor(e,'c_gale')}
+{const f=mbArmor;mbArmor=function(e,k){return KFH_ALL?false:f(e,k)}}
+{const f=opDefend;opDefend=function(...a){return KFH_ON?false:f(...a)}}
+{const f=opPoise;opPoise=function(e,knock,dmg,key){return KFH_ON?(e.hp<=0?knock||'down':knock||null):f(e,knock,dmg,key)}}
+function kfGrab(p,r){const K=G.kf;for(const e of G.ents){if(K.tg.has(e)||!kfCan(e)||abs(e.z-p.z)>40)continue;const d=(e.x-p.x)*p.face;if(d<-25||d>r)continue;K.tg.set(e,{n:K.tg.size,j:0,w:0})}}
+{const t0=cmdTick;cmdTick=function(p,m){
+ if(m.cmd!=='gale')return t0(p,m)
+ const t=p.t,M=m.kfm
+ if(!G.kf||G.kf.t0>t)G.kf={t0:t,tg:new Map(),fx:[],face:p.face}
+ const K=G.kf;K.t0=t;p.inv=max(p.inv,8);K.t=t
+ if(t<=2){kfGrab(p,230);K.pw=1}
+ if(t===5){sfx('r-dash',.7);fxSplash(p.x,p.z,1.5,0);fxSpeed(.8,20)}
+ if(t===M.jump+1){sfx('leap',1);fxSplash(p.x,p.z,1.5,0);K.air=1}
+ if(t===M.hang){sfx('c-swing-spin',.9);fxSpeed(1,16)}
+ if(t===M.hang+6)sfx('c-evade',.7)
+ if(t===M.land){fxSplash(p.x,p.z,1.2,0);K.end=1}
+ if(t>22&&t<M.land&&t%2===0)trail(p,frameOf(m.seq,t),'sol','sol')
+ const nx=m.kfh.find(h=>h.t>t);if(nx&&nx.t-t===2)sfx(nx.k?(nx.air?'c-swing-spin':'c-swing-side'):'c-glove',nx.k?.5:.42)
+ // 맞은 적은 그 자리에 붙잡아 둔다: 바닥에서는 솔 앞, 공중에서는 발 높이. 마지막 내려찍기 뒤에는 놓아준다
+ const axe=m.kfh[m.kfh.length-1].t
+ // 맵 끝: 상대가 설 자리를 남기고 솔이 그만큼 뒤에 선다 (겹치거나 지나치지 않게)
+ if(K.tg.size){const L=stageDef().L,lim=p.face>0?L-38-KF.D:38+KF.D,ov=(p.x-lim)*p.face;if(ov>0){const s=min(ov,K.air?16:8);p.x0-=p.face*s;p.x-=p.face*s}}
+ for(const [e,q] of K.tg){if(e.gone||e.st==='dead'||e.draw||K.end||t>=axe&&q.slam||kfArm(e))continue
+  if(e.st==='mp')mpStop(e)
+  e.inv=0;e.tok=false
+  const wx=(K.air?p.x:p.x0)+p.face*(KF.D+q.n*16+(K.air?4:0)+q.j);q.j*=.8
+  if(K.air)e.x+=p.x-(K.lx??p.x)
+  e.x+=clamp((wx-e.x)*.4,-22,22);e.z+=clamp(p.z-(q.n%2?-7:1)*min(1,q.n)-e.z,-4,4);e.vx=e.vz=0;e.face=-p.face
+  if(K.up){if(e.st!=='fall'){setSt(e,'fall');e.juggle=1}e.rf=null;e.slam=e.blast=false;e.bounced=false
+   const wy=max(30,p.y+(t>=M.hang-6?6:-14)+q.n*8);e.y=max(1,e.y+clamp((wy-e.y)*.35,-14,17));e.vy=.8}
+  else if(!K.hit&&['idle','walk','atk','guard','mp'].includes(e.st)){if(e.st!=='idle')setSt(e,'idle');e.cd=max(e.cd,60)}
+  else{e.y=e.y>3?e.y*.72:0;e.vy=0;if(e.st!=='hurt'||e.t>60){setSt(e,'hurt');e.hk='stagger'}e.stun=70;e.slide=null}}
+ K.lx=p.x
+ for(const h of m.kfh){if(h.t!==t)continue
+  if(!K.air)kfGrab(p,185)
+  if(h.i===2&&!K.tg.size){p.t=seqLen(m.seq)-6;p.hitAny=true;return} // 헛치면 짧게 끝난다
+  HITSND.c_gale=h.s;HITR.c_gale=h.axe?1.45:h.big?1.25:h.k?.85:.72;HITA.c_gale=h.axe?1.05:h.up?-.9:h.air?-.2:-.08
+  p.hitList=new Set();const sum=m.kfh.reduce((a,b)=>a+b.d,0),tot=p.willSup?.tot||SKILL.sup[0],awk=p.awk
+  for(const [e,q] of K.tg){if(e.gone||e.st==='dead'||e.draw)continue
+   const arm=!h.up&&kfArm(e);if(arm&&abs(e.x-p.x)>240)continue
+   const hx=p.x+p.face*(h.r+4),hh=p.y+h.y;p.tipW={x:hx,y:hh};p.hitList.add(e);e.chainHits=0;e.juggle=0;e.jug=0
+   const ex=e.x,ey=e.y,hp=e.hp,last=h.axe
+   const w0=round(tot*q.w/sum);q.w+=h.d;p.willSup={per:round(tot*q.w/sum)-w0,mv:'c_gale',tot}
+   if(!last)e.hp+=9999
+   const op=e.open;if(!arm)e.open=max(1,op||0);KFH_ON=1;KFH_ALL=!arm
+   hitEnemy(e,{...m,dmg:h.d,stun:70,push:0,act:h.k&&h.i%2?'body':'high',big:h.big||0,...(last?{knock:'slam'}:{})},[hx-40,hx+20,hh-30,hh+30]);KFH_ON=KFH_ALL=0;if(!arm)e.open=op
+   if(!last)e.hp=max(1,e.hp-9999)
+   if(arm)continue
+   if(e.st==='mp')mpStop(e)
+   e.x=ex;e.y=ey;q.j=h.k?16:9
+   if(!last){if(!K.up){if(e.st!=='hurt')setSt(e,'hurt');e.stun=70;e.slide=null}else e.y+=5}
+   else{setSt(e,'fall');e.juggle=9;e.rf=null;e.blast=false;e.bounced=false;e.y=max(e.y,60);e.vy=-27;e.vx=p.face*2.2;e.slam=true;e.quake=e.kfLie=1;q.slam=1}}
+  p.awk=awk  // 필살기 자체로는 각성 게이지가 다시 차지 않는다
+  // 여럿을 한꺼번에 때려도 흔들림·섬광은 한 번 몫만
+  {let n=0;G.beats=(G.beats||[]).filter(b=>b.t!==G.tick||!n++)}
+  if(K.tg.size){K.hit=1;G.hstop=h.st;if(h.up)K.up=1;if(h.big)G.flashC={c:h.axe?'255,244,226':'255,214,226',t:h.axe?5:4,T:h.axe?9:8}
+   if(h.axe)fxSpeed(1.2,14)}
+  else if(h.up)K.up=1
+  p.lastHitT=t}
+}}
+// 처박힘: 적이 바닥에 닿는 틱에 카메라와 땅이 크게 흔들린다
+{const e0=updEnemy;updEnemy=function(e,i){const w=e.quake&&e.slam;e0(e,i);if(e.kfLie&&e.st==='down'&&e.t===10){e.dhold=118;e.kfLie=0} // 처박힌 적은 조금 더 누워 있다 (솔이 착지 자세에서 일어날 틈)
+ if(w&&(!e.slam||e.draw&&e.y<=0)){e.slam=false;e.quake=0;if(!G.quake||G.tick-G.quake.t>12)quake(e)}}}
+function quake(e){
+ G.quake={t:G.tick,x:e.x,z:e.z,seed:floor(rand(0,900))};G.hstop=max(G.hstop||0,7)
+ fxImpact(e.x,GY+e.z-11,1.56,2.3,1,{i:7,floor:true});fxSplash(e.x,e.z,3.2,0);fxSplash(e.x-60,e.z+8,1.6,-1);fxSplash(e.x+60,e.z+8,1.6,1);fxBeat(1.1)
+ sfx('kick7',1);sfx('r-hit-ground',1);sfx('r-rumble',1);sfx('r-splash-215',.8);rumble(1,1,520);G.flashC={c:'255,240,220',t:5,T:15}
+ // 땅이 울려 둘레의 다른 적도 발이 떠오른다 (피해 없음)
+ for(const o of G.ents)if(o!==e&&o.y<=0&&!o.dummy&&!o.draw&&!(o.type.boss&&o.st==='atk')&&['idle','walk','atk','hurt','guard'].includes(o.st)){if(!o.type.boss){setSt(o,'hurt');o.stun=34;o.hk='stagger'}o.y=1;o.vy=clamp(8.5-abs(o.x-e.x)/110,3,8)}
+}
+// 여진 세기: 처음 크게, 0.8초에 걸쳐 가라앉는다. 위아래가 주, 좌우는 절반
+function quakeAmp(){const q=G.quake;if(!q)return 0;const d=G.tick-q.t;if(d>62){return 0}return 27*Math.exp(-d*.062)*(1-d/62)}
+{const c0=camFx;camFx=function(){const q=G.quake;if(q&&G.beats&&G.tick-q.t<20){let n=0;G.beats=G.beats.filter(b=>b.t<q.t||b.t>q.t+3||!n++)}const c=c0(),a=quakeAmp();if(a>0){const d=G.tick-G.quake.t;c.sy+=(d<2?1:sin(d*2.05+1.3))*a;c.sx+=cos(d*2.6)*a*.5}return c}}
+{const u0=updCam;updCam=function(){u0();const K=G.kf;if(!K||G.p.mv!=='c_gale')return
+ const e=K.end||0;G.dim+=((e?.12:KF.dim)-G.dim)*(e?.08:.14)
+ const z=e?1.1:K.t>MOVES.c_gale.kfm.hang?1.3:KF.zoom;G.zoom+=clamp((z-G.zoom)*.1,-.012,.014)}}
+// 바닥 금: 처박힌 자리에서 방사로 갈라졌다가 1.6초 뒤 사라진다. 캐릭터보다 먼저(아래에) 그린다
+{const i0=itemDraw;itemDraw=function(){i0();kfFloor()}}
+function kfFloor(){const q=G.quake;if(!q)return;const d=G.tick-q.t;if(d>110)return
+ const g=1-(1-min(1,d/5))**2,a=d<80?1:1-(d-80)/30
+ push();move(q.x-G.cam,GY+q.z);scale(1,.4);ctx.globalAlpha=a;ctx.lineCap='round';ctx.lineJoin='round'
+ const n=11,B=[]
+ for(let i=0;i<n;i++){const s=q.seed+i*17,an=(i+frand(s)*.7)/n*FXT,R=(95+frand(s+1)*120)*g,P=[[0,0]];let x=0,y=0,b=an;for(let j=1;j<=5;j++){b=an+(frand(s+j*3)-.5)*.95;x+=cos(b)*R/5;y+=sin(b)*R/5;P.push([x,y])}
+  B.push([P,8]);if(frand(s+9)>.35){const o=P[3],c=an+(frand(s+5)>.5?.8:-.8);B.push([[o,[o[0]+cos(c)*R*.2,o[1]+sin(c)*R*.2],[o[0]+cos(c+.3)*R*.36,o[1]+sin(c+.3)*R*.36]],5])}}
+ const S=[];for(let i=0;i<13;i++){const an=i/13*FXT,r=(34+frand(q.seed+i*5)*20)*g;S.push([cos(an)*r,sin(an)*r])}
+ for(const [dy,c] of [[5,'#8f86a8'],[0,'#1c1730']]){ctx.fillStyle=ctx.strokeStyle=c
+  for(const [P,w] of B)for(let j=1;j<P.length;j++){ctx.lineWidth=max(1,w*(1-(j-1)/(P.length-.6)));ctx.beginPath();ctx.moveTo(P[j-1][0],P[j-1][1]+dy);ctx.lineTo(P[j][0],P[j][1]+dy);ctx.stroke()}
+  ctx.beginPath();S.forEach((v,i)=>i?ctx.lineTo(v[0],v[1]+dy):ctx.moveTo(v[0],v[1]+dy));ctx.closePath();ctx.fill()}
+ pop()}
+// 공중 회전 바람 + 튀는 바닥 조각·먼지
+{const f0=drawFx;drawFx=function(){kfWind();f0();kfDebris()}}
+function kfWind(){const p=G.p,K=G.kf;if(!K||p.mv!=='c_gale'||p.st!=='atk')return
+ const m=MOVES.c_gale,x=p.x-G.cam,y=GY+p.z-p.y
+ // 내려찍기: 발끝이 그린 초승달
+ const h=m.kfh[m.kfh.length-1],d=p.t-h.t;if(d>=-1&&d<7){const a=1-max(0,d)/7;push();move(x,y-84);scale(p.face,1);ctx.globalCompositeOperation='lighter'
+  for(const [w,c,al] of [[26,'#ff9ec4',.5],[11,'#fff0f6',.85]]){ctx.fillStyle=c;ctx.globalAlpha=al*a;ctx.beginPath();const n=18,a0=-1.7+max(0,d)*.09,a1=.24;for(let i=0;i<=n;i++){const q=a0+(a1-a0)*i/n;ctx.lineTo(cos(q)*114,sin(q)*114)}
+   for(let i=n;i>=0;i--){const u=i/n,q=a0+(a1-a0)*u,R=114-w*u**1.5*sin(min(1,(1-u)*5)*PI/2);ctx.lineTo(cos(q)*R,sin(q)*R)}ctx.closePath();ctx.fill()}
+  pop()}}
+function kfDebris(){const q=G.quake;if(!q)return;const d=G.tick-q.t;if(d>58||d<0)return
+ push();move(q.x-G.cam,GY+q.z)
+ for(let i=0;i<12;i++){const s=q.seed+i*11,v=d/40,side=i%2?1:-1;if(v>1)continue;const X=side*(24+frand(s)*150*(1-(1-v)**2.4)),r=(12+frand(s+2)*17)*(.5+v*.8)*(1-v*.55),Y=-6-frand(s+3)*20*v-(i%3)*4;ctx.globalAlpha=.42*(1-v);oval(X,Y,r*1.5,r,'#d9cfe2')}
+ for(let i=0;i<22;i++){const s=q.seed+i*7+400,vx=(frand(s)-.5)*11,vy=6+frand(s+1)*10,y=vy*d-.42*d*d;if(y<0&&d>4)continue;const w=3+frand(s+2)*7,r=d*(frand(s+3)-.5)*.5
+  push();move(vx*d,-y+frand(s+4)*10);rot(r);ctx.globalAlpha=1;ctx.fillStyle=i%3?'#4b4260':'#7d7294';ctx.strokeStyle='#1c1730';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-w,-w*.4);ctx.lineTo(w*.3,-w*.8);ctx.lineTo(w,w*.2);ctx.lineTo(-w*.2,w*.7);ctx.closePath();ctx.fill();ctx.stroke();pop()}
+ pop()}
