@@ -4553,6 +4553,41 @@ function toughAbsorb(p,d){if(!p.shield||d<=0)return d;const a=min(p.shield,d);p.
 
 // ── 구 (화면 아래 가운데) + 불길 ──
 function willHud(c){const p=G.p;if(!sk('will')||!p)return
+ if(TESTB){ctx.save();ctx.setTransform(1,0,0,1,0,0);willBar(ctx,p);ctx.restore()}else{willOrb(c,p);if(p.will){willFlames(c,100,10,330,1);willFlames(c,100,40,230,.6)}}
+ if(p.shield>0)h2txt(c,'쉴드 '+ceil(p.shield),430,36,13,H2.N,'#bfe6ee','left',4)}
+// 테스트판 (사용자 12-23): 구 대신 화면 아래 끝에서 끝까지 긴 바 한 줄. 차오름 → 가득 차면 이글이글(터지기 직전) → Shift로 펑 →
+// 켜진 동안 바가 쭈욱 줄어드는 것으로 남은 시간, 화면 좌우 가장자리에 불씨. 숫자·글씨 없음. 바 결은 체력바와 같게 (단색 + 어두운 테두리). 체력바 불길은 뺐다
+const WBAR={x:44,y:694,w:1192,h:11,col:'#f2a27e',full:'#ffc27a',on:'#ff7b5c'}
+function willBar(c,p){const B=WBAR,t=G.tick,on=!!p.will,f=on?clamp(1-p.will.t/p.will.T,0,1):clamp((p.awk||0)/100,0,1),full=f>=1&&!on
+ const jx=full?sin(t*1.7)*.8:0,jy=full?cos(t*2.3)*.8:0,x=B.x+jx,y=B.y+jy,r=B.h/2
+ const pill=(xx,w)=>{c.beginPath();c.roundRect(xx,y,max(w,0),B.h,r)}
+ if(on||full)barFire(c,x+4,y+2,(B.w-8)*(on?f:1),on?1.25:.8+.2*sin(t*.35))
+ pill(x,B.w);c.fillStyle='rgba(20,15,36,.46)';c.fill()
+ if(f>0){c.save();pill(x,B.w);c.clip();c.fillStyle=on?B.on:full?B.full:B.col;c.fillRect(x,y,B.w*f,B.h)
+  if(full||on){c.globalCompositeOperation='lighter';for(let i=0;i<14;i++){const u=((t*(on?.011:.006)+i/14)%1),xx=x+B.w*f*u;c.fillStyle='rgba(255,230,170,'+max(0,(on?.28:.22)*(1-abs(u-.5)*1.4)+.06*sin(t*.4+i)).toFixed(3)+')';c.fillRect(xx-18,y,36,B.h)}}
+  c.restore()}
+ pill(x,B.w);c.lineWidth=3;c.strokeStyle='#1b1430';c.stroke()
+ const b=t-(G.willBoom??-999);if(b<30){const u=b/30,cx=W/2,sp=.02+u*.6;c.save();c.globalCompositeOperation='lighter';c.globalAlpha=1-u
+  const g=c.createLinearGradient(0,0,W,0);g.addColorStop(0,'rgba(255,150,90,0)');g.addColorStop(clamp(.5-sp,0,.49),'rgba(255,150,90,0)');g.addColorStop(.5,'rgba(255,235,190,.9)');g.addColorStop(clamp(.5+sp,.51,1),'rgba(255,150,90,0)');g.addColorStop(1,'rgba(255,150,90,0)')
+  c.fillStyle=g;c.fillRect(0,y-40*(1-u)-6,W,B.h+80*(1-u)+12)
+  for(let i=0;i<40;i++){const a=frand(i*13.1)*PI,v=(6+frand(i*7.7)*14)*b,gx=cx+cos(a)*v*1.6,gy=y-sin(a)*v*.55+.18*b*b;c.fillStyle='rgba(255,'+(150+frand(i)*90|0)+',90,.9)';c.fillRect(gx,gy,3,3)}
+  if(b<6){c.fillStyle='rgba(255,240,220,'+(.3*(1-b/6)).toFixed(3)+')';c.fillRect(0,0,W,720)}c.restore()}
+ if(on)willEdge(c,t)}
+// 바 위 불길: 아래는 밝은 노랑, 위로 주황 → 투명. 혀마다 높이가 일렁인다
+function barFire(c,x0,y0,w,s){if(w<4)return;const t=G.tick;c.save();c.globalCompositeOperation='lighter'
+ const g0=c.createLinearGradient(0,y0-26*s,0,y0);g0.addColorStop(0,'rgba(255,110,50,0)');g0.addColorStop(1,'rgba(255,140,70,'+(.32*min(1,s)).toFixed(3)+')');c.fillStyle=g0;c.fillRect(x0,y0-26*s,w,26*s)
+ const g=c.createLinearGradient(0,y0-40*s,0,y0);g.addColorStop(0,'rgba(255,80,40,0)');g.addColorStop(.45,'rgba(255,130,60,.55)');g.addColorStop(1,'rgba(255,225,140,.9)');c.fillStyle=g
+ c.beginPath();const n=max(2,round(w/16)),dw=w/n
+ for(let i=0;i<n;i++){const bx=x0+i*dw,h=(10+14*(.5+.5*sin(i*2.7+t*.23))+12*(.5+.5*sin(i*1.3-t*.31))*(.5+.5*sin(i*5.1+t*.17)))*s,tx=bx+dw/2+sin(t*.21+i*1.7)*dw*.35
+  c.moveTo(bx-dw*.25,y0);c.quadraticCurveTo(bx+dw*.05,y0-h*.45,tx,y0-h);c.quadraticCurveTo(bx+dw*.95,y0-h*.45,bx+dw*1.25,y0);c.closePath()}
+ c.fill();c.restore()}
+// 켜진 동안 화면 좌우 가장자리에서 불씨가 날아오른다 (싸움을 가리지 않게 가장자리만)
+function willEdge(c,t){c.save();c.globalCompositeOperation='lighter'
+ for(const side of [0,1]){const g=c.createLinearGradient(side?W:0,0,side?W-90:90,0);g.addColorStop(0,'rgba(255,90,50,'+(.16+.06*sin(t*.2)).toFixed(3)+')');g.addColorStop(1,'rgba(255,90,50,0)');c.fillStyle=g;c.fillRect(side?W-90:0,0,90,720)
+  for(let i=0;i<26;i++){const s=i*31.7+side*500,sp=.006+frand(s)*.008,u=(t*sp+frand(s+1))%1,yy=720-u*(520+frand(s+2)*180),dx=(10+frand(s+3)*60)+sin(t*.05+i)*12,xx=side?W-dx:dx,rr=(1.2+frand(s+4)*2.4)*(1-u*.6)
+   c.fillStyle='rgba(255,'+(110+frand(s+5)*120|0)+',60,'+((1-u)*.85).toFixed(3)+')';c.beginPath();c.arc(xx,yy,rr,0,PI*2);c.fill()}}
+ c.restore()}
+function willOrb(c,p){
  const x=640,y=650,R=38,f=clamp((p.awk||0)/100,0,1),full=f>=1&&!p.will,on=!!p.will,t=G.tick
  c.save()
  if(full||on){const a=on?.55+.25*sin(t*.4):.35+.35*sin(t*.12);const g=c.createRadialGradient(x,y,R*.6,x,y,R*2.3);g.addColorStop(0,'rgba(255,214,150,'+a.toFixed(3)+')');g.addColorStop(1,'rgba(255,140,90,0)');c.fillStyle=g;c.beginPath();c.arc(x,y,R*2.3,0,PI*2);c.fill()}
@@ -4567,8 +4602,7 @@ function willHud(c){const p=G.p;if(!sk('will')||!p)return
  // 펑: 켜지는 순간 퍼지는 고리와 번쩍임
  const b=t-(G.willBoom??-999);if(b<26){const u=b/26;c.globalAlpha=1-u;c.lineWidth=8*(1-u)+1;c.strokeStyle='#ffe2b0';c.beginPath();c.arc(x,y,R+u*160,0,PI*2);c.stroke();if(b<6){c.fillStyle='rgba(255,240,220,'+(.35*(1-b/6)).toFixed(3)+')';c.fillRect(0,0,W,720)}c.globalAlpha=1}
  c.restore()
- if(on){willFlames(c,100,10,330,1);willFlames(c,100,40,230,.6)}  // 체력·스태미나 바도 타오른다
- if(p.shield>0)h2txt(c,'쉴드 '+ceil(p.shield),430,36,13,H2.N,'#bfe6ee','left',4)}
+}
 function willFlames(c,x0,y0,w,s){const t=G.tick;c.save();c.globalCompositeOperation='lighter'
  for(let i=0;i<w/9;i++){const xx=x0+i*9+sin(i*7.3)*3,ph=(t*.09+i*.37)%1,h=(14+10*sin(i*2.1+t*.07))*s*(1-ph*.4)
   c.fillStyle='rgba(255,'+(120+80*(1-ph)|0)+',70,'+(.5*(1-ph)).toFixed(3)+')';c.beginPath();c.moveTo(xx-4*s,y0);c.quadraticCurveTo(xx+sin(t*.2+i)*4,y0-h*1.1-ph*10*s,xx+4*s,y0);c.closePath();c.fill()}
