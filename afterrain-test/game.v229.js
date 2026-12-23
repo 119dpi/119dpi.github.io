@@ -2322,7 +2322,7 @@ function h2glass(c,x,y,hpW,h,sh,seed){const o=5,Y0=y-o,Y1=y+h+o,w=hpW;if(sh<=0)r
  c.save();c.fillStyle='rgba(212,236,255,'+(.12+.12*sh).toFixed(3)+')';c.fill(edge);c.strokeStyle='rgba(244,251,255,.75)';c.lineWidth=2.4;c.lineJoin='miter';c.stroke(brk)
  const sw=(G.tick%200)/70;if(sw<=1){const bx=x-60+(w+120)*sw;c.save();c.clip(edge);c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.moveTo(bx,Y0);c.lineTo(bx+26,Y0);c.lineTo(bx-4,Y1);c.lineTo(bx-30,Y1);c.fill()
   c.fillStyle='rgba(255,255,255,.4)';c.beginPath();c.moveTo(bx+36,Y0);c.lineTo(bx+43,Y0);c.lineTo(bx+13,Y1);c.lineTo(bx+6,Y1);c.fill();c.restore()}
- const k=Math.round((1-sh)*26),R2=h2rng(seed*31+7);c.strokeStyle='rgba(238,250,255,.95)';c.lineWidth=1.3;c.lineJoin='bevel'
+ const k=Math.round((1-sh)*26*Math.max(sh,.3)),R2=h2rng(seed*31+7);c.strokeStyle='rgba(238,250,255,.95)';c.lineWidth=1.3;c.lineJoin='bevel'
  for(let i=0;i<k;i++){let cx=x+4+R2()*(w-8),cy=Y0+R2()*(Y1-Y0);c.beginPath();c.moveTo(cx,cy);const sg=3+Math.floor(R2()*3)
   for(let j=0;j<sg;j++){cx=clamp(cx+(R2()-.5)*22,x,x+w);cy=clamp(cy+(R2()-.5)*16,Y0,Y1);c.lineTo(cx,cy)}c.stroke()}
  c.restore()}
@@ -2365,7 +2365,7 @@ function h2sol(c){const p=G.p,r=clamp(p.hp/p.max,0,1),lag=clamp((G.h2lag??p.hp)/
 function h2bossBar(c,e,X,Y,W,Hh,r){const hp=clamp(e.hp/e.maxhp,0,1),cw=clamp((e.cw||0)/e.maxhp,0,1-hp),x0=X+3,w=W-4
  const on=typeof shOn==='function'&&shOn(e),br=on&&shBroken(e),col=e.rage?H2.rage:H2.boss
  const path=h2bar(c,[[X+3,Y],[X+W-1,Y],[X+W-7,Y+Hh],[X-3,Y+Hh]],r,H2.glass,x0,Y,Hh,6,[[x0+w*(hp+cw),'#fbf6ee'],[x0+w*hp,col]])
- if(on&&!br){const k=shCfg(e);h2glass(c,x0,Y,w,Hh,clamp((e.sh??shMax(e))/k.max,0,1),7)}
+ if(on&&!br){const q=clamp((e.sh??shMax(e))/shMax(e),0,1);h2glass(c,x0,Y,w*q,Hh,q,7)}  // 사용자 12-23: 솔처럼 깎인 만큼 오른쪽부터 유리가 없어진다 (금도 같이)
  if(br){c.strokeStyle='#efd28f';c.lineWidth=2.5;c.stroke(path);h2shards(c,x0+w*.5,Y,w,Hh,G.tick-(e.shB-shCfg(e).brk))}}
 function h2boss(c){const bs=G.ents.filter(e=>e.type.boss&&e.hp>0&&!e.gone);if(!bs.length)return
  if(bs.length===1){const e=bs[0];h2bossBar(c,e,300,134,680,24,7);h2txt(c,e.type.name,296,196,28,H2.F,e.rage?'#ffb3c0':H2.cr,'left',6);if(e.lv){c.font='28px '+H2.F;h2txt(c,'Lv.'+e.lv,306+c.measureText(e.type.name).width,196,20,H2.N,lvCol(e),'left',5)}return}
