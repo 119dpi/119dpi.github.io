@@ -4565,7 +4565,7 @@ const SKILL={
 // 필살기 이름 (사용자 12-23: 일반 = 폭우 연타, 불굴 중 = '극 폭우연타' 또는 '진 폭우연타', 아직 하나로 안 정함 → 임시 '진 폭우연타')
 const SUPNM='진 폭우연타',STORMN=.6  // STORMN: 테스트판 일반 폭우 연타 위력 (진 폭우연타보다 약하게)
 const SHOP=[['will','불굴의 의지','액티브'],['sup','폭우연타','액티브'],['tough','맷집단련','패시브'],['weak','약점공격','패시브'],['eye','동체시력','패시브'],['shut','셔틀의유산','패시브']]
-function sk(k){const p=G.p;return LVGATE&&!G.prac&&p&&p.shop?p.shop[k]||0:0}
+function sk(k){const p=G.p;return LVGATE&&!G.prac&&p&&p.shop?max(p.shop[k]||0,TSITE&&k==='will'?1:0):0}  // 테스트판은 Lv.1부터 불굴 1단계 (사용자 12-24: "테스트 판은 매화도 다 나오게해"). 저장에는 안 쓴다
 function skDesc(k,t){if(!t)return '배우지 않음';const i=t-1,P=x=>round(x*100)+'%'
  return {will:()=>{const w=SKILL.will[i];return w[0]+'초 · 넘어지지 않음 · 공이속 +'+P(w[2])+' · 치명타 +'+P(w[3])+' · 받는 피해 +'+P(w[1])},
   sup:()=>t<2?'10초마다 · 남은 기력만큼 · 피해 증가':SUPNM+' · 불굴 중 · 피해 '+SKILL.sup[i],
@@ -5540,7 +5540,7 @@ const gl = cvs.getContext('webgl2', { alpha: false, antialias: false, depth: fal
 const R = { ok: !!gl, on: false, canvas: cvs, stats: { fps: 0, cpu: 0, gpu: 0, sprites: 0, draws: 0 }, cap: false }
 if (!gl) return R
 
-const hdr = !!gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear')
+const hdr = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear')
 const aniso = gl.getExtension('EXT_texture_filter_anisotropic'), tq = gl.getExtension('EXT_disjoint_timer_query_webgl2')
 
 // ───────── 셰이더 ─────────
@@ -5781,13 +5781,27 @@ const atlas = new WeakMap()
 let vram = 0
 const sharp = new WeakMap()
 // 배치가 같은 1.5배 시트를 원래 시트 자리에 끼운다. 칸 좌표는 원래 크기(w,h) 그대로 쓴다
-R.setSharp = (img, big) => { gl.activeTexture(gl.TEXTURE0); const t = mkTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, big); t.w = img.width; t.h = img.height; vram += big.width * big.height * 4; sharp.set(img, t); const o = atlas.get(img); if (o) { if (o.sh) dropShades(); gl.deleteTexture(o); vram -= o.w * o.h * 4; atlas.delete(img) } }
+// 사파리는 일꾼(Worker)이 겹쳐 만든 옷 그림을 알파가 안 곱해진 채로 올려서 캐릭터 둘레에 흰 테두리가 생긴다.
+// 브라우저 이름으로 가르지 않고, 올라간 그림을 몇 줄 읽어 색이 알파보다 크면(곱해졌다면 있을 수 없다) 그 자리에서 GPU로 한 번 곱한다
+function premul(t, img, w, h) {
+  if (!window.ImageBitmap || !(img instanceof ImageBitmap)) return
+  const fb = gl.getParameter(gl.FRAMEBUFFER_BINDING), vp = gl.getParameter(gl.VIEWPORT), bl = gl.isEnabled(gl.BLEND), f = gl.createFramebuffer(), px = new Uint8Array(w * 4)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0)
+  let bad = false
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) for (let k = 1; k < 24 && !bad; k++) {
+    gl.readPixels(0, Math.floor(h * k / 24), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+    for (let i = 0; i < px.length; i += 4) if (Math.max(px[i], px[i + 1], px[i + 2]) > px[i + 3] + 6) { bad = true; break }
+  }
+  if (bad) { const was = cur, va = gl.getParameter(gl.VERTEX_ARRAY_BINDING); bind(null); const u = use('tex'); gl.uniform1f(u.uAdd, 0); gl.uniform1i(u.uT, 0); gl.viewport(0, 0, w, h); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ZERO, gl.DST_ALPHA, gl.ZERO, gl.ONE); tri(); over(); gl.bindVertexArray(va); cur = was; gl.useProgram(was ? was.p : null); R.premuls = (R.premuls || 0) + 1 }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.deleteFramebuffer(f); gl.viewport(vp[0], vp[1], vp[2], vp[3]); if (bl) gl.enable(gl.BLEND); else gl.disable(gl.BLEND); bind(t)
+}
+R.setSharp = (img, big) => { gl.activeTexture(gl.TEXTURE0); const t = mkTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, big); premul(t, big, big.width, big.height); t.w = img.width; t.h = img.height; vram += big.width * big.height * 4; sharp.set(img, t); const o = atlas.get(img); if (o) { if (o.sh) dropShades(); gl.deleteTexture(o); vram -= o.w * o.h * 4; atlas.delete(img) } }
 R.tru = 0
-// 휴대폰도 켠 채로 시작한다 (사용자 12-24: "입체음영 안들어간거같은데"). 버거우면 R.pace 가 이것부터 끈다. 손으로 바꾸면(R.volPin) 그대로 둔다
+// 휴대폰도 켠 채로 시작한다 (사용자 12-24: "입체음영 안들어간거같은데"). 버거우면 R.pace 가 해상도부터 낮추고 음영은 맨 나중에 끈다. 손으로 바꾸면(R.volPin) 그대로 둔다
 R.phone = matchMedia('(pointer:coarse)').matches; R.vol = !/[?&]vol=0/.test(location.search); R.volPin = !R.phone
 R.drop = img => { const o = atlas.get(img); if (o) { if (o.sh) dropShades(); gl.deleteTexture(o); vram -= o.w * o.h * 4; atlas.delete(img) } }
 R.sharpOn = true; R.hasSharp = img => sharp.has(img); R.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE)
-function sheet(img) { let t = R.sharpOn && sharp.get(img) || atlas.get(img); if (t) return t; gl.activeTexture(gl.TEXTURE0); t = mkTex(); R.busy = '그림 올림'; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); t.w = img.width; t.h = img.height; vram += t.w * t.h * 4; atlas.set(img, t); return t }
+function sheet(img) { let t = R.sharpOn && sharp.get(img) || atlas.get(img); if (t) return t; gl.activeTexture(gl.TEXTURE0); t = mkTex(); R.busy = '그림 올림'; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); premul(t, img, img.width, img.height); t.w = img.width; t.h = img.height; vram += t.w * t.h * 4; atlas.set(img, t); return t }
 // 입체 음영 지도: 시트의 칸마다 한 번만 만들어 두고 쓴다 (매 프레임 같은 그늘이라 떨리지 않고 GPU 부담도 작다)
 let shades = [], shTmp = null
 const dropShades = () => { for (const m of shades) { gl.deleteTexture(m.t); m.of.sh = null } shades = [] }
@@ -5826,7 +5840,7 @@ function resize(s) {
 }
 let wsN = 0, wsV = 1
 const wantScale = () => { if (q720) return q720; if (wsN++ % 30) return wsV; return wsV = scaleNow() }   // 화면 크기를 매 프레임 물으면 배치 계산이 걸린다
-const scaleNow = () => { const m = cvs.parentElement; const w = m ? m.clientWidth * Math.min(devicePixelRatio || 1, 2) : W; return w > 1500 ? 1.5 : w > 1290 ? Math.min(1.5, Math.ceil(w / W * 8) / 8) : 1 }
+const scaleNow = () => { const m = cvs.parentElement; const w = m ? m.clientWidth * Math.min(devicePixelRatio || 1, 3) : W; return w > 1500 ? 1.5 : w > 1290 ? Math.min(1.5, Math.ceil(w / W * 8) / 8) : 1 }
 let quality = 1, slow = 0
 const into = r => { gl.bindFramebuffer(gl.FRAMEBUFFER, r ? r.f : null); gl.viewport(0, 0, r ? r.w : cvs.width, r ? r.h : cvs.height) }
 
@@ -5974,7 +5988,7 @@ function weather(name, n, z0, z1, a, S, cam = 0) { if (n < 1 || a <= 0) return; 
 function overlay(L, add) { if (!L.dirty) return; bind(L.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, L.c); const u = use('tex'); gl.uniform1i(u.uT, 0); gl.uniform1f(u.uAdd, add); tri() }
 
 function post(o) {
-  gl.disable(gl.BLEND); let src = RT.main; const n = quality < 1 ? 4 : 5
+  gl.disable(gl.BLEND); let src = RT.main; const n = 5
   const d = use('down'); gl.uniform1i(d.uT, 0)
   for (let i = 0; i < n; i++) { into(RT.b[i]); bind(src.t); gl.uniform2f(d.uX, .5 / RT.b[i].w, .5 / RT.b[i].h); gl.uniform1f(d.uTh, i ? 0 : o.th); tri(); src = RT.b[i] }
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); const u = use('up'); gl.uniform1i(u.uT, 0)
@@ -5995,15 +6009,17 @@ function frameEnd() {
   while (qWait.length && gl.getQueryParameter(qWait[0], gl.QUERY_RESULT_AVAILABLE)) { const q = qWait.shift(); if (!gl.getParameter(tq.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; R.stats.gpu = R.stats.gpu ? R.stats.gpu * .92 + ms * .08 : ms } gl.deleteQuery(q) }
   R.lastCpu = performance.now() - cpu0; R.stats.cpu = R.stats.cpu * .92 + (performance.now() - cpu0) * .08; R.used = true
 }
-// 느린 기기: 2초 넘게 버거우면 해상도를 낮춘다
-// 휴대폰: 느리면 입체 음영을 먼저 꺼 본다. 꺼도 빨라지지 않으면(절전 모드의 30프레임 제한 등) 그게 원인이 아니니 다시 켜 둔다
-let cutFps = 0
-function volCut() {
-  if (R.volPin) return false
-  if (R.vol) { cutFps = R.stats.fps; R.vol = false; console.info('[r25] 느려서 입체 음영 끔', cutFps.toFixed(0)); return true }
-  R.volPin = true; if (R.stats.fps < cutFps * 1.12) { R.vol = true; console.info('[r25] 음영 탓이 아니라 다시 켬') } return false
+// 느린 기기: 2.5초 넘게 버거우면 해상도 → 더 낮은 해상도 → (휴대폰만) 입체 음영 순서로 낮춘다. 휴대폰도 PC 와 같은 그림에서 시작한다 (사용자 12-24: "모바일도 pc 랑 똑같이 해")
+// 낮춰도 빨라지지 않으면(절전 모드의 30프레임 제한 등) 그림 탓이 아니니 원래대로 돌려놓고 더 건드리지 않는다
+let cutFps = 0, cutEnd = false
+const CUT = [() => quality > .75 && (quality = .75), () => quality > .55 && (quality = .55), () => !R.volPin && R.vol && !(R.vol = false)]
+function cut() {
+  if (cutEnd) return
+  if (cutFps && R.stats.fps < cutFps * 1.12) { cutEnd = true; quality = 1; if (!R.volPin) R.vol = true; console.info('[r25] 그림 탓이 아니라 화질 되돌림'); return }
+  cutFps = R.stats.fps; if (!CUT.some(f => f())) cutEnd = true; else console.info('[r25] 느려서 낮춤', quality, R.vol)
 }
-R.pace = dt => { if (dt > 0 && dt < .5) { R.stats.fps = R.stats.fps ? R.stats.fps * .95 + .05 / dt : 1 / dt; if (R.used && !document.hidden && !q720) { slow = dt > 1 / 48 ? slow + dt : Math.max(0, slow - dt * .5); if (slow > 2.5 && volCut()) slow = 0; else if (slow > 2.5 && quality > .55) { quality = quality > .8 ? .75 : .5; slow = 0; console.info('[r25] 화질 조절', quality) } } } }
+R.lower = q => { quality = q }
+R.pace = dt => { if (dt > 0 && dt < .5) { R.stats.fps = R.stats.fps ? R.stats.fps * .95 + .05 / dt : 1 / dt; if (R.used && !document.hidden && !q720) { slow = dt > 1 / 48 ? slow + dt : Math.max(0, slow - dt * .5); if (slow > 2.5) { slow = 0; cut() } } } }
 Object.defineProperty(R, 'info', { get: () => ({ ...R.stats, scale: RS, quality, hdr, vramMB: Math.round(vram / 1048576), gpu: R.stats.gpu, renderer: (() => { const e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '' })() }) })
 
 // ───────── 전투 화면 ─────────
@@ -6065,12 +6081,13 @@ return R
 const R = window.R25, warm0 = gpuWarm, main = ctx, o = { draw, world, h2mobs, dnumDraw, tick }
 const ZOOM = .4, kcCam0 = kcCam
 let drawing = false, active = false, lastTick = -1, seen = 0
-// 켬/끔은 저장한다. 휴대폰에서 2.5D 를 켜자마자 메모리가 모자라 페이지가 죽으면(TRY 가 남아 있다) 다음부터는 2D 로 시작한다
+// 켬/끔은 저장한다. 휴대폰에서 2.5D 를 켜자마자 메모리가 모자라 페이지가 죽으면(TRY 가 남아 있다) 다음에는 해상도를 낮춰 켜 보고, 그래도 죽으면 2D 로 시작한다
 const KEY = 'afterrain-view', TRY = 'afterrain-view-try', store = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k) } catch {} }
 R.set = v => { R.on = !!v && R.ok; store(KEY, v ? '' : '2d'); store(TRY, ''); seen = 0; G.warmI = 0; if (R.on) R.preload().catch(() => {}) }
 if (!R.ok) { console.warn('[r25] WebGL2 를 쓸 수 없어 원본으로 실행', R.error || ''); return }
 cv.style.position = 'relative'; cv.parentElement.insertBefore(R.canvas, cv)
-try { if (matchMedia('(pointer:coarse)').matches && localStorage.getItem(TRY)) { store(KEY, '2d'); store(TRY, '') } R.on = localStorage.getItem(KEY) !== '2d' } catch { R.on = true }
+let tryN = '1'
+try { const was = matchMedia('(pointer:coarse)').matches && localStorage.getItem(TRY); if (was === '1') { R.lower(.75); tryN = '2' } else if (was) { store(KEY, '2d'); store(TRY, '') } R.on = localStorage.getItem(KEY) !== '2d' } catch { R.on = true }
 const q25 = /[?&]r25=([01])/.exec(location.search); if (q25) R.on = q25[1] === '1'
 for (const e of ['pagehide', 'visibilitychange']) addEventListener(e, () => { if (e === 'pagehide' || document.hidden) store(TRY, '') })
 R.F.r25 = R.U.r25 = true
@@ -6122,7 +6139,7 @@ world = function () {
   try { stage() } catch (e) { ctx = main; active = false; R.on = false; R.cap = false; console.error('[r25] 2D 화면으로 돌아감', e); throw e }
 }
 function stage() {
-  if (!seen) store(TRY, '1'); if (++seen === 1800) store(TRY, '')
+  if (!seen) store(TRY, tryN); if (++seen === 1800) store(TRY, '')
   main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.clearRect(0, 0, W, H); main.restore()
   active = true; R.begin(); R.warm.done || (R.warm.done = 1, R.warm([...WARM.map(k => IMG[k]), ...Object.values(KART)])); R.warmStep()
   const p = G.p, s = stageDef(), cf = camFx(), Z = G.zoom || 1, cy = G.camY > .5 ? G.camY : 0
