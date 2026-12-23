@@ -4178,14 +4178,14 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL.ev=e})
 addEventListener('appinstalled',()=>{INSTALL.ev=null})
 function appInstall(){const e=INSTALL.ev;if(!e)return;INSTALL.ev=null;e.prompt();e.userChoice&&e.userChoice.catch(()=>{})}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})
-// ── 스테이지 클리어 영수증 + 화면 넘김 (사용자 2026-12-23, 테스트판) ──
-// 마지막 적을 쓰러뜨리면 싸우던 화면 위에 설정 창 크기의 영수증 팝업: 이번 스테이지 경험치 항목, 합계, 별(남은 체력 20% 이하 1개, 50% 이하 2개, 50% 초과 3개).
+// ── 스테이지 클리어 정산 팝업(코드 이름 rcpt) + 화면 넘김 (사용자 2026-12-23, 테스트판) ──
+// 마지막 적을 쓰러뜨리면 싸우던 화면 위에 설정 창 크기의 정산 팝업: 이번 스테이지 경험치 항목, 합계, 별(남은 체력 20% 이하 1개, 50% 이하 2개, 50% 초과 3개).
 // 버튼: 다시하기(방금 스테이지를 처음부터) / 계속 → 팝업이 닫히고 >> 표시, 솔을 오른쪽 화면 밖으로 걸어 나가게 하면 다음으로 넘어간다
 // (사이의 이야기·성장 화면은 그대로), 다음 스테이지는 왼쪽 화면 밖에서 걸어 들어온다.
 // 스테이지 수가 늘어도 그대로 쓴다: 마지막 스테이지(오수진, 엔딩으로 이어짐)와 연습만 빼고 모든 스테이지
-const RC={W:600,H:452,cat:['처치','콤보','카운터·회피','노히트 웨이브','노히트 클리어','기타'],
+const RC={W:760,H:414,cat:['처치','콤보','카운터·회피','노히트 웨이브','노히트 클리어','기타'],
 }
-// 다시하기 (사용자 2026-12-23): 깨기 전(패배 화면)의 다시하기는 그 판 시작 상태로 되돌린다(restart). 깬 뒤 영수증의 다시하기는
+// 다시하기 (사용자 2026-12-23): 깨기 전(패배 화면)의 다시하기는 그 판 시작 상태로 되돌린다(restart). 깬 뒤 정산 팝업의 다시하기는
 // 정산된 경험치·레벨을 그대로 갖고 같은 스테이지를 다시 해서 이어 쌓는다. 반복 때 경험치를 줄이는 규칙은 아직 없음 (그대로 준다)
 function rcptOn(){return TESTB&&!G.prac&&G.stage<3}
 function expCat(why){return why||'기타'}
@@ -4194,7 +4194,7 @@ function rcptOpen(){const p=G.p
  if(!G.stageHurt)gainExp(150,'노히트 클리어')
  const L=G.stExpLog||{},rows=RC.cat.filter(c=>L[c]>0).map(c=>[c,round(L[c])])
  const stars=rcptStars(p);G.stars=G.stars||{};G.stars[G.stage]=max(G.stars[G.stage]||0,stars)
- G.rcpt={t:0,rows,total:rows.reduce((a,r)=>a+r[1],0),stars,sel:1,lv:p.lv,exp:p.exp,need:expNeed(p.lv),replay:!!G.replay};sound('ok')}
+ G.rcpt={t:0,rows,total:rows.reduce((a,r)=>a+r[1],0),stars,hpR:p.hp/p.max,sel:1,lv:p.lv,exp:p.exp,need:expNeed(p.lv),replay:!!G.replay};sound('ok')}
 function rcptEnd(){const n=G.rcpt.rows.length;return 30+n*16+24+3*10+10}
 function rcptKey(k){const R=G.rcpt;if(!R)return false
  if(R.t<rcptEnd()){if(['KeyZ','Enter','KeyA','KeyX'].includes(k))R.t=rcptEnd();return true}
@@ -4216,32 +4216,59 @@ function rcptLock(p){
  if(p.enter){if(p.st!=='walk')setSt(p,'walk');p.face=1;p.vx=0;p.x+=3.4;if(p.x>=p.enter){p.enter=0;setSt(p,'idle')}return true}
  return false}
 function rcptBegin(p){if(!TESTB||!G.enterNext)return;G.enterNext=false;if(G.stage>=3)return;p.enter=p.x;p.x=-70}
-function rcptStar(x,y,R,on){ctx.beginPath();for(let i=0;i<10;i++){const a=-PI/2+i*PI/5,r=i%2?R*.45:R;ctx.lineTo(x+cos(a)*r,y+sin(a)*r)}ctx.closePath();ctx.fillStyle=on?'#f0ad86':'#d9d0c6';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#1b1430';ctx.stroke()}
+// 모양 (사용자 2026-12-23): '영수증'은 항목별 정산이라는 비유. 종이 모양이 아니라 설정 창과 같은 패널·글꼴·색·버튼으로 그린다
+const RCIMG={};['panel','sakura','check','back'].forEach(n=>{const m=new Image();m.src='settings/assets/svg/'+n+'.svg';RCIMG[n]=m})
+try{const f=new FontFace('Classic','url(settings/fonts/classic-i.woff2)');f.load().then(f=>document.fonts.add(f)).catch(()=>{})}catch(e){}
+const RCS={txt:'#eff1fe',head:'#fff5f4',pink:'#ffb2ca',muted:'#b5bed8',line:'rgba(162,172,197,.17)',track:'#535e79'}
+function rcptStar(x,y,R,on){ctx.beginPath();for(let i=0;i<10;i++){const a=-PI/2+i*PI/5,r=i%2?R*.45:R;ctx.lineTo(x+cos(a)*r,y+sin(a)*r)}ctx.closePath();ctx.lineJoin='round';ctx.fillStyle=on?RCS.pink:'#2a3350';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=on?'#ffe5ef':'#5d6886';ctx.stroke()}
+function rcptH2(t,x,y){ctx.fillStyle=RCS.pink;ctx.beginPath();ctx.roundRect(x,y-10,4,19,3);ctx.fill();prose(t,x+14,y,21,'#fff3ed','left',400,'Diph')}
+// 설정 창의 .action 버튼 (모서리 두 군데가 잘린 모양)
+function rcptBtn(x,y,w,h,label,primary,on){const c=10,P=()=>{ctx.beginPath();ctx.moveTo(x+c,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w,y+h-c);ctx.lineTo(x+w-c,y+h);ctx.lineTo(x,y+h);ctx.lineTo(x,y+c);ctx.closePath()}
+ ctx.save();if(on)ctx.filter='brightness(1.2)';P();ctx.fillStyle=on?'#fff':primary?'#ffe5ef':'#78849f';ctx.fill()
+ ctx.translate(x+w/2,y+h/2);ctx.scale((w-2)/w,(h-2)/h);ctx.translate(-x-w/2,-y-h/2);P()
+ const g=ctx.createLinearGradient(x,y,x+w*.6,y+h);if(primary){g.addColorStop(0,'#ffcbdc');g.addColorStop(1,'#f89aba')}else{g.addColorStop(0,'#303c58');g.addColorStop(1,'#202c45')}ctx.fillStyle=g;ctx.fill();ctx.restore()
+ if(on){ctx.strokeStyle=RCS.pink;ctx.lineWidth=2;ctx.strokeRect(x-4,y-4,w+8,h+8)}
+ prose(label,x+w/2,y+h/2+1,17,primary?'#34182c':RCS.txt,'center',700)}
 function rcptDraw(){
  if(G.exitF){ctx.fillStyle='rgba(10,8,20,'+min(1,G.exitF/24).toFixed(3)+')';ctx.fillRect(0,0,W,720)}
  if(G.exitOK&&(G.tick%40<26)){push();move(1120+sin(G.tick/6)*8,330);for(let i=0;i<2;i++){path([i*34,-38,38+i*34,0,i*34,38],navy,20);path([i*34,-38,38+i*34,0,i*34,38],lemon,12)}pop()}
  const R=G.rcpt;if(!R)return
- const ink='#1b1430',paper='#f4ece2',k=min(1,R.t/10),w=RC.W,h=RC.H,x=(W-w)/2,y=(720-h)/2+(1-k)*30
+ const k=min(1,R.t/10),w=RC.W,h=RC.H,x=round((W-w)/2),y=round((720-h)/2+(1-k)*24),hd=56,ft=60
  ctx.save();ctx.globalAlpha=k
- ctx.fillStyle='rgba(16,10,30,.35)';ctx.fillRect(0,0,W,720)
- // 종이: 아래가 톱니로 찢긴 영수증
- ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+w,y);for(let i=0;i<=20;i++)ctx.lineTo(x+w-i*w/20,y+h-(i%2?0:12));ctx.closePath();ctx.fillStyle=paper;ctx.fill();ctx.lineWidth=3;ctx.strokeStyle=ink;ctx.stroke()
- prose('STAGE '+String(G.stage+1).padStart(2,'0')+'  CLEAR',x+w/2,y+44,30,ink,'center',800,'Diph')
- prose((STAGES[G.stage]||{}).name||'',x+w/2,y+78,16,'#6a5d78','center',600,'Diph')
- ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(x+40,y+100);ctx.lineTo(x+w-40,y+100);ctx.stroke();ctx.setLineDash([])
- let yy=y+130;R.rows.forEach(([c,n],i)=>{const t0=30+i*16;if(R.t<t0)return;const u=min(1,(R.t-t0)/12)
-  prose(c,x+50,yy,19,ink,'left',600);prose('+'+round(n*u),x+w-50,yy,20,ink,'right',800);yy+=30})
- if(!R.rows.length){prose('경험치 없음',x+w/2,yy,17,'#6a5d78','center',600);yy+=30}
+ ctx.fillStyle='rgba(9,14,33,.5)';ctx.fillRect(0,0,W,720)
+ // 패널: 설정 창과 같은 그림 (panel.svg)
+ ctx.save();ctx.shadowColor='rgba(5,5,23,.42)';ctx.shadowBlur=36;ctx.shadowOffsetY=18
+ if(RCIMG.panel.complete&&RCIMG.panel.naturalWidth)ctx.drawImage(RCIMG.panel,x,y,w,h);else box(x,y,w,h,'#151d33',0,'#666e90',1)
+ ctx.restore()
+ // 머리: 벚꽃 + 제목 + 영문, 오른쪽에 스테이지 이름
+ if(RCIMG.sakura.complete)ctx.drawImage(RCIMG.sakura,x+26,y+hd/2-14,28,28)
+ ctx.font='400 28px "Diph","Petal",serif';const tt=(G.stage+1)+'스테이지 클리어';prose(tt,x+64,y+hd/2+1,28,RCS.head,'left',400,'Diph');const tw=ctx.measureText(tt).width
+ prose('Stage Clear',x+76+tw,y+hd/2+3,19,RCS.pink,'left',400,'Classic')
+ prose((STAGES[G.stage]||{}).name||'',x+w-30,y+hd/2+1,15,RCS.muted,'right',500)
+ // 왼쪽: 얻은 경험치
+ const L0=x+34,L1=x+w*.56-26,top=y+hd+34
+ rcptH2('얻은 경험치',L0,top)
+ let yy=top+40;R.rows.forEach(([c,n],i)=>{const t0=30+i*16;if(R.t<t0)return;const u=min(1,(R.t-t0)/12)
+  prose(c,L0,yy,16,RCS.txt,'left',500);prose('+'+round(n*u),L1,yy,17,RCS.pink,'right',700,'Arial')
+  ctx.fillStyle=RCS.line;ctx.fillRect(L0,yy+15,L1-L0,1);yy+=31})
+ if(!R.rows.length){prose('경험치 없음',L0,yy,16,RCS.muted,'left',500);yy+=31}
  const tT=30+R.rows.length*16+12
- if(R.t>=tT){ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(x+40,yy-12);ctx.lineTo(x+w-40,yy-12);ctx.stroke();ctx.setLineDash([])
-  prose(R.replay?'합계 (다시하기)':'합계',x+50,yy+14,21,ink,'left',800);prose('+'+R.total+' EXP',x+w-50,yy+14,24,ink,'right',900)}
- const sy=y+h-118;for(let i=0;i<3;i++){const t0=tT+14+i*10;if(R.t<t0)rcptStar(x+w/2+(i-1)*62,sy,22,false);else{const u=min(1,(R.t-t0)/6);rcptStar(x+w/2+(i-1)*62,sy,22*(1+.25*(1-u)),i<R.stars)}}
- // 레벨과 경험치 막대
- prose('Lv.'+R.lv,x+50,sy+50,17,ink,'left',800);ctx.fillStyle='#d9d0c6';ctx.fillRect(x+110,sy+44,w-200,12);ctx.fillStyle='#f2a7bf';ctx.fillRect(x+110,sy+44,(w-200)*min(1,R.exp/max(1,R.need)),12);ctx.lineWidth=2;ctx.strokeStyle=ink;ctx.strokeRect(x+110,sy+44,w-200,12)
- // 버튼: 다시하기 / 계속
- if(R.t>=rcptEnd()){const bw=150,bh=44,by=y+h+18;[['다시하기',x+w/2-bw-14],['계속  >>',x+w/2+14]].forEach(([s,bx],i)=>{const on=R.sel===i
-  if(ui(bx,by,bw,bh,()=>rcptGo(i)))R.sel=i
-  box(bx,by,bw,bh,on?'#f2a7bf':paper,10,ink,3);prose(s,bx+bw/2,by+bh/2+1,19,ink,'center',800)})}
+ if(R.t>=tT){prose(R.replay?'합계 (다시하기)':'합계',L0,yy+8,18,RCS.head,'left',700);prose('+'+R.total+' EXP',L1,yy+8,21,RCS.pink,'right',700,'Arial')}
+ // 가운데 세로 줄
+ ctx.fillStyle=RCS.line;ctx.fillRect(x+w*.56,y+hd+20,1,h-hd-ft-40)
+ // 오른쪽: 평가(별)와 레벨
+ const R0=x+w*.56+30,R1=x+w-34,cx=(R0+R1)/2
+ rcptH2('평가',R0,top)
+ const sy=top+56;for(let i=0;i<3;i++){const t0=tT+14+i*10,sx=cx+(i-1)*62;if(R.t<t0)rcptStar(sx,sy,24,false);else{const u=min(1,(R.t-t0)/6);rcptStar(sx,sy,24*(1+.25*(1-u)),i<R.stars)}}
+ prose('남은 체력 '+round(R.hpR*100)+'%',cx,sy+44,14,RCS.muted,'center',500)
+ const ly=sy+92;rcptH2('레벨',R0,ly);prose('Lv.'+R.lv,R1,ly,17,RCS.pink,'right',700,'Arial')
+ const bw=R1-R0,by=ly+32,f=min(1,R.exp/max(1,R.need));ctx.fillStyle=RCS.track;ctx.fillRect(R0,by-2,bw,5);ctx.fillStyle=RCS.pink;ctx.fillRect(R0,by-2,bw*f,5)
+ prose('EXP '+round(R.exp)+' / '+R.need,R1,by+20,13,RCS.muted,'right',500)
+ // 바닥: 줄 + 안내 + 버튼 (설정 창 footer와 같은 모양)
+ const fy=y+h-ft;ctx.fillStyle=RCS.line;ctx.fillRect(x+1,fy,w-2,1)
+ if(R.t>=rcptEnd()){prose('← → 고르기   '+(KDs?KDs('Z'):'Z')+' 확인',x+34,fy+ft/2,14,RCS.muted,'left',500)
+  const bh=40,bt=fy+(ft-bh)/2,b1=126,b0=116;[['다시하기',R1-b1-10-b0,b0,false],['계속  >>',R1-b1,b1,true]].forEach(([s,bx,bw2,pr],i)=>{if(ui(bx,bt,bw2,bh,()=>rcptGo(i)))R.sel=i;rcptBtn(bx,bt,bw2,bh,s,pr,R.sel===i)})}
+ else prose(KDs?KDs('Z')+' 건너뛰기':'',x+34,fy+ft/2,14,RCS.muted,'left',500)
  ctx.restore()}
 // 키 설정: 키보드·패드 버튼을 바꿀 수 있다 (설정 화면). 게임 안은 늘 기본 키 이름(KeyZ 등)으로 돌아간다
 const KACTS=[['left','← 왼쪽','ArrowLeft',null],['right','→ 오른쪽','ArrowRight',null],['up','↑ 위','ArrowUp',null],['down','↓ 아래','ArrowDown',null],
