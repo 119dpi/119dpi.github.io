@@ -899,6 +899,7 @@ function hitEnemy(e,m,hb){
  let armor=!p.wcJab&&e.type.armor&&e.st==='atk'&&e.ph!=='rec'&&EMOVES[e.mvKey].heavy&&!['super','rush'].includes(key)&&kind!=='k'  // 킥은 버티기를 깬다
  const wsp=p.willSup&&String(p.mv||'').startsWith(p.willSup.mv)
  let dmg=wsp?p.willSup.per:(LVGATE&&p.mv==='c_storm'?STORMN:1)*dmgBase(key,m)*p.atk*(G.slow>0?(INPUT2?DMG.counter.perfect:1.35):1)*dmgCombo()*(INPUT2&&p.wcJab?DMG.counter.weave:1)*(INPUT2&&p.ctr&&key==='rush'?DMG.counter.backdash:1)
+ if(TESTB&&p.supMv&&String(p.mv||'').startsWith(p.supMv))dmg*=p.supMul||1  // 폭우연타 기력 배수 (combo.js cStart)
  if(key==='k6'&&p.sk.link)dmg+=p.sk.link
  if(p.mv==='super'&&p.burst)dmg*=DMG.counter.burst
  if(e.st==='fall')dmg*=INPUT2?max(DMG.air.min,1-e.juggle*DMG.air.per):max(.45,1-e.juggle*.12)
@@ -1411,7 +1412,10 @@ function cStart(k,link){
  // 맞힌 뒤 끊고 이어질 때만 빠른 판 (단독으로 쓸 때는 묵직하게)
  const fast=link&&(p.st==='atk'||p.st==='aatk')&&p.hitAny&&!MOVES['c_'+k].sp,key='c_'+k+(fast?'~':''),m=MOVES[key]
  if(link){if(!strCan(key))return false}
- if(m.sp){if(G.supNow){G.supNow=0;supBegin(k)}else if(INPUT2){if((!G.prac&&G.tick<(p.supCd||0)))return false;p.supCd=G.tick+600}else{if(p.sp<100)return false;p.sp=0}if(k==='rain'){G.cutin=40}p.inv=max(p.inv,60);sfx('levelup',.45)}
+ if(m.sp){if(G.supNow){G.supNow=0;supBegin(k)}else if(INPUT2){if((!G.prac&&G.tick<(p.supCd||0)))return false;p.supCd=G.tick+600}else{if(p.sp<100)return false;p.sp=0}
+  // 테스트판 (사용자 12-23): 폭우연타·진 폭우연타는 쓰는 순간 기력 비율만큼 총 피해 +(100% = 2배, 30% = 1.3배), 기력은 백스텝 한 번만큼 남기고 다 쓴다
+  if(TESTB&&(k==='storm'||k==='gale')){const mx=spMax(p);p.supMul=1+clamp((p.sp||0)/mx,0,1);p.supMv='c_'+k;if(p.sp>STAM.back)p.sp=STAM.back}
+  if(k==='rain'){G.cutin=40}p.inv=max(p.inv,60);sfx('levelup',.45)}
  // 입력 v2: 커맨드를 넣는 동안 조금 위아래로 움직였으면 처음 자리로 되돌린다
  if(INPUT2&&!link&&p.y<=0){const h=cmdHist();if(G.tick-(p.sideT0??-99)<=40)p.z=p.sideZ0;else if(h.length&&h[0].z!=null&&abs(p.z-h[0].z)<=24)p.z=h[0].z}
  cmdClear();tapInfo=null;dodgeReq=null;p.face=face||p.face
