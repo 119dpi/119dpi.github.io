@@ -4245,6 +4245,20 @@ function clKey(k){const L=tabList(clTab)
  return false}
 function clArrow(x,y,d,r,col){const v=CL_DIR[d];push();ctx.translate(x,y);ctx.rotate(Math.atan2(v[1],v[0]));ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(r,0);ctx.lineTo(-r*.2,-r*.75);ctx.lineTo(-r*.2,-r*.28);ctx.lineTo(-r,-r*.28);ctx.lineTo(-r,r*.28);ctx.lineTo(-r*.2,r*.28);ctx.lineTo(-r*.2,r*.75);ctx.closePath();ctx.fill();pop()}
 function clBtn(x,y,r,l,on){l=KD(l);push();ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=on?'#ff8fb8':'#1d2038e0';if(on){ctx.shadowColor='#ff5c9a';ctx.shadowBlur=24}ctx.fill();ctx.shadowBlur=0;ctx.lineWidth=2;ctx.strokeStyle=on?'#ffe1ec':'#8d88b0';ctx.stroke();pop();txt(l,x,y+1,r*(l.length>2?.42:.9),on?'#2a1030':'#f3eefc','center')}
+// 콤보 리스트 솔 예시 동작 (테스트판, 사용자 12-23): 연습 모드 예시를 3틱마다 찍은 200x150 칸, 10열 시트. 커맨드 입력 → 솔 동작 순서로 돈다
+const CLCLIP={"잽 3연타":["00",34],"펀치 5연타":["01",54],"킥 연타":["02",87],"잽 → 킥 연타":["03",44],"날아차기 연출":["04",107],"스텝 어퍼컷":["05",27],"더블 잽·크로스":["06",30],"위빙":["07",24],"대시 옆돌려차기":["08",34],"점프 내려찍기":["09",30],"점프 주먹":["10",30],"내려찍기":["11",35],"기상 후리기":["12",30],"회오리 차기":["13",34],"돌진 원투":["14",30],"뒤후리기":["15",30],"위빙·보디·어퍼":["16",37],"풀 카운터":["17",30],"솟구치는 무릎":["18",30],"돌개차기 3연":["19",34],"보디 연타·체크 훅":["20",34],"잽·오버핸드":["21",34],"필살기":["22",117],"연결: 3단":["23",57],"연결: 공중 추격":["24",84],"카운터":["25",50]},CLIMG={}
+function clClip(nm){const r=CLCLIP[nm];if(!r)return null;if(!CLIMG[r[0]]){const m=new Image();m.src='img/clist/'+r[0]+'.v1.webp';CLIMG[r[0]]=m}return {im:CLIMG[r[0]],n:r[1]}}
+// 조이스틱 손잡이 위치: 이웃 방향(↓→ 등)은 테두리를 따라 호를 그리며 굴리고, 같은 방향 반복·반대 방향·버튼만은 가운데를 거친다
+function clKnob(ev,tt,STEP){const TR=8,i=floor(tt/STEP),u=tt-i*STEP
+ const A=j=>{const e=ev[j];if(!e||e.gap||!e.d)return null;const v=CL_DIR[e.d];return Math.atan2(v[1],v[0])}
+ const es=x=>x<.5?2*x*x:1-2*(1-x)*(1-x),P=(a,r)=>({x:Math.cos(a)*r,y:Math.sin(a)*r})
+ if(i>=ev.length){const a=A(ev.length-1),w=tt-ev.length*STEP;return a==null?{x:0,y:0}:P(a,1-es(Math.min(1,w/TR)))}
+ const a=A(i),p=A(i-1),s=es(Math.min(1,u/TR))
+ if(a==null)return p==null?{x:0,y:0}:P(p,1-s)
+ if(p==null)return P(a,s)
+ let d=a-p;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI
+ if(Math.abs(Math.abs(d)-Math.PI/2)<.01)return P(p+d*s,1)
+ return s<.5?P(p,1-s*2):P(a,s*2-1)}
 function comboList(){
  dimLeft();const now=performance.now(),c=clCur(),tec=trLv('tec'),cap=CMD_CAP[tec-1]
  dtxt('기술 · 콤보 리스트',80,62,40,'#fff','left',14)
@@ -4265,7 +4279,7 @@ function comboList(){
  const lock=(c.lv||1)>tec
  dtxt(c.nm,px+30,214,34,lock?'#8a86a2':'#fff','left',lock?0:14)
  // 입력 칩 + 진행 표시
- const ev=clEvents(c.in),STEP=20,PAUSE=50,tot=ev.length*STEP+PAUSE,tt=((now-clT0)/16.67)%tot,cur=floor(tt/STEP)
+ const ev=clEvents(c.in),STEP=20,PAUSE=50,CL=TESTB&&clClip(c.nm),CIN=ev.length*STEP+12,tot=CL?CIN+CL.n*3+40:ev.length*STEP+PAUSE,tt=((now-clT0)/16.67)%tot,cur=floor(tt/STEP)
  let cx=px+30,cy=272
  ev.forEach((e,i)=>{const on=i===cur&&!e.gap
   if(e.gap){prose('›',cx+6,cy,26,'#ffb5ce','left',700);cx+=26;return}
@@ -4275,22 +4289,24 @@ function comboList(){
  if(!ev.length)prose(KDs(c.in),px+30,cy,20,'#ffc2d6','left',700)
  else if(/[가-힣]/.test(c.in))prose(KDs(c.in),px+30,cy+38,15,'#c9c4de')
  // 조이스틱
- const jx=px+150,jy=440,R=78
+ const jx=CL?px+395:px+150,jy=CL?385:440,R=CL?56:78,KS=CL?.72:1
+ if(CL){const cx0=px+30,cy0=330,w=284,h=213,f=tt<CIN?0:min(CL.n-1,floor((tt-CIN)/3))
+  push();box(cx0-3,cy0-3,w+6,h+6,'#0b0c1e',10,'#6e6990',1.5);ctx.beginPath();ctx.roundRect(cx0,cy0,w,h,8);ctx.clip();if(lock)ctx.globalAlpha=.35
+  if(CL.im.complete&&CL.im.naturalWidth)ctx.drawImage(CL.im,(f%10)*200,floor(f/10)*150,200,150,cx0,cy0,w,h);pop()}
  push();ctx.beginPath();ctx.arc(jx,jy,R,0,7);ctx.fillStyle='#0b0c1ec0';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#6e6990';ctx.stroke()
  ctx.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4+Math.PI/8;ctx.lineTo(jx+Math.cos(a)*R*.72,jy+Math.sin(a)*R*.72)}ctx.closePath();ctx.strokeStyle='#3c3a5c';ctx.stroke();pop()
- const e=ev[cur],held=e&&!e.gap&&e.d&&(tt%STEP)<STEP-3,tv=held?CL_DIR[e.d]:[0,0]
-const k=comboList.k=comboList.k||{x:0,y:0};k.x+=(tv[0]-k.x)*.35;k.y+=(tv[1]-k.y)*.35
- const kx=jx+k.x*R*.55,ky=jy+k.y*R*.55
- push();ctx.strokeStyle='#ffb5ce80';ctx.lineWidth=10;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(jx,jy);ctx.lineTo(kx,ky);ctx.stroke()
- ctx.beginPath();ctx.arc(kx,ky,30,0,7);const g=ctx.createRadialGradient(kx-8,ky-10,4,kx,ky,30);g.addColorStop(0,held?'#ffd8e8':'#e8e4f4');g.addColorStop(1,held?'#ff6fa6':'#7f7aa0');ctx.fillStyle=g;if(held){ctx.shadowColor='#ff5c9a';ctx.shadowBlur=26}ctx.fill();pop()
- prose('방향',jx,jy+R+22,14,'#b9b3d4','center')
+ const e=ev[cur],held=e&&!e.gap&&e.d,k=clKnob(ev,tt,STEP)
+ const kx=jx+k.x*R*.55,ky=jy+k.y*R*.55,KR=30*KS
+ push();ctx.strokeStyle='#ffb5ce80';ctx.lineWidth=10*KS;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(jx,jy);ctx.lineTo(kx,ky);ctx.stroke()
+ ctx.beginPath();ctx.arc(kx,ky,KR,0,7);const g=ctx.createRadialGradient(kx-8*KS,ky-10*KS,4,kx,ky,KR);g.addColorStop(0,held?'#ffd8e8':'#e8e4f4');g.addColorStop(1,held?'#ff6fa6':'#7f7aa0');ctx.fillStyle=g;if(held){ctx.shadowColor='#ff5c9a';ctx.shadowBlur=26}ctx.fill();pop()
+ if(!CL)prose('방향',jx,jy+R+22,14,'#b9b3d4','center')
  // 버튼
  const bOn=b=>e&&!e.gap&&e.b.includes(b)&&(tt%STEP)<STEP-6
- const bx=px+400,by=440;[['Z',-52,0,'펀치'],['X',0,-46,'킥'],['C',52,0,'점프'],['A',0,46,'위빙']].forEach(([b,dx,dy,n])=>clBtn(bx+dx,by+dy,24,b,bOn(b)))
- prose(KDs('Z 펀치 · X 킥 · C 점프 · A 위빙'),bx,by+R+22,14,'#b9b3d4','center')
+ const bx=CL?px+395:px+400,by=CL?505:440,BS=CL?.78:1;[['Z',-52,0,'펀치'],['X',0,-46,'킥'],['C',52,0,'점프'],['A',0,46,'위빙']].forEach(([b,dx,dy,n])=>clBtn(bx+dx*BS,by+dy*BS,24*BS,b,bOn(b)))
+ prose(KDs('Z 펀치 · X 킥 · C 점프 · A 위빙'),bx,by+(CL?62:R+22),CL?13:14,'#b9b3d4','center')
  // 설명
  const note=lock?'기술 Lv '+c.lv+'에서 열린다':c.note||(c.route?'맞힌 직후 다음 커맨드를 넣어 이어 간다':'')
- if(note)prose(KDs(note),px+30,592,16,lock?'#8a86a2':'#dcd7ee')
+ if(note)prose(KDs(note),px+30,CL?602:592,CL?15:16,lock?'#8a86a2':'#dcd7ee')
  prose(KDs('↑↓ 기술 선택   ·   ←→ 탭   ·   Esc / L 닫기'),80,672,15,'#b9b3d4')
  backLink(clistFrom==='game'?'계속하기':'돌아가기',()=>go(clistFrom))
 }
@@ -4940,7 +4956,7 @@ function kfDebris(){const q=G.quake;if(!q)return;const d=G.tick-q.t;if(d>58||d<0
 // 예전: 버튼을 0.27초(16틱)만 기억하고 커맨드는 나가는 순간에 다시 읽었다 → 앞 기술이 맞기 전에 지워지거나, 다음 기술 방향키가 섞여 다른 기술이 나갔다
 // 지금: 공격 중 버튼을 누른 순간 커맨드를 확정하고, 앞 기술이 맞아 연결이 열릴 때까지 순서대로 최대 2개 기억한다
 // hold: 연결을 기다리는 상한, late: 앞 기술이 끝난 뒤(헛침) 단독으로 내보내는 상한 — 너무 늦게 튀어나오지 않게
-const INBUF={hold:40,late:32,max:2,order:3,dodge:8}
+const INBUF={hold:40,late:32,max:2,order:3,dodge:8,foe:45}
 if(TESTB){
  const Q=[],SNAP={},LOCKX={k:null}
  const cmdFor0=cmdFor,gameKey0=gameKey,cmdCancel0=cmdCancel,ground0=groundActions,upd0=updPlayer,drawFx0=drawFx
@@ -4995,6 +5011,11 @@ if(TESTB){
   const d=dodgeReq;if(Q.length&&d&&!d.side&&G.p.st==='atk'){if(d.x&&d.x===cmdRef(G.p.face)&&G.tick-d.t<INBUF.dodge){dodgeReq=null;upd0();if(!dodgeReq&&Q.length)dodgeReq=d;return}Q.length=0}
   upd0()
  }
+ // 콤보 중 커맨드의 앞(→)은 방금 때린 적 쪽. 등 뒤의 다른 적이 더 가까우면 ↓→ 가 ↓← 로 읽혀 다른 기술이 나갔다
+ // 때린 지 0.75초가 지나거나 그 적이 없어지면 예전처럼 가장 가까운 적 기준
+ const ref0=cmdRef,tick0=tick;let foe=null,foeT=-999
+ tick=function(){tick0();const p=G.p;if(p&&p.st==='atk'&&p.hitAny&&p.hitList)for(const e of p.hitList)if((e.x-p.x)*p.face>0){foe=e;foeT=G.tick}}
+ cmdRef=function(d){const p=G.p;if(foe&&G.tick>=foeT&&G.tick-foeT<=INBUF.foe&&foe.hp>0&&G.ents.includes(foe)&&abs(foe.x-p.x)<380)return sign(foe.x-p.x)||p.face;return ref0(d)}
  drawFx=function(){drawFx0();const n=G.inbN;if(!n||!G.p||G.prac&&G.demo)return;const d=G.tick-n.at;if(d<0||d>48)return
   const p=G.p;push();ctx.globalAlpha=min(1,(48-d)/10);txt(n.t,p.x-G.cam-p.face*52,GY+p.z-p.y-150,19,'#ffd9e4',p.face>0?'right':'left',4,navy);pop()}
 }
