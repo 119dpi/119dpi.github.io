@@ -4092,7 +4092,7 @@ function title(){
  tm('epi',70,282)
  const moved=pointer.x!==tPt.x||pointer.y!==tPt.y;tPt={x:pointer.x,y:pointer.y}
  const hasSave=!!saveGet()
- if(!(LVGATE&&EPSEL.on))TMENU.forEach(([k],i)=>{const x=30+i*36,y=340+i*76
+ TMENU.forEach(([k],i)=>{const x=30+i*36,y=340+i*76
   const on=!EPSEL.on&&ui(x+40,y+14,400,62,()=>titleGo(i));if(on&&moved&&tSel!==i){tSel=i;sfx('j-step-19',.4)}
   const pr=tPress&&tPress.k===k,cur=tSel===i
   push();if(pr)move(3,2);tm(k+(cur?'1':'0'),x,y,k==='cont'&&!hasSave?.42:1);pop()})
@@ -4100,8 +4100,7 @@ function title(){
  ui(1135,14,52,62,()=>volPanel());ui(1200,14,54,62,full)
  if(muted){path([1150,34,1172,56],'#ff6b8b',3);path([1150,56,1172,34],'#ff6b8b',3)}
  demoBadge(1112,86)
- {const sub=LVGATE&&EPSEL.on&&!EPSEL.fight;prose((sub&&HS.mode==='list'?'← →  난이도     ':'')+'↑ ↓  선택     Enter  결정'+(sub?'     Esc  뒤로':''),72,690,15,'#e7ddea')
-  if(sub)ui(230,672,230,36,()=>epSelKey('Escape'))}
+ prose('↑ ↓  선택     Enter  결정',72,690,15,'#e7ddea')
  // 사용자 12-23: 오른쪽 아래엔 점수 대신 버전 (본판/테스트판 헷갈리지 않게)
  prose(TSITE?'TEST '+GAMEVER:BETAV,1240,690,14,'#d4cbe6','right')  // 본판은 'BETA V1' (사용자 12-23)
  if(INSTALL.ev)control(1030,612,210,'앱으로 설치',appInstall)
@@ -5366,10 +5365,10 @@ hurtPlayer=(f=>function(e,m){f(e,G.hard&&e.type.opus?{...m,dmg:m.dmg*DF().opAtk}
 const SHD={}
 shCfg=(f=>function(e){const c=f(e);if(!G.hard||!c)return c;const k=G.hard+e.typeKey,D=DF();return SHD[k]||(SHD[k]={...c,max:round(c.max*D.shMul),rageMax:round(c.rageMax*D.shMul),rage:D.opRage})})(shCfg)
 
-// ── 이야기 시작 메뉴 (사용자 2026-12-23): 로비 메뉴와 같은 모양의 계단식. 투명 배경, 기울인 글씨, 분홍 선택 ──
+// ── 이야기 시작 메뉴 (사용자 2026-12-23): 로비 메뉴와 같은 글꼴과 분홍 선택, 계단식. 로비 위 반투명 팝업 ──
 // 에피소드 1 / 에피소드 2(준비중) / 처음부터 다시시작 → 에피소드 1을 고르면 [노말] [하드] [헬] (← →) 과 그 난이도의 스테이지 휠 (↑ ↓, 마우스 휠)
 const HNOTE=['옥상','옥상','옥상','옥상','옥상','옥상','소지현','우나현','소지현 + 우나현','오수진']
-const WH={y:548,dy:47,dx:26,x:196,rate:15,hold:.3,rep:.075}   // 휠: 가운데 줄, 줄 간격, 계단 폭, 굴러가는 빠르기, 누르고 있을 때
+const WH={y:452,dy:58,dx:34,x:466,rate:15,hold:.3,rep:.075}   // 휠: 가운데 줄, 줄 간격, 계단 폭, 굴러가는 빠르기, 누르고 있을 때
 const tick1=()=>sfx('j-step-19',.5),hit1=()=>sfx('j-swing-jab',.45),click1=()=>beep(1250,820,.028,.07,'square')
 function chainSnd(){[0,55,95,160].forEach((d,i)=>setTimeout(()=>beep(2300+i%2*700,1900+i%2*500,.05,.035,'triangle'),d))}
 function winOpen(mode){EPSEL.on=true;EPSEL.fight=false;EPSEL.i=0;EPSEL.t=time;HS.mode=mode;HS.ask=0;HS.held=null}
@@ -5378,7 +5377,7 @@ function wheelN(){if(HS.mode==='try')return 10;let n=0;while(n<10&&contOpen(HS.d
 function wheelTo(d,roll){HS.d=d;HS.k=HS.mode==='try'?0:contNext(d);HS.wp=roll?max(0,HS.k-4):HS.k;HS.wt=time}
 function wheelBy(v){const n=wheelN(),q=clamp(HS.k+v,0,n-1);if(n&&q!==HS.k)HS.k=q}
 if(LVGATE){TMENU[0][1]=()=>winOpen('ep');TMENU[1][1]=contRun
- EPSEL.items.splice(0,EPSEL.items.length,['에피소드 1',''],['에피소드 2','준비중'],['처음부터 다시시작',''],...(TSITE?[['전투 고르기','']]:[]))
+ EPSEL.items.splice(0,EPSEL.items.length,['에피소드 1','잘못된 옥상의 진실'],['에피소드 2','준비중'],['처음부터 다시시작',''],...(TSITE?[['전투 고르기','']]:[]))
  FSEL.splice(12,0,['하드 모드','스테이지 고르기',1,'hard'],['헬 모드','스테이지 고르기',2,'hard'],['에피소드 2','오프닝부터',4,'ep2'])
  let acc=0;addEventListener('wheel',e=>{if(mode!=='title'||!EPSEL.on||EPSEL.fight)return
   acc+=e.deltaY*(e.deltaMode===1?33:1);const n=Math.trunc(acc/100);if(!n)return;acc-=n*100
@@ -5409,62 +5408,45 @@ epSelKey=(f=>function(k){if(!LVGATE)return f(k)
  if(up||dn){EPSEL.i=(EPSEL.i+(up?n-1:1))%n;tick1()}
  else if(esc){EPSEL.on=false;tick1()}
  else if(ok)epGo()})(epSelKey)
-// 로비 줄 하나: 기울인 글씨, 고른 줄은 벚꽃과 분홍 빛, 나머지는 작은 마름모
-function lobTxt(t,x,y,sz,col,align,glow){push();move(x,y);ctx.transform(1,0,-.2,1,0,0);dtxt(t,0,0,sz,col,align,glow);pop()}
-function lobMark(x,y,cur){if(cur){if(RCIMG.sakura.complete)ctx.drawImage(RCIMG.sakura,x-17,y-17,34,34)}
- else{ctx.strokeStyle='rgba(231,221,234,.6)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x,y-6);ctx.lineTo(x+6,y);ctx.lineTo(x,y+6);ctx.lineTo(x-6,y);ctx.closePath();ctx.stroke()}}
-function lobLine(x,y,w,cur){const g=ctx.createLinearGradient(x,0,x+w,0),c=cur?'255,178,202,':'231,221,234,';g.addColorStop(0,'rgba('+c+'0)');g.addColorStop(.25,'rgba('+c+(cur?.95:.28)+')');g.addColorStop(1,'rgba('+c+'0)');ctx.fillStyle=g;ctx.fillRect(x,y,w,cur?2:1)}
-function lobRow(i,t,sub,cur,dim,f,hov){const a=clamp((time-EPSEL.t-i*.035)/.16,0,1),x=30+i*36-(1-a)*34,y=340+i*76
- if(ui(x+40,y+14,400,62,f)&&HS.mv)hov()
- push();ctx.globalAlpha*=a*(dim?.45:1);lobMark(x+61,y+44,cur);lobTxt(t,x+247,y+46,37,cur?'#ffc4da':'#f4eef6','center',cur?16:0)
- if(sub){ctx.font='37px Diph';lobTxt(sub,x+247+ctx.measureText(t).width/2+22,y+50,20,cur?'#ffd0e4':'#d5ccdf','left')}
- lobLine(x+45,y+75,390,cur);pop()}
+// 로비 위 반투명 팝업 (사용자 12-23, v230 화면): 로비가 어둡게 비치고 가운데에 글자가 크게 뜬다. 줄은 계단식
+function popBack(a,t){push();ctx.globalAlpha*=a;box(0,0,W,H,'rgba(8,9,26,.8)');dtxt(t,640,HS.mode==='ep'?112:84,38,'#fff','center',14)
+ prose((HS.mode==='list'?'← →  난이도     ':'')+'↑ ↓  선택     Enter  결정     Esc  돌아가기',640,664,15,'#e7ddea','center');pop()
+ ui(640+(HS.mode==='list'?70:30),646,130,36,()=>epSelKey('Escape'))}
+function popRow(i,n,y,t,sub,cur,dim,f,hov){const a=clamp((time-EPSEL.t-i*.03)/.16,0,1),x=640+(i-(n-1)/2)*44-(1-a)*26
+ if(ui(x-240,y-38,480,sub?88:66,f)&&HS.mv)hov()
+ push();ctx.globalAlpha*=a*(dim?.42:1);dtxt(t,x,y,44,cur?'#fff':'#cfc3d6','center',cur?20:0);if(sub)dtxt(sub,x,y+42,21,cur?'#ffd0e4':'#a99fb8','center',0);pop()}
 epSelDraw=(f=>function(){if(!LVGATE||EPSEL.fight){f();return}
- HS.mv=pointer.x!==HS.px||pointer.y!==HS.py;HS.px=pointer.x;HS.py=pointer.y
+ HS.mv=pointer.x!==HS.px||pointer.y!==HS.py;HS.px=pointer.x;HS.py=pointer.y;lockImg()
  if(HS.mode!=='ep'){wheelDraw();return}
- if(HS.ask){const a=min(1,(time-EPSEL.t)/.16);push();ctx.globalAlpha*=a;lobTxt(HS.askN===2?'정말 모두 지울까요?':'처음부터 다시 시작할까요?',92,372,34,'#fff','left');prose(HS.askN===2?'지운 기록은 되돌릴 수 없어요':'솔 Lv.'+(dsGet().p?.lv||1)+'의 레벨과 기술, 깬 스테이지가 지워져요',96,416,17,'#ffd0e4');pop()
-  ;['취소',HS.askN===2?'모두 지우고 시작':'다시 시작'].forEach((t,i)=>lobRow(i+2,t,'',HS.ask===i+1,false,()=>{HS.ask=i+1;askGo()},()=>{if(HS.ask!==i+1){HS.ask=i+1;tick1()}}));return}
- EPSEL.items.forEach(([t,sub],i)=>lobRow(i,t,sub,EPSEL.i===i,i===1||i===2&&!growAny(),()=>{EPSEL.i=i;epGo()},()=>{if(EPSEL.i!==i){EPSEL.i=i;tick1()}}))})(epSelDraw)
+ if(HS.ask){popBack(1,HS.askN===2?'정말 모두 지울까요?':'처음부터 다시 시작할까요?')
+  dtxt(HS.askN===2?'지운 기록은 되돌릴 수 없어요':'솔 Lv.'+(dsGet().p?.lv||1)+'의 레벨과 기술, 깬 스테이지가 지워져요',640,178,23,'#ffd0e4','center')
+  ;['취소',HS.askN===2?'모두 지우고 시작':'다시 시작'].forEach((t,i)=>popRow(i,2,320+i*104,t,'',HS.ask===i+1,false,()=>{HS.ask=i+1;askGo()},()=>{if(HS.ask!==i+1){HS.ask=i+1;tick1()}}));return}
+ const L=EPSEL.items,n=L.length;popBack(1,'에피소드 선택')
+ L.forEach(([t,sub],i)=>popRow(i,n,(n>3?222:240)+i*(n>3?106:120),t,sub,EPSEL.i===i,i===1||i===2&&!growAny(),()=>{EPSEL.i=i;epGo()},()=>{if(EPSEL.i!==i){EPSEL.i=i;tick1()}}))})(epSelDraw)
 function wheelDraw(){
  const tr=HS.mode==='try',n=wheelN(),a=min(1,(time-EPSEL.t)/.18),dt=min(.05,time-(HS.lt??time));HS.lt=time
  if(HS.held&&time>=HS.held.t){HS.held.t=time+WH.rep;wheelBy(HS.held.v)}
  // 휠: 고른 줄로 드르르륵 굴러가고, 한 줄 지날 때마다 딸깍
  const w0=HS.wp;HS.wp+=(HS.k-HS.wp)*(1-Math.exp(-dt*WH.rate));if(abs(HS.k-HS.wp)<.004)HS.wp=HS.k
  if(round(w0)!==round(HS.wp))click1()
- push();ctx.globalAlpha*=a
- ;(tr?[HS.d]:[0,1,2]).forEach((d,i)=>{const x=150+i*176-(1-a)*30,y=366+i*13,cur=HS.d===d,lock=!tr&&!diffOpen(d),sh=cur&&time-HS.shake<.35?sin((time-HS.shake)*70)*5*(1-(time-HS.shake)/.35):0
-  if(ui(x-76,y-30,152,74,()=>{if(lock){HS.d!==d&&diffTo(d);HS.shake=time;chainSnd()}else diffTo(d)})&&HS.mv){}
+ popBack(1,'에피소드 1');push();ctx.globalAlpha*=a
+ // 난이도는 같은 높이로 한 줄 (사용자 12-23)
+ ;(tr?[HS.d]:[0,1,2]).forEach(d=>{const x=tr?640:640+(d-1)*240,y=172,cur=HS.d===d,lock=!tr&&!diffOpen(d),sh=cur&&time-HS.shake<.35?sin((time-HS.shake)*70)*5*(1-(time-HS.shake)/.35):0
+  ui(x-105,y-40,210,lock?146:80,()=>{if(lock){HS.d!==d&&diffTo(d);HS.shake=time;chainSnd()}else diffTo(d)})
   const u=HS.open&&d&&!tr?(time-EPSEL.t-.35)/.6:lock?0:1   // 처음 열릴 때: 사슬이 풀려 떨어진다
-  lobLine(x-76,y+29,152,cur)
-  if(u<1){const g=max(0,u);push();ctx.globalAlpha*=1-g*g;ctx.drawImage(chainArt(),x-80+sh,y-38+g*g*150,160,84);pop()}
-  push();if(lock)ctx.globalAlpha*=cur?1:.8;lobTxt(DIFFNM[d],x-34*(1-clamp(u,0,1)),y,cur?40:33,cur?'#ffc4da':'#f4eef6','center',cur?16:0);pop()
-  if(lock)prose('에피소드 1 클리어시 개방',x,y+58,13,cur?'#ffd0e4':'#d5ccdf','center',500)})
+  if(u<1&&LOCKIMG.naturalWidth){const g=max(0,u);push();ctx.globalAlpha*=(1-g*g)*(cur||!lock?1:.82);ctx.drawImage(LOCKIMG,x-115+sh,y-56+g*g*170,230,138);pop()}
+  dtxt(DIFFNM[d],x,y,cur?46:40,cur?'#fff':lock?'#a99fb8':'#cfc3d6','center',cur?20:0)
+  if(lock)dtxt('에피소드 1 클리어시 개방',x,y+100,17,cur?'#ffd0e4':'#a99fb8','center')})
  const o=!tr&&dsGet().d[HS.d]||{clr:{}},b=min(1,(time-HS.wt)/.14)
  for(let k=0;k<n;k++){const j=k-HS.wp,far=abs(j);if(far>2.6)continue
   const y=WH.y+j*WH.dy,x=WH.x+j*WH.dx-(1-b)*22,s=1-min(.34,far*.15),cur=k===HS.k,done=!tr&&!!o.clr[HARDORD[k]]
-  if(ui(x-60,y-22,440,44,()=>{if(HS.k===k)wheelGo();else HS.k=k})){}
-  push();ctx.globalAlpha*=b*clamp(1.25-far*.42,0,1);if(cur)lobMark(x-34,y,true)
-  lobTxt('1-'+(k+1),x,y,36*s,cur?'#ffc4da':'#f4eef6','left',cur?14:0)
-  lobTxt(tr?HNOTE[k]:done?'클리어':'진행중',x+96,y+1,28*s,cur?'#fff':done?'#d5ccdf':'#f4eef6','left',cur?8:0)
-  if(tr)prose('Lv.'+HSTAGE[HS.d][HARDORD[k]].lv,x+320,y+2,15,'#d5ccdf')
-  else if(done)for(let q=0;q<3;q++)rcptStar(x+222+q*26*s,y,9*s,q<((o.stars||{})[HARDORD[k]]||0))
-  if(cur)lobLine(x-50,y+23,400,true);pop()}
+  ui(x-20,y-27,400,54,()=>{if(HS.k===k)wheelGo();else HS.k=k})
+  push();ctx.globalAlpha*=b*clamp(1.25-far*.42,0,1)
+  dtxt('1-'+(k+1),x,y,42*s,cur?'#fff':'#cfc3d6','left',cur?18:0)
+  dtxt(tr?HNOTE[k]:done?'클리어':'진행중',x+112,y+1,32*s,cur?'#ffd0e4':'#b9aec6','left',cur?8:0)
+  if(tr)dtxt('Lv.'+HSTAGE[HS.d][HARDORD[k]].lv,x+350,y+2,20,'#a99fb8')
+  else if(done)for(let q=0;q<3;q++)rcptStar(x+258+q*31*s,y,11*s,q<((o.stars||{})[HARDORD[k]]||0))
+  pop()}
  pop()}
-// 쇠사슬과 자물쇠: 단색 + 짙은 외곽선 (게임 그림체). 한 번만 그려 둔다 (160×84, 3배로)
-let CHART=null
-function chainArt(){if(CHART)return CHART;const w=160,h=84,c=document.createElement('canvas');c.width=w*3;c.height=h*3;const g=c.getContext('2d');g.scale(3,3);g.lineCap=g.lineJoin='round'
- const INK='#1b1a30',ST='#a3abc4',HI='#d3d9ea',SD='#717a98'
- const chain=(x0,y0,x1,y1)=>{const L=hypot(x1-x0,y1-y0),P=11,n=Math.round(L/P),a=Math.atan2(y1-y0,x1-x0);g.save();g.translate(x0,y0);g.rotate(a)
-  for(const odd of [0,1])for(let i=odd;i<=n;i+=2){g.save();g.translate(i*P,0)
-   if(!odd){for(const [lw,col] of [[6,INK],[3.4,ST]]){g.lineWidth=lw;g.strokeStyle=col;g.beginPath();g.roundRect(-8,-4.6,16,9.2,4.6);g.stroke()}
-    g.lineWidth=1.1;g.strokeStyle=HI;g.beginPath();g.moveTo(-4,-5.2);g.lineTo(4,-5.2);g.stroke()}
-   else{for(const [lw,col] of [[6.4,INK],[3.7,SD]]){g.lineWidth=lw;g.strokeStyle=col;g.beginPath();g.moveTo(-6,0);g.lineTo(6,0);g.stroke()}g.lineWidth=1;g.strokeStyle=HI;g.beginPath();g.moveTo(-5,-.9);g.lineTo(4,-.9);g.stroke()}
-   g.restore()}g.restore()}
- // 글씨가 읽히게 자물쇠는 오른쪽, 사슬은 글씨 위아래로 벌어진다
- chain(6,8,122,40);chain(6,76,122,44);chain(124,41,154,20);chain(124,43,154,64)
- g.translate(123,h/2+4);g.scale(.52,.52);const X=0,Y=0
- for(const [lw,col] of [[19,INK],[12,ST]]){g.lineWidth=lw;g.strokeStyle=col;g.beginPath();g.moveTo(X-19,Y-12);g.lineTo(X-19,Y-30);g.arc(X,Y-30,19,PI,0);g.lineTo(X+19,Y-12);g.stroke()}
- g.lineWidth=2.5;g.strokeStyle=HI;g.beginPath();g.arc(X,Y-30,21.5,PI*1.12,PI*1.6);g.stroke()
- g.fillStyle='#e6b980';g.strokeStyle=INK;g.lineWidth=5;g.beginPath();g.roundRect(X-37,Y-17,74,58,9);g.fill();g.save();g.clip();g.fillStyle='#c08f63';g.fillRect(X-37,Y+25,74,20);g.fillStyle='#f6d9ae';g.fillRect(X-30,Y-11,42,4);g.restore();g.stroke()
- g.fillStyle=INK;g.beginPath();g.arc(X,Y+5,7.5,0,PI*2);g.fill();g.beginPath();g.moveTo(X-3.5,Y+6);g.lineTo(X+3.5,Y+6);g.lineTo(X+6,Y+23);g.lineTo(X-6,Y+23);g.closePath();g.fill()
- return CHART=c}
+// 쇠사슬과 자물쇠: 로비 그림에 맞춘 어두운 쇠 재질 (남색 하늘과 분홍 노을이 비친다). 만든 방법: tools/lock-chain/
+const LOCKIMG=new Image();function lockImg(){if(!LOCKIMG.src)LOCKIMG.src='img/lock-chain.v1.webp'}
