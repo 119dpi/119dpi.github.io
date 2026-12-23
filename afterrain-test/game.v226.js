@@ -626,7 +626,7 @@ function inWindow(e){
  if(e.st==='mp')return mpWindow(e)
  if(e.st!=='atk'||e.ph!=='wind'||e.evaded||e.silent)return false
  let left=e.phLen-e.pt
- return left<=TUNE.counterWin&&danger(e)
+ return left<=cWin(e)&&danger(e)
 }
 function danger(e){
  let p=G.p,m=EMOVES[e.mvKey],reach=m.box[1]+(m.travel||0)+(m.lunge?m.lunge*seqLen(m.act)*.8:0)
@@ -1272,7 +1272,7 @@ const WVSPAM={gap:40,cost:8}
 function weaveSpam(p){return true&&G.tick-(p.wvLast??-999)<WVSPAM.gap&&!p.wvOk}
 function weaveMark(p,ok){p.wvN=ok?0:weaveSpam(p)?(p.wvN||0)+1:0;p.wvLast=G.tick;p.wvOk=!!ok}
 function weaveCost(p){return STAM.weave+(weaveSpam(p)?WVSPAM.cost*min(3,(p.wvN||0)+1):0)}
-function weaveTarget(){const p=G.p;return G.ents.filter(e=>inWindow(e)&&abs(e.x-p.x)<300&&abs(e.z-p.z)<TUNE.zr+30).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x))[0]||null}
+function weaveTarget(){const p=G.p;return G.ents.filter(e=>inWindow(e)&&(e.st==='mp'||abs(e.x-p.x)<300)&&abs(e.z-p.z)<TUNE.zr+30).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x))[0]||null}
 function weaveCounter(e){const p=G.p
  if(ctrRead(e)){ctrReadHit(e);return false}ctrNote(e)
 if(INPUT2&&e.type.boss&&!mbKey(e)){e.wcN=G.tick-(e.wcT??-999)<DMG.weaveRead.window?(e.wcN||0)+1:1;e.wcT=G.tick
@@ -1654,7 +1654,8 @@ function mbGuarded(e){if(MB2&&e.typeKey==='luna'&&!e.gcT&&(true||random()<MB.gua
 // 소지현: 3연타는 처음부터 끝까지 때려도 안 끊긴다(피해 절반). 마지막 킥을 피하면(헛치면) 크게 비틀거린다 → 마음껏 팰 틈
 // 우나현: 가드 중에 때리면 언제나 반격 킥. 때려서는 가드가 안 깨진다. 반격 킥을 피하면(헛치면) 가드가 풀리고 비틀거린다
 const MBP={c1:.4,ckDelay:10,ckWind:12,stagger:80,open:150}
-if(true){EMOVES.son_c1.wind=[['N9',16]];EMOVES.son_c3.wind=[['O3',20]]}  // 첫 잽(3연타! 예고)과 마지막 킥은 준비 동작을 길게: 보고 물러나거나 피할 수 있게
+// 사용자 12-23: 3연타 첫 잽의 노란 구간이 0.23초뿐이라 보고 피할 수 없었다 → 16→30틱
+if(true){EMOVES.son_c1.wind=[['N9',30]];EMOVES.son_c3.wind=[['O3',20]]}  // 첫 잽(3연타! 예고)과 마지막 킥은 준비 동작을 길게: 보고 물러나거나 피할 수 있게
 // 공략 포인트(소지현 마지막 킥, 우나현 반격 킥)는 카운터를 거듭해도 '읽혔다'가 안 된다: 이걸 피하는 게 공략이다
 function mbKey(e){return true&&e.st==='atk'&&(e.mvKey==='son_c3'||e.mvKey==='luna_ck')}
 function mbString(e){return true&&e.st==='atk'&&e.ph!=='rec'&&/^son_c[123]$/.test(e.mvKey||'')}
@@ -1679,8 +1680,11 @@ function mpStart(e,id){const p=G.p
  e.mp=Midboss.start(id,e.x,e.z,e.face,p.x,G.cam+65,G.cam+W-65);e.lastMp=id;e.approach=null;e.evaded=false;e.vx=e.vz=0;e.y=0
  setSt(e,'mp');e.t0=G.tick;sound('warn')}
 function mpStop(e){e.mp=null;e.y=0;e.evaded=false;e.cd=max(e.cd,25)}
+// 사용자 12-23 (1-7 소지현): 노란색을 보고 위빙하면 늦다 → 중간보스(소지현·우나현)는 노란 구간을 24틱(0.4초)에서 MBWIN틱으로 늘린다. 잡몹·오수진은 그대로
+const MBWIN=34
+function cWin(e){return e&&(e.typeKey==='sonnet'||e.typeKey==='luna')?MBWIN:TUNE.counterWin}
 function mpWindow(e){const m=e.mp,r=m&&Midboss.zone(m),p=G.p;if(!r||e.evaded)return false
- const left=r.t-m.t;return left>0&&left<=TUNE.counterWin&&Midboss.touches(r,{x:p.x,y:p.z,z:p.y})}
+ const left=r.t-m.t;return left>0&&left<=cWin(e)&&Midboss.touches(r,{x:p.x,y:p.z,z:p.y})}
 // 대기·걷기: 팩 midSelect (거리 맞춰 걷다가 사거리에 들어오면 기술 선택, 둘이 동시에 예고하지 않는다)
 function mpSelect(e){const p=G.p,dx=p.x-e.x,dz=p.z-e.z,range=abs(dx),skin=mpSkin(e)
  const busy=G.ents.some(b=>b!==e&&b.st==='mp'&&b.mp&&Midboss.zone(b.mp))
@@ -1717,8 +1721,8 @@ function mpDraw(e){const m=e.mp;if(!m)return;const v=Midboss.pose(m),img=MP.art[
 // → 중간보스·오수진은 노란색이 뜬 뒤(타격이 끝날 때까지)는 맞아도 기술이 끊기지 않는다 (피해 절반, '버팀'). 노란색 전에는 지금처럼 때려서 끊는다.
 // 위빙 카운터 잽, 오수진 브레이크(쉴드 깨짐) 중에는 그대로. 잡몹은 그대로
 const MBARM={dmg:.5}
-function mbLate(e){if(e.st==='mp'&&e.mp){const r=Midboss.zone(e.mp);return !!r&&r.t-e.mp.t<=TUNE.counterWin}
- return e.st==='atk'&&(e.ph==='act'||e.ph==='wind'&&e.phLen-e.pt<=TUNE.counterWin)&&!['opus_taunt','opus_evade','opus_roll'].includes(e.mvKey)}
+function mbLate(e){if(e.st==='mp'&&e.mp){const r=Midboss.zone(e.mp);return !!r&&r.t-e.mp.t<=cWin(e)}
+ return e.st==='atk'&&(e.ph==='act'||e.ph==='wind'&&e.phLen-e.pt<=cWin(e))&&!['opus_taunt','opus_evade','opus_roll'].includes(e.mvKey)}
 function mbArmor(e,key){const p=G.p;if(e.hp<=0||e.dummy)return false
  if(typeof mbString==='function'&&(mbString(e)||true&&e.st==='atk'&&e.ph!=='rec'&&e.mvKey==='luna_ck'))return true  // 공략 패턴: 끝까지 나가야 헛침 → 비틀
  if(p.wcJab)return false
@@ -2257,7 +2261,7 @@ const ceil=Math.ceil
 
 function ctrGauge(e,win){
  // 바닥 원: 바깥 원이 안쪽 원까지 줄어들면 카운터 타이밍 (안쪽 원이 금색으로 빛남). 먼 거리 공격은 바닥에 공격 직선
- const sx=e.x-G.cam,sy=GY+e.z,m=EMOVES[e.mvKey],start=max(1,e.phLen-TUNE.counterWin),u=clamp(e.pt/start,0,1),R1=50,R0=118,r=R0+(R1-R0)*u
+ const sx=e.x-G.cam,sy=GY+e.z,m=EMOVES[e.mvKey],start=max(1,e.phLen-cWin(e)),u=clamp(e.pt/start,0,1),R1=50,R0=118,r=R0+(R1-R0)*u
  const far=m&&((m.travel||0)>90||(m.lunge||0)>6)
  if(far){const len=(m.box[1]+(m.travel||0)+(m.lunge?m.lunge*seqLen(m.act)*.8:0)),x1=sx+e.face*len
   push();ctx.globalAlpha=win?.75:.45;const g=ctx.createLinearGradient(sx,0,x1,0);g.addColorStop(0,'#ff8fae00');g.addColorStop(.25,win?'#ffd25a':'#ff9fb8');g.addColorStop(1,win?'#ffd25a':'#ff9fb8')
@@ -2342,6 +2346,8 @@ function h2sol(c){const p=G.p,r=clamp(p.hp/p.max,0,1),lag=clamp((G.h2lag??p.hp)/
  if(F.complete&&F.naturalWidth)c.drawImage(F,(st+hit)*224,0,224,224,-1,-1,121,121);if(eyeRedOn(G.p)){const e=eyeR('face');if(e.complete&&e.naturalWidth)c.drawImage(e,(st+hit)*224,0,224,224,-1,-1,121,121)} /* 사용자 2026-12-22: 왼쪽·위가 반듯하게 잘린 그림이니 화면 모서리에 딱 붙인다 (-1: 반 픽셀 겹쳐 그리기 틈 방지) */
  const L=100,Hy=18,Sy=48,sf=G.tick-(G.stamFail??-99)<40&&(G.tick>>2)%2
  const hpP=h2bar(c,[[L,Hy],[L+320,Hy],[L+314,Hy+22],[L+6,Hy+22]],7,H2.glass,L+3,Hy,22,6,[[L+3+317*lag,H2.lag],[L+3+317*r,r<.3?H2.hpLow:H2.hp]])
+ // 맷집단련 쉴드 (사용자 12-23: 내 캐릭에도 보스처럼 유리 쉴드): 바 전체를 덮는 유리, 깎일수록 금이 가고, 깨지면 조각
+ if(p.shield>0)h2glass(c,L+3,Hy,317,22,clamp(p.shield/max(1,p.shield0||p.shield),0,1),5);else if(p.shB!=null)h2shards(c,L+160,Hy,317,22,G.tick-p.shB)
  // 사용자 2026-12-23: 30% 이하면 체력바 테두리가 붉게 천천히 깜빡인다 (번지는 빛 없이 테두리 선만)
  // 사용자 2026-12-23 (다음 안): 테두리 대신 깎여 비어 있는 반투명 배경이 붉게 점멸. H2.lowHp='line'이면 예전 테두리 방식
  if(TESTB&&r<=.3&&p.hp>0){const a=.5+.5*sin(G.tick*.11)
@@ -4553,13 +4559,13 @@ function supFor(btn){if(!willOn()||sk('sup')<2||!SUPMV[btn])return null;return S
 function supBegin(k){const p=G.p,m=MOVES['c_'+k];const tot=SKILL.sup[sk('sup')-1];p.willSup={per:tot/max(1,(m.kfh||m.hits||[]).length),tot,mv:'c_'+k};willEnd()}
 
 // ── 맷집단련 쉴드 ──
-function toughBegin(p){p.shield=sk('tough')?round(p.max*SKILL.tough[sk('tough')-1]):0}
-function toughAbsorb(p,d){if(!p.shield||d<=0)return d;const a=min(p.shield,d);p.shield-=a;if(!p.shield)fxTag(p,'쉴드 깨짐','#a9d6df');return d-a}
+function toughBegin(p){p.shield=p.shield0=sk('tough')?round(p.max*SKILL.tough[sk('tough')-1]):0;p.shB=null}
+function toughAbsorb(p,d){if(!p.shield||d<=0)return d;const a=min(p.shield,d);p.shield-=a;if(!p.shield){fxTag(p,'쉴드 깨짐','#a9d6df');p.shB=G.tick}return d-a}
 
 // ── 구 (화면 아래 가운데) + 불길 ──
 function willHud(c){const p=G.p;if(!sk('will')||!p)return
  if(TESTB){ctx.save();ctx.setTransform(1,0,0,1,0,0);willBar(ctx,p);ctx.restore()}else{willOrb(c,p);if(p.will){willFlames(c,100,10,330,1);willFlames(c,100,40,230,.6)}}
- if(p.shield>0)h2txt(c,'쉴드 '+ceil(p.shield),430,36,13,H2.N,'#bfe6ee','left',4)}
+}  // 쉴드 숫자 글자는 뺐다: 솔 체력바 위 유리로 보인다 (hud2.js h2sol)
 // 테스트판 (사용자 12-23): 구 대신 화면 아래 끝에서 끝까지 긴 바 한 줄. 차오름 → 가득 차면 이글이글(터지기 직전) → Shift로 펑 →
 // 켜진 동안 바가 쭈욱 줄어드는 것으로 남은 시간, 화면 좌우 가장자리에 불씨. 숫자·글씨 없음. 바 결은 체력바와 같게 (단색 + 어두운 테두리). 체력바 불길은 뺐다
 const WBAR={x:44,y:694,w:1192,h:11}
