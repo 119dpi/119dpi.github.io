@@ -1381,7 +1381,7 @@ function cmdFor(btn,ctx){
  const h=cmdHist(),p=G.p,end=x=>cmdEnd(h,x)
  let k=null;G.cmdFace=null;G.supNow=0
  // 불굴의 의지 중 ↓←↓→ + Z/X = 필살기가 먼저 (겹치는 ↓→ 기술보다). 꺼져 있으면 원래 기술
- if(LVGATE&&willOn()&&sk('sup')&&(btn==='Z'||btn==='X')&&end('DBDF')){const s=supFor(btn);if(!s)return null;G.supNow=1;return s}
+ if(LVGATE&&willOn()&&sk('sup')>=2&&(btn==='Z'||btn==='X')&&end('DBDF')){const s=supFor(btn);if(!s)return null;G.supNow=1;return s}
  if(LVGATE&&G.prac&&(btn==='Z'||btn==='X')&&end('DBDF'))return pracSup()  // 연습에서는 불굴 없이도 필살기
  if(btn==='ZX')k=!LVGATE&&end('DFDF')?'rain':null  // 테스트판: 비 가르기 뺌 (사용자: 쓸 일 없음). 동작은 남겨 둔다
  else if(btn==='A')k='bob'
@@ -4517,14 +4517,16 @@ const SKILL={
  weak:[.02,.04,.06,.09,.12],                  // 약점공격: 치명타 확률 +
  eye:[.05,.09,.13,.17,.20],                   // 동체시력: 가드 확률
  shItem:[.02,.04,.06,.08,.10],shExp:[.05,.10,.15,.20,.25], // 셔틀의유산: 회복아이템 확률 +, 보너스·다시 깨기 경험치 +
- cost:[1,1,2,2,3],need:[2,3,5,7,9]}
+ cost:[1,1,2,2,3],need:[2,3,5,7,9],
+ // 배우는 레벨 (코디네이터 제안 12-23, 사용자 답 전): 불굴의 의지 Lv4부터, 폭우연타 Lv7(1단계) · 진 폭우연타 Lv10(2단계), 그 위 단계는 에피소드 2 몫. 패시브는 need 그대로
+ needBy:{will:[4,5,7,9,11],sup:[7,10,12,14,16]}}
 // 필살기 이름 (사용자 12-23: 일반 = 폭우 연타, 불굴 중 = '극 폭우연타' 또는 '진 폭우연타', 아직 하나로 안 정함 → 임시 '진 폭우연타')
 const SUPNM='진 폭우연타',STORMN=.6  // STORMN: 테스트판 일반 폭우 연타 위력 (진 폭우연타보다 약하게)
-const SHOP=[['will','불굴의 의지','액티브'],['sup',SUPNM,'액티브'],['tough','맷집단련','패시브'],['weak','약점공격','패시브'],['eye','동체시력','패시브'],['shut','셔틀의유산','패시브']]
+const SHOP=[['will','불굴의 의지','액티브'],['sup','폭우연타','액티브'],['tough','맷집단련','패시브'],['weak','약점공격','패시브'],['eye','동체시력','패시브'],['shut','셔틀의유산','패시브']]
 function sk(k){const p=G.p;return LVGATE&&!G.prac&&p&&p.shop?p.shop[k]||0:0}
 function skDesc(k,t){if(!t)return '배우지 않음';const i=t-1,P=x=>round(x*100)+'%'
  return {will:()=>{const w=SKILL.will[i];return w[0]+'초 · 넘어지지 않음 · 공이속 +'+P(w[2])+' · 치명타 +'+P(w[3])+' · 받는 피해 +'+P(w[1])},
-  sup:()=>'↓←↓→ + 펀치 또는 킥 · 평소 폭우 연타, 불굴 중 '+SUPNM+' · 피해 '+SKILL.sup[i],
+  sup:()=>t<2?'폭우연타 · 10초마다 · 남은 기력만큼 피해 증가':SUPNM+' · 불굴 중 · 피해 '+SKILL.sup[i],
   tough:()=>'스테이지마다 한 번, 최대 체력의 '+P(SKILL.tough[i])+' 쉴드',weak:()=>'치명타 확률 +'+P(SKILL.weak[i]),
   eye:()=>'앞에서 오는 공격을 '+P(SKILL.eye[i])+' 확률로 가드',shut:()=>'회복아이템 +'+P(SKILL.shItem[i])+' · 보너스 경험치 +'+P(SKILL.shExp[i])+(t>=5?' · 아이템 3개까지':'')}[k]()}
 
@@ -4544,7 +4546,7 @@ function willTick(){const p=G.p;if(TESTB&&p&&p.awk>=60)eyeRLoad();if(!p||!p.will
 // 필살기: 불굴의 의지가 켜져 있을 때만 ↓←↓→ + Z 또는 X. 사용자: 주먹·킥을 섞은 필살기 하나 → Z와 X 모두 같은 기술
 // 동작은 src/kfin.js 의 c_gale (제자리 난타 → 공중 뒤돌려차기 → 공중 내려찍기). 타격별 피해는 거기서 SKILL.sup 총합을 나눠 준다
 const SUPMV={Z:'gale',X:'gale'}
-function supFor(btn){if(!willOn()||!sk('sup')||!SUPMV[btn])return null;return SUPMV[btn]}
+function supFor(btn){if(!willOn()||sk('sup')<2||!SUPMV[btn])return null;return SUPMV[btn]}  // 진 폭우연타는 2단계부터
 function supBegin(k){const p=G.p,m=MOVES['c_'+k];const tot=SKILL.sup[sk('sup')-1];p.willSup={per:tot/max(1,(m.kfh||m.hits||[]).length),tot,mv:'c_'+k};willEnd()}
 
 // ── 맷집단련 쉴드 ──
@@ -4637,7 +4639,7 @@ function willFlames(c,x0,y0,w,s){const t=G.tick;c.save();c.globalCompositeOperat
 // ── 상점 (정산 뒤, 포인트가 있으면) ──
 function shopOn(){return !!G.shop}
 function shopOpen(){G.shop={sel:0,t:0}}
-function shopCan(k){const p=G.p,t=p.shop[k]||0;if(t>=5)return '최고 단계';if(k==='sup'&&!(p.shop.will>0))return '불굴의 의지 1단계 먼저';if(p.lv<SKILL.need[t])return 'Lv.'+SKILL.need[t]+' 필요';if(p.pts<SKILL.cost[t])return '포인트 '+SKILL.cost[t]+' 필요';return ''}
+function shopCan(k){const p=G.p,t=p.shop[k]||0;if(t>=5)return '최고 단계';if(k==='sup'&&!(p.shop.will>0))return '불굴의 의지 1단계 먼저';const nd=(SKILL.needBy[k]||SKILL.need)[t];if(p.lv<nd)return 'Lv.'+nd+' 필요';if(p.pts<SKILL.cost[t])return '포인트 '+SKILL.cost[t]+' 필요';return ''}
 function shopBuy(k){const p=G.p;if(shopCan(k)){beep(240,180,.08,.05);return}const t=p.shop[k]||0;p.pts-=SKILL.cost[t];p.shop[k]=t+1;sfx('levelup',.5)}
 function shopRefund(k){const p=G.p,t=p.shop[k]||0;if(!t)return;if(k==='will'&&t===1&&p.shop.sup){beep(240,180,.08,.05);return}p.shop[k]=t-1;p.pts+=SKILL.cost[t-1];beep(520,400,.08,.05)}
 function shopKey(k){const S=G.shop,n=SHOP.length+1
@@ -4650,13 +4652,19 @@ function shopClose(){G.shop=null;sound('ok');const p=G.p;G.exitOK=true;G.go=0;se
 function shopDraw(){const S=G.shop;if(!S)return;S.t++;const p=G.p,k=min(1,S.t/9),w=820,h=560,x=round((W-w)/2),y=round((720-h)/2+(1-k)*16),hd=56,ft=60
  ctx.save();ctx.globalAlpha=k;ctx.fillStyle='rgba(9,14,33,.36)';ctx.fillRect(0,0,W,720)
  rcptPanel(x,y,w,h);rcptHead(x,y,w,hd,'상점','Training','포인트 '+p.pts+'   ·   Lv.'+p.lv)
- SHOP.forEach(([id,nm,kind],i)=>{const yy=y+hd+26+i*66,on=S.sel===i,t=p.shop[id]||0,why=shopCan(id)
-  if(ui(x+20,yy-8,w-40,60,()=>{if(S.sel===i)shopBuy(id);S.sel=i}))S.sel=i
-  if(on){ctx.fillStyle='rgba(255,178,202,.12)';ctx.fillRect(x+20,yy-8,w-40,60);ctx.fillStyle=RCS.pink;ctx.fillRect(x+20,yy-8,3,60)}
-  prose(nm,x+40,yy+10,19,RCS.head,'left',700);prose(kind,x+40,yy+34,12,RCS.muted,'left',500)
-  for(let j=0;j<5;j++){ctx.fillStyle=j<t?RCS.pink:RCS.track;ctx.beginPath();ctx.roundRect(x+190+j*26,yy+2,20,12,3);ctx.fill()}
-  prose(skDesc(id,max(1,t)),x+190,yy+34,13,t?RCS.txt:RCS.muted,'left',500)
-  prose(why||('다음 단계  '+SKILL.cost[t]+'P'),x+w-40,yy+10,13,why?RCS.muted:RCS.pink,'right',600)})
+  // 액티브(직접 쓰는 기술: 키·커맨드를 함께) / 패시브(배우면 늘 적용) 두 묶음 (사용자 12-23: 구분이 필요)
+  const gy=[y+hd+30,y+hd+30+2*62+30],rowY=i=>i<2?gy[0]+24+i*62:gy[1]+24+(i-2)*62
+  prose('액티브',x+40,gy[0],14,RCS.pink,'left',700);ctx.fillStyle=RCS.line;ctx.fillRect(x+100,gy[0],w-140,1)
+  prose('패시브',x+40,gy[1],14,RCS.muted,'left',700);ctx.fillStyle=RCS.line;ctx.fillRect(x+100,gy[1],w-140,1)
+  SHOP.forEach(([id,nm,kind],i)=>{const yy=rowY(i),on=S.sel===i,t=p.shop[id]||0,why=shopCan(id),act=kind==='액티브'
+   if(ui(x+20,yy-8,w-40,54,()=>{if(S.sel===i)shopBuy(id);S.sel=i}))S.sel=i
+   if(on){ctx.fillStyle='rgba(255,178,202,.12)';ctx.fillRect(x+20,yy-8,w-40,54);ctx.fillStyle=RCS.pink;ctx.fillRect(x+20,yy-8,3,54)}
+   prose(id==='sup'&&t>=2?SUPNM:nm,x+40,yy+10,19,RCS.head,'left',700)
+   if(act)prose(KDs(id==='will'?'Shift':'↓←↓→ Z/X'),x+40,yy+33,12,RCS.pink,'left',700)
+   else prose('늘 적용',x+40,yy+33,12,RCS.muted,'left',500)
+   for(let j=0;j<5;j++){ctx.fillStyle=j<t?(act?RCS.pink:'#9fd0de'):RCS.track;ctx.beginPath();ctx.roundRect(x+200+j*26,yy+2,20,12,3);ctx.fill()}
+   prose(skDesc(id,max(1,t)),x+200,yy+33,13,t?RCS.txt:RCS.muted,'left',500)
+   prose(why||('다음 단계  '+SKILL.cost[t]+'P'),x+w-40,yy+10,13,why?RCS.muted:RCS.pink,'right',600)})
  const fy=y+h-ft;ctx.fillStyle=RCS.line;ctx.fillRect(x+1,fy,w-2,1)
  prose(KDs('↑ ↓ 고르기   Z 올리기   X 되돌리기   (별 3개를 처음 받으면 포인트 +1)'),x+34,fy+ft/2,14,RCS.muted,'left',500)
  const bw=126,bh=40,bx=x+w-34-bw,bt=fy+(ft-bh)/2;ui(bx,bt,bw,bh,shopClose);rcptBtn(bx,bt,bw,bh,'계속  >>',true,S.sel===SHOP.length)
