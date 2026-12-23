@@ -4245,6 +4245,17 @@ function clKey(k){const L=tabList(clTab)
  return false}
 function clArrow(x,y,d,r,col){const v=CL_DIR[d];push();ctx.translate(x,y);ctx.rotate(Math.atan2(v[1],v[0]));ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(r,0);ctx.lineTo(-r*.2,-r*.75);ctx.lineTo(-r*.2,-r*.28);ctx.lineTo(-r,-r*.28);ctx.lineTo(-r,r*.28);ctx.lineTo(-r*.2,r*.28);ctx.lineTo(-r*.2,r*.75);ctx.closePath();ctx.fill();pop()}
 function clBtn(x,y,r,l,on){l=KD(l);push();ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=on?'#ff8fb8':'#1d2038e0';if(on){ctx.shadowColor='#ff5c9a';ctx.shadowBlur=24}ctx.fill();ctx.shadowBlur=0;ctx.lineWidth=2;ctx.strokeStyle=on?'#ffe1ec':'#8d88b0';ctx.stroke();pop();txt(l,x,y+1,r*(l.length>2?.42:.9),on?'#2a1030':'#f3eefc','center')}
+// 조이스틱 손잡이 위치: 이웃 방향(↓→ 등)은 테두리를 따라 호를 그리며 굴리고, 같은 방향 반복·반대 방향·버튼만은 가운데를 거친다
+function clKnob(ev,tt,STEP){const TR=8,i=floor(tt/STEP),u=tt-i*STEP
+ const A=j=>{const e=ev[j];if(!e||e.gap||!e.d)return null;const v=CL_DIR[e.d];return Math.atan2(v[1],v[0])}
+ const es=x=>x<.5?2*x*x:1-2*(1-x)*(1-x),P=(a,r)=>({x:Math.cos(a)*r,y:Math.sin(a)*r})
+ if(i>=ev.length){const a=A(ev.length-1),w=tt-ev.length*STEP;return a==null?{x:0,y:0}:P(a,1-es(Math.min(1,w/TR)))}
+ const a=A(i),p=A(i-1),s=es(Math.min(1,u/TR))
+ if(a==null)return p==null?{x:0,y:0}:P(p,1-s)
+ if(p==null)return P(a,s)
+ let d=a-p;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI
+ if(Math.abs(Math.abs(d)-Math.PI/2)<.01)return P(p+d*s,1)
+ return s<.5?P(p,1-s*2):P(a,s*2-1)}
 function comboList(){
  dimLeft();const now=performance.now(),c=clCur(),tec=trLv('tec'),cap=CMD_CAP[tec-1]
  dtxt('기술 · 콤보 리스트',80,62,40,'#fff','left',14)
@@ -4278,8 +4289,7 @@ function comboList(){
  const jx=px+150,jy=440,R=78
  push();ctx.beginPath();ctx.arc(jx,jy,R,0,7);ctx.fillStyle='#0b0c1ec0';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#6e6990';ctx.stroke()
  ctx.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4+Math.PI/8;ctx.lineTo(jx+Math.cos(a)*R*.72,jy+Math.sin(a)*R*.72)}ctx.closePath();ctx.strokeStyle='#3c3a5c';ctx.stroke();pop()
- const e=ev[cur],held=e&&!e.gap&&e.d&&(tt%STEP)<STEP-3,tv=held?CL_DIR[e.d]:[0,0]
-const k=comboList.k=comboList.k||{x:0,y:0};k.x+=(tv[0]-k.x)*.35;k.y+=(tv[1]-k.y)*.35
+ const e=ev[cur],held=e&&!e.gap&&e.d,k=clKnob(ev,tt,STEP)
  const kx=jx+k.x*R*.55,ky=jy+k.y*R*.55
  push();ctx.strokeStyle='#ffb5ce80';ctx.lineWidth=10;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(jx,jy);ctx.lineTo(kx,ky);ctx.stroke()
  ctx.beginPath();ctx.arc(kx,ky,30,0,7);const g=ctx.createRadialGradient(kx-8,ky-10,4,kx,ky,30);g.addColorStop(0,held?'#ffd8e8':'#e8e4f4');g.addColorStop(1,held?'#ff6fa6':'#7f7aa0');ctx.fillStyle=g;if(held){ctx.shadowColor='#ff5c9a';ctx.shadowBlur=26}ctx.fill();pop()
@@ -4935,3 +4945,66 @@ function kfDebris(){const q=G.quake;if(!q)return;const d=G.tick-q.t;if(d>58||d<0
  for(let i=0;i<22;i++){const s=q.seed+i*7+400,vx=(frand(s)-.5)*11,vy=6+frand(s+1)*10,y=vy*d-.42*d*d;if(y<0&&d>4)continue;const w=3+frand(s+2)*7,r=d*(frand(s+3)-.5)*.5
   push();move(vx*d,-y+frand(s+4)*10);rot(r);ctx.globalAlpha=1;ctx.fillStyle=i%3?'#4b4260':'#7d7294';ctx.strokeStyle='#1c1730';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-w,-w*.4);ctx.lineTo(w*.3,-w*.8);ctx.lineTo(w,w*.2);ctx.lineTo(-w*.2,w*.7);ctx.closePath();ctx.fill();ctx.stroke();pop()}
  pop()}
+// ── 커맨드 이어 치기 입력 기억 (테스트판) ──
+// 사용자: "커멘드 연속으로 이어갈때 씹히는경우가 종종 있어"
+// 예전: 버튼을 0.27초(16틱)만 기억하고 커맨드는 나가는 순간에 다시 읽었다 → 앞 기술이 맞기 전에 지워지거나, 다음 기술 방향키가 섞여 다른 기술이 나갔다
+// 지금: 공격 중 버튼을 누른 순간 커맨드를 확정하고, 앞 기술이 맞아 연결이 열릴 때까지 순서대로 최대 2개 기억한다
+// hold: 연결을 기다리는 상한, late: 앞 기술이 끝난 뒤(헛침) 단독으로 내보내는 상한 — 너무 늦게 튀어나오지 않게
+const INBUF={hold:40,late:32,max:2,order:3,dodge:8}
+if(TESTB){
+ const Q=[],SNAP={},LOCKX={k:null}
+ const cmdFor0=cmdFor,gameKey0=gameKey,cmdCancel0=cmdCancel,ground0=groundActions,upd0=updPlayer,drawFx0=drawFx
+ // 확정만 하고 상태는 건드리지 않는 판독. any = 레벨 잠금을 무시하고 무슨 커맨드였는지만 본다
+ const read=(b,any)=>{const f0=G.cmdFace,s0=G.supNow,lv0=cmdLv;if(any)cmdLv=()=>true
+  let r;try{r={k:cmdFor0(b,{near:false,hold:false,still:false}),f:G.cmdFace,s:G.supNow}}finally{cmdLv=lv0;G.cmdFace=f0;G.supNow=s0}return r}
+ const nameOf=k=>MOVES['c_'+k]?.kr||''
+ // 막힌 이유: 솔 곁에 작게 한 줄. 연타해도 쌓이지 않는다
+ const note=t=>{const n=G.inbN;if(n&&G.tick>=n.at&&(G.tick-n.at<50||n.t===t&&G.tick-n.at<150))return;G.inbN={t,at:G.tick}}
+ const why=k=>{const s=G.p.str,f='c_'+k;if(k===MOVES[G.p.mv]?.cmd||s&&s.used.has(f))return '이미 쓴 기술'
+  if(gateOn())return linkCap()?'연결은 '+linkCap()+'번까지':'연결은 Lv'+ULV.link1+'부터';return '더 못 이어요'}
+ const drop=q=>{if(q.why)note(q.why);else if(G.p.st==='atk'&&!G.p.hitAny)note('빗나감')}
+ const clean=()=>{const p=G.p
+  if(['hurt','fall','down','getup'].includes(p.st)||mode!=='game'){Q.length=0;return}
+  while(Q.length&&(G.tick<Q[0].t||G.tick-Q[0].t>(Q[0].why?TUNE.buffer:INBUF.hold)))drop(Q.shift())}
+ // 기술이 나갈 때 입력 기록을 비우는데, 그 뒤에 이미 넣기 시작한 방향키(다음 커맨드·회피)는 남긴다
+ const fire=(q,link)=>{const h=(G.dh||[]).filter(e=>e.t>=q.t),t=tapInfo,d=dodgeReq;G.cmdFace=q.f;G.supNow=q.s;const r=cStart(q.k,link);if(!r)G.supNow=0;G.dh=h;tapInfo=t;dodgeReq=d;return r}
+ gameKey=function(code){
+  gameKey0(code)
+  if(code==='KeyA'||code==='KeyC'){Q.length=0;return}
+  if(code!=='KeyZ'&&code!=='KeyX')return
+  delete SNAP[code]
+  // Z+X 동시 입력이면 방금 확정한 한쪽은 취소
+  if(specialReq===G.tick){while(Q.length&&G.tick-Q[Q.length-1].t<=6)Q.pop();return}
+  const p=G.p;if(!p||pressAt[code]!==G.tick)return
+  const b=code.slice(3),m=MOVES[p.mv],r=read(b)
+  if(!r.k&&gateOn()&&['idle','walk','atk','brake','land'].includes(p.st)){const h=cmdHist(),l=read(b,true).k
+   if(l&&l!=='jabstep'&&!cmdLv(l)&&h.length&&G.tick-h[h.length-1].t<=12&&!MOVES['c_'+l].sp)note(nameOf(l)+' Lv'+(ULVC[l]??ULV.cmd)+'부터')}
+  if(p.st!=='atk'||!m||m.cmd==='bob'||m.sp)return
+  if(!r.k){SNAP[code]=G.tick;return}
+  delete pressAt[code];Q.push({...r,t:G.tick});if(Q.length>INBUF.max)drop(Q.shift())
+  tapInfo=null;dodgeReq=null;G.sidePend=null;G.dh=[]
+ }
+ // 그냥 Z·X 로 누른 것은 뒤에 넣은 방향키 때문에 커맨드로 바뀌지 않는다 (버튼이 방향보다 살짝 빨랐던 3틱까지는 커맨드로 봐 준다)
+ cmdFor=function(b,x){const t=SNAP['Key'+b];if(t!==undefined&&pressAt['Key'+b]===t&&G.tick-t>(x.still?6:INBUF.order)){G.cmdFace=null;G.supNow=0;return null}return cmdFor0(b,x)}
+ cmdCancel=function(p){
+  clean();if(!Q.length)return cmdCancel0(p)
+  if(!p.hitAny||p.t<(p.lastHitT||0)+2)return false
+  while(Q.length){const q=Q[0];if(q.s&&!willOn()){Q.shift();continue}
+   G.supNow=q.s;const ok=q.k!==MOVES[p.mv].cmd&&strCan('c_'+q.k);G.supNow=0
+   if(ok){Q.shift();return fire(q,true)}
+   // 규칙으로 막힘: 뒤에 다른 기술이 있으면 넘기고, 없으면 잠깐 두었다가 앞 기술이 끝나면 단독으로 나간다
+   q.why=why(q.k);if(Q.length<2)return false;drop(Q.shift())}
+  return false}
+ groundActions=function(ix){
+  clean();if(dodgeReq&&G.p.cd<=0)Q.length=0
+  while(Q.length){const q=Q.shift();if(G.tick-q.t<=INBUF.late&&(!q.s||willOn()))return fire(q,false);drop(q)}
+  return ground0(ix)}
+ updPlayer=function(){
+  clean()
+  // 기억해 둔 기술이 있을 때 →→ 는 다음 커맨드의 앞부분일 수 있어 8틱 기다린다. ←← 처럼 빠지는 입력은 언제나 바로 회피가 우선
+  const d=dodgeReq;if(Q.length&&d&&!d.side&&G.p.st==='atk'){if(d.x&&d.x===cmdRef(G.p.face)&&G.tick-d.t<INBUF.dodge){dodgeReq=null;upd0();if(!dodgeReq&&Q.length)dodgeReq=d;return}Q.length=0}
+  upd0()
+ }
+ drawFx=function(){drawFx0();const n=G.inbN;if(!n||!G.p||G.prac&&G.demo)return;const d=G.tick-n.at;if(d<0||d>48)return
+  const p=G.p;push();ctx.globalAlpha=min(1,(48-d)/10);txt(n.t,p.x-G.cam-p.face*52,GY+p.z-p.y-150,19,'#ffd9e4',p.face>0?'right':'left',4,navy);pop()}
+}
