@@ -709,8 +709,7 @@ function updPlayer(){
   if(took('KeyC')){setSt(p,'pre');p.running=true;break}
   if(ix!==p.runDir){setSt(p,'brake');p.bk='brake';break}
   p.vx=p.runDir*TUNE.runX*fast;p.vz=iz*TUNE.walkZ*.7;trail(p,animFrame('sol','run',p.t),'sol','sol')
-  // 달리기: 젖은 바닥 발걸음 물보라 + 가벼운 속도선
-  if(p.t%12===4){fxSplash(p.x-p.face*10,p.z,.42,-p.face);sfx('step',.25)}
+  // 달리기: 가벼운 속도선 (발밑 물보라와 발소리는 wet.js 가 발 닿는 그림에 맞춰 낸다)
   if(p.t===1)fxDashLines(p,.3,20);else if(p.t%10===0)fxDashLines(p,.22,9)
   break}
  case 'brake':{
@@ -1217,7 +1216,7 @@ lobbyMusic(mode==='title'||mode==='help'&&returnMode==='title')
  if(mode==='story'||mode==='up'){quiet();return}
  if(mode!=='game')return
  music()
- updFx();updCam()
+ wetTick();updFx();updCam()
  if(G.kc)G.camY=0;else if(G.p){let ty=clamp((G.p.y-70)*.6,0,130);G.camY=(G.camY||0)+(ty-(G.camY||0))*.12}
  if(G.sayT>0)G.sayT--;if(G.rankPop>0)G.rankPop=max(0,G.rankPop-.05);if(G.lastFoeT>0)G.lastFoeT--
  if(G.intro>0){G.intro--;if(G.intro>40)return}
@@ -2065,7 +2064,7 @@ function world(){
  else drawBG()
  // 예시처럼 배경을 가라앉혀 효과가 돋보이게 + 바닥 빗방울 파문
  box(-BGM,-H,W+BGM*2,H*3,`rgba(14,16,40,${(G.dim??.06).toFixed(3)})`)
- drawRipples()
+ drawRipples();for(const f of G.fx)if(f.k==='wet')drawWetRing(f)
  let p=G.p,list=[p,...G.ents].filter(o=>o.st!=='kc'&&!(o.dr&&(o.dr.hide||o.z<-5))).sort((a,b)=>a.z-b.z||(a===p?1:-1))
  for(let o of list)if(!(o.st==='dead'&&o.t%6<3))shadow(o)
  // 바닥 가이드는 그림자와 같이 먼저 깐다 (캐릭터 발을 덮지 않게)
@@ -2137,7 +2136,7 @@ function world(){
 }
 function drawFx(){
  drawArc()
- for(let f of G.fx){if(f.k==='impact')drawImpact(f);else if(f.k==='zap')drawZap(f);else if(f.k==='flame')drawFlame(f);else if(f.k==='ember')drawEmber(f);else if(f.k==='splash')drawSplash(f);else if(f.k==='dashl')drawDashLines(f);else if(f.k==='tag'){const u=1-f.t/f.T;push();ctx.globalAlpha=min(1,(1-u)*2);txt(f.txt,f.x-G.cam,GY+f.z-f.y-230-u*30,24,f.c,'center',5,navy);pop()}}
+ for(let f of G.fx){if(f.k==='impact')drawImpact(f);else if(f.k==='zap')drawZap(f);else if(f.k==='flame')drawFlame(f);else if(f.k==='ember')drawEmber(f);else if(f.k==='splash')drawSplash(f);else if(f.k==='wet')drawWet(f);else if(f.k==='dashl')drawDashLines(f);else if(f.k==='tag'){const u=1-f.t/f.T;push();ctx.globalAlpha=min(1,(1-u)*2);txt(f.txt,f.x-G.cam,GY+f.z-f.y-230-u*30,24,f.c,'center',5,navy);pop()}}
 }
 function drawDashLines(f){
  const u=1-f.t/f.T,a=sin(PI*min(1,u*1.6))*(1-u*.4),sc=FXSC,frand2=i=>frand(i+f.seed)
@@ -6099,6 +6098,7 @@ function stage() {
     ctx = U
     if (mode === 'opus') drawSofa(780 - G.cam, 352)   // 오수진 등장 장면의 소파
     for (const e of list) if (!(e.st === 'dead' && e.t % 6 < 3)) near(e.x, e.z, () => foot(e))
+    for (const f of G.fx) if (f.k === 'wet') near(f.x, f.z, () => drawWetRing(f))
     for (const e of G.ents) near(e.x, e.z, () => shAura(e))
     if (G.items && G.items.length) { const all = G.items, h = G.heartT, kf = kfFloor; G.heartT = -999; kfFloor = () => {}; try { for (const it of all) { G.items = [it]; near(it.x, it.z, itemDraw) } } finally { G.items = all; G.heartT = h; kfFloor = kf } }
     if (G.quake) at(G.quake.z, kfFloor)
@@ -6281,3 +6281,62 @@ if (touch) { const b = document.createElement('div'); b.style.cssText = 'positio
 const sync = () => { if (window.R25) R25.noBranch = use }; sync()
 window.Maehwa = { toggle: v => { use = v ?? !use; sync(); return use }, isOn: () => use }
 })()
+// ── 발밑 물 튀기기 (사용자 12-24: "걸을때 물 찰박이는거, 뛰어들때 더 튀는거") ──
+// 발이 바닥에 닿는 그림으로 넘어가는 순간에 튀긴다. 보기만 하는 효과라 판정·난수(Math.random)에는 손대지 않는다.
+// 표: 그림 → [발 위치 x(앞이 +), 세기, 튀는 쪽(앞 1 / 뒤 -1 / 양쪽 0)]
+const WETSTEP={
+ sol:{W1:[34,.42,0],W9:[32,.42,0],U2:[20,.72,-1],U10:[22,.72,-1],U6:[-50,.6,-1],U14:[-54,.6,-1],D2:[-50,1.15,-1]},
+ street:{C0:[26,.26,0],C2:[-22,.22,0]},gyaru:{C1:[24,.26,0],C3:[14,.24,0]},fox:{C0:[24,.22,0],C2:[26,.22,0]},
+ track:{C3:[-46,.28,-1],C1:[26,.26,0]},heavy:{C1:[30,.36,0],C3:[-32,.32,0]},
+ son:{N1:[-4,.28,0],N5:[-26,.5,-1],N3:[-62,.2,-1],N7:[-60,.42,-1]},luna:{N1:[-4,.28,0],N5:[-26,.5,-1],N3:[-62,.2,-1],N7:[-60,.42,-1]},
+ kendo:{m1:[14,.28,0],m5:[4,.28,0]},taekwon:{m1:[8,.28,0],m5:[6,.28,0]},riot:{m1:[24,.32,0],m5:[24,.32,0]},judo:{m1:[14,.4,0],m5:[-8,.4,0]},bag:{m1:[-2,.22,0],m5:[2,.22,0]},
+ opus:{F1:[56,.3,0],B1:[56,.3,0]}}
+let wetSeen=new WeakMap(),wetN=0
+const wetDry=()=>!!stageDef().ep2 // 에피소드2 는 실내·마른 바닥
+// 2.5D 바닥 셰이더의 웅덩이와 같은 무늬를 같은 식으로 계산한다 (0 = 젖은 타일, 1 = 웅덩이)
+const wetH=(x,y)=>{const fr=v=>v-floor(v);let a=fr(x*123.34),b=fr(y*456.21);const d=a*(a+45.32)+b*(b+45.32);a+=d;b+=d;return fr(a*b)}
+function wetVn(x,y){const i=floor(x),j=floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const a=wetH(i,j),b=wetH(i+1,j),c=wetH(i,j+1),d=wetH(i+1,j+1);return a+(b-a)*u+(c-a+(a-b-c+d)*u)*v}
+function wetPud(x,z){const s=stageDef(),X=x+(s.prac?0:s.bg?s.bg.x:0);let a=.5,n=0,p=X*.0042+3,q=z*.0125+1.7;for(let i=0;i<4;i++){n+=a*wetVn(p,q);p=p*2.03+7.1;q=q*2.03+7.1;a*=.5}n+=.05*wetVn(X*.05,z*.12);return clamp((n-.49)/.05,0,1)}
+function fxWet(x,z,s,dir=0){if(wetDry())return;const pud=wetPud(x,z),k=s*(.82+.5*pud),T=(17+13*min(1.2,k))/60;G.fx.push({k:'wet',x,z,s:k,dir,pud,t:T,T,seed:wetN=(wetN+37)%9973})}
+function wetTick(){
+ if(wetDry()||G.kc)return
+ for(const e of [G.p,...G.ents]){
+  if(!e||e.st==='kc'||e.dr)continue
+  const sol=e===G.p,was=wetSeen.get(e)||{},st=e.st;let fr=null
+  if(e.y<=0){
+   if(sol?['walk','run','dash'].includes(st):st==='walk'||st==='enter')fr=sol?animFrame('sol',st,e.t):enemyFrame(e)
+   const w=fr&&fr!==was.fr&&WETSTEP[sol?'sol':e.meta]&&WETSTEP[sol?'sol':e.meta][fr]
+   if(w){const r=!sol&&abs(e.vx)>e.type.walk*1.6 // 적이 뛰어들 때는 뒤로 더 튄다
+    fxWet(e.x+w[0]*e.face,e.z+1,min(.75,w[1]*(r?1.7:1)),r?-e.face:w[2]*e.face)
+    if(sol&&st==='walk')sfx('step',.07);else if(sol&&st==='run')sfx('step',w[1]>.7?.28:.16)}
+   if(sol&&st==='brake'&&abs(e.vx)>1.5&&e.t%3===1)fxWet(e.x+(e.bk==='dstop'?24:84)*e.face,e.z+1,.3+.05*abs(e.vx),sign(e.vx))
+   if(st!==was.st){
+    if(sol&&st==='run'&&was.st!=='dash')fxWet(e.x-34*e.face,e.z+1,1,-e.face)
+    if(sol&&st==='land')fxWet(e.x,e.z+1,1.05,0)
+    if(sol&&st==='back')fxWet(e.x+18*e.face,e.z+1,.8,e.face)
+    if(sol&&st==='side')fxWet(e.x,e.z+1,.55,0)
+    if(st==='down')fxWet(e.x,e.z+1,1.1,0)}
+  }
+  wetSeen.set(e,{st,fr})}
+}
+// 바닥에 깔리는 물결 (캐릭터 아래 층)
+function drawWetRing(f){
+ const d=(f.T-f.t)*60,u=clamp(1-f.t/f.T,0,1),a=(1-u)*(1-u)
+ ctx.save();ctx.translate(f.x-G.cam,GY+f.z);ctx.lineCap='round'
+ for(let i=0;i<(f.s>.5?2:1);i++){const r=(7+15*f.s)*(.35+.65*sqrt(clamp(u*1.15-i*.22,0,1)))*(1+.5*f.pud*u);if(u*1.15<i*.22)continue
+  ctx.globalAlpha=a*(.34+.3*f.pud)*(i?.6:1);ctx.strokeStyle='#dbe4ff';ctx.lineWidth=1.5-.6*u
+  ctx.beginPath();ctx.ellipse(0,0,r*1.6,r*.42,0,.25,2.95);ctx.stroke();ctx.beginPath();ctx.ellipse(0,0,r*1.6,r*.42,0,3.4,6);ctx.stroke()}
+ ctx.restore()
+}
+// 튀어 오르는 물방울: 자리는 나이만으로 계산해 매 장면 같은 길을 그린다
+function drawWet(f){
+ const d=(f.T-f.t)*60,s=f.s,S=f.seed,n=round(7+21*s),g=.42
+ ctx.save();ctx.translate(f.x-G.cam,GY+f.z);ctx.lineCap='round'
+ for(let i=0;i<n;i++){const a=frand(S+i*3.1),b=frand(S+i*5.7+9),c=frand(S+i*7.3+23)
+  // 셋에 하나는 바닥을 타고 낮고 멀리, 나머지는 위로 솟는다
+  const q=f.dir&&c>.16?f.dir:i%2?1:-1,low=i%3===0,vx=q*(f.dir?1.2+a*6.4:.5+a*3.6)*(.42+.72*s)*(low?1.25:.8),vy=(low?.8+b*1.3:1.8+b*3.9)*(.5+.62*s),t=d-c*2.2;if(t<0)continue
+  const y=-vy*t+.5*g*t*t,fall=-vy+g*t,z=(b-.5)*9;if(y>1.5)continue
+  const x=vx*t,v=max(.01,hypot(vx,fall)),k=min((t<5?9:5)*(.6+.4*s),.6+v*(t<5?1.5:.8))/v
+  ctx.globalAlpha=(i%4?.78:.92)*min(1,f.t*60/7);ctx.strokeStyle=i%4===0?'#e9efff':i%4===1?'#93a7e6':'#c3d1fa';ctx.lineWidth=(.8+c*1.1+.5*s)*(low?.8:1);ctx.beginPath();ctx.moveTo(x,y+z);ctx.lineTo(x-vx*k,min(y+z-fall*k,z+1));ctx.stroke()}
+ ctx.restore()
+}
