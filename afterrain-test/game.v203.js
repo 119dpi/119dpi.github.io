@@ -633,7 +633,7 @@ function trySpecial(){
  let p=G.p
  if(!specialReq||G.tick-specialReq>TUNE.buffer)return false
  specialReq=0
- if((INPUT2?(G.prac||G.tick>=(p.supCd||0)):p.sp>=100)&&cmdLv('rain')&&cmdSeq().s.endsWith('DFDF')){cStart('rain',false);return true}
+ if(!LVGATE&&(INPUT2?(G.prac||G.tick>=(p.supCd||0)):p.sp>=100)&&cmdLv('rain')&&cmdSeq().s.endsWith('DFDF')){cStart('rain',false);return true}
  // 예전 Z+X 필살기는 뺐다 (사용자: 지금은 허접하니 빼자). SP 100 기술은 커맨드 초필살(비 가르기·폭우 연타)만
  if(unl('spin')&&p.hp>TUNE.spinCost){p.hp-=TUNE.spinCost;startMove('spin');sfx('leap',.6);return true}
  return false
@@ -1375,12 +1375,13 @@ function cmdFor(btn,ctx){
  let k=null;G.cmdFace=null;G.supNow=0
  // 불굴의 의지 중 ↓←↓→ + Z/X = 필살기가 먼저 (겹치는 ↓→ 기술보다). 꺼져 있으면 원래 기술
  if(LVGATE&&willOn()&&sk('sup')&&(btn==='Z'||btn==='X')&&end('DBDF')){const s=supFor(btn);if(!s)return null;G.supNow=1;return s}
- if(btn==='ZX')k=end('DFDF')?'rain':null
+ if(btn==='ZX')k=!LVGATE&&end('DFDF')?'rain':null  // 테스트판: 비 가르기 뺌 (사용자: 쓸 일 없음). 동작은 남겨 둔다
  else if(btn==='A')k='bob'
  else if(btn==='Z')k=end('DBDF')?'storm':end('DU')?'knee':end('DF')?'rush':end('FF')?'jabstep':end('DB')?'weave':end('DD')?'inside':end('FD')?'over':
   end('B')&&ctx.still?'pull':(end('U')||keys.ArrowUp)?'upper':null
  else if(btn==='X')k=end('DB')?'sweep':end('DF')?'spin':null
  if(!k||!cmdLv(k)){G.cmdFace=null;return null}
+ if(MOVES['c_'+k].sp&&LVGATE&&!G.prac)return null  // 테스트판: 필살기는 불굴의 의지 중에만 (위에서 처리), 10초 공짜 사용 없음
  if(MOVES['c_'+k].sp&&(INPUT2?(!G.prac&&G.tick<(p.supCd||0)):p.sp<100))return null
  return k
 }
@@ -2176,7 +2177,7 @@ function hudDom(){
  if(!SHUD)SHUD=AfterRainHUD.create(document.querySelector('main'),{pause:()=>{unlock();pause()},sound:()=>{unlock();mute()},full},{spLabel:'기력',spPct:false,spReady:false,opacity:.52,demo:DEMO&&!G.prac})
  const p=G.p,bs=G.ents.filter(e=>e.type.boss&&e.hp>0)
  SHUD.update({stage:stageLab(G.stage),area:chapters[G.stage],level:p.lv,exp:min(1,p.exp/expNeed(p.lv)),hp:max(0,p.hp),max:p.max,sp:p.sp,cd:p.cd/60,canDodge:p.sp>=12,
-  score:round(G.score),paused:mode==='pause',muted:!!muted,special:G.tick<(p.supCd||0)?'초필살 '+ceil((p.supCd-G.tick)/60)+'초':'',
+  score:round(G.score),paused:mode==='pause',muted:!!muted,special:!LVGATE&&G.tick<(p.supCd||0)?'초필살 '+ceil((p.supCd-G.tick)/60)+'초':'',
   boss:bs.length?{name:bs.map(e=>e.type.name).join(' · '),hp:bs.reduce((a,e)=>a+e.hp,0),max:bs.reduce((a,e)=>a+e.maxhp,0)}:null})
  if(!NEWUI)shHud()
  SHUD.root.classList.toggle('h2',NEWUI)
@@ -2337,7 +2338,7 @@ function h2sol(c){const p=G.p,r=clamp(p.hp/p.max,0,1),lag=clamp((G.h2lag??p.hp)/
   h2txt(c,n,x0,y,16,H2.N,H2.cr,'left',3.5);h2txt(c,'%',x0+wn+1,y,11,H2.N,H2.cr,'left',3)}
  h2bar(c,[[L+2,Sy],[L+222,Sy],[L+219,Sy+10],[L+5,Sy+10]],3.5,H2.glassB,L+3.5,Sy,10,3,[[L+3.5+218*sp,sf?'#e78d9e':H2.sp]])
  h2txt(c,'솔',L+9,Sy+41,30,'Petal',H2.cr,'left',5);h2txt(c,'Lv.'+p.lv,L+50,Sy+39,17,H2.N,H2.cr,'left',4.5)  // 사용자 2026-12-23: '솔'이 '솜'처럼 보인다 (Black Han Sans는 ㄹ 틈이 메워짐) → 대화창 이름과 같은 글꼴
- if(G.tick<(p.supCd||0))h2txt(c,'초필살 '+ceil((p.supCd-G.tick)/60)+'초',L+316,Sy+38,14,H2.F,'#d9cfe6','right',4)
+ if(!LVGATE&&G.tick<(p.supCd||0))h2txt(c,'초필살 '+ceil((p.supCd-G.tick)/60)+'초',L+316,Sy+38,14,H2.F,'#d9cfe6','right',4)
  h2txt(c,String(round(G.score)),1086,42,20,H2.N,H2.cr,'right',5);h2txt(c,'SCORE',1018,40,13,H2.N,'#d9cfe6','right',4)}
 function h2bossBar(c,e,X,Y,W,Hh,r){const hp=clamp(e.hp/e.maxhp,0,1),cw=clamp((e.cw||0)/e.maxhp,0,1-hp),x0=X+3,w=W-4
  const on=typeof shOn==='function'&&shOn(e),br=on&&shBroken(e),col=e.rage?H2.rage:H2.boss
@@ -3242,6 +3243,10 @@ function pracPanel(){
 // 콤보 리스트 마우스 휠 스크롤
 function pracScroll(d){const P=G.prac;if(!P)return;P.top=clamp((P.top??0)+d,0,max(0,tabList(pracTab).length-11))}
 cv.addEventListener('wheel',e=>{if(!G.prac||mode!=='game')return;if(pointer.x<900||pointer.y<140||pointer.y>660)return;e.preventDefault();pracScroll(e.deltaY>0?2:-2)},{passive:false})
+
+// 테스트판: 비 가르기 뺌, 필살기는 불굴의 의지 중에만 (사용자 12-23)
+if(TESTB){for(let i=COMBOS.length-1;i>=0;i--)if(COMBOS[i].tg.includes('c_rain'))COMBOS.splice(i,1)
+ for(const c of COMBOS)if(c.tg.includes('c_storm'))c.note='필살기 · 불굴의 의지 중에만 (쓰면 불굴이 끝남) · 연습에서는 언제나'}
 // ── 오수진: 진입 대화 3컷(OPUS-Story) → 옥상 소파 등장(OPUS-Complete entrance) → 보스전 → 엔딩 13장(OPUS-Ending-v2) ──
 // 대화 화면은 팩 story.js frame() 그대로 (글꼴 Petal = 고운바탕 Bold), 등장은 게임 옥상 위에 팩 entrance 동작 그대로
 const OPUS_TALK=[
