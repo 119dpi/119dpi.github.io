@@ -4594,6 +4594,7 @@ const heatCol=(h,a=1)=>'rgba('+heatRGB(h).join(',')+','+a+')'
 // 테스트판 (사용자 12-23): 화면 아래 끝에서 끝까지 긴 바 한 줄. 불꽃 없이 바 자체가 달궈진 쇳덩이 — 차오를수록 달아오르고,
 // 가득 차면 밝게 숨 쉬듯 이글거리며 살짝 떨림 → Shift로 펑 → 켜진 동안 줄어들며 다시 식는다. 좌우 화면 가장자리에만 불씨. 숫자·글씨 없음
 function willBar(c,p){const B=WBAR,t=G.tick,on=!!p.will,f=on?clamp(1-p.will.t/p.will.T,0,1):clamp((p.awk||0)/100,0,1),full=f>=1&&!on
+ if(full&&G.willFullT==null)G.willFullT=t;if(!full)G.willFullT=null
  const jx=full?sin(t*1.7)*.8:0,jy=full?cos(t*2.3)*.8:0,x=B.x+jx,y=B.y+jy,r=B.h/2
  const pill=(xx,w)=>{c.beginPath();c.roundRect(xx,y,max(w,0),B.h,r)}
  const br=full?.5+.5*sin(t*.07):0,heat=full?.88+.12*br:on?.3+.62*f:.08+.72*f
@@ -4613,7 +4614,14 @@ function willBar(c,p){const B=WBAR,t=G.tick,on=!!p.will,f=on?clamp(1-p.will.t/p.
   c.fillStyle=g;c.fillRect(0,y-40*(1-u)-6,W,B.h+80*(1-u)+12)
   for(let i=0;i<40;i++){const a=frand(i*13.1)*PI,v=(6+frand(i*7.7)*14)*b,gx=cx+cos(a)*v*1.6,gy=y-sin(a)*v*.55+.18*b*b;c.fillStyle='rgba(255,'+(150+frand(i)*90|0)+',90,.9)';c.fillRect(gx,gy,3,3)}
   if(b<6){c.fillStyle='rgba(255,240,220,'+(.3*(1-b/6)).toFixed(3)+')';c.fillRect(0,0,W,720)}c.restore()}
+ if(full)willHint(c,t,B)
  if(on)willEdge(c,t)}
+// 사용자 12-23: 게이지가 꽉 차면 오른쪽 아래쯤 작은 말풍선 'SHIFT !'가 둥실둥실 (패드면 RT). 단색 + 어두운 외곽선, 번지는 빛 없음
+function willHint(c,t,B){const pad=navigator.getGamepads&&[...navigator.getGamepads()].some(g=>g&&g.connected),s=(pad?'RT':'SHIFT')+' !'
+ const a=min(1,(t-(G.willFullT??t))/12),bw=pad?62:88,bh=28,x=B.x+B.w-bw-26,y=B.y-bh-16+sin(t*.08)*4
+ c.save();c.globalAlpha=a;c.lineJoin='round';c.beginPath();c.roundRect(x,y,bw,bh,9);c.moveTo(x+bw-30,y+bh);c.lineTo(x+bw-22,y+bh+9);c.lineTo(x+bw-16,y+bh)
+ c.fillStyle='#f4e9dc';c.strokeStyle='#2a2140';c.lineWidth=2.5;c.stroke();c.fill()
+ c.font='15px '+H2.F;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#2a2140';c.fillText(s,x+bw/2,y+bh/2+1);c.restore()}
 // 켜진 동안 (사용자 12-23): 하단 게이지와 왼쪽 위 솔 프로필(얼굴+체력·기력바 한 덩어리)의 외곽선에서 노랑 · 주황 · 빨강 세 겹 띠가
 // 윤곽 모양 그대로 바깥으로 퍼지며 옅어지고 끊김 없이 되풀이. 두 곳 박자는 같다. 윤곽 안쪽은 지워서 얼굴·바·숫자는 가리지 않는다
 const WRIP={P:54,cols:[[255,214,90],[255,128,36],[226,44,26]]},WRC=document.createElement('canvas'),WRX=WRC.getContext('2d')
