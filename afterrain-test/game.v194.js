@@ -2302,7 +2302,9 @@ function h2sol(c){const p=G.p,r=clamp(p.hp/p.max,0,1),lag=clamp((G.h2lag??p.hp)/
  const st=r<=.25?2:r<=.5?1:0,hit=G.tick-(G.h2hitT??-99)<17?3:0,F=IMG.hudFace
  if(F.complete&&F.naturalWidth)c.drawImage(F,(st+hit)*224,0,224,224,-1,-1,121,121) /* 사용자 2026-12-22: 왼쪽·위가 반듯하게 잘린 그림이니 화면 모서리에 딱 붙인다 (-1: 반 픽셀 겹쳐 그리기 틈 방지) */
  const L=100,Hy=18,Sy=48,sf=G.tick-(G.stamFail??-99)<40&&(G.tick>>2)%2
- h2bar(c,[[L,Hy],[L+320,Hy],[L+314,Hy+22],[L+6,Hy+22]],7,H2.glass,L+3,Hy,22,6,[[L+3+317*lag,H2.lag],[L+3+317*r,r<.3?H2.hpLow:H2.hp]])
+ const hpP=h2bar(c,[[L,Hy],[L+320,Hy],[L+314,Hy+22],[L+6,Hy+22]],7,H2.glass,L+3,Hy,22,6,[[L+3+317*lag,H2.lag],[L+3+317*r,r<.3?H2.hpLow:H2.hp]])
+ // 사용자 2026-12-23: 30% 이하면 체력바 테두리가 붉게 천천히 깜빡인다 (번지는 빛 없이 테두리 선만)
+ if(TESTB&&r<=.3&&p.hp>0){const a=.35+.65*(.5+.5*sin(G.tick*.11));c.save();c.strokeStyle='rgba(214,74,92,'+a.toFixed(3)+')';c.lineWidth=3;c.lineJoin='round';c.stroke(hpP);c.restore()}
  // 사용자 2026-12-23: 체력바 안에 남은 % (실제 체력=분홍 끝선에 붙는다, 흰 잔상 끝이 아니라). 끝선 바로 안쪽, 자리가 없으면 바깥으로
  if(TESTB){const ex=L+3+317*r-3,n=String(ceil(r*100)),y=Hy+17
   c.font='16px '+H2.N;const wn=c.measureText(n).width;c.font='11px '+H2.N;const wp=c.measureText('%').width,w=wn+wp+1
