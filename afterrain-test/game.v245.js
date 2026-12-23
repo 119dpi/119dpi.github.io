@@ -563,7 +563,7 @@ function spawn(type,side,z,elv){
 // ── 플레이어 ──
 // 펀치·킥 판별: 기본기는 f, 커맨드 기술은 kind
 function atkKind(key){const m=MOVES[key];if(!m)return null;if(m.kind!==undefined)return m.kind;if(m.f==='p'||m.f==='k')return m.f;return ['spin','aknee','axe','akick','dkick'].includes(key)?'k':['dpunch','upper','super'].includes(key)?'p':null}
-function startMove(key){
+function startMove(key){G.p.lkPad=G.p.st==='atk'?min(6,G.p.lkPad||0):0;
  if(!moveOpen(key))return  // 기술 훈련 단계에서 아직 안 열린 연속기
  if(G.prac)pracMark(key.replace('~',''))
  let p=G.p,m=MOVES[key];if(p.st==='atk'&&p.str)strAdd(key);else strBegin(key);p.mv=key;p.y0=max(p.y,1);p.x0=p.x;p.adj=0;p.slideV=0;p.slideK=0;p.dv0=0;setSt(p,m.air?'aatk':'atk');p.hitList=new Set();p.hitAny=false
@@ -672,6 +672,10 @@ function groundActions(ix){
 function ykey(K,t){if(t<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(t<=K[i][0]){let a=K[i-1],b=K[i],u=(t-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*u}return K[K.length-1][1]}
 // 라이트 훅: 바로 날리지 않고, X로 이어 가지 않으면 끝날 때 날린다
 function lateKnock(p,m){for(let e of p.hitList)if(e.st==='hurt'&&e.hp>0){setSt(e,'fall');e.juggle=1;e.y=1;e.vy=m.late.lv;e.vx=p.face*m.late.lx;e.blast=true;e.blastHit=new Set([e]);sfx('kick6');fxBeat(1.1)}}
+// 사용자 (Lv12): 콤보가 시원하게 이어지지 않고 타이밍을 세심하게 맞춰야 한다. 레벨로 공격이 빨라지면 맞힌 뒤 다음 기술을 넣을 틈도 같이 짧아졌다
+// → 빨라진 만큼(lkPad) 마지막 자세를 더 잡아 준다. 치는 것과 다음 기술은 빠른 그대로, 이을 수 있는 시간은 Lv1과 같다
+function linkHold(p){const m=MOVES[p.mv];if(!LVGATE||!m||!p.hitAny||m.sp||p.y>0||!(p.lkPad>0)||p.t<seqLen(m.seq)-2)return false
+ p.lkPad--;p.t--;return true}
 function updPlayer(){
  let p=G.p;p.t++
  if(rcptLock(p))return
@@ -1226,7 +1230,7 @@ lobbyMusic(mode==='title'||mode==='help'&&returnMode==='title')
  pracTick()
  updPlayer()
  // 민첩성 훈련: 공격 동작이 빨라진다 (가끔 한 틱 더 진행, 판정은 틱마다 그대로)
- if(G.p.st==='atk'){G.aacc=(G.aacc||0)+(LVGATE?lvSpd(G.p):GROW.aspd[trLv('agi')-1])-1;if(G.aacc>=1){G.aacc-=1;updPlayer()}}
+ if(G.p.st==='atk'&&!linkHold(G.p)){G.aacc=(G.aacc||0)+(LVGATE?lvSpd(G.p):GROW.aspd[trLv('agi')-1])-1;if(G.aacc>=1){G.aacc-=1;G.p.lkPad=(G.p.lkPad||0)+1;updPlayer()}}
  growTick();if(LVGATE)willTick();dnumTick()
  if(G.kc&&G.p.st!=='kc')kcEnd(false)
  koTick()
@@ -3703,7 +3707,8 @@ const ULVC={bob:4,upper:5,jabstep:7,rush:7,sweep:7,knee:8,spin:8,wake:8,inside:9
 function gateOn(){return LVGATE&&!G.prac&&!!G.p&&!G.p.lvAll}
 function unl(k){return !gateOn()||G.p.lv>=(ULV[k]??1)}
 function cmdUnl(k){if(k==='storm'&&sk('sup'))return true;return !gateOn()||G.p.lv>=(ULVC[k]??ULV.cmd)}
-function linkCap(){const l=G.p.lv;return l>=ULV.link2?2:l>=ULV.link1?1:0}
+// 기술 연결 수: Lv5부터 1개, Lv10부터 제한 없음 (같은 기술은 한 콤보에 한 번, 예전 본판과 같다)
+function linkCap(){const l=G.p.lv;return l>=ULV.link2?99:l>=ULV.link1?1:0}
 // 레벨마다 오르는 공통 스탯 (사용자 항목, 수치는 성장 문서 제안): 공격력·최대 체력 +4%, 최대 스태미나 +3, 공격·이동 속도 +1%(최대 +15%),
 // 치명타 3% + 0.5%p(최대 10%), 치명타는 피해 1.5배 · 체력 피해에만 (오수진 쉴드는 더 깎지 않는다)
 const LVST={atk:.04,hp:.04,stam:3,spd:.01,spdMax:.15,crit0:.03,crit:.005,critMax:.10,critX:1.5}
@@ -4373,7 +4378,7 @@ const LVUP=LVGATE?{
  7:[['jabstep','더블 잽 · 크로스','→ →  Z'],['rush','돌진 원투','↓ →  Z'],['sweep','뒤후리기','↓ ←  X']],
  8:[['knee','솟구치는 무릎','↓ ↑  Z'],['cspin','돌개차기 3연','↓ →  X'],['wake','기상 후리기','쓰러졌을 때 X']],
  9:[['inside','보디 연타','↓ ↓  Z'],['over','오버핸드','→ ↓  Z'],['pull','풀 카운터','←  Z']],
- 10:[['link2','기술 연결 +1','맞힌 뒤 다음 기술'],['wvup','위빙 · 보디 · 어퍼','A 누르고 Z'],['dive','내려찍기 강하','점프 중 X']]}:{
+ 10:[['link2','기술 연결 제한 없음','맞힌 뒤 다음 기술'],['wvup','위빙 · 보디 · 어퍼','A 누르고 Z'],['dive','내려찍기 강하','점프 중 X']]}:{
  2:[['spin','회오리 차기','Z + X'],['upper','스텝 어퍼컷','↑ + Z'],['aknee','점프 공격','C  Z']],
  3:[['counter','백스텝 카운터','← ←','적 발밑 금색 고리가 빛날 때']],
  4:[['rush','돌진 원투','↓ →  Z'],['sweep','뒤후리기','↓ ←  X']],
@@ -5211,7 +5216,7 @@ const PR2={x:940,y:140,w:310,row:36,auto:34,step:14,ink:'#2a1030',pink:'#ff8fb8'
 function pracSup(){return COMBOS[pracSel].tg.includes('c_gale')?'gale':'storm'}
 // 실제로 쓸 수 있게 되는 레벨 (lvgate.js 표). 게임에서 정해진 레벨이 없으면 0
 function lvOf(c){if(c.tg.some(k=>k==='c_gale'||k==='c_storm'))return 0  // 상점에서 배운다
-  if(c.route){const n=c.tg.filter(k=>k.startsWith('c_')).length;return n>2?0:n>1?ULV.link2:ULV.link1}
+  if(c.route){const n=c.tg.filter(k=>k.startsWith('c_')).length;return n>1?ULV.link2:ULV.link1}
   return max(1,...c.tg.map(k=>k==='counter'?ULV.back:k==='spin'?ULV.spin:k==='axe'?ULV.axe:k==='apunch'||k==='aknee'?ULV.aknee:k.startsWith('c_')?ULVC[k.slice(2)]??1:1))}
 if(TESTB){
  const tick0=pracTick,key0=pracKey,press0=demoPress,reset0=pracReset,start0=startPractice,pick0=pracPick,DIRS=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'],PLAY=[...DIRS,'KeyZ','KeyX','KeyC','KeyA']
