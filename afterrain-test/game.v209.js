@@ -513,7 +513,7 @@ function updWaves(){
  let s=stageDef()
  if(!G.wave){
   let w=s.waves[G.waveIdx]
-  if(w&&(w.px?G.p.x>=w.px:G.cam>=w.at-0.5)){G.wave=w;G.waveT=0;G.waveHurt=false;G.spawnQ=w.spawns.map(a=>({type:a[0],side:a[1],z:a[2],when:a[3]}));G.go=0
+  if(w&&(w.px?G.p.x>=w.px:G.cam>=w.at-0.5)){G.wave=w;G.waveT=0;G.waveHurt=false;G.spawnQ=w.spawns.map(a=>({type:a[0],side:a[1],z:a[2],when:a[3],lv:a[4]}));G.go=0
    if(w.boss){let b=w.spawns.find(a=>ETYPES[a[0]].boss);if(b)say(G.stage===3?'FINAL  /  VS  '+ETYPES[b[0]].name:G.stage===2?'1  vs  2':'VS  '+ETYPES[b[0]].name,90)}}
   return
  }
@@ -522,7 +522,7 @@ function updWaves(){
  for(let q of G.spawnQ){
   if(q.done)continue
   let ready=q.when==='half'?bossHalf:G.waveT>=q.when
-  if(ready&&alive<TUNE.maxOnScreen){spawn(q.type,q.side,q.z);q.done=true;alive++}
+  if(ready&&alive<(LVGATE&&s.onScreen||TUNE.maxOnScreen)){spawn(q.type,q.side,q.z,q.lv);q.done=true;alive++}
  }
  if(G.spawnQ.every(q=>q.done||q.when==='half'&&!G.ents.some(e=>e.type.boss))&&!G.ents.length){
   G.spawnQ.forEach(q=>q.done=true)
@@ -532,11 +532,15 @@ function updWaves(){
   else{G.go=200;sound('ok')}
  }
 }
-function spawn(type,side,z){
- let t=ETYPES[type],hm=stageDef().hpMul,hp=round(t.hp*(hm?(t.boss?1:hm):(G.stage>=2?.72:1)*(t.boss?1:1+G.stage*.12)))
+function spawn(type,side,z,elv){
+ let t=ETYPES[type],sd=stageDef(),hm=sd.hpMul,hp=round(t.hp*(hm?(t.boss?1:hm):(G.stage>=2?.72:1)*(t.boss?1:1+G.stage*.12)))
+ // 테스트판: 스테이지 레벨(정예는 따로)로 체력·공격력·준비·쉬는 시간
+ const lv=LVGATE&&!G.prac&&sd.lv?(elv||sd.lv):0,LR=lv?elvRow(lv):null
+ if(LR&&!t.boss)hp=round((ELVHP[type]||t.hp)*LR[0]);if(LR&&t.boss&&sd.bossHp&&sd.bossHp[type])hp=sd.bossHp[type]
  let x=side==='R'?G.cam+W+70:side==='L'?G.cam-70:ep2DoorX(side)
  let e={type,typeKey:type,sheet:t.sheet,meta:t.meta,x,z,y:0,vx:0,vz:0,vy:0,face:side==='R'?-1:1,hp,maxhp:hp,st:'enter',t:0,cd:rand(20,60),hitN:0,inv:0,flash:0,
   tok:false,slot:rand(0,1)<.5?1:-1,seed:rand(0,99),open:0,guardN:0,chainHits:0,juggle:0}
+ if(LR){e.lv=lv;e.elite=!!elv;if(!t.boss){e.atkM=LR[1];e.windM=LR[2];e.restM=LR[3]}else if(!t.opus)e.atkM=LR[1]}
  // 오수진: 등장 연출이 끝난 자리(화면 x 419, 왼쪽을 봄)에 서 있는 채로 시작
  if(t.opus){e.x=G.cam+419;e.st='idle';e.face=-1;e.cd=40}
  e.type=t;G.ents.push(e)
@@ -904,6 +908,8 @@ function hitEnemy(e,m,hb){
  // 치명타 (테스트판, 레벨마다 조금씩, 상한 있음): 체력 피해에만. 쉴드는 운으로 더 깎이지 않는다
  const crit=LVGATE&&!G.prac&&!wsp&&rand(0,1)<lvCrit(p)
  if(shOn(e))dmg=shDmg(e,dmg,key)
+ // 테스트판: 레벨이 3 이상 높은 적은 덜 아프다 (카운터·위빙 반격·쉴드 깎기는 그대로)
+ if(LVGATE&&e.lv&&!(G.slow>0||p.ctr||p.wcJab))dmg*=lvDmgMul(e)
  if(crit){dmg*=LVST.critX;if(!TESTB)fxTag(e,'치명타!','#ff9fbf')}
  dmg=max(1,round(dmg));e.hp-=dmg;dnumAdd(e,dmg,crit,dir);e.flash=6;G.lastFoe=e;G.lastFoeT=240
  p.hitAny=true;p.lastHitT=p.t;if(p.y>1)p.jHit=true;rumble(min(1,.18+dmg/45),.5,45+min(60,dmg*2));p.sp=min(spMax(p),p.sp+(key==='super'||INPUT2?0:TUNE.spPerHit*(p.sk.charge?2:1)*(m.f==='p'?2:1)))  // 펀치는 SP 2배
@@ -991,7 +997,7 @@ function hurtPlayer(e,m){
  // 맷집 훈련: 서 있거나 걷다가 앞에서 맞으면 확률로 자동 가드
  if(['idle','walk'].includes(p.st)&&sign(e.x-p.x)===p.face&&random()<(LVGATE?(SKILL.eye[sk('eye')-1]||0):GROW.guard[trLv('vit')-1])&&stamUse(STAM.guard,1)){if(LVGATE&&e.type.boss)p.hp=max(1,p.hp-round(m.dmg*.3));p.guardT=16;p.inv=max(p.inv,10);p.vx=-p.face*3;say('가드!',40);sfx('r-step-38',.8);fxImpact(p.x+p.face*30,GY+p.z-130,0,.45,-p.face);return}
  G.waveHurt=G.stageHurt=true
- {let d=m.dmg*(!e.type.opus?EDMG:true?OPOPEN.dmg:1)*willHurt();d=toughAbsorb(p,d);p.hp=max(0,p.hp-d)};awkAdd(AWK.hurt);p.hurtN++;rumble(m.knock?.7:.5,m.knock?.8:.6,m.knock?150:80);p.hurtT=90;resetCombo();p.chainT=0;p.linked=false;p.mv=null
+ {let d=m.dmg*(!e.type.opus?(e.atkM||EDMG):true?OPOPEN.dmg:1)*willHurt();d=toughAbsorb(p,d);p.hp=max(0,p.hp-d)};awkAdd(AWK.hurt);p.hurtN++;rumble(m.knock?.7:.5,m.knock?.8:.6,m.knock?150:80);p.hurtT=90;resetCombo();p.chainT=0;p.linked=false;p.mv=null
  p.face=-dir||p.face
  // 민첩성 훈련: 넘어질 공격을 맞아도 확률로 낙법 (몸을 추스르고 바로 선다)
  if((m.knock||p.hurtN>=3||p.y>0)&&p.hp>0&&!INPUT2&&random()<GROW.ukemi[trLv('agi')-1]){p.hurtN=0;recStart(p,'upper');setSt(p,'hurt');p.inv=max(p.inv,30);say('낙법!',45);fxDashLines(p,.3,20);return}
@@ -1013,13 +1019,13 @@ function pickMove(e){
 }
 function startEAtk(e,key){e.wakeAtk=0;e.silent=true&&!e.dummy&&G.p&&G.tick-(G.p.lastAtk??G.tick)>CREAD.turtle&&abs(G.p.x-e.x)<360?1:0;if(e.silent)fxTag(e,'!','#ff8a8a');
  e.mvKey=key;setSt(e,'atk');e.ph='wind';e.pt=0;e.ax0=e.x;e.evaded=false;e.hitDone=false;e.cued=false
- e.phLen=round(seqLen(EMOVES[key].wind)*e.type.wind*(e.type.opus?1:G.stage>=2?.85:1)*(e.rage?MB.rageWind:1));e.rescue=0;e.t0=G.tick;if(EMOVES[key].tag)fxTag(e,EMOVES[key].tag,'#ffd27a');e.face=sign(G.p.x-e.x)||e.face
+ e.phLen=round(seqLen(EMOVES[key].wind)*e.type.wind*(e.type.opus?1:e.windM?e.windM*(ELVWIND[key]||1):G.stage>=2?.85:1)*(e.rage?MB.rageWind:1));e.rescue=0;e.t0=G.tick;if(EMOVES[key].tag)fxTag(e,EMOVES[key].tag,'#ffd27a');e.face=sign(G.p.x-e.x)||e.face
  if(e.type.boss||key==='slide'||key==='rush')sound('warn');if(key==='opus_fly')fxTag(e,'날아차기!','#ffd27a')
 }
 function directTokens(){
  let p=G.p;for(let e of G.ents)if(e.rest>0){e.rest--;e.tok=false}
  let cands=G.ents.filter(e=>['idle','walk','atk','hover'].includes(e.st)&&!(e.rest>0))
- let need=G.stage>=2?2:TUNE.maxAttackers
+ let need=LVGATE&&stageDef().atk?stageDef().atk:G.stage>=2?2:TUNE.maxAttackers
  cands.sort((a,b)=>(b.tok-a.tok)||(b.type.boss-a.type.boss)||(abs(a.x-p.x)-abs(b.x-p.x)))
  for(let e of G.ents)if(!cands.includes(e))e.tok=false
  let n=0;for(let e of cands){e.tok=n<need;if(e.tok)n++}
@@ -1094,7 +1100,7 @@ function updEnemy(e,i){
    e.vx*=.75
    if(e.pt>=seqLen(m.rec)){
     if(m.then&&(m.always||e.hitDone||random()<.6)){startEAtk(e,m.then);break}
-    setSt(e,'idle');e.cd=(t.opus?rand(10,26)-opPh(e)*6+(e.hitDone?0:8):t.boss?rand(32,60):rand(35,85))*(e.rage?MB.rageCd:1);e.open=t.guard?55:0
+    setSt(e,'idle');e.cd=(t.opus?rand(10,26)-opPh(e)*6+(e.hitDone?0:8):t.boss?rand(32,60):rand(35,85)*(e.restM||1))*(e.rage?MB.rageCd:1);e.open=t.guard?55:0
     if(!t.boss&&random()<.5){e.tok=false;e.rest=rand(50,130)}
    }
   }else{setSt(e,'idle')}
@@ -1130,7 +1136,7 @@ function updEnemy(e,i){
  case 'down':{e.vx*=.7;const R=EREC[e.meta]
   // 팩: 바닥에 닿은 뒤 hold 틱 누워 있다가 일어난다 (물리로 떨어진 경우는 착지·미끄러짐 그림부터)
   if(R)e.pose=e.dhold==null?(e.t<=5?'x7':e.t<=11?'x8':'x9'):'x9'
-  if(e.hp<=0){setSt(e,'dead');awkAdd(AWK.kill);gainExp(t.boss?100:10,null,'처치');itemDrop(e);break}
+  if(e.hp<=0){setSt(e,'dead');awkAdd(AWK.kill);if(e.elite)G.eliteK=1;gainExp(t.boss?100:10,null,'처치');itemDrop(e);break}
   e.wk=(R?(e.dhold??R.hold):t.boss?30:40)-e.t
   if(e.t>=(R?(e.dhold??R.hold):t.boss?30:40)){e.dhold=null;if(t.opus&&opRoll(e))break;e.wkC=true&&abs(p.x-e.x)<WAKE.r+20&&abs(p.z-e.z)<WAKE.rz+10;e.wFs=e.dummy?1:t.opus?(abs(p.x-e.x)<230&&abs(p.z-e.z)<40?WAKE.opFast:1):e.wkC?WAKE.fast:1;setSt(e,'getup');e.otg=0;e.jug=0;e.gx0=e.x;e.face=sign(p.x-e.x)||e.face;e.inv=R?R.clips.rise.length:22}break}
  case 'getup':{e.vx=0
@@ -2349,12 +2355,13 @@ function h2bossBar(c,e,X,Y,W,Hh,r){const hp=clamp(e.hp/e.maxhp,0,1),cw=clamp((e.
  if(on&&!br){const k=shCfg(e);h2glass(c,x0,Y,w,Hh,clamp((e.sh??shMax(e))/k.max,0,1),7)}
  if(br){c.strokeStyle='#efd28f';c.lineWidth=2.5;c.stroke(path);h2shards(c,x0+w*.5,Y,w,Hh,G.tick-(e.shB-shCfg(e).brk))}}
 function h2boss(c){const bs=G.ents.filter(e=>e.type.boss&&e.hp>0&&!e.gone);if(!bs.length)return
- if(bs.length===1){const e=bs[0];h2bossBar(c,e,300,134,680,24,7);h2txt(c,e.type.name,296,196,28,H2.F,e.rage?'#ffb3c0':H2.cr,'left',6);return}
+ if(bs.length===1){const e=bs[0];h2bossBar(c,e,300,134,680,24,7);h2txt(c,e.type.name,296,196,28,H2.F,e.rage?'#ffb3c0':H2.cr,'left',6);if(e.lv){c.font='28px '+H2.F;h2txt(c,'Lv.'+e.lv,306+c.measureText(e.type.name).width,196,20,H2.N,lvCol(e),'left',5)}return}
  bs.slice(0,3).forEach((e,i)=>{const Y=128+i*30;h2bossBar(c,e,330,Y,650,18,6);h2txt(c,e.type.name,318,Y+17,22,H2.F,e.rage?'#ffb3c0':H2.cr,'right',5)})}
 function h2mobs(c){for(const e of G.ents){if(e.type.boss||e.dummy||!e.h2seen||e.hp<=0||e.gone||e.x<G.cam-100||e.x>G.cam+W+100)continue
  const hx=e.x-G.cam,dn=['down','getup'].includes(e.st),hy=GY+e.z-(e.y||0)-(dn?70:224),hp=clamp(e.hp/e.maxhp,0,1),cw=clamp((e.cw||0)/e.maxhp,0,1-hp),x0=hx-44.5
  h2bar(c,[[hx-44.5,hy],[hx+46,hy],[hx+43,hy+8],[hx-47.5,hy+8]],3,H2.glass,x0,hy,8,3,[[x0+90.5*(hp+cw),'#fbf6ee'],[x0+90.5*hp,H2.mob]])
- h2txt(c,e.type.name,hx-48,hy-6,14,H2.F,H2.cr,'left',4)}}
+ h2txt(c,e.type.name,hx-48,hy-6,14,H2.F,H2.cr,'left',4)
+ if(e.lv){c.font='14px '+H2.F;const nw=c.measureText(e.type.name).width;h2txt(c,'Lv.'+e.lv,hx-44+nw,hy-6,12,H2.N,lvCol(e),'left',4)}}}
 // 상단 배너 (브레이크!, 광폭!, 스테이지 이름): 박스 없이 굵은 글씨 + 진한 테두리
 function h2say(t){const col=/브레이크/.test(t)?'#f4d896':/광폭/.test(t)?'#ee8b9c':H2.cr,sz=t.length>8?44:64
  ctx.save();ctx.translate(640,248);ctx.transform(1,0,-.14,1,0,0);h2txt(ctx,t,0,0,sz,H2.F,col,'center',sz>50?12:9);ctx.restore()}
@@ -3673,28 +3680,63 @@ function lvCrit(p){return min(.6,min(LVST.critMax,LVST.crit0+LVST.crit*((p.lv||1
 // 1-1~1-3 (레벨 설계 문서의 구간별 적 배치, 잡몹 체력 ×0.80/0.85/0.90). 배경은 지금 옥상 그대로
 const PRE=STAGES.length
 STAGES.push(
- {name:'옥상',lab:'1-1',pre:true,lv:1,hpMul:.8,bg:{x:0},L:2430,waves:[
+ {name:'옥상',lab:'1-1',pre:true,lv:1,onScreen:2,atk:1,hpMul:.8,bg:{x:0},L:2430,waves:[
    {at:150,spawns:[['street','R',90,0],['street','R',150,50]]},
    {at:650,spawns:[['street','R',70,0],['gyaru','R',160,40],['gyaru','L',110,90]]},
    {at:1150,spawns:[['street','R',60,0],['gyaru','L',170,40],['street','R',130,80]]}]},
- {name:'옥상',lab:'1-2',pre:true,lv:2,hpMul:.85,bg:{x:0},L:2430,waves:[
+ {name:'옥상',lab:'1-2',pre:true,lv:2,onScreen:3,atk:1,hpMul:.85,bg:{x:0},L:2430,waves:[
    {at:150,spawns:[['fox','R',90,0],['fox','L',150,30],['street','R',60,70]]},
    {at:650,spawns:[['track','R',70,0],['track','R',160,40],['gyaru','L',110,80]]},
    {at:1150,spawns:[['fox','R',60,0],['track','L',170,30],['street','R',130,70]]}]},
- {name:'옥상',lab:'1-3',pre:true,lv:3,hpMul:.9,bg:{x:0},L:2430,waves:[
+ {name:'옥상',lab:'1-3',pre:true,lv:3,onScreen:3,atk:1,hpMul:.9,bg:{x:0},L:2430,waves:[
    {at:150,spawns:[['bag','R',90,0],['bag','L',150,40],['gyaru','R',60,80]]},
    {at:650,spawns:[['taekwon','R',70,0],['taekwon','R',160,40],['street','L',110,80]]},
-   {at:1150,spawns:[['bag','R',60,0],['taekwon','L',170,30],['fox','R',130,60],['track','L',90,100]]}]})
-const PRENEXT={[PRE]:PRE+1,[PRE+1]:PRE+2,[PRE+2]:0}
+   {at:1150,spawns:[['bag','R',60,0],['taekwon','L',170,30],['fox','R',130,60],['track','L',90,100]]}]},
+ // 1-4~1-6 (사용자 12-23 "계속 진행해" → 설계 문서 구간표. 자동 플레이가 2분을 넘겨 1-4 1명, 1-6 2명 줄임). 정예 = 같은 그림, 레벨만 높음 (스폰 5번째 칸)
+ {name:'옥상',lab:'1-4',pre:true,lv:4,onScreen:3,atk:2,bg:{x:0},L:2430,waves:[
+   {at:150,spawns:[['taekwon','R',90,0],['taekwon','L',150,40],['track','R',60,70]]},
+   {at:650,spawns:[['heavy','R',90,0],['fox','L',150,40],['fox','R',60,80]]},
+   {at:1150,spawns:[['heavy','R',110,0,7],['bag','L',160,40],['gyaru','R',60,80]]}]},
+ {name:'옥상',lab:'1-5',pre:true,lv:5,onScreen:4,atk:2,bg:{x:0},L:2430,waves:[
+   {at:150,spawns:[['judo','R',90,0],['street','L',150,30],['street','R',60,60],['street','L',110,100]]},
+   {at:650,spawns:[['kendo','R',90,0],['kendo','L',150,40],['fox','R',60,70],['fox','L',170,110]]},
+   {at:1150,spawns:[['judo','R',110,0],['kendo','L',160,30],['track','R',60,70],['track','L',90,110]]}]},
+ {name:'옥상',lab:'1-6',pre:true,lv:6,onScreen:4,atk:2,bg:{x:0},L:2430,waves:[
+   {at:150,spawns:[['riot','R',90,0],['riot','L',150,40],['gyaru','R',60,70],['gyaru','L',170,110]]},
+   {at:650,spawns:[['riot','R',90,0],['kendo','L',150,30],['kendo','R',60,60],['taekwon','L',110,90]]},
+   {at:1150,spawns:[['heavy','R',110,0,11],['riot','L',160,30],['judo','R',60,60],['fox','L',90,90]]}]})
+const PRENEXT={[PRE]:PRE+1,[PRE+1]:PRE+2,[PRE+2]:PRE+3,[PRE+3]:PRE+4,[PRE+4]:PRE+5,[PRE+5]:0}
 // 이야기 모드 시작 (테스트판): 인트로 → 1-1 → 1-2 → 1-3 → (소지현 대화) 지금의 첫 스테이지
-function stageLab(n,txt){const s=STAGES[n]||{};if(s.lab)return s.lab;if(s.ep2)return n-3;if(LVGATE&&n<4)return '1-'+(n+4);return (txt?'0':'')+(n+1)}
-function stageLv(n){const s=STAGES[n]||{};return s.lv||(n<4?n+4:1)}
+function stageLab(n,txt){const s=STAGES[n]||{};if(s.lab)return s.lab;if(s.ep2)return n-3;if(LVGATE&&n<4)return '1-'+(n+7);return (txt?'0':'')+(n+1)}
+function stageLv(n){const s=STAGES[n]||{};return s.lv||(n<4?n+7:1)}
 // 1-1~1-3 을 깬 뒤: 이야기·훈련 화면 없이 다음으로 (다음 스테이지는 왼쪽에서 걸어 들어온다)
 function preNext(){const p=G.p,next=PRENEXT[G.stage]??0
  if(!G.prac){G.stage=next;checkpoint();G.retry.stage=next;savePut(G.retry)}
  const pre=narrative&&next===0?['S1-1','S1-2']:null
  if(pre)storyPlay(pre,()=>beginStage(next));else beginStage(next)}
 while(chapters.length<STAGES.length)chapters.push(STAGES[chapters.length].name||'')  // 1-1~1-3 이름 (예전엔 'undefined'로 보였다)
+
+// ── 1-7~1-10 = 지금의 보스 스테이지 4개 (설계 문서: 중간보스 앞에 짧은 잡몹 구간 하나, 보스전 도중에는 잡몹 없음) ──
+// 이야기 장면은 그대로 (각 스테이지 앞뒤 대화 자리는 원래 흐름을 따른다)
+if(LVGATE){
+ Object.assign(STAGES[0],{lab:'1-7',lv:7,onScreen:4,atk:2,waves:[
+   {at:150,spawns:[['street','R',90,0],['street','L',150,40],['track','R',60,70],['track','L',170,110]]},
+   {at:700,boss:true,spawns:[['sonnet','R',110,0]]}]})
+ Object.assign(STAGES[1],{lab:'1-8',lv:8,onScreen:4,atk:2,waves:[
+   {at:150,spawns:[['fox','R',90,0],['fox','L',150,30],['kendo','R',60,60],['kendo','L',170,90],['riot','R',110,120]]},
+   {at:700,boss:true,spawns:[['luna','R',110,0]]}]})
+ Object.assign(STAGES[2],{lab:'1-9',lv:9,atk:2,bossHp:{sonnet:440,luna:500}})
+ Object.assign(STAGES[3],{lab:'1-10',lv:10})
+}
+// ── 적 레벨 (설계 문서 '적 레벨과 스탯') : [체력, 공격력, 준비 시간, 쉬는 시간] 배율 ──
+const ELV={1:[.8,.7,1.15,1.4],2:[.85,.73,1.15,1.3],3:[.9,.76,1.05,1.2],4:[.95,.79,1.05,1.1],5:[1,.82,1,1],6:[1.05,.85,1,1],7:[1.1,.88,.95,.95],8:[1.15,.91,.95,.95],9:[1.2,.94,.95,.95],10:[1.25,.97,.95,.95],11:[1.3,1,.95,.95]}
+const ELVHP={fox:65,bag:100,taekwon:85,judo:160,riot:110}   // 문서의 바꾸자는 기본 체력
+const ELVWIND={shove:.5/.42,riot_l:1.5}                    // 일진 밀치기 0.42→0.50초, 난투꾼 원투 0.18→0.27초
+function elvRow(lv){return ELV[clamp(lv|0,1,11)]}
+// 레벨 차이 색: 5 이상 높음 빨강, 3~4 주황, ±2 흰색, 3 이상 낮음 초록
+function lvGap(e){return (e.lv||0)-((G.p&&G.p.lv)||1)}
+function lvCol(e){const g=lvGap(e);return g>=5?'#ff7a7a':g>=3?'#ffb062':g<=-3?'#9be39a':'#fff3e6'}
+function lvDmgMul(e){const g=lvGap(e);return g>=5?.6:g>=3?.8:1}
 // 커스터마이징 '공격' 미리보기: 연습 모드에서 허수아비에게 주먹 콤보(Z 다섯 번)를 넣은 기록 한 바퀴
 // 틱마다 [솔 그림, 기술, 기술 틱, 솔 x, 적 그림, 적 x, 적 높이, 적 흔들림, 맞은 순간[기술, x, y, 방향, 세기]]. tools/rec.mjs로 다시 만든다
 const FITREC=[["I12",0,72,0,"C0",150,0,0,0],["j0",1,0,0,"C0",150,0,0,0],["j1",1,1,-12,"C0",150,0,0,0],["j2",1,2,-24,"C0",150,0,0,0],["j2",1,3,-36,"C0",150,0,0,0],["j3",1,4,-23.4,"C0",150,0,0,0],["j4",1,5,3.7,"C0",150,0,0,0],["j5",1,6,2.9,"C0",150,0,0,0],["j6",1,7,10,"C0",150,0,0,0],["j7",1,8,16.1,"x1",168,0,7,[1,126,-146,1,0]],["j7",1,8,16.1,"x1",168,0,6,0],["j7",1,8,16.1,"x1",168,0,5,0],["j7",1,8,16.1,"x1",168,0,4,0],["j8",1,9,18.9,"x1",170.9,0,3,0],["j8",1,10,18.9,"x1",173.4,0,2,0],["j9",1,11,21,"x1",175.8,0,1,0],["j10",1,12,23.8,"x1",177.8,0,0,0],["j11",1,13,27.9,"x2",179.5,0,0,0],["j11",1,14,27.9,"x2",181,0,0,0],["j12",1,15,33.5,"x2",182.3,0,0,0],["j12",1,16,33.5,"x2",183.2,0,0,0],["j13",1,17,39.1,"x2",183.9,0,0,0],["j13",1,18,39.1,"x2",184.2,0,0,0],["j0",2,0,43.3,"x1",184.4,0,0,0],["j1",2,1,31.3,"x1",184.4,0,0,0],["j2",2,2,19.3,"x1",184.4,0,0,0],["j2",2,3,7.3,"x1",184.4,0,0,0],["j3",2,4,11,"x1",184.4,0,0,0],["j4",2,5,38.1,"x1",184.4,0,0,0],["j5",2,6,37.3,"x1",184.4,0,0,0],["j6",2,7,44.4,"x1",184.4,0,0,0],["j7",2,8,50.5,"x3",202.4,0,7,[2,160,-146,1,0]],["j7",2,8,50.5,"x3",202.4,0,6,0],["j7",2,8,50.5,"x3",202.4,0,5,0],["j7",2,8,50.5,"x3",202.4,0,4,0],["j8",2,9,53.3,"x3",205.1,0,3,0],["j8",2,10,53.3,"x3",207.5,0,2,0],["j9",2,11,55.4,"x3",209.6,0,1,0],["j10",2,12,58.2,"x3",211.6,0,0,0],["j11",2,13,62.3,"x3",213.3,0,0,0],["j11",2,14,62.3,"x3",214.8,0,0,0],["j12",2,15,67.9,"x3",216,0,0,0],["j12",2,16,67.9,"x3",217.1,0,0,0],["j13",2,17,73.5,"x3",217.9,0,0,0],["j13",2,18,73.5,"x3",218.4,0,0,0],["j0",3,0,77.7,"x3",218.8,0,0,0],["j1",3,1,65.7,"x3",218.8,0,0,0],["j2",3,2,53.7,"x3",218.8,0,0,0],["j2",3,3,41.7,"x3",218.8,0,0,0],["j3",3,4,45.4,"x3",218.8,0,0,0],["j4",3,5,72.5,"x3",218.8,0,0,0],["j5",3,6,71.7,"x3",218.8,0,0,0],["j6",3,7,78.8,"x3",218.8,0,0,0],["j7",3,8,84.9,"x1",236.8,0,7,[3,195,-146,1,0]],["j7",3,8,84.9,"x1",236.8,0,6,0],["j7",3,8,84.9,"x1",236.8,0,5,0],["j7",3,8,84.9,"x1",236.8,0,4,0],["j8",3,9,87.7,"x1",239.6,0,3,0],["j8",3,10,87.7,"x1",242.1,0,2,0],["j9",3,11,89.8,"x1",244.5,0,1,0],["j10",3,12,92.6,"x1",246.6,0,0,0],["j11",3,13,96.7,"x2",248.3,0,0,0],["j11",3,14,96.7,"x2",249.8,0,0,0],["j12",3,15,102.3,"x2",251,0,0,0],["j12",3,16,102.3,"x2",252,0,0,0],["j13",3,17,107.9,"x2",252.6,0,0,0],["j13",3,18,107.9,"x2",253,0,0,0],["H2",4,0,112.1,"x1",253.2,0,0,0],["H2",4,1,126.1,"x1",253.2,0,0,0],["H3",4,2,140.1,"x1",253.2,0,0,0],["H3",4,3,154.1,"x1",253.2,0,0,0],["H3",4,4,167.5,"x1",264.1,0,9,[4,229,-161,1,1]],["H3",4,4,167.5,"x1",264.1,0,8,0],["H3",4,4,167.5,"x1",264.1,0,7,0],["H3",4,4,167.5,"x1",264.1,0,6,0],["H3",4,4,167.5,"x1",264.1,0,5,0],["H4",4,5,168.4,"x1",267.6,0,4,0],["H4",4,6,169.1,"x1",270.8,0,3,0],["H4",4,7,169.6,"x1",273.9,0,2,0],["H4",4,8,169.9,"x2",276.7,0,1,0],["H4",4,9,170.2,"x2",279.2,0,0,0],["H4",4,10,170.3,"x2",281.6,0,0,0],["H4",4,11,170.5,"x2",283.8,0,0,0],["H4",4,12,170.5,"x2",285.7,0,0,0],["H4",4,13,170.6,"x2",287.4,0,0,0],["H4",4,14,170.6,"x2",288.8,0,0,0],["H4",4,15,170.7,"x2",290.1,0,0,0],["H4",4,16,170.7,"x2",291.1,0,0,0],["H4",4,17,170.7,"x2",291.8,0,0,0],["H8",5,0,170.7,"x2",292.4,0,0,0],["H8",5,1,185.7,"x2",292.4,0,0,0],["H9",5,2,200.7,"x2",292.4,0,0,0],["H9",5,3,208.8,"x2",292.4,0,0,0],["H9",5,4,208.8,"x2",292.4,0,0,0],["H10",5,5,208.8,"x2",292.4,0,0,0],["H10",5,6,208.8,"x2",292.4,0,0,0],["H10",5,7,207.9,"x1",308.3,0,12,[5,268,-167,1,2]],["H10",5,7,207.9,"x1",308.3,0,11,0],["H10",5,7,207.9,"x1",308.3,0,10,0],["H10",5,7,207.9,"x1",308.3,0,9,0],["H10",5,7,207.9,"x1",308.3,0,8,0],["H10",5,7,207.9,"x1",308.3,0,7,0],["H11",5,8,209.3,"x1",311.8,0,6,0],["H11",5,9,210.4,"x1",315,0,5,0],["H11",5,10,211.1,"x1",318.1,0,4,0],["H11",5,11,211.6,"x2",320.9,0,3,0],["H11",5,12,211.9,"x2",323.4,0,2,0],["H11",5,13,212.2,"x2",325.8,0,1,0],["H11",5,14,212.4,"x2",328,0,0,0],["H11",5,15,212.5,"x2",329.9,0,0,0],["H11",5,16,212.6,"x2",331.6,0,0,0],["H11",5,17,212.6,"x2",333,0,0,0],["H11",5,18,212.7,"x2",334.3,0,0,0],["H11",5,19,212.7,"x2",335.3,0,0,0],["H11",5,20,212.7,"x2",336,0,0,0],["H11",5,21,212.7,"x2",336.6,0,0,0],["H12",5,22,212.7,"x2",336.6,0,0,0],["H12",5,23,212.7,"x2",336.6,0,0,0],["H12",5,24,212.8,"x2",336.6,0,0,0],["H12",5,25,212.8,"x2",336.6,0,0,0],["H13",5,26,212.8,"x2",336.6,0,0,0],["H13",5,27,212.8,"x2",336.6,0,0,0],["H13",5,28,212.8,"x2",336.6,0,0,0],["H13",5,29,212.8,"x2",336.6,0,0,0],["H14",5,30,212.8,"x2",336.6,0,0,0],["H14",5,31,212.8,"x2",336.6,0,0,0],["H14",5,32,212.8,"x2",336.6,0,0,0],["H14",5,33,212.8,"x2",336.6,0,0,0],["H15",5,34,212.8,"x2",336.6,0,0,0],["H15",5,35,212.8,"x2",336.6,0,0,0],["H15",5,36,212.8,"x4",346.6,6,0,0],["H15",5,37,212.8,"x4",356.6,10.2,0,0],["I0",0,0,212.8,"x4",366.6,13.5,0,0],["I0",0,1,212.8,"x5",376.6,16.1,0,0],["I0",0,2,212.8,"x5",386.6,17.8,0,0],["I0",0,3,212.8,"x5",396.6,18.7,0,0],["I0",0,4,212.8,"x5",406.6,18.8,0,0],["I0",0,5,212.8,"x5",416.6,18.1,0,0],["I1",0,6,212.8,"x5",426.6,16.6,0,0],["I1",0,7,212.8,"x5",436.6,14.2,0,0],["I1",0,8,212.8,"x6",446.6,11.1,0,0],["I1",0,9,212.8,"x6",456.6,7.1,0,0],["I1",0,10,212.8,"x6",466.6,2.3,0,0],["I1",0,11,212.8,"x7",476.6,0,0,0],["I2",0,12,212.8,"x7",479.4,0,0,0],["I2",0,13,212.8,"x7",481.1,0,0,0],["I2",0,14,212.8,"x7",482.2,0,0,0],["I2",0,15,212.8,"x7",482.9,0,0,0],["I2",0,16,212.8,"x7",483.4,0,0,0],["I2",0,17,212.8,"x8",483.7,0,0,0],["I3",0,18,212.8,"x8",483.8,0,0,0],["I3",0,19,212.8,"x8",483.9,0,0,0],["I3",0,20,212.8,"x8",484,0,0,0],["I3",0,21,212.8,"x8",484.1,0,0,0],["I3",0,22,212.8,"x8",484.1,0,0,0],["I3",0,23,212.8,"x9",484.1,0,0,0],["I4",0,24,212.8,"x9",484.1,0,0,0],["I4",0,25,212.8,"x9",484.1,0,0,0],["I4",0,26,212.8,"x9",484.1,0,0,0],["I4",0,27,212.8,"x9",484.1,0,0,0],["I4",0,28,212.8,"x9",484.1,0,0,0],["I4",0,29,212.8,"x9",484.1,0,0,0],["I5",0,30,212.8,"x9",484.1,0,0,0],["I5",0,31,212.8,"x9",484.1,0,0,0],["I5",0,32,212.8,"x9",484.1,0,0,0],["I5",0,33,212.8,"x9",484.1,0,0,0],["I5",0,34,212.8,"x9",484.1,0,0,0],["I5",0,35,212.8,"x9",484.1,0,0,0],["I6",0,36,212.8,"x9",484.1,0,0,0],["I6",0,37,212.8,"x9",484.1,0,0,0],["I6",0,38,212.8,"x9",484.1,0,0,0],["I6",0,39,212.8,"x9",484.1,0,0,0],["I6",0,40,212.8,"x9",484.1,0,0,0],["I6",0,41,212.8,"x9",484.1,0,0,0],["I7",0,42,212.8,"x9",484.1,0,0,0],["I7",0,43,212.8,"x9",484.1,0,0,0],["I7",0,44,212.8,"x9",484.1,0,0,0],["I7",0,45,212.8,"x10",484.1,0,0,0],["I7",0,46,212.8,"x10",484.1,0,0,0],["I7",0,47,212.8,"x10",484.1,0,0,0],["I8",0,48,212.8,"x10",484.1,0,0,0],["I8",0,49,212.8,"x10",484.1,0,0,0],["I8",0,50,212.8,"x10",484.1,0,0,0],["I8",0,51,212.8,"x10",484.1,0,0,0],["I8",0,52,212.8,"x10",484.1,0,0,0],["I8",0,53,212.8,"x11",481.9,0,0,0],["I9",0,54,212.8,"x11",479.8,0,0,0],["I9",0,55,212.8,"x11",477.7,0,0,0],["I9",0,56,212.8,"x11",475.7,0,0,0],["I9",0,57,212.8,"x11",473.8,0,0,0],["I9",0,58,212.8,"x11",472,0,0,0],["I9",0,59,212.8,"x11",470.2,0,0,0],["I10",0,60,212.8,"x11",468.5,0,0,0],["I10",0,61,212.8,"x12",466.8,0,0,0],["I10",0,62,212.8,"x12",465.2,0,0,0],["I10",0,63,212.8,"x12",463.7,0,0,0],["I10",0,64,212.8,"x12",462.2,0,0,0],["I10",0,65,212.8,"x12",460.8,0,0,0],["I11",0,66,212.8,"x12",459.4,0,0,0],["I11",0,67,212.8,"x12",458.2,0,0,0],["I11",0,68,212.8,"x13",457,0,0,0],["I11",0,69,212.8,"x13",455.8,0,0,0],["I11",0,70,212.8,"x13",454.8,0,0,0],["I11",0,71,212.8,"x13",453.8,0,0,0],["I12",0,72,212.8,"x13",452.8,0,0,0],["I12",0,73,212.8,"x13",451.9,0,0,0],["I12",0,74,212.8,"x13",451.2,0,0,0],["I12",0,75,212.8,"x13",450.4,0,0,0],["I12",0,76,212.8,"x14",449.7,0,0,0],["I12",0,77,212.8,"x14",449.1,0,0,0],["I13",0,78,212.8,"x14",448.5,0,0,0],["I13",0,79,212.8,"x14",448,0,0,0],["I13",0,80,212.8,"x14",447.6,0,0,0],["I13",0,81,212.8,"x14",447.2,0,0,0],["I13",0,82,212.8,"x14",447,0,0,0],["I13",0,83,212.8,"x15",446.7,0,0,0],["I14",0,84,212.8,"x15",446.6,0,0,0],["I14",0,85,212.8,"x15",446.4,0,0,0],["I14",0,86,212.8,"x15",446.4,0,0,0],["I14",0,87,212.8,"C0",446.4,0,0,0],["I14",0,88,212.8,"C0",440.4,0,0,0],["I14",0,89,212.8,"C0",434.4,0,0,0],["I15",0,90,212.8,"C0",428.4,0,0,0],["I15",0,91,212.8,"C0",422.4,0,0,0],["I15",0,92,212.8,"C0",416.4,0,0,0],["I15",0,93,212.8,"C0",410.4,0,0,0],["I15",0,94,212.8,"C0",404.4,0,0,0],["I15",0,95,212.8,"C0",398.4,0,0,0],["I16",0,96,212.8,"C0",392.4,0,0,0],["I16",0,97,212.8,"C0",386.4,0,0,0],["I16",0,98,212.8,"C0",380.4,0,0,0],["I16",0,99,212.8,"C0",374.4,0,0,0],["I16",0,100,212.8,"C0",368.4,0,0,0],["I16",0,101,212.8,"C0",362.8,0,0,0],["I17",0,102,212.8,"C0",362.8,0,0,0],["I17",0,103,212.8,"C0",362.8,0,0,0],["I17",0,104,212.8,"C0",362.8,0,0,0],["I17",0,105,212.8,"C0",362.8,0,0,0],["I17",0,106,212.8,"C0",362.8,0,0,0],["I17",0,107,212.8,"C0",362.8,0,0,0],["I18",0,108,212.8,"C0",362.8,0,0,0],["I18",0,109,212.8,"C0",362.8,0,0,0],["I18",0,110,212.8,"C0",362.8,0,0,0],["I18",0,111,212.8,"C0",362.8,0,0,0],["I18",0,112,212.8,"C0",362.8,0,0,0],["I18",0,113,212.8,"C0",362.8,0,0,0],["I19",0,114,212.8,"C0",362.8,0,0,0],["I19",0,115,212.8,"C0",362.8,0,0,0],["I19",0,116,212.8,"C0",362.8,0,0,0],["I19",0,117,212.8,"C0",362.8,0,0,0],["I19",0,118,212.8,"C0",362.8,0,0,0],["I19",0,119,212.8,"C0",362.8,0,0,0],["I20",0,120,212.8,"C0",362.8,0,0,0],["I20",0,121,212.8,"C0",362.8,0,0,0],["I20",0,122,212.8,"C0",362.8,0,0,0],["I20",0,123,212.8,"C0",362.8,0,0,0],["I20",0,124,212.8,"C0",362.8,0,0,0],["I20",0,125,212.8,"C0",362.8,0,0,0],["I21",0,126,212.8,"C0",362.8,0,0,0],["I21",0,127,212.8,"C0",362.8,0,0,0],["I21",0,128,212.8,"C0",362.8,0,0,0],["I21",0,129,212.8,"C0",362.8,0,0,0],["I21",0,130,212.8,"C0",362.8,0,0,0],["I21",0,131,212.8,"C0",362.8,0,0,0],["I22",0,132,212.8,"C0",362.8,0,0,0],["I22",0,133,212.8,"C0",362.8,0,0,0],["I22",0,134,212.8,"C0",362.8,0,0,0],["I22",0,135,212.8,"C0",362.8,0,0,0],["I22",0,136,212.8,"C0",362.8,0,0,0],["I22",0,137,212.8,"C0",362.8,0,0,0],["I23",0,138,212.8,"C0",362.8,0,0,0],["I23",0,139,212.8,"C0",362.8,0,0,0],["I23",0,140,212.8,"C0",362.8,0,0,0],["I23",0,141,212.8,"C0",362.8,0,0,0]]
@@ -3971,11 +4013,11 @@ if(TESTB)TMENU[0][1]=()=>{EPSEL.on=true;EPSEL.i=0;EPSEL.t=time}
 const EPSEL={on:false,i:0,t:0,fight:false,items:[['에피소드 01','잘못된 옥상의 진실',()=>startStory()],['에피소드 02','테스트 중',()=>startEp2()],['전투 고르기','스테이지·보스전 바로 시작',()=>{EPSEL.on=true;EPSEL.fight=true;EPSEL.i=0;EPSEL.t=time}]]}
 // 테스트판 (사용자: 테스트할 게 많은데 일일이 스테이지 깨면서 갈 수 없다): 스테이지·보스전으로 바로. 능력치는 거기까지 보통 진행했을 때와 비슷하게 (포인트 0/3/6/7)
 // 보스전은 진입 스토리부터 (사용자): 소지현 S1-1·2, 우나현 S2-1, 1 대 2 S3-1, 오수진 B1~B3 → 대화 → 소파 등장
-const FSEL=[...(LVGATE?[['1-1 옥상','Lv1 · 기본 공격만',PRE,0],['1-2 옥상','Lv2 · 백스텝',PRE+1,0],['1-3 옥상','Lv3 · 낙법',PRE+2,0]]:[]),['1-1 옥상 입구','잡몹부터',0,0],['보스 · 소지현','진입 대화부터',0,'boss',['S1-1','S1-2']],['1-2 옥상 서편','잡몹부터',1,0],['보스 · 우나현','진입 대화부터',1,'boss',['S2-1']],
+const FSEL=[...(LVGATE?[['1-1 옥상','Lv1 · 기본 공격만',PRE,0],['1-2 옥상','Lv2 · 백스텝',PRE+1,0],['1-3 옥상','Lv3 · 낙법',PRE+2,0],['1-4 옥상','Lv4 · 야구부',PRE+3,0],['1-5 옥상','Lv5 · 유도부·검도부',PRE+4,0],['1-6 옥상','Lv6 · 난투꾼',PRE+5,0]]:[]),['1-1 옥상 입구','잡몹부터',0,0],['보스 · 소지현','진입 대화부터',0,'boss',['S1-1','S1-2']],['1-2 옥상 서편','잡몹부터',1,0],['보스 · 우나현','진입 대화부터',1,'boss',['S2-1']],
  ['보스 · 우나현 + 소지현','진입 대화부터',2,0,['S3-1']],['보스 · 오수진','진입 대화·등장부터',3,0,['B1','B2','B3']],['에피소드 2 · 2-1 복도','오프닝 없이',4,0],['에피소드 2 · 2-2 계단참','',5,0],['에피소드 2 · 2-3 소각장','',6,0]]
 const FPTS=[0,3,6,7]
 function fightGo([,,n,part,story]){narrative=true;newRun();const p=G.p
- if(LVGATE&&(n<4||STAGES[n]?.pre)){p.lv=stageLv(n);p.pts=0;growApply(p,true);for(let s=PRE;s<PRE+3;s++)if(stageLv(s)<p.lv)p.clr[s]=1;for(let s=0;s<n&&n<4;s++)p.clr[s]=1}
+ if(LVGATE&&(n<4||STAGES[n]?.pre)){p.lv=stageLv(n);p.pts=0;growApply(p,true);for(let s=PRE;s<PRE+6;s++)if(stageLv(s)<p.lv)p.clr[s]=1;for(let s=0;s<n&&n<4;s++)p.clr[s]=1}
  else if(n<4){const k=FPTS[n],o=['str','vit','agi'];for(let i=0;i<k;i++)p.tr[o[i%3]]++;p.lv=1+k;p.pts=0;growApply(p,true)}
  const go=()=>{beginStage(n);G.lesson=false
  if(part==='boss'){const s=stageDef(),bi=s.waves.findIndex(w=>w.boss);if(bi>0){G.waveIdx=bi;G.wave=null;const at=s.waves[bi].at;G.cam=at;G.p.x=at+640}}}
@@ -4294,7 +4336,7 @@ function rcptRows(p){const first=!(p.clr||{})[G.stage],N=G.stExpN||{},rows=[]
  rows.push(first?['첫 클리어',LVEXP]:['다시 깨기',p.lv-stageLv(G.stage)>=3?12:60])
  if(N['노히트 웨이브'])rows.push(['노히트 구간',10])
  if(G.perfect-(G.perf0||0)>=5)rows.push(['카운터 5번',10])
- if((G.stBest||0)>=20)rows.push(['20콤보',10])
+ if((G.stBest||0)>=20||G.eliteK)rows.push([G.eliteK&&(G.stBest||0)<20?'정예 처치':'20콤보',10])
  if(sk('shut')){const b=rows.slice(first?1:0).reduce((a,r)=>a+r[1],0),n=round(b*SKILL.shExp[sk('shut')-1]);if(n)rows.push(['셔틀의유산',n])}
  return rows}
 // 동작 영상: 연습 모드 예시를 찍은 장면 묶음 (img/lvclip, 240x180 한 칸, 8열). [장수, 한 장당 틱]
@@ -4352,7 +4394,7 @@ function rcptLock(p){
  if(G.rcpt||G.shop)return true
  if(p.enter){if(p.st!=='walk')setSt(p,'walk');p.face=1;p.vx=0;p.x+=3.4;if(p.x>=p.enter){p.enter=0;setSt(p,'idle')}return true}
  return false}
-function rcptBegin(p){G.perf0=G.perfect;G.stBest=0;G.stExpN={};if(LVGATE&&!G.prac&&!p.lvAll){p.hp=p.max;p.will=null;p.willSup=null;toughBegin(p)}  // 테스트판: 스테이지마다 체력 가득 (별 조건이 공평하게, 레벨 설계 문서)
+function rcptBegin(p){G.perf0=G.perfect;G.eliteK=0;G.stBest=0;G.stExpN={};if(LVGATE&&!G.prac&&!p.lvAll){p.hp=p.max;p.will=null;p.willSup=null;toughBegin(p)}  // 테스트판: 스테이지마다 체력 가득 (별 조건이 공평하게, 레벨 설계 문서)
  if(!TESTB||!G.enterNext)return;G.enterNext=false;if(G.stage>=3&&!STAGES[G.stage]?.pre)return;p.enter=p.x;p.x=-70}
 // 모양 (사용자 2026-12-23): '영수증'은 항목별 정산이라는 비유. 종이 모양이 아니라 설정 창과 같은 패널·글꼴·색·버튼으로 그린다
 const RCIMG={};['panel','sakura','check','back'].forEach(n=>{const m=new Image();m.src='settings/assets/svg/'+n+'.svg';RCIMG[n]=m})
