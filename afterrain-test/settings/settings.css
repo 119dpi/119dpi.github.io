@@ -125,4 +125,10 @@ header em,#fitopen em{font:700 13px Arial,sans-serif;letter-spacing:1px;color:#3
 .chips i{width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 1.5px #0d0f24,0 0 0 2.5px #8d96b066;flex:none}
 .chips button[aria-pressed=true],.poses button[aria-pressed=true]{color:#fff;text-shadow:0 0 5px #ff5c9a,0 0 13px #ff5c9a;background:linear-gradient(90deg,#ff9dc000,#ffb2ca 22%,#ffb2ca 60%,#ff9dc000) 0 calc(100% - 3px)/100% 1.5px no-repeat}
 .chips button[aria-pressed=true] i{box-shadow:0 0 0 1.5px #0d0f24,0 0 0 3px var(--pink),0 0 10px 3px #ff5c9a99}
-#fitmsg{margin:27px 0 0;color:#ffd2e3;font-size:15px;min-height:22px}
+.fitbody{position:relative}
+.fitend{position:absolute;left:558px;right:39px;top:483px;height:78px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+#fitmsg{margin:0;color:#ffd2e3;font-size:15px;line-height:1.4;word-break:keep-all}
+.fitend .action{flex:none}
+footer .actions{gap:10px}
+footer .actions .action{width:104px}
+footer .actions .primary{width:126px}
