@@ -3043,7 +3043,7 @@ function tecDesc(lv){
 
 // 데모 표시 배지
 // 사용자 12-23: 본판 배지는 'DEMO ONLY' 대신 'BETA V1' (본판을 올릴 때마다 V2, V3…). 테스트판은 TEST 배지만. DEMO 값(콤보 단계 등)은 그대로
-const BETAV='BETA V4',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
+const BETAV='BETA V5',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
 function demoBadge(x,y){if(!DEMO||!BADGE)return;push();move(x,y);box(0,0,132,30,'#c2185bdd',6,'#ffd6ec',1.5);txt(BADGE,66,15,16,'#fff','center',.6);pop()}
 
 // ── 성장 화면 (DOM, 재도전·설정 팩과 같은 스타일). 사용자 사양: 공격력 · 민첩성 · 체력 · 콤보, 각 Lv1~5 (5칸) ──
@@ -3808,7 +3808,7 @@ const fitLayers=(f=FIT)=>[f.skirt!=='gray'&&f.skirt,FITJK[f.jacket]&&f.jacket,fi
 const fitImg=(src,n=0)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>n<2?setTimeout(()=>fitImg(src,n+1).then(ok,no),500*(n+1)):no(new Error('fit '+src));i.src=src+(n?'?r='+n:'')})
 // 스타킹은 cut(원래 다리 자리를 지우는 틀)으로 다리를 비운 뒤 그린다. 대기 자세(I0~I35)는 다리 바깥 선을 양쪽 1px씩 줄였다 (사용자 12-24: 되돌려 봤다가 줄인 쪽이 더 예쁘다고 확정)
 // sol 시트는 걷기 종아리를 서 있는 그림 굵기에 맞춘 sol11 레이어를 쓴다 (sol.v11 과 짝)
-const fitFile=(k,n)=>k==='sol'?'img/fit/sol11.'+n+'.v1.webp':'img/fit/'+k+'.'+n+(n==='black'?'.v4':n==='kneet'||n==='jkw'?'.v3':n==='knee'||n==='jkg'||n==='hairc'||n==='hairp'||n==='loafer'||n==='loaferd'||n.startsWith('skirt')&&n!=='skirto'?'.v2':FITTIGHT.includes(n)?'.v3':'.v1')+'.webp'
+const fitFile=(k,n)=>k==='sol'?'img/fit/sol11.'+n+(FITTIGHT.includes(n)?'.v2':'.v1')+'.webp':'img/fit/'+k+'.'+n+(n==='black'?'.v4':n==='kneet'||n==='jkw'?'.v3':n==='knee'||n==='jkg'||n==='hairc'||n==='hairp'||n==='loafer'||n==='loaferd'||n.startsWith('skirt')&&n!=='skirto'?'.v2':FITTIGHT.includes(n)?'.v3':'.v1')+'.webp'
 // 치마 색은 맨 먼저 입힌다 (치마 자리만 칠하고 속바지는 원래 색 그대로)
 // 스타킹은 다리 자리를 지우고 새로 그린다. 니삭스는 다리 위에, 토시양말은 신발까지 그린 뒤 맨 위에 겹친다
 const FITTIGHT=['mid','dark','black']
@@ -3851,7 +3851,7 @@ function fitSwap(k,c,old,swap){
   if(old&&old!==c){if(window.R25&&R25.ok)R25.drop(old);if(old.close)old.close();else if(old.fit)old.width=old.height=0}
  }
  if(k==='sol'||k==='solj')FITNEW[k]=c
- put.drop=()=>{if(FITNEW[k]===c)delete FITNEW[k];if(c.close)c.close()}
+ put.drop=()=>{if(FITNEW[k]===c)delete FITNEW[k];if(window.R25&&R25.ok)R25.drop(c);if(c.close)c.close()}
  swap.push(put)
 }
 async function fitApply(par=fitWk?1:3){ // par = 동시에 입히는 장수. 고르는 중에는 하나씩 해서 화면이 안 밀리게, 시작할 때는 셋
@@ -3869,15 +3869,15 @@ function fitBoot(){return BARE&&fitLayers().length?fitApply(3).catch(e=>console.
 function fitSave(){try{localStorage.setItem('afterrain-fit',JSON.stringify(FIT))}catch{}}
 // 설정 창의 미리보기: 한 칸 340x336, 7칸씩
 // 기본 자세 미리보기 그림: 대기 8칸 (공격은 게임 시트로 그린다)
-const FITPI={},fitPw=n=>'img/fit/pw.'+n+'.v2.webp'
-let fitPm={key:'',im:null,want:''}
+const FITPI={},fitPw=n=>'img/fit/pw.'+n+(FITTIGHT.includes(n)?'.v3':'.v2')+'.webp' // 스타킹 v3: 대기 자세를 한쪽 0.5px 만 줄인 그림
+let fitPm={key:null,im:null,want:null}
 function fitPvMix(){
  const N=fitNames(),key=N.join()
- if(fitPm.key!==key&&fitPm.want!==key){fitPm.want=key;fitWk(['base',...N].map(fitPw),N.map(fitOp)).then(b=>{const shut=m=>m&&m.close();if(fitPm.want!==key)return shut(b);shut(fitPm.im);fitPm.im=b;fitPm.key=key},()=>{setTimeout(()=>{if(fitPm.want===key)fitPm.want=''},1500)})}
+ if(fitPm.key!==key&&fitPm.want!==key){fitPm.want=key;fitWk(['base',...N].map(fitPw),N.map(fitOp)).then(b=>{const shut=m=>{if(m){if(window.R25&&R25.ok)R25.drop(m);m.close()}};if(fitPm.want!==key)return shut(b);shut(fitPm.im);fitPm.im=b;fitPm.key=key},()=>{setTimeout(()=>{if(fitPm.want===key)fitPm.want=null},1500)})}
  return fitPm.im
 }
 function fitPv(n){if(!FITPI[n]){FITPI[n]=new Image;FITPI[n].src=fitPw(n)}return FITPI[n]}
-let fitPc=null,fitT=0,fitBg=null
+let fitPc=null,fitT=0,fitBg=null,fitBg3=0
 // 미리보기 배경: 게임 옥상(원경+바닥)을 한 번만 그려 둔다. 발 자리는 게임 바닥 높이에 맞춘다
 function fitRoof(w,h,foot){
  if(fitBg||!IMG.rcityS)return fitBg
@@ -3887,8 +3887,16 @@ function fitRoof(w,h,foot){
  g.drawImage(IMG.rcity,RF.cx,RF.cy,RF.cw,RF.ch);g.drawImage(IMG.rfield,RF.fx,RF.fy)
  return fitBg=c
 }
+// 2.5D 무대에 세운 미리보기 (사용자 12-24: "커스터마이징 화면은 2.5d 로 안바꼇네"). 못 그리면 false 를 돌려주고 원래 2D 로 그린다
+const FITCAM=420
+function fitShade(g,x,y,k){g.save();g.translate(x,y);g.scale(76*k,16*k);const r=g.createRadialGradient(0,0,0,0,0,1);r.addColorStop(0,'rgba(12,8,30,.6)');r.addColorStop(.55,'rgba(14,10,36,.34)');r.addColorStop(1,'rgba(14,10,36,0)');g.fillStyle=r;g.fillRect(-1,-1,2,2);g.restore()}
+const fit3d=()=>!!(fitWk&&window.R25&&R25.ok&&R25.on&&R25.preview)
+function fitEmbers(g,w,t){if(FITEMBER[FIT.hair])for(let i=0;i<14;i++){const T=1.1+frand(i)*.7,k=t/T+frand(i+20),n=floor(k),u=k-n,r=frand(i*9+n*5);emberShape(g,w/2-30-r*150-u*46,150+frand(i*3+n*7)*190-u*70,(5+r*5)*(1-u*.5),u,k*5+i)}}
 function fitDraw(g,w,h,pose,t){
+ if(fit3d())R25.hold() // 뒤에 멈춰 있는 싸움 화면을 먼저 한 장 떠 둔다
  if(pose==='attack')return fitAtk(g,w,h,t)
+ if(fit3d()){const b=fitPvMix(),i=floor(t*60/11)%8;if(!b&&fitBg3)return
+  if(R25.preview(g,w,h,{zoom:1.7,foot:656,cam:FITCAM,under:u=>fitShade(u,w/2,654,1.7),over:f=>{f.imageSmoothingQuality='high';if(b)f.drawImage(b,i%7*340,floor(i/7)*336,340,336,(w-680)/2,0,680,672);fitEmbers(f,w,t)}})){fitBg3=1;return}}
  const i=floor(t*60/11)%8,X=i%7*340,Y=floor(i/7)*336,b=fitWk?fitPvMix():fitPv('base')
  const cx=(w-680)/2,foot=656,R=fitRoof(w,h,foot);g.clearRect(0,0,w,h);if(R)g.drawImage(R,0,0)
  g.fillStyle='#14102a66';g.beginPath();g.ellipse(w/2,foot-6,132,19,0,0,TAU);g.fill()
@@ -3897,13 +3905,13 @@ function fitDraw(g,w,h,pose,t){
  const q=fitPc.getContext('2d');q.globalCompositeOperation='copy';q.drawImage(b,X,Y,340,336,0,0,340,336)
  if(!fitWk){const N=fitNames();if(N.every(n=>{const im=fitPv(n);return im.complete&&im.naturalWidth}))for(const n of N)fitPut(q,n,fitPv(n),X,Y,340,336,0,0,340,336)}
  g.imageSmoothingQuality='high';g.drawImage(fitPc,cx,0,680,672)
- if(FITEMBER[FIT.hair])for(let i=0;i<14;i++){const T=1.1+frand(i)*.7,k=t/T+frand(i+20),n=floor(k),u=k-n,r=frand(i*9+n*5);emberShape(g,w/2-30-r*150-u*46,150+frand(i*3+n*7)*190-u*70,(5+r*5)*(1-u*.5),u,k*5+i)}
+ fitEmbers(g,w,t)
 }
 // 공격 미리보기: 게임에서 기록한 주먹 콤보 한 바퀴(FITREC)를 게임의 그림·타격 효과로 되풀이한다
 // 효과 함수들이 보는 G와 ctx를 그리는 동안만 미리보기 것으로 바꿔 끼운다 (멈춰 둔 싸움은 건드리지 않는다). 소리는 끈다
 const FITMV=['','jab','jab2','jab3','lhook','rhook'];let fitA=null
 function fitAtk(g,w,h,t){
- const foot=656,R=fitRoof(w,h,foot),s=1.55,n=floor(t*60);g.clearRect(0,0,w,h);if(R)g.drawImage(R,0,0)
+ const foot=656,s=1.55,n=floor(t*60)
  if(!fitA||n<fitA.n||n>fitA.n+90)fitA={n:n-1,i:-1,x:0,G:{tick:0,cam:0,camX:0,fx:[],ents:[],p:null}}
  const bak={...G},ck=ctx,mu=muted,sh={sol:SHEETS.sol,solj:SHEETS.solj},A=fitA;let q
  const wear=o=>{for(const k in G)delete G[k];Object.assign(G,o)}
@@ -3915,11 +3923,11 @@ function fitAtk(g,w,h,t){
    if(G.tick!==A.tk){A.tk=G.tick;G.camX+=(G.p.x+clamp(q[5]-q[3]-236,0,36)-G.camX)*.1;G.cam=G.camX-118;if(q[8]){const H=q[8];fxHit(FITMV[H[0]],A.x+H[1],GY+H[2],H[3],H[4],'p')}emberTick();fistTick()}
   }while(A.n<n)
   const e={x:A.x+q[5],y:q[6],z:0},cf=camFx()
-  g.save();g.scale(s,s);g.translate(cf.sx*.5,foot/s-GY+cf.sy*.5);g.imageSmoothingQuality='high'
-  shadow(e);shadow(G.p)
-  drawSprite('crew','street',q[4],e.x+(q[7]>0?(q[7]%2*2-1)*(2+q[7]*.45):0),0,e.y,-1)
-  drawSprite('sol','sol',q[0],G.p.x,0,0,1)
-  drawFx();g.restore();A.G={...G}
+  const at=(c,fn)=>{ctx=c;c.save();c.scale(s,s);c.translate(cf.sx*.5,foot/s-GY+cf.sy*.5);c.imageSmoothingQuality='high';try{fn()}finally{c.restore()}}
+  const men=()=>{drawSprite('crew','street',q[4],e.x+(q[7]>0?(q[7]%2*2-1)*(2+q[7]*.45):0),0,e.y,-1);drawSprite('sol','sol',q[0],G.p.x,0,0,1);drawFx()}
+  if(!(fit3d()&&R25.preview(g,w,h,{zoom:s,foot,cam:FITCAM,under:c=>{for(const o of [e,G.p])fitShade(c,(o.x-G.cam)*s,foot-2,s*clamp(1-o.y/300,.35,1)*.8)},over:c=>at(c,men)}))){
+   const R=fitRoof(w,h,foot);g.clearRect(0,0,w,h);if(R)g.drawImage(R,0,0);at(g,()=>{shadow(e);shadow(G.p);men()})}
+  A.G={...G}
  }finally{wear(bak);ctx=ck;muted=mu;Object.assign(SHEETS,sh)}
 }
 function fitPanel(){
@@ -4557,7 +4565,7 @@ const SKILL={
 // 필살기 이름 (사용자 12-23: 일반 = 폭우 연타, 불굴 중 = '극 폭우연타' 또는 '진 폭우연타', 아직 하나로 안 정함 → 임시 '진 폭우연타')
 const SUPNM='진 폭우연타',STORMN=.6  // STORMN: 테스트판 일반 폭우 연타 위력 (진 폭우연타보다 약하게)
 const SHOP=[['will','불굴의 의지','액티브'],['sup','폭우연타','액티브'],['tough','맷집단련','패시브'],['weak','약점공격','패시브'],['eye','동체시력','패시브'],['shut','셔틀의유산','패시브']]
-function sk(k){const p=G.p;return LVGATE&&!G.prac&&p&&p.shop?p.shop[k]||0:0}
+function sk(k){const p=G.p;return LVGATE&&!G.prac&&p&&p.shop?max(p.shop[k]||0,TSITE&&k==='will'?1:0):0}  // 테스트판은 Lv.1부터 불굴 1단계 (사용자 12-24: "테스트 판은 매화도 다 나오게해"). 저장에는 안 쓴다
 function skDesc(k,t){if(!t)return '배우지 않음';const i=t-1,P=x=>round(x*100)+'%'
  return {will:()=>{const w=SKILL.will[i];return w[0]+'초 · 넘어지지 않음 · 공이속 +'+P(w[2])+' · 치명타 +'+P(w[3])+' · 받는 피해 +'+P(w[1])},
   sup:()=>t<2?'10초마다 · 남은 기력만큼 · 피해 증가':SUPNM+' · 불굴 중 · 피해 '+SKILL.sup[i],
@@ -4576,7 +4584,7 @@ function willHurt(){const w=willT();return w?1+w[1]:1}
 function willStart(){const p=G.p;if(!sk('will')||(p.awk||0)<100||p.will||p.hp<=0||p.st==='kc')return
  p.will={t:0,T:SKILL.will[sk('will')-1][0]*60};G.willBoom=G.tick;G.shake=max(G.shake||0,10);sfx('r-hit-ground',.9);sfx('levelup',.5);rumble(1,1,300);fxTag(p,'불굴의 의지!','#ffb070')}
 function willEnd(){const p=G.p;if(!p.will)return;p.will=null;p.awk=0}
-function willTick(){const p=G.p;if(TESTB&&p&&p.awk>=60)eyeRLoad();if(!p||!p.will)return;if(++p.will.t>=p.will.T)willEnd();else p.awk=100*(1-p.will.t/p.will.T)}
+function willTick(){const p=G.p;if(p)willAuraK(p);if(TESTB&&p&&p.awk>=60)eyeRLoad();if(!p||!p.will)return;if(++p.will.t>=p.will.T)willEnd();else p.awk=100*(1-p.will.t/p.will.T)}
 // 필살기: 불굴의 의지가 켜져 있을 때만 ↓←↓→ + Z 또는 X. 사용자: 주먹·킥을 섞은 필살기 하나 → Z와 X 모두 같은 기술
 // 동작은 src/kfin.js 의 c_gale (제자리 난타 → 공중 뒤돌려차기 → 공중 내려찍기). 타격별 피해는 거기서 SKILL.sup 총합을 나눠 준다
 const SUPMV={Z:'gale',X:'gale'}
@@ -4732,13 +4740,18 @@ function willSil(p,fr,col){// 솔 모양 그대로 한 색으로 칠한 실루�
  o.globalCompositeOperation='source-in';o.fillStyle=col;o.fillRect(sx-260,sy-360,520,420);o.globalCompositeOperation='source-over'
  return [sx,sy]}
 function silAt(sx,sy,s,sy2,a,dx=0,dy=0){ctx.save();ctx.globalAlpha=a;ctx.translate(sx+dx,sy+dy);ctx.scale(s,sy2);ctx.drawImage(WSIL,sx-260,sy-360,520,420,-260,-360,520,420);ctx.restore()}
-function willAura(p,fr,layer){if(!LVGATE)return;const b=G.tick-(G.willBoom??-999),on=!!p.will;if(!on&&b>=30)return
- const k=on?.45+.55*clamp((p.awk||0)/100,0,1):0,t=G.tick
+// 붉은 기운의 세기. 불굴 중 + 진 폭우연타가 끝날 때까지 (사용자 12-24: 진 연타 시에도 유지), 그 뒤 반 초 동안 옅어진다. 게이지·피해량과는 상관없다
+function willAuraK(p){
+ if(p.will){G.auraE=null;return G.auraK=.45+.55*clamp((p.awk||0)/100,0,1)}
+ if(eyeRedOn(p)){G.auraE=G.tick;return G.auraK=max(.7,G.auraK||0)}
+ const u=G.auraE==null?1:(G.tick-G.auraE)/34;return u>=0&&u<1?G.auraK*(1-u):0}
+function willAura(p,fr,layer){if(!LVGATE)return;const b=G.tick-(G.willBoom??-999),k=willAuraK(p),on=k>0;if(!on&&b>=30)return
+ const t=G.tick
  if(layer==='back'){
   const [sx,sy]=willSil(p,fr,'#ff3a24')
   ctx.save()
   if(on){// 발밑 붉은 빛, 몸 뒤로 일렁이는 붉은 기운 세 겹, 위로 타오르는 불꽃 혀
-   const g=ctx.createRadialGradient(sx,sy,4,sx,sy,130);g.addColorStop(0,'rgba(255,50,30,'+(.45*k).toFixed(3)+')');g.addColorStop(1,'rgba(255,40,30,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(sx,sy,130,36,0,0,PI*2);ctx.fill()
+   const fy=sy+p.y,g=ctx.createRadialGradient(sx,fy,4,sx,fy,130);g.addColorStop(0,'rgba(255,50,30,'+(.45*k).toFixed(3)+')');g.addColorStop(1,'rgba(255,40,30,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(sx,fy,130,36,0,0,PI*2);ctx.fill()
    for(let i=0;i<3;i++){const s=1.06+i*.06+.025*sin(t*.31+i*2.1);silAt(sx,sy,s,s+.03,(.42-.11*i)*k,sin(t*.23+i*3)*3,0)}
    for(let i=0;i<16;i++){const ph=(t*.05+i*.0625)%1,xx=sx+(i-7.5)*8*(1-ph*.5)+sin(t*.17+i*1.7)*5,yy=sy-6-ph*210,h=(30+14*sin(i*2.3+t*.1))*(1-ph*.55),a=.6*k*(1-ph)*(ph<.08?ph/.08:1)
     ctx.fillStyle='rgba(255,'+(40+110*(1-ph)|0)+',30,'+a.toFixed(3)+')';ctx.beginPath();ctx.moveTo(xx-7,yy);ctx.quadraticCurveTo(xx+sin(t*.3+i)*7,yy-h,xx+7,yy);ctx.closePath();ctx.fill()}}
@@ -5527,7 +5540,7 @@ const gl = cvs.getContext('webgl2', { alpha: false, antialias: false, depth: fal
 const R = { ok: !!gl, on: false, canvas: cvs, stats: { fps: 0, cpu: 0, gpu: 0, sprites: 0, draws: 0 }, cap: false }
 if (!gl) return R
 
-const hdr = !!gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear')
+const hdr = !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float'); gl.getExtension('OES_texture_float_linear')
 const aniso = gl.getExtension('EXT_texture_filter_anisotropic'), tq = gl.getExtension('EXT_disjoint_timer_query_webgl2')
 
 // ───────── 셰이더 ─────────
@@ -5697,6 +5710,7 @@ void main(){
  for(int i=0;i<6;i++){if(uL[i].w<=0.)continue;vec2 d=uL[i].xy-sp;float l=length(d),k=exp(-l*l/(uL[i].z*uL[i].z)*2.2)*uL[i].w;float e=dot(n,d/(l+1.));
   // 반지름이 음수면 무대 조명(문 옆 등): 원래 색이 하얗게 뜨지 않게 얇은 테두리만. 양수면 타격·필살기 번쩍임이라 그대로
   if(uL[i].z<0.)c=min(c+uLC[i]*k*(t.rgb*.10+t.a*.20*pow(clamp(e,0.,1.),2.)),max(c,t.rgb*1.04+t.a*.05));else c+=uLC[i]*k*(t.rgb*.45+t.a*.95*clamp(e+.12,0.,1.));}
+ c=mix(c,t.rgb,uA.w);   // 옷 미리보기: 고른 색이 제대로 보이게 원래 색을 섞는다
  c=mix(c,uFl.rgb*t.a,uFl.a);
  o=vec4(c,t.a)*uA.x;}`],
 rain: [HEAD + NOISE + `
@@ -5767,17 +5781,33 @@ const atlas = new WeakMap()
 let vram = 0
 const sharp = new WeakMap()
 // 배치가 같은 1.5배 시트를 원래 시트 자리에 끼운다. 칸 좌표는 원래 크기(w,h) 그대로 쓴다
-R.setSharp = (img, big) => { gl.activeTexture(gl.TEXTURE0); const t = mkTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, big); t.w = img.width; t.h = img.height; vram += big.width * big.height * 4; sharp.set(img, t); const o = atlas.get(img); if (o) { if (o.sh) dropShades(); gl.deleteTexture(o); vram -= o.w * o.h * 4; atlas.delete(img) } }
-R.vol = matchMedia('(pointer:fine)').matches && !/[?&]vol=0/.test(location.search)   // 휴대폰은 그래픽 부담이 커서 꺼 둔 채로 시작
+// 사파리는 일꾼(Worker)이 겹쳐 만든 옷 그림을 알파가 안 곱해진 채로 올려서 캐릭터 둘레에 흰 테두리가 생긴다.
+// 브라우저 이름으로 가르지 않고, 올라간 그림을 몇 줄 읽어 색이 알파보다 크면(곱해졌다면 있을 수 없다) 그 자리에서 GPU로 한 번 곱한다
+function premul(t, img, w, h) {
+  if (!window.ImageBitmap || !(img instanceof ImageBitmap)) return
+  const fb = gl.getParameter(gl.FRAMEBUFFER_BINDING), vp = gl.getParameter(gl.VIEWPORT), bl = gl.isEnabled(gl.BLEND), f = gl.createFramebuffer(), px = new Uint8Array(w * 4)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0)
+  let bad = false
+  if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) for (let k = 1; k < 24 && !bad; k++) {
+    gl.readPixels(0, Math.floor(h * k / 24), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+    for (let i = 0; i < px.length; i += 4) if (Math.max(px[i], px[i + 1], px[i + 2]) > px[i + 3] + 6) { bad = true; break }
+  }
+  if (bad) { const was = cur, va = gl.getParameter(gl.VERTEX_ARRAY_BINDING); bind(null); const u = use('tex'); gl.uniform1f(u.uAdd, 0); gl.uniform1i(u.uT, 0); gl.viewport(0, 0, w, h); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ZERO, gl.DST_ALPHA, gl.ZERO, gl.ONE); tri(); over(); gl.bindVertexArray(va); cur = was; gl.useProgram(was ? was.p : null); R.premuls = (R.premuls || 0) + 1 }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.deleteFramebuffer(f); gl.viewport(vp[0], vp[1], vp[2], vp[3]); if (bl) gl.enable(gl.BLEND); else gl.disable(gl.BLEND); bind(t)
+}
+R.setSharp = (img, big) => { gl.activeTexture(gl.TEXTURE0); const t = mkTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, big); premul(t, big, big.width, big.height); t.w = img.width; t.h = img.height; vram += big.width * big.height * 4; sharp.set(img, t); const o = atlas.get(img); if (o) { if (o.sh) dropShades(); gl.deleteTexture(o); vram -= o.w * o.h * 4; atlas.delete(img) } }
+R.tru = 0
+// 휴대폰도 켠 채로 시작한다 (사용자 12-24: "입체음영 안들어간거같은데"). 버거우면 R.pace 가 해상도부터 낮추고 음영은 맨 나중에 끈다. 손으로 바꾸면(R.volPin) 그대로 둔다
+R.phone = matchMedia('(pointer:coarse)').matches; R.vol = !/[?&]vol=0/.test(location.search); R.volPin = !R.phone
 R.drop = img => { const o = atlas.get(img); if (o) { if (o.sh) dropShades(); gl.deleteTexture(o); vram -= o.w * o.h * 4; atlas.delete(img) } }
 R.sharpOn = true; R.hasSharp = img => sharp.has(img); R.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE)
-function sheet(img) { let t = R.sharpOn && sharp.get(img) || atlas.get(img); if (t) return t; gl.activeTexture(gl.TEXTURE0); t = mkTex(); R.busy = '그림 올림'; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); t.w = img.width; t.h = img.height; vram += t.w * t.h * 4; atlas.set(img, t); return t }
+function sheet(img) { let t = R.sharpOn && sharp.get(img) || atlas.get(img); if (t) return t; gl.activeTexture(gl.TEXTURE0); t = mkTex(); R.busy = '그림 올림'; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); premul(t, img, img.width, img.height); t.w = img.width; t.h = img.height; vram += t.w * t.h * 4; atlas.set(img, t); return t }
 // 입체 음영 지도: 시트의 칸마다 한 번만 만들어 두고 쓴다 (매 프레임 같은 그늘이라 떨리지 않고 GPU 부담도 작다)
 let shades = [], shTmp = null
 const dropShades = () => { for (const m of shades) { gl.deleteTexture(m.t); m.of.sh = null } shades = [] }
 function shadeOf(t, f) {
   const key = f.join(), had = t.sh && t.sh.get(key); if (had) return had
-  if (shades.length >= 500) dropShades()
+  if (shades.length >= (R.phone ? 220 : 500)) dropShades()
   const w = Math.ceil(f[2] / 2) + SPAD * 2, h = Math.ceil(f[3] / 2) + SPAD * 2
   if (!shTmp || shTmp.w < w || shTmp.h < h) { const o = shTmp; if (o) { gl.deleteTexture(o.t); gl.deleteFramebuffer(o.f) } gl.activeTexture(gl.TEXTURE0); shTmp = target(Math.max(w, o ? o.w : 256), Math.max(h, o ? o.h : 256), true) }
   gl.activeTexture(gl.TEXTURE0); const r = target(w, h, true), u = use('shade'); gl.disable(gl.BLEND); gl.uniform1i(u.uT, 0); gl.uniform4fv(u.uF, f); gl.uniform2f(u.uTS, t.w, t.h); gl.uniform2f(u.uSh, w, h); gl.uniform2f(u.uB, shTmp.w, shTmp.h)
@@ -5810,7 +5840,7 @@ function resize(s) {
 }
 let wsN = 0, wsV = 1
 const wantScale = () => { if (q720) return q720; if (wsN++ % 30) return wsV; return wsV = scaleNow() }   // 화면 크기를 매 프레임 물으면 배치 계산이 걸린다
-const scaleNow = () => { const m = cvs.parentElement; const w = m ? m.clientWidth * Math.min(devicePixelRatio || 1, 2) : W; return w > 1500 ? 1.5 : w > 1290 ? Math.min(1.5, Math.ceil(w / W * 8) / 8) : 1 }
+const scaleNow = () => { const m = cvs.parentElement; const w = m ? m.clientWidth * Math.min(devicePixelRatio || 1, 3) : W; return w > 1500 ? 1.5 : w > 1290 ? Math.min(1.5, Math.ceil(w / W * 8) / 8) : 1 }
 let quality = 1, slow = 0
 const into = r => { gl.bindFramebuffer(gl.FRAMEBUFFER, r ? r.f : null); gl.viewport(0, 0, r ? r.w : cvs.width, r ? r.h : cvs.height) }
 
@@ -5947,7 +5977,7 @@ function sprites(kind, sun) {
     const t = sheet(s.im); bind(t); gl.uniform4fv(u.uD, s.d); gl.uniform4fv(u.uF, s.f); gl.uniform2f(u.uTS, t.w, t.h); const m = s.m
     gl.uniform3f(u.uMa, m[0], m[1], m[4]); gl.uniform3f(u.uMb, m[2], m[3], m[5]); gl.uniform1f(u.uPad, kind === 3 ? 20 : kind === 2 ? 8 : 0)
     const fx = m[4], k = Math.max(-.62, Math.min(.62, (fx - sun[0]) / 1150)); gl.uniform4f(u.uG, s.gy, k, .36, 0)
-    gl.uniform4f(u.uA, kind === 2 ? .50 * s.a : kind === 1 ? .85 * s.a : s.a, s.add, s.sh ? 1 : 0, R.flat ? 1 : 0)
+    gl.uniform4f(u.uA, kind === 2 ? .50 * s.a : kind === 1 ? .85 * s.a : s.a, s.add, s.sh ? 1 : 0, R.flat ? 1 : R.tru)
     if (kind === 0 && s.sh) { bind(s.sh.t, 1); gl.uniform2f(u.uSh, s.sh.w, s.sh.h); gl.activeTexture(gl.TEXTURE0) }
     if (kind === 0) gl.uniform4f(u.uFl, s.fc[0], s.fc[1], s.fc[2], s.fl)
     if (kind === 3) { const h = /^#(\w\w)(\w\w)(\w\w)/.exec(s.glow); gl.uniform3f(u.uGl, h ? parseInt(h[1], 16) / 255 : 1, h ? parseInt(h[2], 16) / 255 : .8, h ? parseInt(h[3], 16) / 255 : .5) }
@@ -5958,7 +5988,7 @@ function weather(name, n, z0, z1, a, S, cam = 0) { if (n < 1 || a <= 0) return; 
 function overlay(L, add) { if (!L.dirty) return; bind(L.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, L.c); const u = use('tex'); gl.uniform1i(u.uT, 0); gl.uniform1f(u.uAdd, add); tri() }
 
 function post(o) {
-  gl.disable(gl.BLEND); let src = RT.main; const n = quality < 1 ? 4 : 5
+  gl.disable(gl.BLEND); let src = RT.main; const n = 5
   const d = use('down'); gl.uniform1i(d.uT, 0)
   for (let i = 0; i < n; i++) { into(RT.b[i]); bind(src.t); gl.uniform2f(d.uX, .5 / RT.b[i].w, .5 / RT.b[i].h); gl.uniform1f(d.uTh, i ? 0 : o.th); tri(); src = RT.b[i] }
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); const u = use('up'); gl.uniform1i(u.uT, 0)
@@ -5979,11 +6009,30 @@ function frameEnd() {
   while (qWait.length && gl.getQueryParameter(qWait[0], gl.QUERY_RESULT_AVAILABLE)) { const q = qWait.shift(); if (!gl.getParameter(tq.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; R.stats.gpu = R.stats.gpu ? R.stats.gpu * .92 + ms * .08 : ms } gl.deleteQuery(q) }
   R.lastCpu = performance.now() - cpu0; R.stats.cpu = R.stats.cpu * .92 + (performance.now() - cpu0) * .08; R.used = true
 }
-// 느린 기기: 2초 넘게 버거우면 해상도를 낮춘다
-R.pace = dt => { if (dt > 0 && dt < .5) { R.stats.fps = R.stats.fps ? R.stats.fps * .95 + .05 / dt : 1 / dt; if (R.used && !document.hidden && !q720) { slow = dt > 1 / 48 ? slow + dt : Math.max(0, slow - dt * .5); if (slow > 2.5 && quality > .55) { quality = quality > .8 ? .75 : .5; slow = 0; console.info('[r25] 화질 조절', quality) } } } }
+// 느린 기기: 2.5초 넘게 버거우면 해상도 → 더 낮은 해상도 → (휴대폰만) 입체 음영 순서로 낮춘다. 휴대폰도 PC 와 같은 그림에서 시작한다 (사용자 12-24: "모바일도 pc 랑 똑같이 해")
+// 낮춰도 빨라지지 않으면(절전 모드의 30프레임 제한 등) 그림 탓이 아니니 원래대로 돌려놓고 더 건드리지 않는다
+let cutFps = 0, cutEnd = false
+const CUT = [() => quality > .75 && (quality = .75), () => quality > .55 && (quality = .55), () => !R.volPin && R.vol && !(R.vol = false)]
+function cut() {
+  if (cutEnd) return
+  if (cutFps && R.stats.fps < cutFps * 1.12) { cutEnd = true; quality = 1; if (!R.volPin) R.vol = true; console.info('[r25] 그림 탓이 아니라 화질 되돌림'); return }
+  cutFps = R.stats.fps; if (!CUT.some(f => f())) cutEnd = true; else console.info('[r25] 느려서 낮춤', quality, R.vol)
+}
+R.lower = q => { quality = q }
+R.pace = dt => { if (dt > 0 && dt < .5) { R.stats.fps = R.stats.fps ? R.stats.fps * .95 + .05 / dt : 1 / dt; if (R.used && !document.hidden && !q720) { slow = dt > 1 / 48 ? slow + dt : Math.max(0, slow - dt * .5); if (slow > 2.5) { slow = 0; cut() } } } }
 Object.defineProperty(R, 'info', { get: () => ({ ...R.stats, scale: RS, quality, hdr, vramMB: Math.round(vram / 1048576), gpu: R.stats.gpu, renderer: (() => { const e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '' })() }) })
 
 // ───────── 전투 화면 ─────────
+// 옷 미리보기: 같은 무대를 가까이서 한 장 그려 다른 캔버스로 옮긴다. 싸움 카메라와 목록은 그대로 되돌린다. 세로 y 는 솔이 선 바닥 줄(foot)에 맞춘다
+R.still = (g, w, h, { zoom, foot, cam, dim = .02, under, over }) => {
+  const keep = { ...view }, li = list, lg = lights, hk = hitK, nb = R.noBranch, x0 = (W - w) / 2, y0 = (H - h) / 2, m = [zoom, 640 - 640 * zoom, y0 + foot - zoom * (GY + ZR)]
+  try {
+    Object.assign(view, { px: 640, ox: 0, oy: 0, kap: .0016 * view.persp, s: m, b: m }); hitK = 0; R.noBranch = true; R.tru = .5; R.begin()
+    actor = { gy: y0 + foot }; for (const [L, fn] of [[U, under], [F, over]]) { L.x.save(); L.x.setTransform(1, 0, 0, 1, x0, y0); try { fn(L.x) } finally { L.x.restore() } }
+    R.world({ cam, bgx: 0, prac: false, dim, night: false, city: IMG.rcity, still: true })
+    const k = cvs.width / W; g.drawImage(cvs, x0 * k, y0 * k, w * k, h * k, 0, 0, w, h)
+  } finally { R.cap = false; Object.assign(view, keep); list = li; lights = lg; hitK = hk; R.noBranch = nb; R.tru = 0 }
+}
 R.world = S => { // S: {cam,bgx,prac,dim,night,city,flash}
   R.cap = false; frameStart(); R.stats.sprites = list.length
   const b = view.b, camS = S.prac ? S.cam % 27200 : S.cam + S.bgx
@@ -6009,7 +6058,7 @@ R.world = S => { // S: {cam,bgx,prac,dim,night,city,flash}
   sprites(3, sun); sprites(0, sun)
   overlay(F, 1)
   weather('rain', 210, .9, 1.7, .26, view.s, camS); weather('rain', 26, 2.2, 3.4, .16, view.s, camS)
-  weather('petal', 12, 1.05, 1.6, .95, view.s, camS); weather('petal', 4, 2.6, 4.2, .62, view.s, camS)
+  if (!S.still) { weather('petal', 12, 1.05, 1.6, .95, view.s, camS); weather('petal', 4, 2.6, 4.2, .62, view.s, camS) }
   if (!S.prac && TEX.branch && !R.noBranch) { // 화면 앞쪽 벚꽃 가지
     cn = 0; batches = []; const x = -S.cam - S.bgx, sw = Math.sin(time * .8) * 3; if (x > -500) { wall(x - 54, x + 276, 340 + sw, 510 + sw, 62, [0, 0, 1, 1], [1, 1, 1, 1]); flushAs(TEX.branch); gl.bindBuffer(gl.ARRAY_BUFFER, cardVB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, CB, 0, cn); drawCards(S, sun, 1) }
   }
@@ -6032,12 +6081,13 @@ return R
 const R = window.R25, warm0 = gpuWarm, main = ctx, o = { draw, world, h2mobs, dnumDraw, tick }
 const ZOOM = .4, kcCam0 = kcCam
 let drawing = false, active = false, lastTick = -1, seen = 0
-// 켬/끔은 저장한다. 휴대폰에서 2.5D 를 켜자마자 메모리가 모자라 페이지가 죽으면(TRY 가 남아 있다) 다음부터는 2D 로 시작한다
+// 켬/끔은 저장한다. 휴대폰에서 2.5D 를 켜자마자 메모리가 모자라 페이지가 죽으면(TRY 가 남아 있다) 다음에는 해상도를 낮춰 켜 보고, 그래도 죽으면 2D 로 시작한다
 const KEY = 'afterrain-view', TRY = 'afterrain-view-try', store = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k) } catch {} }
 R.set = v => { R.on = !!v && R.ok; store(KEY, v ? '' : '2d'); store(TRY, ''); seen = 0; G.warmI = 0; if (R.on) R.preload().catch(() => {}) }
 if (!R.ok) { console.warn('[r25] WebGL2 를 쓸 수 없어 원본으로 실행', R.error || ''); return }
 cv.style.position = 'relative'; cv.parentElement.insertBefore(R.canvas, cv)
-try { if (matchMedia('(pointer:coarse)').matches && localStorage.getItem(TRY)) { store(KEY, '2d'); store(TRY, '') } R.on = localStorage.getItem(KEY) !== '2d' } catch { R.on = true }
+let tryN = '1'
+try { const was = matchMedia('(pointer:coarse)').matches && localStorage.getItem(TRY); if (was === '1') { R.lower(.75); tryN = '2' } else if (was) { store(KEY, '2d'); store(TRY, '') } R.on = localStorage.getItem(KEY) !== '2d' } catch { R.on = true }
 const q25 = /[?&]r25=([01])/.exec(location.search); if (q25) R.on = q25[1] === '1'
 for (const e of ['pagehide', 'visibilitychange']) addEventListener(e, () => { if (e === 'pagehide' || document.hidden) store(TRY, '') })
 R.F.r25 = R.U.r25 = true
@@ -6048,7 +6098,15 @@ gpuWarm = () => { if (!(R.on && !stageDef().ep2)) warm0() }
 R.preload = async () => { if (!R.on) return; for (const i of [...WARM.map(k => IMG[k]), ...Object.values(KART)]) if (R.upload(i)) await rest(); R.warm.done = 1 }
 const rest = () => new Promise(f => setTimeout(f, 0))
 const can = () => R.on && !stageDef().ep2
+// 옷 고르는 동안 뒤에 멈춰 있는 싸움 화면: GPU 캔버스는 미리보기가 쓰므로, 마지막 장면을 한 장 떠서 대신 보여 준다
+let pvLast = -1e9, pvStill = null
+R.hold = () => {
+  if (active && !pvStill) { draw(); pvStill = document.createElement('canvas'); pvStill.width = R.canvas.width; pvStill.height = R.canvas.height; pvStill.getContext('2d').drawImage(R.canvas, 0, 0); pvStill.className = R.canvas.className; pvStill.style.cssText = R.canvas.style.cssText; R.canvas.before(pvStill); R.canvas.style.visibility = 'hidden' }
+  pvLast = performance.now()
+}
+R.preview = (g, w, h, o) => { try { R.still(g, w, h, o); return true } catch (e) { console.error('[r25] 미리보기를 2D 로', e); R.preview = null; return false } }
 draw = function () {
+  if (pvStill) { if (performance.now() - pvLast < 300) return; pvStill.remove(); pvStill = null }
   active = false; ctx = main
   // 카메라 확대: 2.5D 는 원근까지 겹쳐 원본보다 크게 느껴져서, 그리는 동안만 확대 폭을 ZOOM 배로 줄인다 (게임 계산은 그대로)
   const z0 = G.zoom, soft = can() && z0 > 1; if (soft) G.zoom = 1 + (z0 - 1) * ZOOM
@@ -6073,7 +6131,7 @@ function lights() {
     else if (f.k === 'zap') R.light(X, Y, f.z ?? p.z, 260, .7, [.45, .75, 1])
   }
   if (p.burst || p.st === 'super' || p.mv === 'super' && p.st === 'atk') R.light(p.x - c, GY + p.z - p.y - 100, p.z, 330, .75, [1, .55, .25])
-  if (p.will) R.light(p.x - c, GY + p.z - p.y - 95, p.z, 280, .26 + .06 * sin(G.tick * .3), [1, .14, .10])
+  const red = LVGATE ? willAuraK(p) : 0; if (red > 0) R.light(p.x - c, GY + p.z - p.y - 95, p.z, 280, (.26 + .06 * sin(G.tick * .3)) * (p.will ? 1 : Math.min(1, red / .7)), [1, .14, .10])
   if (G.lvT != null) R.light(p.x - c, GY + p.z - p.y - 100, p.z, 360, .7 * Math.max(0, 1 - G.lvT / LevelUp.frames), [1, .86, .6])
 }
 world = function () {
@@ -6081,7 +6139,7 @@ world = function () {
   try { stage() } catch (e) { ctx = main; active = false; R.on = false; R.cap = false; console.error('[r25] 2D 화면으로 돌아감', e); throw e }
 }
 function stage() {
-  if (!seen) store(TRY, '1'); if (++seen === 1800) store(TRY, '')
+  if (!seen) store(TRY, tryN); if (++seen === 1800) store(TRY, '')
   main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.clearRect(0, 0, W, H); main.restore()
   active = true; R.begin(); R.warm.done || (R.warm.done = 1, R.warm([...WARM.map(k => IMG[k]), ...Object.values(KART)])); R.warmStep()
   const p = G.p, s = stageDef(), cf = camFx(), Z = G.zoom || 1, cy = G.camY > .5 ? G.camY : 0
@@ -6280,4 +6338,39 @@ if (touch) { const b = document.createElement('div'); b.style.cssText = 'positio
   setInterval(() => { b.style.pointerEvents = use && mode === 'game' && G.p && !G.p.will && (G.p.awk || 0) >= 100 && sk('will') ? 'auto' : 'none' }, 150) }
 const sync = () => { if (window.R25) R25.noBranch = use }; sync()
 window.Maehwa = { toggle: v => { use = v ?? !use; sync(); return use }, isOn: () => use }
+})()
+// ── 비교 단추 (사용자 12-24: "그 시험판 에 있던 왼쪽아래 옵션버튼 테스트판에도 넣어") ── 테스트판 주소에서만 나온다.
+// 여기서 바꾼 것은 저장하지 않는다. 새로고침하면 설정 창과 커스터마이징에서 고른 대로 돌아간다.
+;(() => {
+if (!TSITE) return
+const R = window.R25 || {}, css = document.createElement('style')
+css.textContent = `#cmp{position:absolute;left:12px;bottom:8.5%;z-index:60;display:none;flex-direction:column;gap:6px;align-items:flex-start;font:700 13px "Malgun Gothic","Apple SD Gothic Neo",sans-serif}#cmp.show{display:flex}
+#cmp button{font:inherit;color:#f4e9dc;background:#2a2140cc;border:1.5px solid #1b1430;border-radius:7px;padding:5px 11px;cursor:pointer;min-height:30px;touch-action:manipulation}
+#cmp button.on{background:#c86a8ee6}#cmp button.off{opacity:.45}#cmp div{display:none;flex-direction:column;gap:5px;align-items:flex-start}#cmp.open div{display:flex}
+@media(pointer:coarse){#cmp{bottom:auto;top:28%;flex-direction:column-reverse}#cmp div{flex-direction:row;flex-wrap:wrap;max-width:46vw}#cmp button{min-height:36px}}`
+document.head.append(css)
+const box = document.createElement('div'); box.id = 'cmp'
+const add = (p, t, f, on) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.tabIndex = -1; b.upd = () => b.classList.toggle('on', !!(on && on()))
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); upd(); cv.focus() }); for (const k of ['pointerup', 'mousedown', 'click', 'touchstart', 'touchend']) b.addEventListener(k, e => e.stopPropagation()); p.append(b); return b
+}
+const upd = () => box.querySelectorAll('button').forEach(b => b.upd()), l = document.createElement('div'); box.append(l)
+if (R.ok) {
+  add(l, '2.5D', () => R.toggle(), () => R.on); add(l, '원근 강하게', () => R.persp(), () => R.isStrong()); add(l, '크기 고르게', () => R.even(), () => R.isEven())
+  add(l, '입체 음영', () => { R.vol = !R.vol; R.volPin = true }, () => R.vol); add(l, '애니 채색', () => { R.anime = R.anime ? 0 : 1 }, () => R.anime > 0); let perf = false; add(l, '성능 표시', () => { perf = !perf; R.panel(perf) }, () => perf)
+}
+// 의상: 저장은 건드리지 않고 이번에만 갈아입는다. 한 바퀴 돌면 원래 고른 옷('내 옷')으로 돌아온다
+let own = null, at = 0, busy = 0
+const ob = BARE && add(l, '의상: 내 옷', () => {
+  if (at === 0) own = { ...FIT }; at = (at + 1) % (FITSETS.length + 1); Object.assign(FIT, at ? FITSETS[at - 1][3] : own); const n = ++busy
+  fitApply().catch(e => console.warn('[의상]', e)).then(() => { if (n === busy) { busy = 0; upd() } })
+})
+// 커스터마이징에서 새로 고르면 그 옷이 '내 옷'이 된다
+if (ob) { const save0 = fitSave; fitSave = function () { at = 0; own = null; const r = save0.apply(this, arguments); setTimeout(upd, 0); return r }
+  ob.upd = () => { ob.textContent = '의상: ' + (busy ? '바꾸는 중' : at ? FITSETS[at - 1][1] : '내 옷') } }
+if (window.Maehwa) add(l, '매화 게이지', () => Maehwa.toggle(), () => Maehwa.isOn())
+// 불굴의 의지를 배우기 전에는 흐리게 두고 아무 일도 하지 않는다
+const canAwk = () => !!(G.p && sk('will')), ab = add(l, '분노 +25%', () => { if (canAwk() && mode === 'game') awkAdd(25) }); ab.upd = () => ab.classList.toggle('off', !canAwk())
+add(box, '비교', () => box.classList.toggle('open')); document.querySelector('main').append(box)
+setInterval(() => { const s = mode === 'game'; if (s !== box.classList.contains('show')) box.classList.toggle('show', s); if (s && box.classList.contains('open')) upd() }, 200)
 })()
