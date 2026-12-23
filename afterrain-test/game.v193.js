@@ -2303,10 +2303,10 @@ function h2sol(c){const p=G.p,r=clamp(p.hp/p.max,0,1),lag=clamp((G.h2lag??p.hp)/
  if(F.complete&&F.naturalWidth)c.drawImage(F,(st+hit)*224,0,224,224,-1,-1,121,121) /* 사용자 2026-12-22: 왼쪽·위가 반듯하게 잘린 그림이니 화면 모서리에 딱 붙인다 (-1: 반 픽셀 겹쳐 그리기 틈 방지) */
  const L=100,Hy=18,Sy=48,sf=G.tick-(G.stamFail??-99)<40&&(G.tick>>2)%2
  h2bar(c,[[L,Hy],[L+320,Hy],[L+314,Hy+22],[L+6,Hy+22]],7,H2.glass,L+3,Hy,22,6,[[L+3+317*lag,H2.lag],[L+3+317*r,r<.3?H2.hpLow:H2.hp]])
- // 사용자 2026-12-23: 체력바 안에 남은 % (체력 끝선을 따라 움직인다). 끝선 바로 안쪽, 자리가 없으면 바깥으로. 맞으면 부드럽게 따라간다
- if(TESTB){const pv=G.h2pct=(G.h2pct??r)+(r-(G.h2pct??r))*.18,ex=L+3+317*pv-3,n=String(ceil(r*100)),y=Hy+17
+ // 사용자 2026-12-23: 체력바 안에 남은 % (실제 체력=분홍 끝선에 붙는다, 흰 잔상 끝이 아니라). 끝선 바로 안쪽, 자리가 없으면 바깥으로
+ if(TESTB){const ex=L+3+317*r-3,n=String(ceil(r*100)),y=Hy+17
   c.font='16px '+H2.N;const wn=c.measureText(n).width;c.font='11px '+H2.N;const wp=c.measureText('%').width,w=wn+wp+1
-  const x0=ex-(L+3)>=w+12?ex-7-w:ex+7
+  const x0=ex-(L+3)>=w+9?ex-6-w:ex+6
   h2txt(c,n,x0,y,16,H2.N,H2.cr,'left',3.5);h2txt(c,'%',x0+wn+1,y,11,H2.N,H2.cr,'left',3)}
  h2bar(c,[[L+2,Sy],[L+222,Sy],[L+219,Sy+10],[L+5,Sy+10]],3.5,H2.glassB,L+3.5,Sy,10,3,[[L+3.5+218*sp,sf?'#e78d9e':H2.sp]])
  h2txt(c,'솔',L+9,Sy+41,30,'Petal',H2.cr,'left',5);h2txt(c,'Lv.'+p.lv,L+50,Sy+39,17,H2.N,H2.cr,'left',4.5)  // 사용자 2026-12-23: '솔'이 '솜'처럼 보인다 (Black Han Sans는 ㄹ 틈이 메워짐) → 대화창 이름과 같은 글꼴
