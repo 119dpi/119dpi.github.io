@@ -4354,7 +4354,7 @@ function rcptBegin(p){G.perf0=G.perfect;G.stBest=0;G.stExpN={};if(LVGATE&&!G.pra
 // 모양 (사용자 2026-12-23): '영수증'은 항목별 정산이라는 비유. 종이 모양이 아니라 설정 창과 같은 패널·글꼴·색·버튼으로 그린다
 const RCIMG={};['panel','sakura','check','back'].forEach(n=>{const m=new Image();m.src='settings/assets/svg/'+n+'.svg';RCIMG[n]=m})
 try{const f=new FontFace('Classic','url(settings/fonts/classic-i.woff2)');f.load().then(f=>document.fonts.add(f)).catch(()=>{})}catch(e){}
-const RCS={txt:'#eff1fe',head:'#fff5f4',pink:'#ffb2ca',muted:'#b5bed8',line:'rgba(162,172,197,.17)',track:'#535e79'}
+const RCS={txt:'#eff1fe',head:'#fff5f4',pink:'#ffb2ca',muted:'#c6cde3',line:'rgba(162,172,197,.17)',track:'#535e79'}
 function rcptStar(x,y,R,on){ctx.beginPath();for(let i=0;i<10;i++){const a=-PI/2+i*PI/5,r=i%2?R*.45:R;ctx.lineTo(x+cos(a)*r,y+sin(a)*r)}ctx.closePath();ctx.lineJoin='round';ctx.fillStyle=on?RCS.pink:'#2a3350';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=on?'#ffe5ef':'#5d6886';ctx.stroke()}
 function rcptH2(t,x,y){ctx.fillStyle=RCS.pink;ctx.beginPath();ctx.roundRect(x,y-10,4,19,3);ctx.fill();prose(t,x+14,y,21,'#fff3ed','left',400,'Diph')}
 // 설정 창의 .action 버튼 (모서리 두 군데가 잘린 모양)
@@ -4365,7 +4365,10 @@ function rcptBtn(x,y,w,h,label,primary,on){const c=10,P=()=>{ctx.beginPath();ctx
  if(on){ctx.strokeStyle=RCS.pink;ctx.lineWidth=2;ctx.strokeRect(x-4,y-4,w+8,h+8)}
  prose(label,x+w/2,y+h/2+1,17,primary?'#34182c':RCS.txt,'center',700)}
 // 패널 바탕 (사용자 2026-12-23: 팝업 창은 기본으로 반투명 바탕, 뒤 화면이 비친다)
-function rcptPanel(x,y,w,h){ctx.save();ctx.globalAlpha*=RC.glass
+function rcptPanel(x,y,w,h){
+ // 사용자: 바탕만 반투명, 글씨·아이콘·버튼은 100% 선명. 뒤에 캐릭터가 있어도 작은 글이 읽히게 패널 밑에 짙은 바탕을 한 겹 깐다
+ ctx.save();ctx.fillStyle='rgba(13,18,34,.6)';ctx.beginPath();ctx.moveTo(x+22*w/1120,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w,y+h-21*h/640);ctx.lineTo(x+w-21*w/1120,y+h);ctx.lineTo(x,y+h);ctx.lineTo(x,y+22*h/640);ctx.closePath();ctx.fill();ctx.restore()
+ ctx.save();ctx.globalAlpha*=RC.glass
  if(RCIMG.panel.complete&&RCIMG.panel.naturalWidth)ctx.drawImage(RCIMG.panel,x,y,w,h);else box(x,y,w,h,'#151d33',0,'#666e90',1)
  ctx.restore();ctx.save();ctx.strokeStyle='rgba(253,172,203,.55)';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x+22*w/1120,y+1);ctx.lineTo(x+w-1,y+1);ctx.lineTo(x+w-1,y+h-21*h/640);ctx.lineTo(x+w-21*w/1120,y+h-1);ctx.lineTo(x+1,y+h-1);ctx.lineTo(x+1,y+22*h/640);ctx.closePath();ctx.stroke();ctx.restore()}
 function rcptHead(x,y,w,hd,title,sub,right){
@@ -4378,7 +4381,7 @@ function rcptDraw(){
  const R=G.rcpt;if(!R)return
  const p=G.p,T=rcptT(R),k=min(1,R.t/10),w=RC.W,h=RC.H,sh=R.shk>.5?sin(R.t*2.7)*R.shk:0,x=round((W-w)/2+sh),y=round((720-h)/2+(1-k)*24+(R.shk>.5?cos(R.t*3.1)*R.shk*.5:0)),hd=56,ft=60
  ctx.save();ctx.globalAlpha=k*(R.pop?max(0,1-R.pop.t/6):1)
- ctx.fillStyle='rgba(9,14,33,.28)';ctx.fillRect(0,0,W,720)
+ ctx.fillStyle='rgba(9,14,33,.36)';ctx.fillRect(0,0,W,720)
  rcptPanel(x,y,w,h);rcptHead(x,y,w,hd,(LVGATE?stageLab(G.stage)+' ':(G.stage+1)+'스테이지 ')+'클리어','Stage Clear',(STAGES[G.stage]||{}).name||'')
  // 왼쪽: 얻은 경험치
  const L0=x+34,L1=x+w*.56-26,top=y+hd+34
@@ -4418,7 +4421,7 @@ function rcptDraw(){
 // 새 기술 팝업: 열린 기술마다 동작 영상(반복 재생) + 이름 + 커맨드
 function rcptPopDraw(P){const L=LVUP[P.lv]||[],n=L.length,k=min(1,P.t/9),cw=n>=3?232:240,ch=cw*.75,gap=22
  const w=max(560,n*cw+(n-1)*gap+80),h=ch+(L.some(m=>m[3])?240:206),x=round((W-w)/2),y=round((720-h)/2+(1-k)*16),hd=56,ft=60
- ctx.save();ctx.globalAlpha=k;ctx.fillStyle='rgba(9,14,33,.28)';ctx.fillRect(0,0,W,720)
+ ctx.save();ctx.globalAlpha=k;ctx.fillStyle='rgba(9,14,33,.36)';ctx.fillRect(0,0,W,720)
  rcptPanel(x,y,w,h);rcptHead(x,y,w,hd,'새 기술','New Skill','Lv.'+P.lv)
  L.forEach(([id,nm,cmd,note],i)=>{const cx0=x+(w-(n*cw+(n-1)*gap))/2+i*(cw+gap),cy=y+hd+22
   const m=rcClip(id),[N,sp]=LVCLIP[id]||[1,2],fr=min(N-1,floor(P.t/sp)%(N+12))
@@ -4511,7 +4514,7 @@ function shopKey(k){const S=G.shop,n=SHOP.length+1
  return true}
 function shopClose(){G.shop=null;sound('ok');const p=G.p;G.exitOK=true;G.go=0;setSt(p,'idle')}
 function shopDraw(){const S=G.shop;if(!S)return;S.t++;const p=G.p,k=min(1,S.t/9),w=820,h=560,x=round((W-w)/2),y=round((720-h)/2+(1-k)*16),hd=56,ft=60
- ctx.save();ctx.globalAlpha=k;ctx.fillStyle='rgba(9,14,33,.28)';ctx.fillRect(0,0,W,720)
+ ctx.save();ctx.globalAlpha=k;ctx.fillStyle='rgba(9,14,33,.36)';ctx.fillRect(0,0,W,720)
  rcptPanel(x,y,w,h);rcptHead(x,y,w,hd,'상점','Training','포인트 '+p.pts+'   ·   Lv.'+p.lv)
  SHOP.forEach(([id,nm,kind],i)=>{const yy=y+hd+26+i*66,on=S.sel===i,t=p.shop[id]||0,why=shopCan(id)
   if(ui(x+20,yy-8,w-40,60,()=>{if(S.sel===i)shopBuy(id);S.sel=i}))S.sel=i
