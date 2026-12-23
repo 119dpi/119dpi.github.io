@@ -4568,6 +4568,7 @@ function willBar(c,p){const B=WBAR,t=G.tick,on=!!p.will,f=on?clamp(1-p.will.t/p.
  const jx=full?sin(t*1.7)*.8:0,jy=full?cos(t*2.3)*.8:0,x=B.x+jx,y=B.y+jy,r=B.h/2
  const pill=(xx,w)=>{c.beginPath();c.roundRect(xx,y,max(w,0),B.h,r)}
  const br=full?.5+.5*sin(t*.07):0,heat=full?.88+.12*br:on?.3+.62*f:.08+.72*f
+ if(on&&f>0){willRipple(c,t,wripBar(x,y,B.w*f,B.h),x,y,B.w*f,B.h);willRipple(c,t,wripSol,-40,-40,464,161)}
  pill(x,B.w);c.fillStyle='rgba(20,15,36,.46)';c.fill()
  if(f>0){const w=B.w*f
   // 열기 빛: 달아오를수록 은은하게 번진다
@@ -4584,6 +4585,20 @@ function willBar(c,p){const B=WBAR,t=G.tick,on=!!p.will,f=on?clamp(1-p.will.t/p.
   for(let i=0;i<40;i++){const a=frand(i*13.1)*PI,v=(6+frand(i*7.7)*14)*b,gx=cx+cos(a)*v*1.6,gy=y-sin(a)*v*.55+.18*b*b;c.fillStyle='rgba(255,'+(150+frand(i)*90|0)+',90,.9)';c.fillRect(gx,gy,3,3)}
   if(b<6){c.fillStyle='rgba(255,240,220,'+(.3*(1-b/6)).toFixed(3)+')';c.fillRect(0,0,W,720)}c.restore()}
  if(on)willEdge(c,t)}
+// 켜진 동안 (사용자 12-23): 하단 게이지와 왼쪽 위 솔 프로필(얼굴+체력·기력바 한 덩어리)의 외곽선에서 노랑 · 주황 · 빨강 세 겹 띠가
+// 윤곽 모양 그대로 바깥으로 퍼지며 옅어지고 끊김 없이 되풀이. 두 곳 박자는 같다. 윤곽 안쪽은 지워서 얼굴·바·숫자는 가리지 않는다
+const WRIP={P:54,cols:[[255,214,90],[255,128,36],[226,44,26]]},WRC=document.createElement('canvas'),WRX=WRC.getContext('2d')
+function willRipple(c,t,path,bx,by,bw,bh){const M=34,cw=ceil(bw+2*M),ch=ceil(bh+2*M);if(WRC.width<cw)WRC.width=cw;if(WRC.height<ch)WRC.height=ch
+ const g=WRX;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,WRC.width,WRC.height);g.translate(M-bx,M-by);g.lineJoin='round';g.lineCap='round'
+ for(let j=0;j<2;j++){const u=((t/WRIP.P)+j/2)%1,e=1-(1-u)**2,a=(1-u)*(u<.1?u/.1:1)
+  for(let k=2;k>=0;k--){const d=2+e*16+k*3.4
+   g.globalCompositeOperation='source-over';g.globalAlpha=a*(.8-k*.15);g.strokeStyle='rgb('+WRIP.cols[k].join(',')+')';g.lineWidth=2*(d+1.7);path(g);g.stroke()
+   g.globalCompositeOperation='destination-out';g.globalAlpha=1;g.lineWidth=max(.1,2*(d-1.7));path(g);g.stroke()}}
+ g.globalCompositeOperation='destination-out';g.globalAlpha=1;path(g);g.fill();g.globalCompositeOperation='source-over'
+ c.drawImage(WRC,0,0,cw,ch,bx-M,by-M,cw,ch)}
+function wripBar(x,y,w,h){return g=>{g.beginPath();g.roundRect(x,y,w,h,h/2)}}
+// 프로필 윤곽: 얼굴 칸(왼쪽 위 모서리) + 체력바 + 기력바 + 이름·Lv (hud2 h2sol 자리)
+function wripSol(g){g.beginPath();g.moveTo(-40,-40);g.lineTo(424,-40);g.lineTo(424,41);g.lineTo(334,41);g.lineTo(334,60);g.lineTo(200,60);g.lineTo(200,98);g.lineTo(121,98);g.lineTo(121,121);g.lineTo(-40,121);g.closePath()}
 // 켜진 동안 화면 좌우 가장자리에서만 불씨가 바람에 휘날리며 오른다 (크기·속도 섞음, 길쭉한 꼬리)
 function willEdge(c,t){c.save();c.globalCompositeOperation='lighter'
  for(const side of [0,1]){const g=c.createLinearGradient(side?W:0,0,side?W-80:80,0);g.addColorStop(0,'rgba(255,80,40,'+(.13+.05*sin(t*.11)).toFixed(3)+')');g.addColorStop(1,'rgba(255,80,40,0)');c.fillStyle=g;c.fillRect(side?W-80:0,0,80,720)
