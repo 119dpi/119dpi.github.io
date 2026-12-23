@@ -4567,14 +4567,13 @@ function dnumAdd(e,v,crit,dir){if(!TESTB)return;G.dnum=G.dnum||[]
  if(crit){beep(1320,2100,.07,.05,'sine');beep(1760,2640,.09,.035,'sine',.05);sfx('r-hit-ground',.45)}}
 function dnumTick(){if(!G.dnum)return;for(const d of G.dnum)d.t++;G.dnum=G.dnum.filter(d=>d.t<(d.crit?DNUM.clife:DNUM.life))}
 function dnumDraw(c){if(!G.dnum||!G.dnum.length)return
- for(const d of G.dnum){const L=d.crit?DNUM.clife:DNUM.life,hold=d.crit?30:16,t=d.t
-  let x=d.x-G.cam,y=GY+d.z-d.h-min(t,8)*1.6,s=1,rot=0,sy=1,a=1
-  if(d.crit){// 띠용: 크게 튀어나왔다가 출렁이며 자리 잡는다
-   s=t<4?.4+t*.45:1+.45*Math.exp(-(t-4)/5)*cos((t-4)*.9)}
-  else s=t<3?.6+t*.14:1
-  if(t>hold){const u=(t-hold)/(L-hold)  // 뒤로 넘어가기: 맞은 방향으로 기울며 납작해지고 흐려진다
-   rot=d.dir*u*u*1.1;sy=max(.05,1-u*1.1);x+=d.dir*u*u*26;y+=u*u*10;a=1-u*u}
-  c.save();c.globalAlpha=a*(d.crit?1:.92);c.translate(x,y);c.rotate(rot);c.scale(s,s*sy)
+ // 사용자: 숫자는 똑바로 선 채, 맞은 방향 뒤로 포물선을 그리며 날아가 떨어진다 (치명타는 더 높이·멀리, 튀어나오는 크기 출렁임)
+ for(const d of G.dnum){const L=d.crit?DNUM.clife:DNUM.life,t=d.t,u=t/L
+  const vx=d.crit?2.1:1.7,vy=d.crit?6.2:4.6,g=d.crit?.3:.32
+  const x=d.x-G.cam+d.dir*vx*t,y=GY+d.z-d.h-(vy*t-g*t*t/2)
+  const s=d.crit?(t<4?.4+t*.45:1+.45*Math.exp(-(t-4)/5)*cos((t-4)*.9)):(t<3?.6+t*.14:1)
+  const a=u<.65?1:max(0,1-(u-.65)/.35)
+  c.save();c.globalAlpha=a*(d.crit?1:.92);c.translate(x,y);c.scale(s,s)
   if(d.crit){h2txt(c,'치명타',0,-DNUM.csize*.82,13,H2.F,'#ffe0a0','center',4);h2txt(c,d.v+'',0,0,DNUM.csize,H2.N,DNUM.ccol,'center',7)}
   else h2txt(c,d.v+'',0,0,DNUM.size,H2.N,DNUM.col,'center',4)
   c.restore()}}
