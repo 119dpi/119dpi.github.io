@@ -898,7 +898,7 @@ function hitEnemy(e,m,hb){
  const kind=atkKind(key)
  let armor=!p.wcJab&&e.type.armor&&e.st==='atk'&&e.ph!=='rec'&&EMOVES[e.mvKey].heavy&&!['super','rush'].includes(key)&&kind!=='k'  // 킥은 버티기를 깬다
  const wsp=p.willSup&&String(p.mv||'').startsWith(p.willSup.mv)
- let dmg=wsp?p.willSup.per:dmgBase(key,m)*p.atk*(G.slow>0?(INPUT2?DMG.counter.perfect:1.35):1)*dmgCombo()*(INPUT2&&p.wcJab?DMG.counter.weave:1)*(INPUT2&&p.ctr&&key==='rush'?DMG.counter.backdash:1)
+ let dmg=wsp?p.willSup.per:(LVGATE&&p.mv==='c_storm'?STORMN:1)*dmgBase(key,m)*p.atk*(G.slow>0?(INPUT2?DMG.counter.perfect:1.35):1)*dmgCombo()*(INPUT2&&p.wcJab?DMG.counter.weave:1)*(INPUT2&&p.ctr&&key==='rush'?DMG.counter.backdash:1)
  if(key==='k6'&&p.sk.link)dmg+=p.sk.link
  if(p.mv==='super'&&p.burst)dmg*=DMG.counter.burst
  if(e.st==='fall')dmg*=INPUT2?max(DMG.air.min,1-e.juggle*DMG.air.per):max(.45,1-e.juggle*.12)
@@ -1381,14 +1381,14 @@ function cmdFor(btn,ctx){
  let k=null;G.cmdFace=null;G.supNow=0
  // 불굴의 의지 중 ↓←↓→ + Z/X = 필살기가 먼저 (겹치는 ↓→ 기술보다). 꺼져 있으면 원래 기술
  if(LVGATE&&willOn()&&sk('sup')&&(btn==='Z'||btn==='X')&&end('DBDF')){const s=supFor(btn);if(!s)return null;G.supNow=1;return s}
- if(LVGATE&&G.prac&&(btn==='Z'||btn==='X')&&end('DBDF'))return 'gale'  // 연습에서는 불굴 없이도 필살기
+ if(LVGATE&&G.prac&&(btn==='Z'||btn==='X')&&end('DBDF'))return pracSup()  // 연습에서는 불굴 없이도 필살기
  if(btn==='ZX')k=!LVGATE&&end('DFDF')?'rain':null  // 테스트판: 비 가르기 뺌 (사용자: 쓸 일 없음). 동작은 남겨 둔다
  else if(btn==='A')k='bob'
  else if(btn==='Z')k=end('DBDF')?'storm':end('DU')?'knee':end('DF')?'rush':end('FF')?'jabstep':end('DB')?'weave':end('DD')?'inside':end('FD')?'over':
   end('B')&&ctx.still?'pull':(end('U')||keys.ArrowUp)?'upper':null
- else if(btn==='X')k=end('DB')?'sweep':end('DF')?'spin':null
+ else if(btn==='X')k=LVGATE&&end('DBDF')?'storm':end('DB')?'sweep':end('DF')?'spin':null
  if(!k||!cmdLv(k)){G.cmdFace=null;return null}
- if(MOVES['c_'+k].sp&&LVGATE&&!G.prac)return null  // 테스트판: 필살기는 불굴의 의지 중에만 (위에서 처리), 10초 공짜 사용 없음
+ if(MOVES['c_'+k].sp&&LVGATE&&!G.prac&&!sk('sup'))return null  // 테스트판: 상점에서 필살기를 배우면 평소엔 폭우 연타 (10초 대기), 불굴 중엔 진 폭우연타 (위에서 처리)
  if(MOVES['c_'+k].sp&&(INPUT2?(!G.prac&&G.tick<(p.supCd||0)):p.sp<100))return null
  return k
 }
@@ -1866,7 +1866,7 @@ function frameInfo(metaKey,frame){
  return {sx:m[0],sy:m[1],w:m[2],h:m[3],ax:m[4]-(f.dx||0),fy:(f.air?m[3]-4:m[5])+(f.dy||0)}
 }
 function drawSprite(sheet,metaKey,frame,x,z,y,face,o={}){
- let f=frameInfo(metaKey,frame),img=SHEETS[sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':frame[0]==='u'?'solu':frame[0]==='N'?'soln':frame[0]==='V'?'solv':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&sheet!=='wave2'&&sheet!=='opusb'?'react':sheet]
+ let f=frameInfo(metaKey,frame),_sk,img=SHEETS[_sk=sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':frame[0]==='u'?'solu':frame[0]==='N'?'soln':frame[0]==='V'?'solv':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&sheet!=='wave2'&&sheet!=='opusb'?'react':sheet]
  let sx=x-G.cam,sy=o.reflect?GY+z+y*.47:GY+z-y
  push();move(sx,sy)
  if(o.alpha!==undefined)ctx.globalAlpha=o.alpha
@@ -1878,6 +1878,7 @@ function drawSprite(sheet,metaKey,frame,x,z,y,face,o={}){
  if(o.flash)ctx.filter='brightness(2.6) saturate(.4)'
  if(o.tint)ctx.filter=o.tint
  ctx.drawImage(img,f.sx,f.sy,f.w,f.h,-f.ax,-f.fy,f.w,f.h)
+ if(o.eyeR&&sheet==='sol'){const e=eyeR(_sk);if(e.complete&&e.naturalWidth)ctx.drawImage(e,f.sx,f.sy,f.w,f.h,-f.ax,-f.fy,f.w,f.h)}  // 불굴 중 붉은 눈동자 (사용자 12-23): 꾸미기 '빨강' 눈 층을 그 칸에 덧그린다
  if(o.glow){ctx.shadowBlur=8;ctx.drawImage(img,f.sx,f.sy,f.w,f.h,-f.ax,-f.fy,f.w,f.h)}
  pop()
 }
@@ -2062,6 +2063,7 @@ function world(){
    lvDraw('back')
    if(true&&p.st==='atk'&&p.mv==='spin')spinLook(p,opt,fr)
    willAura(p,fr,'back')
+   if(eyeRedOn(p))opt.eyeR=1
    if(!ep2SolDraw(p))drawSprite('sol','sol',fr,p.x,p.z,p.y,p.face,opt)
    solWind(p)
    willAura(p,fr,'front')
@@ -2332,7 +2334,7 @@ function h2tick(){if(G.h2t===G.tick)return;G.h2t=G.tick;const p=G.p
  G.h2php=p.hp;if(G.h2lagT>0)G.h2lagT--;else G.h2lag=max(p.hp,(G.h2lag??p.hp)-p.max*.006)}
 function h2sol(c){const p=G.p,r=clamp(p.hp/p.max,0,1),lag=clamp((G.h2lag??p.hp)/p.max,0,1),sp=clamp(p.sp/spMax(p),0,1)
  const st=r<=.25?2:r<=.5?1:0,hit=G.tick-(G.h2hitT??-99)<17?3:0,F=IMG.hudFace
- if(F.complete&&F.naturalWidth)c.drawImage(F,(st+hit)*224,0,224,224,-1,-1,121,121) /* 사용자 2026-12-22: 왼쪽·위가 반듯하게 잘린 그림이니 화면 모서리에 딱 붙인다 (-1: 반 픽셀 겹쳐 그리기 틈 방지) */
+ if(F.complete&&F.naturalWidth)c.drawImage(F,(st+hit)*224,0,224,224,-1,-1,121,121);if(eyeRedOn(G.p)){const e=eyeR('face');if(e.complete&&e.naturalWidth)c.drawImage(e,(st+hit)*224,0,224,224,-1,-1,121,121)} /* 사용자 2026-12-22: 왼쪽·위가 반듯하게 잘린 그림이니 화면 모서리에 딱 붙인다 (-1: 반 픽셀 겹쳐 그리기 틈 방지) */
  const L=100,Hy=18,Sy=48,sf=G.tick-(G.stamFail??-99)<40&&(G.tick>>2)%2
  const hpP=h2bar(c,[[L,Hy],[L+320,Hy],[L+314,Hy+22],[L+6,Hy+22]],7,H2.glass,L+3,Hy,22,6,[[L+3+317*lag,H2.lag],[L+3+317*r,r<.3?H2.hpLow:H2.hp]])
  // 사용자 2026-12-23: 30% 이하면 체력바 테두리가 붉게 천천히 깜빡인다 (번지는 빛 없이 테두리 선만)
@@ -2370,6 +2372,8 @@ function hud2(){if(!H2C)h2init();h2tick();const c=H2X;c.setTransform(1,0,0,1,0,0
  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=.94;h2mobs(ctx);ctx.globalAlpha=1;dnumDraw(ctx);ctx.restore()
  h2boss(c);h2sol(c);if(LVGATE)willHud(c)
  // 애니 필터 (UI만): 장면 빛에 살짝 물들고 고운 입자, 아주 살짝 번짐
+ // 테스트판 (사용자 12-23): 체력바가 종이 질감처럼 흐려 보인다 → 필터(물들이기·입자·번짐)를 빼고 원래 색 그대로 선명하게
+ if(TESTB){ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(H2C,0,0);ctx.restore();return}
  c.globalCompositeOperation='source-atop';c.globalAlpha=.13;c.fillStyle=H2.tint;c.fillRect(0,0,W,H2.top)
  c.globalAlpha=.06;c.fillStyle=H2G.pat||(H2G.pat=c.createPattern(H2G,'repeat'));c.fillRect(0,0,W,H2.top);c.globalAlpha=1;c.globalCompositeOperation='source-over'
  // 번짐은 canvas filter 대신 반 픽셀 어긋난 두 장 겹치기 (filter blur는 PC에서 프레임을 많이 먹음)
@@ -3256,7 +3260,9 @@ cv.addEventListener('wheel',e=>{if(!G.prac||mode!=='game')return;if(pointer.x<90
 
 // 테스트판: 비 가르기 뺌, 필살기는 불굴의 의지 중에만 (사용자 12-23)
 if(TESTB){for(let i=COMBOS.length-1;i>=0;i--)if(COMBOS[i].tg.includes('c_rain'))COMBOS.splice(i,1)
- for(const c of COMBOS)if(c.tg.includes('c_storm'))Object.assign(c,{nm:'필살기',in:'↓ ← ↓ →  Z 또는 X',tg:['c_gale'],len:330,note:'불굴의 의지 중에만 (쓰면 불굴이 끝남) · 연습에서는 언제나'})}
+ // 필살기 둘 (사용자 12-23): 일반 = 폭우연타, 불굴의 의지 중 = 진 폭우연타. 커맨드는 같고, 연습에서는 고른 쪽이 나간다 (prac2.js pracSup)
+ const i=COMBOS.findIndex(c=>c.tg.includes('c_storm')),up='↓ ← ↓ →  Z 또는 X';Object.assign(COMBOS[i],{nm:'폭우연타',in:up,note:'쓰고 나면 10초 쿨타임'})
+ COMBOS.splice(i+1,0,{...COMBOS[i],nm:'진 폭우연타',tg:['c_gale'],len:330,note:'불굴의 의지 중에만 (쓰면 불굴이 끝남)'})}
 // ── 오수진: 진입 대화 3컷(OPUS-Story) → 옥상 소파 등장(OPUS-Complete entrance) → 보스전 → 엔딩 13장(OPUS-Ending-v2) ──
 // 대화 화면은 팩 story.js frame() 그대로 (글꼴 Petal = 고운바탕 Bold), 등장은 게임 옥상 위에 팩 entrance 동작 그대로
 const OPUS_TALK=[
@@ -3667,7 +3673,7 @@ const ULV={dash:2,back:2,side:4,ukemi:3,bob:4,upper:5,link1:5,link2:10,spin:6,ak
 const ULVC={bob:4,upper:5,jabstep:7,rush:7,sweep:7,knee:8,spin:8,wake:8,inside:9,over:9,pull:9,weave:10,dive:10,rain:10,storm:10}  // 커맨드 이름별
 function gateOn(){return LVGATE&&!G.prac&&!!G.p&&!G.p.lvAll}
 function unl(k){return !gateOn()||G.p.lv>=(ULV[k]??1)}
-function cmdUnl(k){return !gateOn()||G.p.lv>=(ULVC[k]??ULV.cmd)}
+function cmdUnl(k){if(k==='storm'&&sk('sup'))return true;return !gateOn()||G.p.lv>=(ULVC[k]??ULV.cmd)}
 function linkCap(){const l=G.p.lv;return l>=ULV.link2?2:l>=ULV.link1?1:0}
 // 레벨마다 오르는 공통 스탯 (사용자 항목, 수치는 성장 문서 제안): 공격력·최대 체력 +4%, 최대 스태미나 +3, 공격·이동 속도 +1%(최대 +15%),
 // 치명타 3% + 0.5%p(최대 10%), 치명타는 피해 1.5배 · 체력 피해에만 (오수진 쉴드는 더 깎지 않는다)
@@ -4246,7 +4252,7 @@ function clKey(k){const L=tabList(clTab)
 function clArrow(x,y,d,r,col){const v=CL_DIR[d];push();ctx.translate(x,y);ctx.rotate(Math.atan2(v[1],v[0]));ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(r,0);ctx.lineTo(-r*.2,-r*.75);ctx.lineTo(-r*.2,-r*.28);ctx.lineTo(-r,-r*.28);ctx.lineTo(-r,r*.28);ctx.lineTo(-r*.2,r*.28);ctx.lineTo(-r*.2,r*.75);ctx.closePath();ctx.fill();pop()}
 function clBtn(x,y,r,l,on){l=KD(l);push();ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=on?'#ff8fb8':'#1d2038e0';if(on){ctx.shadowColor='#ff5c9a';ctx.shadowBlur=24}ctx.fill();ctx.shadowBlur=0;ctx.lineWidth=2;ctx.strokeStyle=on?'#ffe1ec':'#8d88b0';ctx.stroke();pop();txt(l,x,y+1,r*(l.length>2?.42:.9),on?'#2a1030':'#f3eefc','center')}
 // 콤보 리스트 솔 예시 동작 (테스트판, 사용자 12-23): 연습 모드 예시를 3틱마다 찍은 200x150 칸, 10열 시트. 커맨드 입력 → 솔 동작 순서로 돈다
-const CLCLIP={"잽 3연타":["00",34],"펀치 5연타":["01",54],"킥 연타":["02",87],"잽 → 킥 연타":["03",44],"날아차기 연출":["04",107],"스텝 어퍼컷":["05",27],"더블 잽·크로스":["06",30],"위빙":["07",24],"대시 옆돌려차기":["08",34],"점프 내려찍기":["09",30],"점프 주먹":["10",30],"내려찍기":["11",35],"기상 후리기":["12",30],"회오리 차기":["13",34],"돌진 원투":["14",30],"뒤후리기":["15",30],"위빙·보디·어퍼":["16",37],"풀 카운터":["17",30],"솟구치는 무릎":["18",30],"돌개차기 3연":["19",34],"보디 연타·체크 훅":["20",34],"잽·오버핸드":["21",34],"필살기":["22",117],"연결: 3단":["23",57],"연결: 공중 추격":["24",84],"카운터":["25",50]},CLIMG={}
+const CLCLIP={"잽 3연타":["00",34],"펀치 5연타":["01",54],"킥 연타":["02",87],"잽 → 킥 연타":["03",44],"날아차기 연출":["04",107],"스텝 어퍼컷":["05",27],"더블 잽·크로스":["06",30],"위빙":["07",24],"대시 옆돌려차기":["08",34],"점프 내려찍기":["09",30],"점프 주먹":["10",30],"내려찍기":["11",35],"기상 후리기":["12",30],"회오리 차기":["13",34],"돌진 원투":["14",30],"뒤후리기":["15",30],"위빙·보디·어퍼":["16",37],"풀 카운터":["17",30],"솟구치는 무릎":["18",30],"돌개차기 3연":["19",34],"보디 연타·체크 훅":["20",34],"잽·오버핸드":["21",34],"진 폭우연타":["22",117],"폭우연타":["26",60],"연결: 3단":["23",57],"연결: 공중 추격":["24",84],"카운터":["25",50]},CLIMG={}
 function clClip(nm){const r=CLCLIP[nm];if(!r)return null;if(!CLIMG[r[0]]){const m=new Image();m.src='img/clist/'+r[0]+'.v1.webp';CLIMG[r[0]]=m}return {im:CLIMG[r[0]],n:r[1]}}
 // 조이스틱 손잡이 위치: 이웃 방향(↓→ 등)은 테두리를 따라 호를 그리며 굴리고, 같은 방향 반복·반대 방향·버튼만은 가운데를 거친다
 function clKnob(ev,tt,STEP){const TR=8,i=floor(tt/STEP),u=tt-i*STEP
@@ -4260,23 +4266,23 @@ function clKnob(ev,tt,STEP){const TR=8,i=floor(tt/STEP),u=tt-i*STEP
  if(Math.abs(Math.abs(d)-Math.PI/2)<.01)return P(p+d*s,1)
  return s<.5?P(p,1-s*2):P(a,s*2-1)}
 function comboList(){
- dimLeft();const now=performance.now(),c=clCur(),tec=trLv('tec'),cap=CMD_CAP[tec-1]
+ dimLeft();const now=performance.now(),c=clCur(),gt=LVGATE&&!!G.p,tec=gt?G.p.lv:trLv('tec'),cap=gt?gateOn()?linkCap()+1:99:CMD_CAP[tec-1],need=e=>gt?lvOf(e):e.lv||1,locked=e=>gt?gateOn()&&need(e)>tec:need(e)>tec  // 테스트판: 실제로 열리는 레벨 (prac2.js lvOf)
  dtxt('기술 · 콤보 리스트',80,62,40,'#fff','left',14)
  dtxt('기술들로 본인만의 콤보를 완성하세요',80,110,26,'#ffd0e2','left',20)
- prose('기술 Lv '+tec+'  ·  한 콤보에 기술 '+(cap>9?'제한 없이':cap+'개까지')+' 연결  ·  맞힌 직후 다음 커맨드를 넣으면 이어진다',82,146,15,'#c9c4de')
+ prose((gt?'Lv ':'기술 Lv ')+tec+'  ·  한 콤보에 기술 '+(cap>9?'제한 없이':cap+'개까지')+' 연결  ·  맞힌 직후 다음 커맨드를 넣으면 이어진다',82,146,15,'#c9c4de')
  // 탭
  PTABS.forEach((t,i)=>{const x=80+i*190,on=i===clTab;if(ui(x-6,170,176,44,()=>{clTab=i;clSel=0;clT0=now}))0
   dtxt(t,x,192,27,on?'#fff':'#9a95b5','left',on?18:0);if(on){box(x,214,150,3,'#ff8fb8',2)}})
  // 목록
  const L=tabList(clTab)
- L.forEach((ci,r)=>{const e=COMBOS[ci],y=252+r*39,on=r===clSel,lock=(e.lv||1)>tec
+ L.forEach((ci,r)=>{const e=COMBOS[ci],y=252+r*39,on=r===clSel,lv=need(e),lock=locked(e)
   if(ui(70,y-18,540,36,()=>{clSel=r;clT0=now}))0
   if(on){const g=ctx.createLinearGradient(70,0,610,0);g.addColorStop(0,'#ff6fa640');g.addColorStop(1,'#ff6fa600');box(70,y-18,540,36,g,6);box(70,y-18,4,36,'#ff8fb8',2)}
   dtxt(e.nm,92,y,on?24:22,lock?'#6f6a88':on?'#fff':'#dcd7ee','left',on?14:0)
-  if(e.lv>1||lock)prose(lock?'Lv'+e.lv+' 잠김':'Lv'+e.lv,600,y,13,lock?'#6f6a88':'#b9b3d4','right')})
+  if(lv>1||lock)prose(lock?'Lv'+lv+' 잠김':'Lv'+lv,600,y,13,lock?'#6f6a88':'#b9b3d4','right')})
  // 오른쪽: 선택한 기술
  const px=660,pw=560;box(px,170,pw,450,'#11132aD8',14,'#ffb5ce40',1.5)
- const lock=(c.lv||1)>tec
+ const lock=locked(c)
  dtxt(c.nm,px+30,214,34,lock?'#8a86a2':'#fff','left',lock?0:14)
  // 입력 칩 + 진행 표시
  const ev=clEvents(c.in),STEP=20,PAUSE=50,CL=TESTB&&clClip(c.nm),CIN=ev.length*STEP+12,tot=CL?CIN+CL.n*3+40:ev.length*STEP+PAUSE,tt=((now-clT0)/16.67)%tot,cur=floor(tt/STEP)
@@ -4305,7 +4311,7 @@ function comboList(){
  const bx=CL?px+395:px+400,by=CL?505:440,BS=CL?.78:1;[['Z',-52,0,'펀치'],['X',0,-46,'킥'],['C',52,0,'점프'],['A',0,46,'위빙']].forEach(([b,dx,dy,n])=>clBtn(bx+dx*BS,by+dy*BS,24*BS,b,bOn(b)))
  prose(KDs('Z 펀치 · X 킥 · C 점프 · A 위빙'),bx,by+(CL?62:R+22),CL?13:14,'#b9b3d4','center')
  // 설명
- const note=lock?'기술 Lv '+c.lv+'에서 열린다':c.note||(c.route?'맞힌 직후 다음 커맨드를 넣어 이어 간다':'')
+ const note=lock?(gt?'Lv ':'기술 Lv ')+need(c)+'에서 열린다':c.note||(c.route?'맞힌 직후 다음 커맨드를 넣어 이어 간다':'')
  if(note)prose(KDs(note),px+30,CL?602:592,CL?15:16,lock?'#8a86a2':'#dcd7ee')
  prose(KDs('↑↓ 기술 선택   ·   ←→ 탭   ·   Esc / L 닫기'),80,672,15,'#b9b3d4')
  backLink(clistFrom==='game'?'계속하기':'돌아가기',()=>go(clistFrom))
@@ -4360,7 +4366,7 @@ const LVCLIP={ukemi:[45,2],jabstep:[45,2],wake:[45,2],pull:[45,2],wvup:[55,2],di
 const RCCLIP={};function rcClip(k){if(!RCCLIP[k]){const m=new Image();m.src='img/lvclip/'+k+'.v1.webp';RCCLIP[k]=m}return RCCLIP[k]}
 // 다시하기 (사용자 2026-12-23): 깨기 전(패배 화면)의 다시하기는 그 판 시작 상태로 되돌린다(restart). 깬 뒤 정산 팝업의 다시하기는
 // 정산된 경험치·레벨을 그대로 갖고 같은 스테이지를 다시 해서 이어 쌓는다. 반복 때 경험치를 줄이는 규칙은 아직 없음 (그대로 준다)
-function rcptOn(){return TESTB&&!G.prac&&(G.stage<3||!!STAGES[G.stage]?.pre)}
+function rcptOn(){return TESTB&&!G.prac&&(G.stage<3||!!STAGES[G.stage]?.pre||LVGATE&&G.stage===3)}  // 1-10 오수진도 정산 뒤 엔딩으로 (사용자 12-23)
 function rcptDefer(){return rcptOn()&&mode==='game'}
 function expCat(why){return why||'기타'}
 function rcptStars(p){const r=p.hp/p.max;return r>.5?3:r>.2?2:1}
@@ -4402,6 +4408,7 @@ function rcptGo(i){const p=G.p;G.rcpt=null;sound('ok')
 // G.clearT가 도는 동안 매 틱 (sim.js)
 function rcptTick(){const p=G.p
  if(G.rcpt){G.rcpt.t++;rcptStep(G.rcpt);return}
+ if(G.exitOK&&G.stage===3){G.exitOK=false;clearStage();return}  // 오수진: 걸어 나가지 않고 바로 엔딩
  if(G.exitOK){const s=stageDef();if(p.x>s.L+70){G.exitOK=false;G.exitF=1}return}
  if(G.exitF){if(++G.exitF>=26){G.exitF=0;G.enterNext=true;G.replay=false;clearStage()}return}
  if(G.clearT===62)rcptOpen()}
@@ -4475,7 +4482,7 @@ function rcptDraw(){
  // 바닥: 줄 + 안내 + 버튼
  const fy=y+h-ft;ctx.fillStyle=RCS.line;ctx.fillRect(x+1,fy,w-2,1)
  if(R.done&&!R.pop){prose('← → 고르기   '+KDs('Z')+' 확인',x+34,fy+ft/2,14,RCS.muted,'left',500)
-  const bh=40,bt=fy+(ft-bh)/2,b1=126,b0=116;[['다시하기',R1-b1-10-b0,b0,false],['계속  >>',R1-b1,b1,true]].forEach(([s,bx,bw2,pr],i)=>{if(ui(bx,bt,bw2,bh,()=>rcptGo(i)))R.sel=i;rcptBtn(bx,bt,bw2,bh,s,pr,R.sel===i)})}
+  const bh=40,bt=fy+(ft-bh)/2,b1=126,b0=116;[['다시하기',R1-b1-10-b0,b0,false],[G.stage===3?'계속':'계속  >>',R1-b1,b1,true]].forEach(([s,bx,bw2,pr],i)=>{if(ui(bx,bt,bw2,bh,()=>rcptGo(i)))R.sel=i;rcptBtn(bx,bt,bw2,bh,s,pr,R.sel===i)})}
  else if(!R.done)prose(KDs('Z')+' 건너뛰기',x+34,fy+ft/2,14,RCS.muted,'left',500)
  ctx.restore()
  if(R.pop)rcptPopDraw(R.pop)}
@@ -4507,11 +4514,13 @@ const SKILL={
  eye:[.05,.09,.13,.17,.20],                   // 동체시력: 가드 확률
  shItem:[.02,.04,.06,.08,.10],shExp:[.05,.10,.15,.20,.25], // 셔틀의유산: 회복아이템 확률 +, 보너스·다시 깨기 경험치 +
  cost:[1,1,2,2,3],need:[2,3,5,7,9]}
-const SHOP=[['will','불굴의 의지','액티브'],['sup','????','액티브'],['tough','맷집단련','패시브'],['weak','약점공격','패시브'],['eye','동체시력','패시브'],['shut','셔틀의유산','패시브']]
+// 필살기 이름 (사용자 12-23: 일반 = 폭우 연타, 불굴 중 = '극 폭우연타' 또는 '진 폭우연타', 아직 하나로 안 정함 → 임시 '진 폭우연타')
+const SUPNM='진 폭우연타',STORMN=.6  // STORMN: 테스트판 일반 폭우 연타 위력 (진 폭우연타보다 약하게)
+const SHOP=[['will','불굴의 의지','액티브'],['sup',SUPNM,'액티브'],['tough','맷집단련','패시브'],['weak','약점공격','패시브'],['eye','동체시력','패시브'],['shut','셔틀의유산','패시브']]
 function sk(k){const p=G.p;return LVGATE&&!G.prac&&p&&p.shop?p.shop[k]||0:0}
 function skDesc(k,t){if(!t)return '배우지 않음';const i=t-1,P=x=>round(x*100)+'%'
  return {will:()=>{const w=SKILL.will[i];return w[0]+'초 · 넘어지지 않음 · 공이속 +'+P(w[2])+' · 치명타 +'+P(w[3])+' · 받는 피해 +'+P(w[1])},
-  sup:()=>'불굴의 의지 중 ↓←↓→ + 펀치 또는 킥 · 피해 '+SKILL.sup[i],
+  sup:()=>'↓←↓→ + 펀치 또는 킥 · 평소 폭우 연타, 불굴 중 '+SUPNM+' · 피해 '+SKILL.sup[i],
   tough:()=>'스테이지마다 한 번, 최대 체력의 '+P(SKILL.tough[i])+' 쉴드',weak:()=>'치명타 확률 +'+P(SKILL.weak[i]),
   eye:()=>'앞에서 오는 공격을 '+P(SKILL.eye[i])+' 확률로 가드',shut:()=>'회복아이템 +'+P(SKILL.shItem[i])+' · 보너스 경험치 +'+P(SKILL.shExp[i])+(t>=5?' · 아이템 3개까지':'')}[k]()}
 
@@ -4527,7 +4536,7 @@ function willHurt(){const w=willT();return w?1+w[1]:1}
 function willStart(){const p=G.p;if(!sk('will')||(p.awk||0)<100||p.will||p.hp<=0||p.st==='kc')return
  p.will={t:0,T:SKILL.will[sk('will')-1][0]*60};G.willBoom=G.tick;G.shake=max(G.shake||0,10);sfx('r-hit-ground',.9);sfx('levelup',.5);rumble(1,1,300);fxTag(p,'불굴의 의지!','#ffb070')}
 function willEnd(){const p=G.p;if(!p.will)return;p.will=null;p.awk=0}
-function willTick(){const p=G.p;if(!p||!p.will)return;if(++p.will.t>=p.will.T)willEnd();else p.awk=100*(1-p.will.t/p.will.T)}
+function willTick(){const p=G.p;if(TESTB&&p&&p.awk>=60)eyeRLoad();if(!p||!p.will)return;if(++p.will.t>=p.will.T)willEnd();else p.awk=100*(1-p.will.t/p.will.T)}
 // 필살기: 불굴의 의지가 켜져 있을 때만 ↓←↓→ + Z 또는 X. 사용자: 주먹·킥을 섞은 필살기 하나 → Z와 X 모두 같은 기술
 // 동작은 src/kfin.js 의 c_gale (제자리 난타 → 공중 뒤돌려차기 → 공중 내려찍기). 타격별 피해는 거기서 SKILL.sup 총합을 나눠 준다
 const SUPMV={Z:'gale',X:'gale'}
@@ -4641,6 +4650,12 @@ function dnumDraw(c){if(!G.dnum||!G.dnum.length)return
   if(d.crit){h2txt(c,'치명타',0,-DNUM.csize*.82,13,H2.F,'#ffe0a0','center',4);h2txt(c,d.v+'',0,0,DNUM.csize,H2.N,DNUM.ccol,'center',7)}
   else h2txt(c,d.v+'',0,0,DNUM.size,H2.N,DNUM.col,'center',4)
   c.restore()}}
+
+// 불굴의 의지 중 붉은 눈 (사용자 12-23): 꾸미기의 '빨강' 눈 층(img/fit/*.eyer)을 솔 칸·체력바 얼굴 위에 덧그린다. 필살기 동안도 붉게
+const EYER={};function eyeR(k){if(!EYER[k]){const m=new Image();m.src='img/fit/'+k+'.eyer.v1.webp';EYER[k]=m}return EYER[k]}
+function eyeRedOn(p){return TESTB&&p&&(willOn()||!!p.willSup&&p.st==='atk'&&String(p.mv||'').startsWith(p.willSup.mv))}
+let eyeRPre=0
+function eyeRLoad(){if(eyeRPre)return;eyeRPre=1;[...FITSH,'face'].forEach(eyeR)}
 // 키 설정: 키보드·패드 버튼을 바꿀 수 있다 (설정 화면). 게임 안은 늘 기본 키 이름(KeyZ 등)으로 돌아간다
 const KACTS=[['left','← 왼쪽','ArrowLeft',null],['right','→ 오른쪽','ArrowRight',null],['up','↑ 위','ArrowUp',null],['down','↓ 아래','ArrowDown',null],
  ['punch','펀치','KeyZ',2],['kick','킥','KeyX',3],['jump','점프','KeyC',0],['weave','위빙','KeyA',1],['spin','회오리 (Z+X)','',4],['list','콤보 목록','KeyL',8]]
@@ -5013,6 +5028,12 @@ if(TESTB){
 // 오른쪽 창 = 콤보 리스트와 같은 모양의 기술 이름만. 위쪽 = 커맨드 칩 + 조이스틱: 넣은 만큼 칩이 켜지고, 기술이 나오면 전부 민트색
 // 예시: 조이스틱이 커맨드를 먼저 굴려 보이고 솔이 그 기술을 쓴다 (콤보 리스트와 같은 순서). 예시 중 아무 조작이나 하면 바로 넘겨받는다
 const PR2={x:940,y:140,w:310,row:36,auto:34,step:14,ink:'#2a1030',pink:'#ff8fb8',mint:'#bfeed4',cell:'#232643',line:'#6e6990'}
+// 같은 커맨드의 필살기 둘 중 연습에서 나갈 것: 목록에서 고른 쪽 (combo.js cmdFor가 부른다)
+function pracSup(){return COMBOS[pracSel].tg.includes('c_gale')?'gale':'storm'}
+// 실제로 쓸 수 있게 되는 레벨 (lvgate.js 표). 게임에서 정해진 레벨이 없으면 0
+function lvOf(c){if(c.tg.some(k=>k==='c_gale'||k==='c_storm'))return 0  // 상점에서 배운다
+  if(c.route){const n=c.tg.filter(k=>k.startsWith('c_')).length;return n>2?0:n>1?ULV.link2:ULV.link1}
+  return max(1,...c.tg.map(k=>k==='counter'?ULV.back:k==='spin'?ULV.spin:k==='axe'?ULV.axe:k==='apunch'||k==='aknee'?ULV.aknee:k.startsWith('c_')?ULVC[k.slice(2)]??1:1))}
 if(TESTB){
  const tick0=pracTick,key0=pracKey,press0=demoPress,reset0=pracReset,start0=startPractice,pick0=pracPick,DIRS=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'],PLAY=[...DIRS,'KeyZ','KeyX','KeyC','KeyA']
  // 칩: 콤보 리스트와 같은 해석. '(X 계속)' 같은 괄호 설명은 빼고, 'Z 또는 X'는 칩 하나로
@@ -5022,10 +5043,6 @@ if(TESTB){
   const flat=sw=>ev.flatMap((e,i)=>e.gap?[]:[...(e.d?[{s:e.d,i}]:[]),...(sw?[...e.b].reverse():e.b).map(b=>({s:b+(e.alt||''),i}))])
   r={ev,seq:[flat(0),flat(1)],dir:ev.some(e=>e.d),chain:!ev.some(e=>e.d||e.gap||e.b.length>1)&&c.tg.length===ev.length}
   CHIP.set(c,r);return r}
- // 실제로 쓸 수 있게 되는 레벨 (lvgate.js 표). 게임에서 정해진 레벨이 없으면 0
- const lvOf=c=>{if(c.tg.includes('c_gale'))return 0
-  if(c.route){const n=c.tg.filter(k=>k.startsWith('c_')).length;return n>2?0:n>1?ULV.link2:ULV.link1}
-  return max(1,...c.tg.map(k=>k==='counter'?ULV.back:k==='spin'?ULV.spin:k==='axe'?ULV.axe:k==='apunch'||k==='aknee'?ULV.aknee:k.startsWith('c_')?ULVC[k.slice(2)]??1:1))}
  // 넣은 입력 기록 (앞 = 상대 쪽)
  const note=k=>{const P=G.prac,p=G.p;let s={ArrowUp:'↑',ArrowDown:'↓'}[k]
   if(k==='ArrowLeft'||k==='ArrowRight')s=(k==='ArrowRight'?1:-1)===cmdRef(p.face)?'→':'←'
