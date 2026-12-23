@@ -4526,7 +4526,7 @@ const SHOP=[['will','불굴의 의지','액티브'],['sup','폭우연타','액�
 function sk(k){const p=G.p;return LVGATE&&!G.prac&&p&&p.shop?p.shop[k]||0:0}
 function skDesc(k,t){if(!t)return '배우지 않음';const i=t-1,P=x=>round(x*100)+'%'
  return {will:()=>{const w=SKILL.will[i];return w[0]+'초 · 넘어지지 않음 · 공이속 +'+P(w[2])+' · 치명타 +'+P(w[3])+' · 받는 피해 +'+P(w[1])},
-  sup:()=>t<2?'폭우연타 · 10초마다 · 남은 기력만큼 피해 증가':SUPNM+' · 불굴 중 · 피해 '+SKILL.sup[i],
+  sup:()=>t<2?'10초마다 · 남은 기력만큼 · 피해 증가':SUPNM+' · 불굴 중 · 피해 '+SKILL.sup[i],
   tough:()=>'스테이지마다 한 번, 최대 체력의 '+P(SKILL.tough[i])+' 쉴드',weak:()=>'치명타 확률 +'+P(SKILL.weak[i]),
   eye:()=>'앞에서 오는 공격을 '+P(SKILL.eye[i])+' 확률로 가드',shut:()=>'회복아이템 +'+P(SKILL.shItem[i])+' · 보너스 경험치 +'+P(SKILL.shExp[i])+(t>=5?' · 아이템 3개까지':'')}[k]()}
 
@@ -4642,31 +4642,40 @@ function shopOpen(){G.shop={sel:0,t:0}}
 function shopCan(k){const p=G.p,t=p.shop[k]||0;if(t>=5)return '최고 단계';if(k==='sup'&&!(p.shop.will>0))return '불굴의 의지 1단계 먼저';const nd=(SKILL.needBy[k]||SKILL.need)[t];if(p.lv<nd)return 'Lv.'+nd+' 필요';if(p.pts<SKILL.cost[t])return '포인트 '+SKILL.cost[t]+' 필요';return ''}
 function shopBuy(k){const p=G.p;if(shopCan(k)){beep(240,180,.08,.05);return}const t=p.shop[k]||0;p.pts-=SKILL.cost[t];p.shop[k]=t+1;sfx('levelup',.5)}
 function shopRefund(k){const p=G.p,t=p.shop[k]||0;if(!t)return;if(k==='will'&&t===1&&p.shop.sup){beep(240,180,.08,.05);return}p.shop[k]=t-1;p.pts+=SKILL.cost[t-1];beep(520,400,.08,.05)}
-function shopKey(k){const S=G.shop,n=SHOP.length+1
- if(k==='ArrowUp')S.sel=(S.sel+n-1)%n;else if(k==='ArrowDown')S.sel=(S.sel+1)%n
- else if(k==='KeyX'||k==='Backspace'){if(S.sel<SHOP.length)shopRefund(SHOP[S.sel][0])}
- else if(['KeyZ','Enter','KeyA'].includes(k)){if(S.sel===SHOP.length)shopClose();else shopBuy(SHOP[S.sel][0])}
+function shopKey(k){const S=G.shop,n=SHOP.length
+ // 세로 카드 (사용자 12-23): ← → 카드 고르기, ↓ 계속 버튼, ↑ 카드로
+ if(k==='ArrowLeft'){if(S.sel<n)S.sel=(S.sel+n-1)%n}else if(k==='ArrowRight'){if(S.sel<n)S.sel=(S.sel+1)%n}
+ else if(k==='ArrowDown'){if(S.sel<n){S.last=S.sel;S.sel=n}}else if(k==='ArrowUp'){if(S.sel===n)S.sel=S.last??0}
+ else if(k==='KeyX'||k==='Backspace'){if(S.sel<n)shopRefund(SHOP[S.sel][0])}
+ else if(['KeyZ','Enter','KeyA'].includes(k)){if(S.sel===n)shopClose();else shopBuy(SHOP[S.sel][0])}
  else if(k==='Escape')shopClose()
  return true}
 function shopClose(){G.shop=null;sound('ok');const p=G.p;G.exitOK=true;G.go=0;setSt(p,'idle')}
-function shopDraw(){const S=G.shop;if(!S)return;S.t++;const p=G.p,k=min(1,S.t/9),w=820,h=560,x=round((W-w)/2),y=round((720-h)/2+(1-k)*16),hd=56,ft=60
+function shopWrap(t,mw){const out=[];for(const seg of t.split(' · ')){let ln=''
+  for(const w of seg.split(' ')){const tt=ln?ln+' '+w:w;if(ln&&ctx.measureText(tt).width>mw){out.push(ln);ln=w}else ln=tt}
+  if(ln)out.push(ln)}return out}
+function shopDraw(){const S=G.shop;if(!S)return;S.t++;const p=G.p,k=min(1,S.t/9),w=1100,h=560,x=round((W-w)/2),y=round((720-h)/2+(1-k)*16),hd=56,ft=60
  ctx.save();ctx.globalAlpha=k;ctx.fillStyle='rgba(9,14,33,.36)';ctx.fillRect(0,0,W,720)
  rcptPanel(x,y,w,h);rcptHead(x,y,w,hd,'상점','Training','포인트 '+p.pts+'   ·   Lv.'+p.lv)
-  // 액티브(직접 쓰는 기술: 키·커맨드를 함께) / 패시브(배우면 늘 적용) 두 묶음 (사용자 12-23: 구분이 필요)
-  const gy=[y+hd+30,y+hd+30+2*62+30],rowY=i=>i<2?gy[0]+24+i*62:gy[1]+24+(i-2)*62
-  prose('액티브',x+40,gy[0],14,RCS.pink,'left',700);ctx.fillStyle=RCS.line;ctx.fillRect(x+100,gy[0],w-140,1)
-  prose('패시브',x+40,gy[1],14,RCS.muted,'left',700);ctx.fillStyle=RCS.line;ctx.fillRect(x+100,gy[1],w-140,1)
-  SHOP.forEach(([id,nm,kind],i)=>{const yy=rowY(i),on=S.sel===i,t=p.shop[id]||0,why=shopCan(id),act=kind==='액티브'
-   if(ui(x+20,yy-8,w-40,54,()=>{if(S.sel===i)shopBuy(id);S.sel=i}))S.sel=i
-   if(on){ctx.fillStyle='rgba(255,178,202,.12)';ctx.fillRect(x+20,yy-8,w-40,54);ctx.fillStyle=RCS.pink;ctx.fillRect(x+20,yy-8,3,54)}
-   prose(id==='sup'&&t>=2?SUPNM:nm,x+40,yy+10,19,RCS.head,'left',700)
-   if(act)prose(KDs(id==='will'?'Shift':'↓←↓→ Z/X'),x+40,yy+33,12,RCS.pink,'left',700)
-   else prose('늘 적용',x+40,yy+33,12,RCS.muted,'left',500)
-   for(let j=0;j<5;j++){ctx.fillStyle=j<t?(act?RCS.pink:'#9fd0de'):RCS.track;ctx.beginPath();ctx.roundRect(x+200+j*26,yy+2,20,12,3);ctx.fill()}
-   prose(skDesc(id,max(1,t)),x+200,yy+33,13,t?RCS.txt:RCS.muted,'left',500)
-   prose(why||('다음 단계  '+SKILL.cost[t]+'P'),x+w-40,yy+10,13,why?RCS.muted:RCS.pink,'right',600)})
+ // 세로 카드 (사용자 12-23): 액티브 2장 | 패시브 4장, 묶음 사이를 띄운다
+ const cw=150,cg=14,gg=48,ch=340,cy=y+hd+52,x0=x+round((w-(6*cw+4*cg+gg))/2)
+ const cx=i=>x0+i*(cw+cg)+(i>=2?gg-cg:0)
+ prose('액티브',cx(0),cy-20,14,RCS.pink,'left',700);ctx.fillStyle=RCS.line;ctx.fillRect(cx(0)+52,cy-20,2*cw+cg-52,1)
+ prose('패시브',cx(2),cy-20,14,RCS.muted,'left',700);ctx.fillStyle=RCS.line;ctx.fillRect(cx(2)+52,cy-20,4*cw+3*cg-52,1)
+ SHOP.forEach(([id,nm,kind],i)=>{const xx=cx(i),on=S.sel===i,t=p.shop[id]||0,why=shopCan(id),act=kind==='액티브',mx=xx+cw/2
+  if(ui(xx,cy,cw,ch,()=>{if(S.sel===i)shopBuy(id);S.sel=i}))S.sel=i
+  ctx.fillStyle=on?'rgba(255,178,202,.13)':'rgba(255,255,255,.04)';ctx.beginPath();ctx.roundRect(xx,cy,cw,ch,8);ctx.fill()
+  ctx.lineWidth=on?2:1;ctx.strokeStyle=on?RCS.pink:'rgba(162,172,197,.28)';ctx.stroke()
+  prose(id==='sup'&&t>=2?SUPNM:nm,mx,cy+34,18,RCS.head,'center',700)
+  if(act)prose(KDs(id==='will'?'Shift':'↓←↓→ Z/X'),mx,cy+60,12,RCS.pink,'center',700)
+  else prose('늘 적용',mx,cy+60,12,RCS.muted,'center',500)
+  for(let j=0;j<5;j++){ctx.fillStyle=j<t?(act?RCS.pink:'#9fd0de'):RCS.track;ctx.beginPath();ctx.roundRect(mx-63+j*26,cy+84,20,10,3);ctx.fill()}
+  ctx.fillStyle=RCS.line;ctx.fillRect(xx+14,cy+112,cw-28,1)
+  prose('',0,0,13);shopWrap(skDesc(id,max(1,t)),cw-24).slice(0,8).forEach((l,j)=>prose(l,mx,cy+136+j*21,13,t?RCS.txt:RCS.muted,'center',500))
+  ctx.fillStyle=RCS.line;ctx.fillRect(xx+14,cy+ch-46,cw-28,1)
+  prose(why||(SKILL.cost[t]+'P'),mx,cy+ch-23,why?13:15,why?RCS.muted:RCS.pink,'center',700)})
  const fy=y+h-ft;ctx.fillStyle=RCS.line;ctx.fillRect(x+1,fy,w-2,1)
- prose(KDs('↑ ↓ 고르기   Z 올리기   X 되돌리기   (별 3개를 처음 받으면 포인트 +1)'),x+34,fy+ft/2,14,RCS.muted,'left',500)
+ prose(KDs('← → 고르기   Z 올리기   X 되돌리기   (별 3개를 처음 받으면 포인트 +1)'),x+34,fy+ft/2,14,RCS.muted,'left',500)
  const bw=126,bh=40,bx=x+w-34-bw,bt=fy+(ft-bh)/2;ui(bx,bt,bw,bh,shopClose);rcptBtn(bx,bt,bw,bh,'계속  >>',true,S.sel===SHOP.length)
  ctx.restore()}
 
