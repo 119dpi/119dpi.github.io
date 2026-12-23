@@ -5380,10 +5380,12 @@ if(LVGATE){TMENU[0][1]=()=>winOpen('ep');TMENU[1][1]=contRun
  release=(f=>function(k){if(HS.held&&HS.held.k===k)HS.held=null;f(k)})(release)}
 function epGo(){const i=EPSEL.i
  if(i===0){hit1();winOpen('list');wheelTo(dsGet().last||0,true);HS.open=0;if(dsGet().fresh){HS.open=1;delete DSV.fresh;dsPut();chainSnd()}}
- else if(i===2&&growAny()){HS.ask=1;EPSEL.t=time;tick1()}
+ else if(i===2&&growAny()){HS.ask=1;HS.askN=1;EPSEL.t=time;tick1()}
  else if(i===3){hit1();EPSEL.fight=true;EPSEL.i=0;EPSEL.t=time}
  else beep(240,180,.25,.08)}
-function askGo(){if(HS.ask===2){growWipe();hit1();EPSEL.on=false;diffStart(0)}else{HS.ask=0;EPSEL.t=time;tick1()}}
+// 경고는 두 번 (사용자 12-23). 두 번 다 처음 선택은 취소라서 Enter를 연달아 눌러도 지워지지 않는다
+function askGo(){if(HS.ask===2&&HS.askN===1){HS.askN=2;HS.ask=1;EPSEL.t=time;beep(240,180,.25,.08)}
+ else if(HS.ask===2){growWipe();hit1();EPSEL.on=false;diffStart(0)}else{HS.ask=0;EPSEL.t=time;tick1()}}
 function wheelGo(){if(!wheelN()){HS.shake=time;chainSnd();return}
  hit1();EPSEL.on=false;HS.mode==='try'?hardTry(HS.d,HS.k):stageStart(HS.d,HS.k)}
 function diffTo(d){if(HS.mode!=='list'||d<0||d>2||d===HS.d)return;tick1();wheelTo(d,false)}
@@ -5414,8 +5416,8 @@ function lobRow(i,t,sub,cur,dim,f,hov){const a=clamp((time-EPSEL.t-i*.035)/.16,0
 epSelDraw=(f=>function(){if(!LVGATE||EPSEL.fight){f();return}
  HS.mv=pointer.x!==HS.px||pointer.y!==HS.py;HS.px=pointer.x;HS.py=pointer.y
  if(HS.mode!=='ep'){wheelDraw();return}
- if(HS.ask){const a=min(1,(time-EPSEL.t)/.16);push();ctx.globalAlpha*=a;lobTxt('처음부터 다시 시작할까요?',92,372,34,'#fff','left');prose('솔 Lv.'+(dsGet().p?.lv||1)+'의 레벨과 기술, 깬 스테이지가 지워져요',96,416,17,'#ffd0e4');pop()
-  ;['취소','다시 시작'].forEach((t,i)=>lobRow(i+2,t,'',HS.ask===i+1,false,()=>{HS.ask=i+1;askGo()},()=>{if(HS.ask!==i+1){HS.ask=i+1;tick1()}}));return}
+ if(HS.ask){const a=min(1,(time-EPSEL.t)/.16);push();ctx.globalAlpha*=a;lobTxt(HS.askN===2?'정말 모두 지울까요?':'처음부터 다시 시작할까요?',92,372,34,'#fff','left');prose(HS.askN===2?'지운 기록은 되돌릴 수 없어요':'솔 Lv.'+(dsGet().p?.lv||1)+'의 레벨과 기술, 깬 스테이지가 지워져요',96,416,17,'#ffd0e4');pop()
+  ;['취소',HS.askN===2?'모두 지우고 시작':'다시 시작'].forEach((t,i)=>lobRow(i+2,t,'',HS.ask===i+1,false,()=>{HS.ask=i+1;askGo()},()=>{if(HS.ask!==i+1){HS.ask=i+1;tick1()}}));return}
  EPSEL.items.forEach(([t,sub],i)=>lobRow(i,t,sub,EPSEL.i===i,i===1||i===2&&!growAny(),()=>{EPSEL.i=i;epGo()},()=>{if(EPSEL.i!==i){EPSEL.i=i;tick1()}}))})(epSelDraw)
 function wheelDraw(){
  const tr=HS.mode==='try',n=wheelN(),a=min(1,(time-EPSEL.t)/.18),dt=min(.05,time-(HS.lt??time));HS.lt=time
