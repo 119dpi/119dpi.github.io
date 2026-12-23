@@ -39,7 +39,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  const levels=[['fx','효과음','effect'],['rain','빗소리','rain'],['music','음악','music']]
  const label=(n,t)=>'<span class="label">'+img(n)+t+'</span>'
  const toggle=(id,t)=>'<button class="switch" role="switch" data-toggle="'+id+'">'+t+img('switch-on')+'</button>'
- dom.innerHTML=`<link rel="stylesheet" href="${root}settings.css?v=17"><div class="shade"></div>
+ dom.innerHTML=`<link rel="stylesheet" href="${root}settings.css?v=18"><div class="shade"></div>
  <div class="shell" role="dialog" aria-modal="true" aria-labelledby="ar-heading">
  <div class="basic">
  <header><div class="line">${img('sakura')}<h1 id="ar-heading">설정</h1><i>Settings</i></div><button id="dismiss">닫기 <kbd>Esc</kbd></button></header>
@@ -59,12 +59,12 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  ${actionIcons.map((icon,i)=>'<div class="row"><div class="bindlabel">'+img(icon)+names[i+4]+'</div><button class="cell" data-key="'+(i+4)+'"></button><button class="cell" data-pad="'+i+'"></button></div>').join('')}
  </section>
  </article>
- <footer><button class="base" id="reset">${img('reset')}기본값 복원</button><span id="feedback" role="status"></span>${custom?'<button class="action" id="fitopen"><b>캐릭터 커스터마이징<em>BETA</em></b></button>':''}<div class="actions"><button class="action" id="cancel">취소</button><button class="action primary" id="save">${img('check')}적용</button></div></footer>
+ <footer><button class="base" id="reset">${img('reset')}기본값 복원</button><span id="feedback" role="status"></span>${custom?'<button class="action" id="fitopen"><b>캐릭터 커스터마이징<em>BETA</em></b></button>':''}<div class="actions"><button class="action" id="cancel">취소</button><button class="action" id="save">적용</button><button class="action primary" id="ok">${img('check')}확인</button></div></footer>
  </div>
  ${custom?`<div class="fitv" hidden>
  <header><div class="line">${img('sakura')}<h1>캐릭터 커스터마이징</h1><em>BETA</em></div><button id="fitback">설정으로 <kbd>Esc</kbd></button></header>
  <div class="fitbody"><div class="fitpv"><canvas id="fitcv" width="744" height="700"></canvas><div class="poses">${custom.poses.map(([k,t])=>'<button data-pose="'+k+'">'+t+'</button>').join('')}</div></div>
- <div class="fitopts">${custom.rows.map(r=>'<div class="fitrow"><h2>'+r.name+'</h2><div class="chips'+(r.cols?' c'+r.cols:'')+'">'+r.items.map(([k,t,c])=>'<button data-fit="'+r.id+'" data-v="'+k+'"><i style="background:'+c+'"></i>'+t+'</button>').join('')+'</div></div>').join('')}<p id="fitmsg" role="status"></p></div></div>
+ <div class="fitopts">${custom.rows.map(r=>'<div class="fitrow"><h2>'+r.name+'</h2><div class="chips'+(r.cols?' c'+r.cols:'')+'">'+r.items.map(([k,t,c])=>'<button data-fit="'+r.id+'" data-v="'+k+'"><i style="background:'+c+'"></i>'+t+'</button>').join('')+'</div></div>').join('')}</div><div class="fitend"><p id="fitmsg" role="status"></p><button class="action primary" id="fitok">${img('check')}적용</button></div></div>
  </div>`:''}
  <div id="veil" hidden><div class="modal" role="alertdialog" aria-labelledby="prompt"><h3 id="prompt"></h3><p></p><div class="line"><button id="no" class="action">취소</button><button id="yes" class="action primary">확인</button></div></div></div>
  </div>`
@@ -112,7 +112,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  }
  // 캐릭터 커스터마이징 화면: 고르면 바로 저장되고 게임 그림에 바로 입힌다
  let fitOn=false,pose='idle',poseT=0,pick=0
- const FITMSG='고르면 바로 적용돼요. 솔의 머리, 치마, 다리, 신발을 눌러도 바뀌어요.'
+ const FITMSG='고른 옷은 바로 입혀 봐요. 솔을 눌러도 바뀌어요.'
  function fitMarks(){
   for(const b of $$('[data-fit]'))b.setAttribute('aria-pressed',String(custom.get(b.dataset.fit)===b.dataset.v))
   for(const b of $$('[data-pose]'))b.setAttribute('aria-pressed',String(b.dataset.pose===pose))
@@ -120,7 +120,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  function fitPick(id,v){
   if(custom.get(id)===v)return
   const n=++pick;$('#fitmsg').textContent='게임에 입히는 중...'
-  custom.set(id,v).then(()=>{if(n===pick)$('#fitmsg').textContent='적용했어요.'},()=>{if(n===pick)$('#fitmsg').textContent='그림을 다 불러오지 못했어요. 연결을 확인하고 다시 골라 주세요.'})
+  custom.set(id,v).then(()=>{if(n===pick)$('#fitmsg').textContent='입혔어요.'},()=>{if(n===pick)$('#fitmsg').textContent='그림을 다 불러오지 못했어요. 연결을 확인하고 다시 골라 주세요.'})
   fitMarks()
  }
  function fitNext(id){const L=custom.rows.find(r=>r.id===id).items,i=L.findIndex(a=>a[0]===custom.get(id));fitPick(id,L[(i+1)%L.length][0])}
@@ -132,6 +132,8 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  function fitTick(){if(!fitOn||host.hidden)return;const c=$('#fitcv');custom.draw(c.getContext('2d'),c.width,c.height,pose,(performance.now()-poseT)/1000);requestAnimationFrame(fitTick)}
  if(custom){
   $('#fitopen').onclick=()=>fitView(true);$('#fitback').onclick=()=>fitView(false)
+  // 적용: 고른 옷은 이미 저장돼 있으니 창까지 닫는다. 설정에 저장 안 한 변경이 있으면 설정 창으로 돌아간다
+  $('#fitok').onclick=()=>dirty()?fitView(false):close()
   for(const b of $$('[data-fit]'))b.onclick=()=>fitPick(b.dataset.fit,b.dataset.v)
   for(const b of $$('[data-pose]'))b.onclick=()=>{pose=b.dataset.pose;poseT=performance.now();fitMarks()}
   $('#fitcv').onclick=e=>{if(pose!=='idle')return;const r=e.target.getBoundingClientRect(),y=(e.clientY-r.top)/r.height;if(y>.83)fitNext('shoe');else if(y>.56)fitNext('leg');else if(y>.42&&custom.rows.some(r=>r.id==='skirt'))fitNext('skirt');else if(y>.24&&y<=.42&&custom.rows.some(r=>r.id==='jacket'))fitNext('jacket');else if(y<.3&&custom.rows.some(r=>r.id==='hair'))fitNext('hair')}
@@ -147,7 +149,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  function record(k){
   let {type,i}=mode.bind,a=draft[type],j=a.indexOf(k),offset=type==='keys'?0:4
   if(j===i){popdown();return}
-  const change=()=>{if(j>=0)a[j]=a[i];a[i]=k;render();toast('변경을 저장하려면 적용을 누르세요.')}
+  const change=()=>{if(j>=0)a[j]=a[i];a[i]=k;render();toast('변경을 저장하려면 적용이나 확인을 누르세요.')}
   if(j>=0){
    if(a[i]===null){$('.modal p').textContent=names[j+offset]+'에 사용 중이에요. 다른 키를 누르세요.';return}
    popup('입력 교환',names[j+offset]+'에 지정된 입력입니다.\n'+names[i+offset]+'과 서로 바꿀까요?',change)
@@ -159,10 +161,11 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
   if(fitOn)fitView(false)
   host.hidden=true;cancelAnimationFrame(raf);clearTimeout(toastT);focus(caller);onClose(copy(saved))
  }
+ const dirty=()=>JSON.stringify(saved)!==JSON.stringify(draft)
  function dismiss(){
   if(mode)return popdown()
   if(fitOn)return fitView(false)
-  if(JSON.stringify(saved)===JSON.stringify(draft))return close()
+  if(!dirty())return close()
   popup('변경 사항 취소','변경한 내용을 저장하지 않고 닫을까요?',close)
  }
  function save(){
@@ -175,8 +178,9 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  $('#no').onclick=popdown
  $('#yes').onclick=()=>{let cb=mode?.cb;popdown();cb?.()}
  $('#cancel').onclick=$('#dismiss').onclick=dismiss
- $('#reset').onclick=()=>popup('기본값 복원','사운드, 진동, 조작 설정을 기본값으로 되돌릴까요?',()=>{draft=defs();render();toast('기본값을 불러왔어요. 적용을 눌러 저장하세요.')})
+ $('#reset').onclick=()=>popup('기본값 복원','사운드, 진동, 조작 설정을 기본값으로 되돌릴까요?',()=>{draft=defs();render();toast('기본값을 불러왔어요. 적용이나 확인을 눌러 저장하세요.')})
  $('#save').onclick=save
+ $('#ok').onclick=()=>{if(dirty())save();close()} // 확인: 바꾼 것이 있으면 저장하고 닫는다
  for(let [name]of levels)$('#'+name).oninput=e=>{draft[name]=Number(e.target.value);level(name)}
  for(let el of $$('[data-toggle]'))el.onclick=()=>{let key=el.dataset.toggle;draft[key]=!draft[key];render()}
  for(let el of $$('[data-key]'))el.onclick=()=>rebind('keys',+el.dataset.key)
