@@ -4568,7 +4568,7 @@ function willBar(c,p){const B=WBAR,t=G.tick,on=!!p.will,f=on?clamp(1-p.will.t/p.
  const jx=full?sin(t*1.7)*.8:0,jy=full?cos(t*2.3)*.8:0,x=B.x+jx,y=B.y+jy,r=B.h/2
  const pill=(xx,w)=>{c.beginPath();c.roundRect(xx,y,max(w,0),B.h,r)}
  const br=full?.5+.5*sin(t*.07):0,heat=full?.88+.12*br:on?.3+.62*f:.08+.72*f
- if(on&&f>0){willRipple(c,t,wripBar(x,y,B.w*f,B.h),x,y,B.w*f,B.h);willRipple(c,t,wripSol,-40,-40,464,161)}
+ if(on&&f>0){willRipple(c,t,wripBar(x,y,B.w*f,B.h),x,y,B.w*f,B.h);willGlowSol(c,t)}
  pill(x,B.w);c.fillStyle='rgba(20,15,36,.46)';c.fill()
  if(f>0){const w=B.w*f
   // 열기 빛: 달아오를수록 은은하게 번진다
@@ -4597,6 +4597,12 @@ function willRipple(c,t,path,bx,by,bw,bh){const M=34,cw=ceil(bw+2*M),ch=ceil(bh+
  g.globalCompositeOperation='destination-out';g.globalAlpha=1;path(g);g.fill();g.globalCompositeOperation='source-over'
  c.drawImage(WRC,0,0,cw,ch,bx-M,by-M,cw,ch)}
 function wripBar(x,y,w,h){return g=>{g.beginPath();g.roundRect(x,y,w,h,h/2)}}
+// 프로필 (사용자 12-23: 윤곽 선은 허접 → 뒤 배경으로 그냥 퍼지게): 얼굴·바 뒤에서 노랑 → 주황 → 빨강 빛이 번져 나가며 옅어지고 되풀이 (게이지 띠와 같은 박자)
+function willGlowSol(c,t){c.save();c.translate(150,34);c.scale(2.3,1)
+ for(let j=0;j<2;j++){const u=((t/WRIP.P)+j/2)%1,e=1-(1-u)**2,a=(1-u)*(u<.12?u/.12:1)*.95,R=70+e*80
+  const g=c.createRadialGradient(0,0,R*.15,0,0,R);g.addColorStop(0,'rgba(255,200,70,'+(a*.95).toFixed(3)+')');g.addColorStop(.45,'rgba(255,110,24,'+(a*.85).toFixed(3)+')');g.addColorStop(.8,'rgba(220,30,20,'+(a*.6).toFixed(3)+')');g.addColorStop(1,'rgba(226,44,26,0)')
+  c.fillStyle=g;c.beginPath();c.arc(0,0,R,0,PI*2);c.fill()}
+ c.restore()}
 // 프로필 윤곽: 얼굴 칸(왼쪽 위 모서리) + 체력바 + 기력바 + 이름·Lv (hud2 h2sol 자리)
 function wripSol(g){g.beginPath();g.moveTo(-40,-40);g.lineTo(424,-40);g.lineTo(424,41);g.lineTo(334,41);g.lineTo(334,60);g.lineTo(200,60);g.lineTo(200,98);g.lineTo(121,98);g.lineTo(121,121);g.lineTo(-40,121);g.closePath()}
 // 켜진 동안 화면 좌우 가장자리에서만 불씨가 바람에 휘날리며 오른다 (크기·속도 섞음, 길쭉한 꼬리)
