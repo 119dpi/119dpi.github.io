@@ -30,7 +30,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  if(!o)return defs()
  let d=defs()
  for(let name of ['fx','music','rain'])if(Number.isInteger(o[name]))d[name]=Math.max(0,Math.min(100,o[name]))
- for(let name of ['mute','vibration'])if(typeof o[name]==='boolean')d[name]=o[name]
+ for(let name of ['mute','vibration','stage3d'])if(typeof o[name]==='boolean')d[name]=o[name]
  if(o.keys?.length===10&&Array.isArray(o.keys)&&o.keys.every((k,i)=>k===null&&i===8||typeof k==='string'&&/^[A-Za-z0-9]{1,20}$/.test(k)))d.keys=o.keys.slice()
  if(o.pad?.length===6&&Array.isArray(o.pad)&&o.pad.every(k=>Number.isInteger(k)&&k>=0&&k<=11))d.pad=o.pad.slice()
  return d
@@ -39,13 +39,13 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  const levels=[['fx','효과음','effect'],['rain','빗소리','rain'],['music','음악','music']]
  const label=(n,t)=>'<span class="label">'+img(n)+t+'</span>'
  const toggle=(id,t)=>'<button class="switch" role="switch" data-toggle="'+id+'">'+t+img('switch-on')+'</button>'
- dom.innerHTML=`<link rel="stylesheet" href="${root}settings.css?v=18"><div class="shade"></div>
+ dom.innerHTML=`<link rel="stylesheet" href="${root}settings.css?v=19"><div class="shade"></div>
  <div class="shell" role="dialog" aria-modal="true" aria-labelledby="ar-heading">
  <div class="basic">
  <header><div class="line">${img('sakura')}<h1 id="ar-heading">설정</h1><i>Settings</i></div><button id="dismiss">닫기 <kbd>Esc</kbd></button></header>
  <article>
  <section class="audio">
- <div class="between"><h2>사운드</h2>${toggle('mute','전체 음소거')}</div>
+ ${typeof saved.stage3d==='boolean'?'<div class="between view"><h2>화면</h2>'+toggle('stage3d','2.5D 무대')+'</div>':''}<div class="between"><h2>사운드</h2>${toggle('mute','전체 음소거')}</div>
  <div class="levels">${levels.map(([name,t,icon])=>'<label><div class="volhead"><span>'+img(icon)+t+'</span><output id="n-'+name+'"></output></div><input type="range" min="0" max="100" step="1" aria-label="'+t+'" id="'+name+'"></label>').join('')}</div>
  <div class="padArea"><div class="between"><h2>게임패드</h2><span class="status">연결 대기</span></div>
  <div class="padBody">${img('pad-on')}<div>${toggle('vibration',(typeof rumbleMode==='function'&&rumbleMode()==='device')?'진동 (기기 모터)':'패드 진동')}<button class="test">${img('vibe')}진동 테스트</button></div></div></div>
@@ -178,7 +178,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  $('#no').onclick=popdown
  $('#yes').onclick=()=>{let cb=mode?.cb;popdown();cb?.()}
  $('#cancel').onclick=$('#dismiss').onclick=dismiss
- $('#reset').onclick=()=>popup('기본값 복원','사운드, 진동, 조작 설정을 기본값으로 되돌릴까요?',()=>{draft=defs();render();toast('기본값을 불러왔어요. 적용이나 확인을 눌러 저장하세요.')})
+ $('#reset').onclick=()=>popup('기본값 복원','사운드, 진동, 조작 설정을 기본값으로 되돌릴까요?',()=>{draft=defs();if(typeof saved.stage3d==='boolean')draft.stage3d=true;render();toast('기본값을 불러왔어요. 적용이나 확인을 눌러 저장하세요.')})
  $('#save').onclick=save
  $('#ok').onclick=()=>{if(dirty())save();close()} // 확인: 바꾼 것이 있으면 저장하고 닫는다
  for(let [name]of levels)$('#'+name).oninput=e=>{draft[name]=Number(e.target.value);level(name)}

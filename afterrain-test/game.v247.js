@@ -11,7 +11,7 @@ const RM=true  // v115: 본 베타에도 적용 (사용자)
 const BARE=true,solArtV=(a,b)=>BARE?b:a
 const art=src=>{let im=new Image;im.src=src;return im}
 const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
- sol:art(solArtV('img/sol.v9.webp','img/sol.v10.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v1.webp'),wave2:art('img/wave2.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
+ sol:art(solArtV('img/sol.v9.webp','img/sol.v11.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v1.webp'),wave2:art('img/wave2.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
 function fill(c,l,w=2){if(c){ctx.fillStyle=c;ctx.fill()}if(l){ctx.strokeStyle=l;ctx.lineWidth=w;ctx.stroke()}}
@@ -3043,7 +3043,7 @@ function tecDesc(lv){
 
 // 데모 표시 배지
 // 사용자 12-23: 본판 배지는 'DEMO ONLY' 대신 'BETA V1' (본판을 올릴 때마다 V2, V3…). 테스트판은 TEST 배지만. DEMO 값(콤보 단계 등)은 그대로
-const BETAV='BETA V3',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
+const BETAV='BETA V4',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
 function demoBadge(x,y){if(!DEMO||!BADGE)return;push();move(x,y);box(0,0,132,30,'#c2185bdd',6,'#ffd6ec',1.5);txt(BADGE,66,15,16,'#fff','center',.6);pop()}
 
 // ── 성장 화면 (DOM, 재도전·설정 팩과 같은 스타일). 사용자 사양: 공격력 · 민첩성 · 체력 · 콤보, 각 Lv1~5 (5칸) ──
@@ -3806,8 +3806,9 @@ const fitAcc=f=>f.jacket!=='jkb'&&FITJK[f.jacket]||FITACC[f.skirt]
 const fitLayers=(f=FIT)=>[f.skirt!=='gray'&&f.skirt,FITJK[f.jacket]&&f.jacket,fitAcc(f)&&'ac'+fitAcc(f),f.hair!=='pink'&&f.hair,f.eye!=='blue'&&f.eye,f.leg!=='bare'&&f.leg,f.leg==='kneet'&&fitAcc(f)&&'bd'+fitAcc(f),f.shoe!=='sneak'&&f.shoe].filter(Boolean)
 // 그림 하나 받기. 끊기면 두 번까지 다시 받는다
 const fitImg=(src,n=0)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>n<2?setTimeout(()=>fitImg(src,n+1).then(ok,no),500*(n+1)):no(new Error('fit '+src));i.src=src+(n?'?r='+n:'')})
-// 스타킹 그림은 대기 자세(I0~I35)만 다리 바깥 선을 양쪽 1px씩 안으로 줄여 그렸다. cut = 원래 다리 자리를 지우는 틀
-const fitFile=(k,n)=>'img/fit/'+k+'.'+n+(n==='black'?'.v4':n==='kneet'||n==='jkw'?'.v3':n==='knee'||n==='jkg'||n==='hairc'||n==='hairp'||n==='loafer'||n==='loaferd'||n.startsWith('skirt')&&n!=='skirto'?'.v2':FITTIGHT.includes(n)?'.v3':'.v1')+'.webp'
+// 스타킹은 cut(원래 다리 자리를 지우는 틀)으로 다리를 비운 뒤 그린다. 대기 자세(I0~I35)는 다리 바깥 선을 양쪽 1px씩 줄였다 (사용자 12-24: 되돌려 봤다가 줄인 쪽이 더 예쁘다고 확정)
+// sol 시트는 걷기 종아리를 서 있는 그림 굵기에 맞춘 sol11 레이어를 쓴다 (sol.v11 과 짝)
+const fitFile=(k,n)=>k==='sol'?'img/fit/sol11.'+n+'.v1.webp':'img/fit/'+k+'.'+n+(n==='black'?'.v4':n==='kneet'||n==='jkw'?'.v3':n==='knee'||n==='jkg'||n==='hairc'||n==='hairp'||n==='loafer'||n==='loaferd'||n.startsWith('skirt')&&n!=='skirto'?'.v2':FITTIGHT.includes(n)?'.v3':'.v1')+'.webp'
 // 치마 색은 맨 먼저 입힌다 (치마 자리만 칠하고 속바지는 원래 색 그대로)
 // 스타킹은 다리 자리를 지우고 새로 그린다. 니삭스는 다리 위에, 토시양말은 신발까지 그린 뒤 맨 위에 겹친다
 const FITTIGHT=['mid','dark','black']
@@ -3839,7 +3840,7 @@ async function fitSheet(k,run,swap){
  if(!c.fit){c.width=w;c.height=h;c.fit=1}
  const g=c.getContext('2d');g.globalCompositeOperation='copy';g.drawImage(im[0],0,0)
  L.forEach((n,i)=>fitPut(g,n,im[i+1],0,0))
- c.complete=true;c.naturalWidth=w;c.naturalHeight=h
+ c.complete=true;c.naturalWidth=w;c.naturalHeight=h;c.r25sheet=1;if(old===c&&window.R25&&R25.ok)R25.drop(c) // 2.5D: 같은 캔버스에 다시 그렸으니 GPU 그림도 새로 올린다
  fitSwap(k,c,old,swap)
 }
 const FITNEW={}
@@ -3847,7 +3848,7 @@ function fitSwap(k,c,old,swap){
  const put=()=>{
   if(k==='hudFace')IMG[k]=c;else if(FITSH.includes(k)){IMG[k]=c;SHEETS[k]=c}else if(FITK.includes(k))KART[k]=c;else E2IMG[k]=c
   if(FITNEW[k]===c)delete FITNEW[k]
-  if(old&&old!==c){if(old.close)old.close();else if(old.fit)old.width=old.height=0}
+  if(old&&old!==c){if(window.R25&&R25.ok)R25.drop(old);if(old.close)old.close();else if(old.fit)old.width=old.height=0}
  }
  if(k==='sol'||k==='solj')FITNEW[k]=c
  put.drop=()=>{if(FITNEW[k]===c)delete FITNEW[k];if(c.close)c.close()}
@@ -3861,21 +3862,21 @@ async function fitApply(par=fitWk?1:3){ // par = 동시에 입히는 장수. 고
  if(FITINPLACE&&!fitWk)await Promise.all(todo.flatMap(k=>k==='hudFace'?F.map(n=>fitFile('face',n)):N.map(n=>fitFile(k,n))).map(u=>fetch(u).then(r=>r.blob()).catch(()=>{})))
  const work=async()=>{while(todo.length&&run===fitRun)await fitSheet(todo.shift(),run,swap)}
  await Promise.all(Array.from({length:par},work))
- if(run===fitRun)swap.forEach(f=>f());else swap.forEach(f=>f.drop&&f.drop())
+ if(run===fitRun){swap.forEach(f=>f());if(window.R25&&R25.on)R25.preload().catch(()=>{})}else swap.forEach(f=>f.drop&&f.drop())
 }
 // 시작할 때: 기본 차림이면 아무것도 하지 않는다. 실패하면 받은 만큼만 입힌 채 시작한다
 function fitBoot(){return BARE&&fitLayers().length?fitApply(3).catch(e=>console.warn(e)):null}
 function fitSave(){try{localStorage.setItem('afterrain-fit',JSON.stringify(FIT))}catch{}}
 // 설정 창의 미리보기: 한 칸 340x336, 7칸씩
 // 기본 자세 미리보기 그림: 대기 8칸 (공격은 게임 시트로 그린다)
-const FITPI={}
+const FITPI={},fitPw=n=>'img/fit/pw.'+n+'.v2.webp'
 let fitPm={key:'',im:null,want:''}
 function fitPvMix(){
  const N=fitNames(),key=N.join()
- if(fitPm.key!==key&&fitPm.want!==key){fitPm.want=key;fitWk(['base',...N].map(n=>'img/fit/pw.'+n+'.v2.webp'),N.map(fitOp)).then(b=>{const shut=m=>m&&m.close();if(fitPm.want!==key)return shut(b);shut(fitPm.im);fitPm.im=b;fitPm.key=key},()=>{setTimeout(()=>{if(fitPm.want===key)fitPm.want=''},1500)})}
+ if(fitPm.key!==key&&fitPm.want!==key){fitPm.want=key;fitWk(['base',...N].map(fitPw),N.map(fitOp)).then(b=>{const shut=m=>m&&m.close();if(fitPm.want!==key)return shut(b);shut(fitPm.im);fitPm.im=b;fitPm.key=key},()=>{setTimeout(()=>{if(fitPm.want===key)fitPm.want=''},1500)})}
  return fitPm.im
 }
-function fitPv(n){if(!FITPI[n]){FITPI[n]=new Image;FITPI[n].src='img/fit/pw.'+n+'.v2.webp'}return FITPI[n]}
+function fitPv(n){if(!FITPI[n]){FITPI[n]=new Image;FITPI[n].src=fitPw(n)}return FITPI[n]}
 let fitPc=null,fitT=0,fitBg=null
 // 미리보기 배경: 게임 옥상(원경+바닥)을 한 번만 그려 둔다. 발 자리는 게임 바닥 높이에 맞춘다
 function fitRoof(w,h,foot){
@@ -3925,7 +3926,7 @@ function fitPanel(){
  if(!BARE)return null
  return {rows:[{id:'set',name:'세트',items:FITSETS,cols:5},{id:'hair',name:'머리',items:FITHAIR,cols:5},{id:'eye',name:'눈',items:FITEYE,cols:5},{id:'jacket',name:'상의',items:FITTOP,cols:4},{id:'skirt',name:'치마',items:FITSKIRT,cols:4},{id:'leg',name:'다리',items:FITLEG,cols:4},{id:'shoe',name:'신발',items:FITSHOE,cols:4},{id:'fx',name:'주먹',items:FITFX,cols:4}],poses:[['idle','기본'],['attack','공격']],
   get:id=>id==='set'?(FITSETS.find(a=>Object.keys(a[3]).every(k=>FIT[k]===a[3][k]))||[])[0]:FIT[id],
-  open:()=>['base','cut','jkw','jkg','jkb',...['n','w','g','p','r','o','y'].flatMap(a=>['ac'+a,'bd'+a]),...FITHAIR.slice(1).map(a=>a[0]),...FITEYE.slice(1).map(a=>a[0]),...FITSKIRT.slice(1).map(a=>a[0]),...FITLEG.slice(1).map(a=>a[0]),...FITSHOE.slice(1).map(a=>a[0])].forEach(fitWk?n=>fetch('img/fit/pw.'+n+'.v2.webp').catch(()=>{}):fitPv),
+  open:()=>['base','cut','jkw','jkg','jkb',...['n','w','g','p','r','o','y'].flatMap(a=>['ac'+a,'bd'+a]),...FITHAIR.slice(1).map(a=>a[0]),...FITEYE.slice(1).map(a=>a[0]),...FITSKIRT.slice(1).map(a=>a[0]),...FITLEG.slice(1).map(a=>a[0]),...FITSHOE.slice(1).map(a=>a[0])].forEach(fitWk?n=>fetch(fitPw(n)).catch(()=>{}):fitPv),
   set:(id,v)=>{if(id==='set')Object.assign(FIT,FITSETS.find(a=>a[0]===v)[3]);else FIT[id]=v;fitSave();if(id==='fx')return Promise.resolve();clearTimeout(fitT);return new Promise((ok,no)=>{fitT=setTimeout(()=>fitApply().then(ok,no),fitWk?350:250)})},
   draw:fitDraw}
 }
@@ -3988,9 +3989,9 @@ function mute(){muted=!muted;volApply();volSync();beep(620,760)}
 let SETUI=null
 const SKEYS=['up','left','down','right','punch','kick','jump','weave','spin','list'],SPAD=['punch','kick','jump','weave','spin','list']
 function setValue(){const dk={up:'ArrowUp',left:'ArrowLeft',down:'ArrowDown',right:'ArrowRight',punch:'KeyZ',kick:'KeyX',jump:'KeyC',weave:'Space',spin:null,list:'KeyL'},dp={punch:2,kick:3,jump:0,weave:1,spin:4,list:8}
- return {fx:round(VOL.sfx*100),rain:round(VOL.rain*100),music:round(VOL.bgm*100),mute:!!muted,vibration:!!RUMBLE,
+ return {fx:round(VOL.sfx*100),rain:round(VOL.rain*100),music:round(VOL.bgm*100),mute:!!muted,vibration:!!RUMBLE,stage3d:window.R25&&R25.ok?R25.on:null,
   keys:SKEYS.map(a=>BIND.k[a]||(a==='spin'?null:dk[a])),pad:SPAD.map(a=>Number.isInteger(BIND.p[a])?BIND.p[a]:dp[a])}}
-function setApply(v){VOL.sfx=v.fx/100;VOL.rain=v.rain/100;VOL.bgm=v.music/100;muted=!!v.mute;volApply()
+function setApply(v){if(window.R25&&R25.ok&&typeof v.stage3d==='boolean'&&v.stage3d!==R25.on)R25.set(v.stage3d);VOL.sfx=v.fx/100;VOL.rain=v.rain/100;VOL.bgm=v.music/100;muted=!!v.mute;volApply()
  RUMBLE=!!v.vibration;try{localStorage['afterrain-rumble']=RUMBLE?'1':'0'}catch{}
  BIND={k:{},p:{}};SKEYS.forEach((a,i)=>BIND.k[a]=v.keys[i]||'');SPAD.forEach((a,i)=>BIND.p[a]=v.pad[i]);bindSave()}
 function settingsOpen(){return !!(SETUI&&!SETUI.element.hidden)}
@@ -4262,7 +4263,7 @@ function recover(){const p=G.p;G.kc=null;if(p&&!['idle','walk','run'].includes(p
 // 전투용 시트는 디코딩된 ImageBitmap 으로 바꿔 둔다: 큰 webp 를 브라우저가 메모리에서 내렸다가 전투 중 다시 풀면서 끊기는 것을 막는다
 const BITMAP=['sol','solk','solc','solr','solj','solf','solu','soln','solv','crew','son','luna','react','wave2','rcity','rfield','opusb','sofa']
 const toBitmap=(o,k)=>window.createImageBitmap?createImageBitmap(o[k]).then(b=>{o[k]=b}).catch(()=>{}):null
-Promise.all([...Object.values(IMG),...Object.values(KART)].map(im=>im.decode()).concat(document.fonts?[document.fonts.load('30px Petal').catch(()=>{}),document.fonts.load('30px Diph','일시 정지').catch(()=>{}),document.fonts.load('30px Diph','PAUSE').catch(()=>{})]:[])).then(()=>Promise.all([...BITMAP.map(k=>toBitmap(IMG,k)),...Object.keys(KART).map(k=>toBitmap(KART,k))])).then(fitBoot).then(()=>{prepareSheets();$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{$('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
+Promise.all([...Object.values(IMG),...Object.values(KART)].map(im=>im.decode()).concat(document.fonts?[document.fonts.load('30px Petal').catch(()=>{}),document.fonts.load('30px Diph','일시 정지').catch(()=>{}),document.fonts.load('30px Diph','PAUSE').catch(()=>{})]:[])).then(()=>Promise.all([...BITMAP.map(k=>toBitmap(IMG,k)),...Object.keys(KART).map(k=>toBitmap(KART,k))])).then(fitBoot).then(()=>window.R25&&R25.ok?R25.preload().catch(e=>console.warn('[r25]',e)):0).then(()=>{prepareSheets();$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{$('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
 // 자동 테스트용
 window.__G=G
 window.__T={manual(v){G.manual=v},down(k){press(k)},up(k){release(k)},step(n=1){for(let i=0;i<n;i++)tick();draw()},real(dt){let a=(this.acc||0)+dt*koRate();while(a>=1/60){tick();a-=1/60}this.acc=a;draw()},spawn(t,side,z){spawn(t,side,z)},set(o){Object.assign(G.p,o)}}
@@ -5513,3 +5514,770 @@ function wheelDraw(){
  pop()}
 // 쇠사슬과 자물쇠: 로비 그림에 맞춘 어두운 쇠 재질 (남색 하늘과 분홍 노을이 비친다). 만든 방법: tools/lock-chain/
 const LOCKIMG=new Image();function lockImg(){if(!LOCKIMG.src)LOCKIMG.src='img/lock-chain.v1.webp'}
+
+// 비가 그친 뒤 · 2.5D 전투 무대 렌더러 (WebGL2, 외부 라이브러리 없음)
+// 게임 규칙과 HUD 는 원본 그대로 두고, 화면만 원근 카메라 · 조명 · 그림자 · 젖은 바닥 반사 · 블룸으로 다시 그린다.
+// 좌표: X = 게임 x(카메라 기준), Y = 높이, Z = 게임 깊이 z. 깊이마다 화면이 (VX,VY)를 중심으로 s = 1/(1-(Z-106)*kap) 배가 된다.
+window.R25 = (() => {
+'use strict'
+const W = 1280, H = 720, Q = new URLSearchParams(location.search), GY = 470, ZR = 106, VY0 = GY + ZR
+const cvs = document.createElement('canvas')
+cvs.id = 'r25'; cvs.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden'
+const gl = cvs.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' })
+const R = { ok: !!gl, on: false, canvas: cvs, stats: { fps: 0, cpu: 0, gpu: 0, sprites: 0, draws: 0 }, cap: false }
+if (!gl) return R
+
+const hdr = !!gl.getExtension('EXT_color_buffer_float'); gl.getExtension('OES_texture_float_linear')
+const aniso = gl.getExtension('EXT_texture_filter_anisotropic'), tq = gl.getExtension('EXT_disjoint_timer_query_webgl2')
+
+// ───────── 셰이더 ─────────
+const HEAD = `#version 300 es
+precision highp float;precision highp int;precision highp sampler2D;
+`
+const VIEW = `
+uniform vec3 uV;uniform vec3 uS;
+vec4 toNdc(vec2 p,float w){p=p*uS.x+uS.yz;return vec4(vec2(p.x/640.-1.,1.-p.y/360.)*w,0.,w);}
+vec4 proj(vec3 P){float w=1.-(P.z-106.)*uV.z;vec2 p=vec2(P.x,470.+P.z-P.y);p=uV.xy+(p-uV.xy)/w;return toNdc(p,w);}
+`
+const NOISE = `
+float h1(float n){return fract(sin(n*127.1+37.7)*43758.5453);}
+float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+7.1;a*=.5;}return s;}
+`
+const LIGHTS = `uniform vec4 uL[6];uniform vec3 uLC[6];`
+const FULL = HEAD + `out vec2 v;void main(){v=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(v*2.-1.,0.,1.);}`
+
+// 해의 세기. 처음 시험판은 해가 눈부셔서, 그림 속 해를 구름에 반쯤 가리고 번짐·빛줄기·바닥 반사를 줄였다 (주소에 ?sun=1 이면 처음 밝기)
+const SUNNY = /[?&]sun=1/.test(location.search), SUN = SUNNY ? { disc: '.9', halo: '.22', ray: '.10', floor: '.95', base: '.10', rays: .32 } : { disc: '.0', halo: '.13', ray: '.07', floor: '.42', base: '.07', rays: .13 }
+// 입체 음영용 지도의 여백(지도 픽셀). 지도는 칸의 절반 크기
+const SPAD = 16
+const SRC = {
+shade: [FULL, `
+in vec2 v;out vec4 o;uniform sampler2D uT;uniform vec4 uF;uniform vec2 uTS,uSh,uB;uniform int uP;
+// 칸 하나를 흐린 지도로 굽는다. r 좁게 흐린 외곽, g 넓게 흐린 외곽, b 살색, a 밝기. 가로(uP 0) → 세로(uP 1)
+vec4 S(vec2 m){if(uP==1)return texture(uT,m/uB);vec2 p=uF.xy+(m-${SPAD}.)*2.;vec2 a=step(uF.xy,p)*step(p,uF.xy+uF.zw);vec4 t=texture(uT,p/uTS)*a.x*a.y;
+ float l=dot(t.rgb,vec3(.3,.59,.11))/max(t.a,.01);return vec4(t.a,t.a,t.a*smoothstep(.48,.62,l)*smoothstep(.08,.15,(t.r-t.b)/max(t.a,.01)),t.a*l);}
+void main(){vec2 m=v*uSh,d=uP==0?vec2(1.,0.):vec2(0.,1.);vec4 s=vec4(0.);vec2 w=vec2(0.);
+ for(int i=-15;i<=15;i++){float x=float(i);vec2 g=vec2(exp(-x*x/8.),exp(-x*x/60.));s+=S(m+d*x)*g.xyxx;w+=g;}
+ o=s/w.xyxx;}`],
+sky: [FULL, NOISE + `
+in vec2 v;out vec4 o;uniform sampler2D uT;uniform vec3 uS;uniform vec4 uC;uniform vec3 uO;uniform float uFlip;uniform vec2 uSun;
+void main(){
+ vec2 p=vec2(v.x*1280.,(1.-v.y)*720.);if(uFlip>0.)p.y=2.*uFlip-p.y;
+ vec2 q=(p-uS.yz)/uS.x-uO.xy;
+ // 먼 풍경은 한 빠르기로 민다 (높이마다 다르게 밀면 앞으로 갈수록 빌딩이 기운다). .25 는 2D 화면과 같은 빠르기이고 연습용 반복 길이와도 맞는다
+ float iy=(q.y+154.)/680.,rate=.25;
+ vec2 uv=vec2((q.x+66.+uC.x*rate)/1700.,iy);
+ // 산과 남산타워 둘레는 구름 흐름에서 뺀다 (흐르게 두면 타워가 둘로 겹쳐 보인다)
+ float tx=1.-abs(mod(uv.x,2.)-1.),sky=(1.-smoothstep(.42,.53,iy))*(1.-(1.-smoothstep(.035,.085,abs(tx-.707)))*smoothstep(.37,.40,iy)),t=uC.y*.022;
+ // 구름: 두 위상을 겹쳐 끊김 없이 흐르게
+ vec2 fl=vec2(.020,.0015)*(.6+.8*vn(uv*vec2(5.,9.)))*sky;float a=fract(t),b=fract(t+.5);
+ vec3 c=mix(texture(uT,uv+fl*(a-.5)).rgb,texture(uT,uv+fl*(b-.5)).rgb,abs(a*2.-1.));
+ vec2 d=(p-uSun)/uS.x;float r=length(d*vec2(.8,1.));
+` + (SUNNY ? '' : `
+ // 해 앞을 지나는 구름: 바로 옆 구름 그림을 가져와 해의 아래쪽을 덮는다
+ if(r<170.){float mr=mod(uv.x,2.)<1.?1.:-1.;vec2 k=(d-vec2(8.,17.+5.*(vn(vec2(d.x*.045+uC.y*.02,2.))-.5)))/vec2(92.,15.+7.*vn(vec2(d.x*.07-uC.y*.015,7.)));
+  float m=1.-smoothstep(.72,1.,length(k)+.22*(vn(d*vec2(.10,.22))-.5));vec3 cl=texture(uT,uv+vec2(.0605*mr,-.004)).rgb;
+  c=mix(c,mix(cl,vec3(.86,.52,.50),.22*smoothstep(.1,-1.,k.y)),m*.96);c*=mix(vec3(1.),vec3(1.0,.86,.88),exp(-r*r/12000.));}
+`) + ` float ang=atan(d.y,d.x),ray=.5+.5*vn(vec2(ang*9.+uC.y*.03,uC.y*.05))*vn(vec2(ang*23.-uC.y*.04,3.));
+ c+=vec3(1.,.56,.27)*(exp(-r*r/900.)*${SUN.disc}+exp(-r/80.)*${SUN.halo})+vec3(1.,.55,.34)*exp(-r/330.)*${SUN.ray}*ray;
+ // 강물과 창문 반짝임
+ float city=smoothstep(.62,.7,iy);float w=step(.985,h2(floor(uv*vec2(620.,230.))));c+=vec3(1.,.75,.45)*w*city*(.35+.35*sin(uC.y*1.7+h2(floor(uv*vec2(620.,230.)))*90.));
+ c=mix(c,vec3(.055,.063,.157),uC.z);
+ o=vec4(c*uC.w,1.);}`],
+card: [HEAD + VIEW + `
+layout(location=0)in vec3 aP;layout(location=1)in vec2 aT;layout(location=2)in vec4 aC;out vec2 v;out vec4 c;out vec3 P;uniform float uMir;
+void main(){v=aT;c=aC;P=aP;vec3 q=aP;q.y*=uMir;gl_Position=proj(q);}`, LIGHTS + `
+in vec2 v;in vec4 c;in vec3 P;out vec4 o;uniform sampler2D uT;uniform float uDim;uniform vec2 uSun;uniform vec2 uR;uniform float uMir;
+void main(){vec4 t=texture(uT,v);if(c.a<0.)t=vec4(1.);t*=abs(c.a);t.rgb*=c.rgb;
+ vec2 p=vec2(gl_FragCoord.x/uR.x*1280.,(1.-gl_FragCoord.y/uR.y)*720.);
+ // 노을 역광: 해에 가까울수록 따뜻하게, 멀수록 푸르게
+ float s=exp(-abs(p.x-uSun.x)/520.);t.rgb*=mix(vec3(.90,.92,1.06),vec3(1.20,1.0,.88),s);
+ for(int i=0;i<6;i++){if(uL[i].w<=0.)continue;float d=length(p-uL[i].xy)/uL[i].z;t.rgb+=t.rgb*uLC[i]*uL[i].w*exp(-d*d*2.2)*1.5;}
+ t.rgb=mix(t.rgb,vec3(.055,.063,.157)*t.a,uDim);
+ if(uMir<0.)t*=smoothstep(330.,60.,P.y);
+ o=t;}`],
+floor: [HEAD + VIEW + `
+layout(location=0)in vec3 aP;out vec2 g;void main(){g=aP.xz;gl_Position=proj(aP);}`, NOISE + LIGHTS + `
+in vec2 g;out vec4 o;uniform sampler2D uT;uniform vec4 uC;uniform vec2 uSun;uniform vec2 uR;uniform float uWet;
+vec3 grad(float u){vec3 a=vec3(.251,.259,.396),b=vec3(.459,.431,.549),c=vec3(.467,.467,.573),d=vec3(.329,.373,.522),e=vec3(.208,.243,.384);
+ return u<.17?mix(a,b,u/.17):u<.39?mix(b,c,(u-.17)/.22):u<.67?mix(c,d,(u-.39)/.28):mix(d,e,min(1.,(u-.67)/.31));}
+vec3 rings(vec2 p,float t){ // 빗방울 파문: (기울기 xy, 물마루)
+ vec3 r=vec3(0.);vec2 c=floor(p);
+ for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 k=c+vec2(i,j);float h=h2(k),ph=t*(.55+.35*h)+h*17.,n=floor(ph),f=fract(ph);
+  vec2 q=k+.2+.6*vec2(h2(k+n*.37),h2(k*1.7+n*.71))-p;float d=length(q),x=(d-f*.95)*30.;
+  float w=exp(-x*x*.16)*sin(x*1.4)*(1.-f)*(1.-f);r+=vec3(q/(d+1e-3)*w,max(0.,w));}
+ return r;}
+void main(){
+ float X=g.x+uC.x,Z=g.y,u=clamp((Z+16.)/310.,0.,1.);
+ vec2 p=vec2(gl_FragCoord.x/uR.x*1280.,(1.-gl_FragCoord.y/uR.y)*720.);
+ vec3 base=grad(u)*.86;
+ // 타일: 원근이 맞는 진짜 격자
+ vec2 T=vec2((X+80.)/250.,(Z-10.)/66.),ti=floor(T),tf=fract(T),fw=fwidth(T);
+ vec2 e=min(tf,1.-tf)/max(fw,1e-5);float joint=1.-smoothstep(.5,1.7,min(e.x,e.y)),lip=1.-smoothstep(0.,1.6,min(abs(tf.x/fw.x-2.4),abs(tf.y/fw.y-2.4)));
+ base*=.95+.10*h2(ti+3.3)+.05*(vn(vec2(X*.55,Z*1.3))-.5)+.10*(fbm(vec2(X*.012,Z*.035))-.5);
+ base=mix(base,vec3(.12,.13,.23),joint*.62);base+=vec3(.33,.27,.33)*lip*.22;
+ // 물웅덩이
+ float n=fbm(vec2(X*.0042+3.,Z*.0125+1.7))+.05*vn(vec2(X*.05,Z*.12));
+ float pud=smoothstep(.505,.555,n)*uWet,rimP=smoothstep(.485,.51,n)*(1.-smoothstep(.515,.545,n));
+ vec3 rp=rings(vec2(X/64.,Z/25.),uC.y)+.6*rings(vec2(X/41.+9.,Z/16.+4.),uC.y*1.2);
+ vec2 nr=rp.xy*(.35+.65*pud)+(vec2(vn(vec2(X*.06+uC.y*.7,Z*.2)),vn(vec2(X*.05,Z*.22-uC.y*.6)))-.5)*.35*pud;
+ vec2 s=gl_FragCoord.xy/uR+vec2(nr.x*.010,-nr.y*.022);
+ vec3 sharp=textureLod(uT,s,1.2).rgb,soft=(textureLod(uT,s+vec2(0.,.02),3.6).rgb+textureLod(uT,s-vec2(0.,.03),4.4).rgb)*.5;
+ float far=1.-smoothstep(0.,250.,Z),F=mix(.30+.16*far,.70+.14*far,pud);
+ vec3 rf=mix(soft,sharp,.25+.75*pud);
+ vec3 c=base*(1.-F*.72)+rf*F*(1.-joint*.55*(1.-pud));
+ c+=vec3(.62,.56,.66)*rimP*.13+vec3(.85,.85,1.)*rp.z*(.10+.22*pud);
+ // 해가 바닥에 길게 번지는 빛
+ float dx=(p.x-uSun.x)/(120.+(p.y-470.)*.55),gls=exp(-dx*dx*1.3),sp=vn(vec2(X*.035,Z*.75-uC.y*.35))*vn(vec2(X*.09+uC.y*.25,Z*1.6));
+ c+=vec3(1.,.55,.30)*gls*(${SUN.base}+${SUN.floor}*smoothstep(.30,.62,sp)*(.35+.65*pud));
+ // 펜스 기둥 그림자, 벽 밑 그늘
+ float px=X-45.-(Z+14.)*.42,pd=abs(mod(px+95.5,191.)-95.5),pw=7.+Z*.055;
+ c*=1.-.30*(1.-smoothstep(pw*.55,pw*1.25,pd))*(1.-smoothstep(20.,125.,Z))*(1.-uC.w);
+ c*=.52+.48*smoothstep(-16.,13.,Z);
+ for(int i=0;i<6;i++){if(uL[i].w<=0.)continue;vec2 d=(p-uL[i].xy)/uL[i].z;d.y*=1.9;float k=exp(-dot(d,d)*2.)*uL[i].w;c+=uLC[i]*k*(.22+.6*base+.45*pud+rp.z*.6);}
+ c=mix(c,vec3(.055,.063,.157),uC.z);
+ o=vec4(c,1.);}`],
+sprite: [HEAD + `
+uniform vec4 uD,uF;uniform vec3 uMa,uMb;uniform vec4 uG;uniform int uK;uniform float uPad;uniform vec2 uTS;out vec2 v;out vec2 sp;out float hh;
+void main(){vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1);vec2 k=c+(c-.5)*2.*uPad/uD.zw;
+ vec2 l=uD.xy+k*uD.zw;vec2 p=vec2(uMa.x*l.x+uMb.x*l.y+uMa.z,uMa.y*l.x+uMb.y*l.y+uMb.z);
+ v=(uF.xy+k*uF.zw);hh=uG.x-p.y;
+ if(uK==1)p.y=2.*uG.x-p.y;
+ if(uK==2)p=vec2(p.x+hh*uG.y,uG.x+hh*uG.z);
+ sp=p;gl_Position=vec4(p.x/640.-1.,1.-p.y/360.,0.,1.);}`, LIGHTS + `
+in vec2 v;in vec2 sp;in float hh;out vec4 o;uniform sampler2D uT;uniform vec4 uF;uniform vec2 uTS;uniform int uK;uniform vec4 uA;uniform vec4 uFl;uniform vec3 uGl;uniform vec2 uSun;uniform vec3 uMa,uMb;uniform vec4 uG;uniform sampler2D uSm;uniform vec2 uSh;uniform float uAn;
+vec4 T(vec2 p){vec2 a=step(uF.xy,p)*step(p,uF.xy+uF.zw);return texture(uT,p/uTS)*a.x*a.y;}
+// 애니 채색: 색이 비슷한 이웃끼리만 섞어 에어브러시 얼룩을 고르게 펴고(선은 색이 달라 그대로 남는다), 어두운 선과 흰색은 두고 중간 밝기만 맑게 올린다
+vec3 anime(vec4 t){vec3 b=t.rgb/t.a,m=b;float w=1.;
+ for(int i=0;i<12;i++){float k=float(i)*2.4,r=1.+float(i)*.22;vec4 q=T(v+vec2(cos(k),sin(k))*r);if(q.a<.5)continue;vec3 u=q.rgb/q.a,d=u-b;float g=exp(-dot(d,d)*520.);m+=u*g;w+=g;}
+ b=mix(b,m/w,uAn*.65);float l=dot(b,vec3(.3,.59,.11)),mid=smoothstep(.10,.42,l)*(1.-smoothstep(.58,.92,l));
+ b=mix(vec3(l),b,1.+.20*uAn*smoothstep(.10,.42,l));b*=1.+.20*uAn*mid;b*=1.-.22*uAn*(1.-smoothstep(.06,.34,l));
+ return clamp(b,0.,1.);}
+void main(){
+ if(uK==2){float r=1.5+max(0.,hh)*.045;float a=0.;for(int i=0;i<8;i++){float t=float(i)*2.4;a+=T(v+vec2(cos(t),sin(t))*r*sqrt((float(i)+.5)/8.)).a;}
+  o=vec4(vec3(.055,.043,.15),1.)*(a/8.)*uA.x*(1.-smoothstep(60.,330.,hh)*.75);return;}
+ vec4 t=T(v);
+ if(uK==1){t*=uA.x*(1.-smoothstep(40.,300.,hh));o=t;return;}
+ if(uK==3){float a=0.;for(int i=0;i<16;i++){float k=float(i)*2.4,r=18.*sqrt((float(i)+.5)/16.);a+=T(v+vec2(cos(k),sin(k))*r).a;}
+  a/=16.;o=vec4(uGl*a*(1.-t.a)*1.5*uA.x,0.);return;}
+ if(t.a<.004)discard;
+ if(uA.w>.5){o=t*uA.x;return;}   // 점검용: 조명 없이 그림 그대로
+ if(uAn>0.&&uA.y<.5)t.rgb=anime(t)*t.a;
+ vec3 c=t.rgb;
+ if(uA.y>.5){o=vec4(c*uA.x,0.);return;}
+ // 알파의 기울기로 둥근 몸의 법선을 만든다
+ vec2 N=vec2(0.);float nr=0.;
+ for(int i=0;i<8;i++){float k=float(i)*.7854;vec2 d=vec2(cos(k),sin(k));N+=d*(1.-T(v+d*3.2).a)*1.1+d*(1.-T(v+d*11.).a)*.75;nr+=(1.-T(v+d*2.2).a);}
+ N/=5.;vec2 n=vec2(uMa.x*N.x+uMb.x*N.y,uMa.y*N.x+uMb.y*N.y)/max(.2,abs(uMb.y));
+ vec2 L=normalize(uSun-sp+vec2(.01));float nl=dot(n,L),near=exp(-length(uSun-sp)/900.);
+ c*=mix(mix(vec3(.78,.78,.94),vec3(.97,.93,.95),smoothstep(0.,190.,hh)),vec3(1.,.985,1.),uAn*.6);            // 아래는 바닥 그늘, 위는 하늘빛
+ // 윤곽으로 계산한 빛은 칸마다 윤곽이 달라져 일렁인다. 얼굴·머리·윗옷(up)에는 해 쪽 얇은 테두리만 약하게 남긴다. 푸른 그늘은 멍처럼 보여서 쓰지 않는다
+ float up=smoothstep(.40,.56,(uF.y+uF.w-v.y)/uF.w),lift=1.-up;
+ c*=1.+.08*clamp(nl,-1.,1.)*lift;
+ c+=(t.a*vec3(1.,.52,.28)*.13+t.rgb*vec3(.18,.08,.03))*pow(clamp(nl,0.,1.),2.6)*(.55+.45*near)*(1.-.55*up);                 // 노을 역광 테두리
+ c*=.80+.20*smoothstep(-4.,34.,hh);
+ if(uA.z>.5){ // 입체 음영: 해 반대쪽에만 넣는 부드러운 그늘. 픽셀 색으로 판단하면 피부 결을 따라 얼룩이 지므로, 칸마다 미리 흐려 둔 지도(shade)만 읽는다
+  vec2 mu=(v-uF.xy)*.5+${SPAD}.,q1=1.5/uSh,q2=3./uSh,u0=mu/uSh;vec4 k0=texture(uSm,u0);
+  vec2 g1=vec2(texture(uSm,u0+vec2(q1.x,0.)).r-texture(uSm,u0-vec2(q1.x,0.)).r,texture(uSm,u0+vec2(0.,q1.y)).r-texture(uSm,u0-vec2(0.,q1.y)).r)/6.;
+  vec2 g2=vec2(texture(uSm,u0+vec2(q2.x,0.)).g-texture(uSm,u0-vec2(q2.x,0.)).g,texture(uSm,u0+vec2(0.,q2.y)).g-texture(uSm,u0-vec2(0.,q2.y)).g)/12.;
+  vec2 M=-(g1*2.4+g2*13.);vec2 m=vec2(uMa.x*M.x+uMb.x*M.y,uMa.y*M.x+uMb.y*M.y)/max(.2,abs(uMb.y));
+  float q=-dot(m,normalize(vec2(L.x,L.y*.45))),H=hh/max(.2,abs(uMb.y)),ka=max(k0.r,.05),skin=smoothstep(.25,.75,k0.b/ka),lit=k0.a/ka;
+  float sh=smoothstep(.05*uAn,.42-.21*uAn,q),stand=smoothstep(105.,150.,uF.w);
+  // 온몸에 이어지는 그늘: 윤곽이 아니라 캐릭터의 몸 중심선에서 해 반대쪽으로 갈수록 천천히 짙어진다 (머리카락이 흔들려도 그대로).
+  // 다리에는 다리마다 둥근 그늘을 얹되, 허리에서 끊겨 보이지 않게 위로 갈수록 서서히 옅어진다. 얼굴 높이는 옅게
+  float ks=max(.2,abs(uMb.y)),side=clamp((uMa.z-uSun.x)/260.,-1.,1.),hr=(uF.y+uF.w-v.y)/uF.w;
+  float wide=smoothstep(-22.,46.,(sp.x-uMa.z)*side/ks)*(1.-.5*smoothstep(.70,.84,hr));
+  float limb=sh*(1.-smoothstep(.22,.62,hr))*stand;
+  sh=(wide*.82+limb*.5*(1.-wide*.45))*(1.-.30*smoothstep(.62,.88,lit));
+  // 살은 보랏빛으로 물들면 멍이나 스타킹처럼 보여서 붉은 기가 도는 옅은 그늘로
+  c*=mix(vec3(1.),mix(mix(vec3(.60,.58,.68),vec3(.76,.74,.80),smoothstep(.6,.85,lit)),mix(vec3(.86,.71,.74),vec3(.82,.61,.67),uAn),skin),sh*(.85+.1*uAn));c*=mix(vec3(.93,.92,.95),vec3(1.),smoothstep(10.,110.,H));}
+ if(uAn>0.){float g=max(c.r,max(c.g,c.b))/t.a;c*=1.-uAn*(1.-min(1.,(.86+.35*(1.-exp(-max(0.,g-.86)*2.)))/max(g,.001)))*step(.86,g);}   // 흰 옷이 번져 빛나 보이지 않게 가장 밝은 곳만 누른다
+ for(int i=0;i<6;i++){if(uL[i].w<=0.)continue;vec2 d=uL[i].xy-sp;float l=length(d),k=exp(-l*l/(uL[i].z*uL[i].z)*2.2)*uL[i].w;float e=dot(n,d/(l+1.));
+  // 반지름이 음수면 무대 조명(문 옆 등): 원래 색이 하얗게 뜨지 않게 얇은 테두리만. 양수면 타격·필살기 번쩍임이라 그대로
+  if(uL[i].z<0.)c=min(c+uLC[i]*k*(t.rgb*.10+t.a*.20*pow(clamp(e,0.,1.),2.)),max(c,t.rgb*1.04+t.a*.05));else c+=uLC[i]*k*(t.rgb*.45+t.a*.95*clamp(e+.12,0.,1.));}
+ c=mix(c,uFl.rgb*t.a,uFl.a);
+ o=vec4(c,t.a)*uA.x;}`],
+rain: [HEAD + NOISE + `
+uniform vec4 uC;uniform vec3 uS;uniform vec2 uZ;out float a;out vec2 v;
+void main(){float i=float(gl_InstanceID);vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1);v=c;
+ float d=h1(i),s=mix(uZ.x,uZ.y,d*d),wd=-70.*s,sp=(900.+500.*h1(i+91.))*s;
+ float x=mod(h1(i+13.)*1900.-uC.x*s+wd*uC.y,1900.)-310.,y=mod(h1(i+57.)*1000.+uC.y*sp,1000.)-140.;
+ float L=(20.+26.*h1(i+7.))*s,w=(.55+.55*s)*(s>1.5?1.7:1.);
+ vec2 dir=normalize(vec2(wd,sp)),q=vec2(x,y)+dir*L*c.y+vec2(-dir.y,dir.x)*(c.x-.5)*2.*w;q=q*uS.x+uS.yz;
+ a=uC.z*(s>1.5?.45:.8)*(.35+.65*h1(i+3.));gl_Position=vec4(q.x/640.-1.,1.-q.y/360.,0.,1.);}`, `
+in float a;in vec2 v;out vec4 o;void main(){float k=a*(1.-abs(v.x*2.-1.))*smoothstep(0.,.75,v.y);o=vec4(vec3(.80,.84,1.)*k,0.);}`],
+petal: [HEAD + NOISE + `
+uniform vec4 uC;uniform vec3 uS;uniform vec2 uZ;out vec2 v;out float a;out float bl;out float sh;
+void main(){float i=float(gl_InstanceID)+uZ.x*77.;vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.;v=c;
+ float s=mix(uZ.x,uZ.y,h1(i)),t=uC.y;
+ float x=mod(h1(i+5.)*1700.-uC.x*s-t*(46.+60.*h1(i+2.))*s,1700.)-200.,y=mod(h1(i+9.)*940.+t*(26.+34.*h1(i+4.))*s,940.)-110.;
+ x+=sin(t*(.7+h1(i+6.))+i)*26.*s;y+=cos(t*(.9+h1(i+8.))+i*2.)*13.*s;
+ float A=t*(.8+1.6*h1(i+1.))+i,B=t*(1.1+1.4*h1(i+3.))+i*3.;
+ vec2 q=c*vec2(9.,5.4)*s*(.65+.5*h1(i+11.));q.y*=.35+.65*abs(cos(B));q=vec2(q.x*cos(A)-q.y*sin(A),q.x*sin(A)+q.y*cos(A));
+ bl=smoothstep(1.7,3.4,s);q*=1.+bl*.5;sh=.90+.12*cos(B);
+ vec2 p=(vec2(x,y)+q)*uS.x+uS.yz;a=uC.z*(1.-bl*.35);gl_Position=vec4(p.x/640.-1.,1.-p.y/360.,0.,1.);}`, `
+in vec2 v;in float a;in float bl;in float sh;out vec4 o;
+void main(){float r=length(vec2(v.x*.95+.05,v.y*(1.15+.35*v.x)));float n=smoothstep(.16,.0,length(v-vec2(-1.,0.))-.12);
+ float k=(1.-smoothstep(mix(.86,.15,bl),1.,r))*(1.-n*(1.-bl))*a;vec3 c=mix(vec3(1.,.66,.77),vec3(1.,.86,.90),v.x*.5+.5)*sh;o=vec4(c*k,k);}`],
+tex: [FULL, `
+in vec2 v;out vec4 o;uniform sampler2D uT;uniform float uAdd;
+// 2D 캔버스로 그린 효과를 장면에 섞는다. 밝은 빛은 더하기에 가깝게 → 블룸이 걸린다
+void main(){vec4 t=texture(uT,vec2(v.x,1.-v.y));if(t.a<.002)discard;float m=dot(t.rgb,vec3(.3,.55,.15))/max(t.a,.01);float k=smoothstep(.45,.95,m)*uAdd;o=vec4(t.rgb*(1.+.45*k),t.a*(1.-.6*k));}`],
+down: [FULL, `
+in vec2 v;out vec4 o;uniform sampler2D uT;uniform vec2 uX;uniform float uTh;
+void main(){vec3 c=(texture(uT,v+uX*vec2(-1,-1)).rgb+texture(uT,v+uX*vec2(1,-1)).rgb+texture(uT,v+uX*vec2(-1,1)).rgb+texture(uT,v+uX).rgb)*.25;
+ if(uTh>0.){float m=max(c.r,max(c.g,c.b));c=min(c,vec3(3.))*smoothstep(uTh,uTh+.45,m);}o=vec4(c,1.);}`],
+up: [FULL, `
+in vec2 v;out vec4 o;uniform sampler2D uT;uniform vec2 uX;uniform float uK;
+void main(){vec3 c=texture(uT,v).rgb*4.;c+=(texture(uT,v+uX*vec2(1,0)).rgb+texture(uT,v-uX*vec2(1,0)).rgb+texture(uT,v+uX*vec2(0,1)).rgb+texture(uT,v-uX*vec2(0,1)).rgb)*2.;
+ c+=texture(uT,v+uX).rgb+texture(uT,v-uX).rgb+texture(uT,v+uX*vec2(1,-1)).rgb+texture(uT,v+uX*vec2(-1,1)).rgb;o=vec4(c/16.*uK,1.);}`],
+post: [FULL, `
+in vec2 v;out vec4 o;uniform sampler2D uT,uB;uniform vec4 uSn;uniform vec4 uP;uniform vec4 uQ;uniform vec3 uTi;
+// uSn: 해 uv, 빛줄기 세기 / uP: 블룸, 비네트, 색수차, 시간 / uQ: 초점 흐림(위), 대비, 채도
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){vec2 d=v-.5;float r2=dot(d,d);vec3 c;
+ if(uP.z>0.){vec2 e=d*uP.z*r2*4.;c=vec3(texture(uT,v+e).r,texture(uT,v).g,texture(uT,v-e).b);}else c=texture(uT,v).rgb;
+ vec3 b=texture(uB,v).rgb;c+=b*uP.x;
+ if(uSn.z>0.){vec2 s=(uSn.xy-v)/14.;vec2 q=v;vec3 g=vec3(0.);float w=1.;float j=h(v*720.+uP.w);q+=s*j;for(int i=0;i<12;i++){q+=s;g+=texture(uB,q).rgb*w;w*=.88;}c+=g*vec3(1.,.72,.5)*uSn.z*.09;}
+ float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,uQ.z);c=(c-.5)*uQ.y+.5;c*=uTi;
+ c=mix(c,vec3(.035,.045,.12),smoothstep(.10,.62,r2)*uP.y);
+ c=max(c,0.);c=mix(c,1.-exp(-c*1.55),smoothstep(.75,1.6,max(c.r,max(c.g,c.b))));   // 밝은 곳만 부드럽게 눌러 준다
+ c+=(h(v*911.+fract(uP.w)*7.)-.5)*.013;o=vec4(c,1.);}`]
+}
+function compile(name) {
+  const [vs, fs] = SRC[name], p = gl.createProgram()
+  for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, HEAD + fs]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); o.src = s }
+  gl.linkProgram(p)
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) { const log = gl.getAttachedShaders(p).map(s => gl.getShaderInfoLog(s)).join('\n'); throw Error('[r25] ' + name + ': ' + log + gl.getProgramInfoLog(p)) }
+  const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n) }
+  return { p, u }
+}
+const G = {}
+try { for (const k in SRC) G[k] = compile(k) } catch (e) { console.error(e); R.ok = R.on = false; R.error = String(e); return R }
+let cur = null
+const use = k => { if (cur !== G[k]) { cur = G[k]; gl.useProgram(cur.p) } return cur.u }
+
+// ───────── 텍스처 ─────────
+const mkTex = (filter = gl.LINEAR, wrap = gl.CLAMP_TO_EDGE) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t }
+const bind = (t, unit = 0) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t) }
+gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+const atlas = new WeakMap()
+let vram = 0
+const sharp = new WeakMap()
+// 배치가 같은 1.5배 시트를 원래 시트 자리에 끼운다. 칸 좌표는 원래 크기(w,h) 그대로 쓴다
+R.setSharp = (img, big) => { gl.activeTexture(gl.TEXTURE0); const t = mkTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, big); t.w = img.width; t.h = img.height; vram += big.width * big.height * 4; sharp.set(img, t); const o = atlas.get(img); if (o) { if (o.sh) dropShades(); gl.deleteTexture(o); vram -= o.w * o.h * 4; atlas.delete(img) } }
+R.vol = matchMedia('(pointer:fine)').matches && !/[?&]vol=0/.test(location.search)   // 휴대폰은 그래픽 부담이 커서 꺼 둔 채로 시작
+R.drop = img => { const o = atlas.get(img); if (o) { if (o.sh) dropShades(); gl.deleteTexture(o); vram -= o.w * o.h * 4; atlas.delete(img) } }
+R.sharpOn = true; R.hasSharp = img => sharp.has(img); R.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE)
+function sheet(img) { let t = R.sharpOn && sharp.get(img) || atlas.get(img); if (t) return t; gl.activeTexture(gl.TEXTURE0); t = mkTex(); R.busy = '그림 올림'; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); t.w = img.width; t.h = img.height; vram += t.w * t.h * 4; atlas.set(img, t); return t }
+// 입체 음영 지도: 시트의 칸마다 한 번만 만들어 두고 쓴다 (매 프레임 같은 그늘이라 떨리지 않고 GPU 부담도 작다)
+let shades = [], shTmp = null
+const dropShades = () => { for (const m of shades) { gl.deleteTexture(m.t); m.of.sh = null } shades = [] }
+function shadeOf(t, f) {
+  const key = f.join(), had = t.sh && t.sh.get(key); if (had) return had
+  if (shades.length >= 500) dropShades()
+  const w = Math.ceil(f[2] / 2) + SPAD * 2, h = Math.ceil(f[3] / 2) + SPAD * 2
+  if (!shTmp || shTmp.w < w || shTmp.h < h) { const o = shTmp; if (o) { gl.deleteTexture(o.t); gl.deleteFramebuffer(o.f) } gl.activeTexture(gl.TEXTURE0); shTmp = target(Math.max(w, o ? o.w : 256), Math.max(h, o ? o.h : 256), true) }
+  gl.activeTexture(gl.TEXTURE0); const r = target(w, h, true), u = use('shade'); gl.disable(gl.BLEND); gl.uniform1i(u.uT, 0); gl.uniform4fv(u.uF, f); gl.uniform2f(u.uTS, t.w, t.h); gl.uniform2f(u.uSh, w, h); gl.uniform2f(u.uB, shTmp.w, shTmp.h)
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shTmp.f); gl.viewport(0, 0, w, h); bind(t); gl.uniform1i(u.uP, 0); tri()
+  gl.bindFramebuffer(gl.FRAMEBUFFER, r.f); bind(shTmp.t); gl.uniform1i(u.uP, 1); tri()
+  gl.deleteFramebuffer(r.f); gl.enable(gl.BLEND)
+  const m = { t: r.t, w, h, of: t }; (t.sh = t.sh || new Map()).set(key, m); shades.push(m); return m
+}
+R.shades = () => shades.length
+const TEX = {}, pend = {}
+function load(name, o = {}) {
+  if (TEX[name] || pend[name]) return pend[name]
+  const im = new Image(); im.src = 'r25/' + name + '.webp'
+  return pend[name] = im.decode().then(() => {
+    gl.activeTexture(gl.TEXTURE0); const t = mkTex(o.mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR, o.repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); if (o.mip) { gl.generateMipmap(gl.TEXTURE_2D); if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8) }
+    t.w = im.width; t.h = im.height; vram += t.w * t.h * 4; TEX[name] = t
+  }).catch(e => console.warn('[r25] 그림 없음', name, e))
+}
+for (const n of ['fence']) load(n, { mip: 1, repeat: 1 })
+for (const n of ['bench', 'vent', 'boll', 'drain', 'petals', 'branch', 'build']) load(n, { mip: 1 })
+// ───────── 렌더 타깃 ─────────
+let RS = 0, RT = {}, q720 = +Q.get('rs') || 0
+function target(w, h, half, filter = gl.LINEAR) { const t = mkTex(filter); half = half && hdr; gl.texImage2D(gl.TEXTURE_2D, 0, half ? gl.RGBA16F : gl.RGBA8, w, h, 0, gl.RGBA, half ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return { t, f, w, h } }
+function resize(s) {
+  R.busy = '해상도 바꿈'; RS = s; for (const k in RT) for (const r of [].concat(RT[k])) { gl.deleteTexture(r.t); gl.deleteFramebuffer(r.f) }
+  gl.activeTexture(gl.TEXTURE0)
+  const w = Math.round(W * s), h = Math.round(H * s); cvs.width = w; cvs.height = h
+  RT = { main: target(w, h, true), refl: target(640, 360, true, gl.LINEAR_MIPMAP_LINEAR), b: [2, 4, 8, 16, 32].map(d => target(Math.ceil(W / d), Math.ceil(H / d), true)) }
+}
+let wsN = 0, wsV = 1
+const wantScale = () => { if (q720) return q720; if (wsN++ % 30) return wsV; return wsV = scaleNow() }   // 화면 크기를 매 프레임 물으면 배치 계산이 걸린다
+const scaleNow = () => { const m = cvs.parentElement; const w = m ? m.clientWidth * Math.min(devicePixelRatio || 1, 2) : W; return w > 1500 ? 1.5 : w > 1290 ? Math.min(1.5, Math.ceil(w / W * 8) / 8) : 1 }
+let quality = 1, slow = 0
+const into = r => { gl.bindFramebuffer(gl.FRAMEBUFFER, r ? r.f : null); gl.viewport(0, 0, r ? r.w : cvs.width, r ? r.h : cvs.height) }
+
+// ───────── 2D 효과용 보조 캔버스 (F: 캐릭터 위, U: 캐릭터 아래 바닥) ─────────
+function layer2d() {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), L = { c, x, dirty: false, had: false, t: mkTex() }
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+  for (const m of ['fill', 'stroke', 'fillRect', 'strokeRect', 'fillText', 'strokeText', 'drawImage']) { const o = x[m]; x[m] = function (...a) { if (m === 'drawImage' && R.cap && grab(L, a)) return; L.dirty = true; return o.apply(x, a) } }
+  return L
+}
+const F = layer2d(), U = layer2d(); R.F = F.x; R.U = U.x
+function reset2d(L) { const x = L.x; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none'; x.shadowBlur = 0; x.shadowColor = 'transparent'; x.lineJoin = x.lineCap = 'round'; if (L.dirty) { x.clearRect(0, 0, W, H) } L.dirty = false }
+
+// drawImage 가로채기: 캐릭터 시트는 2D 로 그리지 않고 GPU 스프라이트로 보낸다 (변환 행렬은 그 순간의 2D 상태 그대로)
+let list = [], actor = { gy: 600 }
+const isSheet = im => !!im && im.width >= 1000 && !im.r25skip && (im instanceof ImageBitmap || im instanceof HTMLImageElement || im.r25sheet)
+function grab(L, a) {
+  if (a.length !== 9 || !isSheet(a[0])) return false
+  const x = L.x, blur = x.shadowBlur; if (blur === 8) return true   // 원본의 두 번째 번짐 그리기는 셰이더 빛으로 대신한다
+  const m = x.getTransform(); if (m.d < 0 && Math.abs(Math.hypot(m.c, m.d) / Math.hypot(m.a, m.b) - .47) < .03) return true   // 원본의 납작한 반사 그림은 GPU 반사로 대신한다
+  const f = x.filter; let fl = 0, fc = [1, 1, 1]
+  if (f && f !== 'none') { const b = /brightness\(([\d.]+)\)/.exec(f); if (b) { const k = +b[1]; if (k >= 5) { fl = 1; fc = [1, .95, .82] } else if (k > 1) fl = Math.min(.85, (k - 1) * .5) } }
+  list.push({ im: a[0], f: [a[1], a[2], a[3], a[4]], d: [a[5], a[6], a[7], a[8]], m: [m.a, m.b, m.c, m.d, m.e, m.f], a: x.globalAlpha, add: x.globalCompositeOperation === 'lighter' ? 1 : 0, fl, fc, glow: blur > 10 ? x.shadowColor : null, gy: actor.gy, ghost: x.globalCompositeOperation === 'lighter' || fl === 1 })
+  return true
+}
+
+// ───────── 카메라 ─────────
+// persp: 무대 원근 세기. 사용자가 비교해 보고 강한 원근(1)을 기본으로 골랐다. SOFT 는 '원근 강하게'를 껐을 때. even: 캐릭터 크기만 따로 고르게 (무대 원근의 EVEN 배만 커지고 작아진다)
+const EVEN = .44, SOFT = .5, view = { persp: +(/[?&]persp=([\d.]+)/.exec(location.search) || [0, 1])[1], even: !/[?&]even=0/.test(location.search), px: 640, ox: 0, oy: 0, kap: .0016, s: [1, 0, 0], b: [1, 0, 0] }
+const sc = z => 1 / (1 - (z - ZR) * view.kap)
+view.kap *= view.persp; R.sc = sc; R.view = view
+R.items = () => list
+R.persp = strong => { view.persp = strong ?? view.persp !== 1 ? 1 : SOFT }; R.isStrong = () => view.persp === 1
+R.even = v => view.even = v ?? !view.even; R.isEven = () => view.even
+// 캐릭터 크기 보정: 발은 바닥 원근 그대로 두고, 발을 중심으로 몸만 er(z) 배. 솔 가까이(150px 안)에서는 상대와의 간격도 같은 비율로 맞춰 주먹이 닿아 보이게 하고, 멀어지면 바닥 위치로 돌아간다
+const er = z => view.even ? (1 - (z - ZR) * view.kap) / (1 - (z - ZR) * view.kap * EVEN) : 1
+const nearX = (x, k) => { const d = x - view.px, t = Math.max(0, Math.min(1, (Math.abs(d) - 150) / 200)); return x + d * (k - 1) * (1 - t * t * (3 - 2 * t)) }
+R.body = (c, x, z) => { R.pz(c, z); const k = er(z); if (k !== 1) { c.translate(nearX(x, k), GY + z); c.scale(k, k); c.translate(-x, -GY - z) } }
+R.mapBody = (x, y, z, ax = x) => { const k = er(z), q = R.map(nearX(ax, k) + (x - ax) * k, GY + z + (y - GY - z) * k, z); q[2] *= k; return q }
+// 2D 문맥에 깊이 z 의 원근을 건다. 같은 깊이 안에서는 (VX,VY) 중심의 균일 확대라서 기존 그리기 코드가 그대로 맞는다
+R.pz = (c, z) => { const s = sc(z), vx = 640 + view.ox, vy = VY0 + view.oy; c.translate(vx, vy); c.scale(s, s); c.translate(-vx, -vy) }
+R.actor = (c, z) => { const m = c.getTransform(); actor = { gy: m.d * (GY + z) + m.f } }
+R.map = (x, y, z) => { const s = sc(z), vx = 640 + view.ox, vy = VY0 + view.oy, S = view.s; return [(vx + (x - vx) * s) * S[0] + S[1], (vy + (y - vy) * s) * S[0] + S[2], s * S[0]] }
+
+let T0 = performance.now(), last = 0, time = 0, lights = [], hitK = 0
+R.begin = () => { list = []; lights = []; reset2d(F); reset2d(U); R.cap = true }
+R.anime = /[?&]anime=1/.test(location.search) ? 1 : 0   // 애니 채색 0 끔 1 켬(세기 .3). 사용자가 비교해 보고 끈 채로 시작하도록 골랐다
+R.lastCpu = 0; R.busy = ''
+R.camera = o => {  view.s = o.near; view.b = o.back; view.px = o.px
+  if (!o.ticks) return   // 캐릭터·바닥·펜스와 같은 게임 틱에만 움직인다 (화면이 144Hz 여도 따로 흐르지 않게)
+  // o: {near:[a,e,f], back:[a,e,f], px, py, vx, kc, zoom, beat}
+  view.s = o.near; view.b = o.back; view.px = o.px
+  const f = o.ticks
+  const k = 1 - Math.pow(.955, f), tx = o.kc ? Math.sin(o.kc * .022) * 30 : Math.max(-40, Math.min(40, (o.px - 640) * .065)), ty = -Math.min(46, o.py * .16)
+  view.ox += (tx * view.persp - view.ox) * k; view.oy += (ty * view.persp - view.oy) * k
+  const kt = .0016 * view.persp;   // 확대할 때 원근까지 세지면 배경이 출렁여 보여서 원근은 고정
+  view.kap += (kt - view.kap) * (1 - Math.pow(.95, f))
+  hitK = Math.max(hitK * Math.pow(.86, f), o.beat || 0)
+}
+R.light = (x, y, z, r, k, c) => { if (lights.length < 5) { const [sx, sy, s] = R.mapBody(x, y, z); lights.push([sx, sy, r * s, k, c]) } }
+
+// ───────── 월드 카드 ─────────
+const cardVB = gl.createBuffer(), cardVA = gl.createVertexArray(), CB = new Float32Array(9 * 6 * 64); let cn = 0
+gl.bindVertexArray(cardVA); gl.bindBuffer(gl.ARRAY_BUFFER, cardVB); gl.bufferData(gl.ARRAY_BUFFER, CB.byteLength, gl.DYNAMIC_DRAW)
+for (const [i, n, o] of [[0, 3, 0], [1, 2, 12], [2, 4, 20]]) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 36, o) }
+const noVA = gl.createVertexArray(); gl.bindVertexArray(null)
+function quad(p, uv, c, c2 = c) { // p: 4점 [왼위, 오위, 왼아, 오아], uv: [u0,v0,u1,v1]
+  const t = [[uv[0], uv[1]], [uv[2], uv[1]], [uv[0], uv[3]], [uv[2], uv[3]]]
+  for (const i of [0, 1, 2, 2, 1, 3]) { const k = i < 2 ? c : c2; CB.set(p[i], cn); CB.set(t[i], cn + 3); CB.set(k, cn + 5); cn += 9 }
+}
+const wall = (x0, x1, y0, y1, z, uv, c) => quad([[x0, y1, z], [x1, y1, z], [x0, y0, z], [x1, y0, z]], uv, c)
+let batches = []
+const flushAs = t => { if (cn > 0) batches.push([t, batches.length ? batches.at(-1)[2] : 0, cn / 9]) }
+function buildWorld(S) {
+  cn = 0; batches = []
+  const cam = S.cam, bx = S.bgx, one = [1, 1, 1, 1], X = x => x - bx - cam, FH = 1 + .15 * view.persp, Zf = -14, Zb = -27
+  const x0 = -330, x1 = 1630, u = x => (x + cam + bx + 3) / 382, vs = (398 - 215) / 255, yS = (470 - 398) * FH, yT = 255 * FH
+  // 펜스(뒤) → 난간 윗면 → 난간(앞): 두께가 보이는 진짜 구조물. 벤치·실외기도 상자로
+  wall(x0, x1, yS - 1, yT, Zb, [u(x0) % 1000, 0, u(x0) % 1000 + (x1 - x0) / 382, vs], one)
+  wall(x0, x1, 0, yS, Zf, [u(x0) % 1000, vs, u(x0) % 1000 + (x1 - x0) / 382, 1], one); flushAs(TEX.fence)
+  quad([[x0, yS, Zb], [x1, yS, Zb], [x0, yS, Zf], [x1, yS, Zf]], [0, 0, 1, 1], [.50, .44, .54, -1], [.80, .66, .70, -1]); flushAs(TEX.fence)
+  const vis = (a, b) => X(b) > -420 && X(a) < 1720
+  const per = S.prac ? 1528 : 0, reps = per ? [Math.floor(cam / per) - 1, Math.floor(cam / per), Math.floor(cam / per) + 1, Math.floor(cam / per) + 2] : [0]
+  for (const n of reps) {
+    const o = n * per
+    if (vis(1110 + o, 1400 + o)) {
+      const zf = 30, zb = -13, h = 63
+      for (const [a, b] of [[1119, 1231], [1240, 1381]]) {
+        quad([[X(a + o) - 2, h, zb], [X(b + o) + 2, h, zb], [X(a + o) - 2, h, zf], [X(b + o) + 2, h, zf]], [0, 0, 1, 1], [.44, .40, .52, -1], [.86, .70, .70, -1])
+        if (X(a + o) > 640 + view.ox) quad([[X(a + o), h, zb], [X(a + o), h, zf], [X(a + o), 8, zb], [X(a + o), 8, zf]], [0, 0, 1, 1], [.62, .42, .42, -1], [.34, .27, .36, -1])
+        if (X(b + o) < 640 + view.ox) quad([[X(b + o), h, zf], [X(b + o), h, zb], [X(b + o), 8, zf], [X(b + o), 8, zb]], [0, 0, 1, 1], [.26, .27, .40, -1], [.15, .16, .27, -1])
+      } flushAs(TEX.fence)
+      wall(X(1100 + o), X(1400 + o), 473 - 485, 473 - 390, zf, [0, 0, 1, 1], one); flushAs(TEX.vent)
+      wall(X(1390 + o), X(1500 + o), 473 - 485, 473 - 390, 8, [0, 0, 1, 1], one); flushAs(TEX.boll)
+    }
+  }
+  if (!S.prac) {
+    if (vis(16, 324)) { wall(X(16), X(324), -11, 114, 16, [0, 0, 1, 1], one); flushAs(TEX.bench) }
+    if (vis(2100, 3600)) { wall(X(2100), X(2684), 474 - 525, 474 - 95, 2, [0, 0, 584 / 590, 1], one); wall(X(2683), X(3500), 474 - 525, 474 - 95, 2, [583 / 590, 0, 584 / 590, 1], one); flushAs(TEX.build) }
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, cardVB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, CB, 0, cn)
+}
+let floorN = 0
+const floorVB = gl.createBuffer(), floorVA = gl.createVertexArray()
+gl.bindVertexArray(floorVA); gl.bindBuffer(gl.ARRAY_BUFFER, floorVB)
+{ const a = []; for (const [x, z] of [[-900, -16], [2200, -16], [-900, 330], [-900, 330], [2200, -16], [2200, 330]]) a.push(x, 0, z); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(a), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0) }
+gl.bindVertexArray(null)
+
+const setLights = u => { const a = new Float32Array(24), c = new Float32Array(18); lights.forEach((l, i) => { a.set([l[0], l[1], l[2], l[3]], i * 4); c.set(l[4], i * 3) }); gl.uniform4fv(u.uL, a); gl.uniform3fv(u.uLC, c) }
+const tri = () => { gl.bindVertexArray(noVA); gl.drawArrays(gl.TRIANGLES, 0, 3); R.stats.draws++ }
+const over = () => gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
+
+function drawSky(S, sun, flip) {
+  const u = use('sky'), b = view.b; bind(sheet(S.city)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT)
+  gl.uniform1i(u.uT, 0); gl.uniform3f(u.uS, b[0], b[1], b[2]); gl.uniform4f(u.uC, S.prac ? (S.cam % 27200) : S.cam + S.bgx, time, S.dim, S.night ? .80 : 1); gl.uniform3f(u.uO, view.ox * .8, view.oy * .8, 0); gl.uniform1f(u.uFlip, flip || 0); gl.uniform2f(u.uSun, sun[0], sun[1])
+  gl.disable(gl.BLEND); tri(); gl.enable(gl.BLEND); over()
+}
+function drawCards(S, sun, mir) {
+  const u = use('card'), s = view.s, r = mir < 0 ? RT.refl : RT.main; gl.uniform3f(u.uV, 640 + view.ox, VY0 + view.oy, view.kap); gl.uniform3f(u.uS, s[0], s[1], s[2]); gl.uniform1f(u.uMir, mir); gl.uniform1f(u.uDim, S.dim); gl.uniform2f(u.uSun, sun[0], sun[1]); gl.uniform2f(u.uR, r.w, r.h); gl.uniform1i(u.uT, 0); setLights(u)
+  gl.bindVertexArray(cardVA); for (const [t, a, b] of batches) if (t && b > a) { bind(t); gl.drawArrays(gl.TRIANGLES, a, b - a); R.stats.draws++ }
+}
+// 바닥에 붙은 꽃잎·배수구
+function drawDecals(S, sun) {
+  if (S.prac || !TEX.petals || !TEX.drain) return
+  const X = x => x - S.bgx - S.cam, one = [1, 1, 1, .9]; cn = 0; batches = []
+  quad([[X(-60), 0, -5], [X(2650), 0, -5], [X(-60), 0, 295], [X(2650), 0, 295]], [0, 0, 1, 1], one); flushAs(TEX.petals)
+  for (const x of [452, 1223, 1946]) quad([[X(x - 22), 0, -4], [X(x + 118), 0, -4], [X(x - 22), 0, 24], [X(x + 118), 0, 24]], [0, 0, 1, 1], one); flushAs(TEX.drain)
+  gl.bindBuffer(gl.ARRAY_BUFFER, cardVB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, CB, 0, cn); drawCards(S, sun, 1)
+}
+function sprites(kind, sun) {
+  const u = use('sprite'); gl.bindVertexArray(noVA); gl.uniform1i(u.uT, 0); gl.uniform1i(u.uK, kind); gl.uniform2f(u.uSun, sun[0], sun[1]); if (kind === 0) setLights(u); gl.uniform1i(u.uSm, 1); gl.uniform1f(u.uAn, kind === 0 ? R.anime ? .3 : 0 : 0)
+  for (const s of list) {
+    if (kind === 3 ? !s.glow : (kind === 1 || kind === 2) && s.ghost) continue
+    const t = sheet(s.im); bind(t); gl.uniform4fv(u.uD, s.d); gl.uniform4fv(u.uF, s.f); gl.uniform2f(u.uTS, t.w, t.h); const m = s.m
+    gl.uniform3f(u.uMa, m[0], m[1], m[4]); gl.uniform3f(u.uMb, m[2], m[3], m[5]); gl.uniform1f(u.uPad, kind === 3 ? 20 : kind === 2 ? 8 : 0)
+    const fx = m[4], k = Math.max(-.62, Math.min(.62, (fx - sun[0]) / 1150)); gl.uniform4f(u.uG, s.gy, k, .36, 0)
+    gl.uniform4f(u.uA, kind === 2 ? .50 * s.a : kind === 1 ? .85 * s.a : s.a, s.add, s.sh ? 1 : 0, R.flat ? 1 : 0)
+    if (kind === 0 && s.sh) { bind(s.sh.t, 1); gl.uniform2f(u.uSh, s.sh.w, s.sh.h); gl.activeTexture(gl.TEXTURE0) }
+    if (kind === 0) gl.uniform4f(u.uFl, s.fc[0], s.fc[1], s.fc[2], s.fl)
+    if (kind === 3) { const h = /^#(\w\w)(\w\w)(\w\w)/.exec(s.glow); gl.uniform3f(u.uGl, h ? parseInt(h[1], 16) / 255 : 1, h ? parseInt(h[2], 16) / 255 : .8, h ? parseInt(h[3], 16) / 255 : .5) }
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); R.stats.draws++
+  }
+}
+function weather(name, n, z0, z1, a, S, cam = 0) { if (n < 1 || a <= 0) return; const u = use(name); gl.uniform4f(u.uC, cam, time, a, 0); gl.uniform3f(u.uS, S[0], S[1], S[2]); gl.uniform2f(u.uZ, z0, z1); gl.bindVertexArray(noVA); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); R.stats.draws++ }
+function overlay(L, add) { if (!L.dirty) return; bind(L.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, L.c); const u = use('tex'); gl.uniform1i(u.uT, 0); gl.uniform1f(u.uAdd, add); tri() }
+
+function post(o) {
+  gl.disable(gl.BLEND); let src = RT.main; const n = quality < 1 ? 4 : 5
+  const d = use('down'); gl.uniform1i(d.uT, 0)
+  for (let i = 0; i < n; i++) { into(RT.b[i]); bind(src.t); gl.uniform2f(d.uX, .5 / RT.b[i].w, .5 / RT.b[i].h); gl.uniform1f(d.uTh, i ? 0 : o.th); tri(); src = RT.b[i] }
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); const u = use('up'); gl.uniform1i(u.uT, 0)
+  for (let i = n - 1; i > 0; i--) { into(RT.b[i - 1]); bind(RT.b[i].t); gl.uniform2f(u.uX, 1 / RT.b[i].w, 1 / RT.b[i].h); gl.uniform1f(u.uK, .72); tri() }
+  gl.disable(gl.BLEND); into(null); const p = use('post'); bind(RT.main.t, 0); bind(RT.b[0].t, 1); gl.uniform1i(p.uT, 0); gl.uniform1i(p.uB, 1)
+  gl.uniform4f(p.uSn, o.sun[0] / W, 1 - o.sun[1] / H, o.rays, 0); gl.uniform4f(p.uP, o.bloom, o.vig, o.ca || 0, time % 97); gl.uniform4f(p.uQ, 0, o.con || 1.04, o.sat || 1.05, 0); gl.uniform3fv(p.uTi, o.tint || [1, 1, 1]); tri(); gl.activeTexture(gl.TEXTURE0); gl.enable(gl.BLEND); over()
+}
+
+// ───────── 시간·성능 ─────────
+let qAct = null, qWait = [], cpu0 = 0
+function frameStart() {
+  const s = wantScale() * (q720 ? 1 : quality); if (Math.abs(s - RS) > .01) resize(s)
+  const n = performance.now(); time = (n - T0) / 1000; cpu0 = n; R.stats.draws = 0; cur = null; gl.enable(gl.BLEND); over()
+  if (tq && !qAct && qWait.length < 4) { qAct = gl.createQuery(); gl.beginQuery(tq.TIME_ELAPSED_EXT, qAct) }
+}
+function frameEnd() {
+  if (qAct) { gl.endQuery(tq.TIME_ELAPSED_EXT); qWait.push(qAct); qAct = null }
+  while (qWait.length && gl.getQueryParameter(qWait[0], gl.QUERY_RESULT_AVAILABLE)) { const q = qWait.shift(); if (!gl.getParameter(tq.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; R.stats.gpu = R.stats.gpu ? R.stats.gpu * .92 + ms * .08 : ms } gl.deleteQuery(q) }
+  R.lastCpu = performance.now() - cpu0; R.stats.cpu = R.stats.cpu * .92 + (performance.now() - cpu0) * .08; R.used = true
+}
+// 느린 기기: 2초 넘게 버거우면 해상도를 낮춘다
+R.pace = dt => { if (dt > 0 && dt < .5) { R.stats.fps = R.stats.fps ? R.stats.fps * .95 + .05 / dt : 1 / dt; if (R.used && !document.hidden && !q720) { slow = dt > 1 / 48 ? slow + dt : Math.max(0, slow - dt * .5); if (slow > 2.5 && quality > .55) { quality = quality > .8 ? .75 : .5; slow = 0; console.info('[r25] 화질 조절', quality) } } } }
+Object.defineProperty(R, 'info', { get: () => ({ ...R.stats, scale: RS, quality, hdr, vramMB: Math.round(vram / 1048576), gpu: R.stats.gpu, renderer: (() => { const e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '' })() }) })
+
+// ───────── 전투 화면 ─────────
+R.world = S => { // S: {cam,bgx,prac,dim,night,city,flash}
+  R.cap = false; frameStart(); R.stats.sprites = list.length
+  const b = view.b, camS = S.prac ? S.cam % 27200 : S.cam + S.bgx
+  let sx = .1736 * 1700 - 66 - (S.prac ? 0 : camS * .25) + view.ox * .8
+  if (S.prac) { const p = (camS * .25) % 3400, x = .1736 * 1700; let best = 1e9; for (const c of [x, 3400 - x, x + 3400, 6800 - x]) { const v = c - p - 66; if (Math.abs(v - 640) < Math.abs(best - 640)) best = v } sx = best + view.ox * .8 }
+  const sun = [sx * b[0] + b[1], (.407 * 680 - 154 + view.oy * .8) * b[0] + b[2]]
+  if (!S.prac && lights.length < 6) { const X = 2358 - S.bgx - S.cam; if (X < 1700) { const [lx, ly, ls] = R.map(X, GY + 70, 70); lights.push([lx, ly, -260 * ls, .55 + .03 * Math.sin(time * 9), [1, .62, .30]]) } }
+  buildWorld(S)
+  const y0 = R.map(640, GY - 12, -12)[1]
+  if (R.vol) for (const s of list) if (!s.add) s.sh = shadeOf(sheet(s.im), s.f)
+  // 1) 반사: 하늘·펜스·캐릭터를 뒤집어 그린다
+  into(RT.refl); drawSky(S, [sun[0], sun[1]], y0); drawCards(S, sun, -1); sprites(1, sun)
+  bind(RT.refl.t); gl.generateMipmap(gl.TEXTURE_2D)
+  // 2) 본 장면
+  into(RT.main); drawSky(S, sun, 0)
+  weather('rain', 170, .35, .75, .30, view.b, camS)
+  drawCards(S, sun, 1)
+  { const u = use('floor'), s = view.s; gl.uniform3f(u.uV, 640 + view.ox, VY0 + view.oy, view.kap); gl.uniform3f(u.uS, s[0], s[1], s[2]); bind(RT.refl.t); gl.uniform1i(u.uT, 0); gl.uniform4f(u.uC, (S.cam + S.bgx) % 191000, time, S.dim, 0); gl.uniform2f(u.uSun, sun[0], sun[1]); gl.uniform2f(u.uR, RT.main.w, RT.main.h); gl.uniform1f(u.uWet, 1); setLights(u); gl.bindVertexArray(floorVA); gl.drawArrays(gl.TRIANGLES, 0, 6); R.stats.draws++ }
+  // 바닥에 깔린 것 → 바닥 위 구조물 순서로 (난간·실외기·벤치 밑단이 가려지지 않게)
+  drawDecals(S, sun); buildWorld(S); drawCards(S, sun, 1)
+  sprites(2, sun); overlay(U, .25)
+  weather('petal', 16, .5, .95, .9, view.b, camS)
+  sprites(3, sun); sprites(0, sun)
+  overlay(F, 1)
+  weather('rain', 210, .9, 1.7, .26, view.s, camS); weather('rain', 26, 2.2, 3.4, .16, view.s, camS)
+  weather('petal', 12, 1.05, 1.6, .95, view.s, camS); weather('petal', 4, 2.6, 4.2, .62, view.s, camS)
+  if (!S.prac && TEX.branch && !R.noBranch) { // 화면 앞쪽 벚꽃 가지
+    cn = 0; batches = []; const x = -S.cam - S.bgx, sw = Math.sin(time * .8) * 3; if (x > -500) { wall(x - 54, x + 276, 340 + sw, 510 + sw, 62, [0, 0, 1, 1], [1, 1, 1, 1]); flushAs(TEX.branch); gl.bindBuffer(gl.ARRAY_BUFFER, cardVB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, CB, 0, cn); drawCards(S, sun, 1) }
+  }
+  const on = sun[0] > -500 && sun[0] < 1780
+  post({ sun, rays: on ? SUN.rays : 0, bloom: .40, th: .82, vig: .62, ca: hitK * .010, con: 1.06, sat: 1.08, tint: S.night ? [.93, .95, 1.08] : [1.02, 1, 1] })
+  frameEnd()
+}
+
+// 시트를 미리 GPU 에 올려 전투 중 끊김을 막는다 (한 번에 하나)
+R.upload = i => { if (!isSheet(i) || atlas.get(i) || R.sharpOn && sharp.has(i)) return false; sheet(i); return true }
+let warm = []; R.warm = a => { warm = a.filter(isSheet) }; R.warmStep = () => { while (warm.length) { const i = warm.shift(); if (!atlas.get(i) && !sharp.has(i)) { sheet(i); return } } }
+cvs.addEventListener('webglcontextlost', e => { e.preventDefault(); R.on = R.ok = false; cvs.style.visibility = 'hidden' })
+return R
+})()
+
+'use strict'
+// 2.5D 무대 (사용자 2026-12-24: 시험판을 테스트판과 본베타에 합친다). 게임 규칙은 그대로 두고 전투 화면을 그리는 함수만 갈아 끼운다.
+// 설정 창 '2.5D 무대'로 끄고 켠다. WebGL2 가 없거나 그리다 오류가 나면 원래 2D 화면으로 돌아간다. 에피소드2 는 아직 2D
+;(() => {
+const R = window.R25, warm0 = gpuWarm, main = ctx, o = { draw, world, h2mobs, dnumDraw, tick }
+const ZOOM = .4, kcCam0 = kcCam
+let drawing = false, active = false, lastTick = -1, seen = 0
+// 켬/끔은 저장한다. 휴대폰에서 2.5D 를 켜자마자 메모리가 모자라 페이지가 죽으면(TRY 가 남아 있다) 다음부터는 2D 로 시작한다
+const KEY = 'afterrain-view', TRY = 'afterrain-view-try', store = (k, v) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k) } catch {} }
+R.set = v => { R.on = !!v && R.ok; store(KEY, v ? '' : '2d'); store(TRY, ''); seen = 0; G.warmI = 0; if (R.on) R.preload().catch(() => {}) }
+if (!R.ok) { console.warn('[r25] WebGL2 를 쓸 수 없어 원본으로 실행', R.error || ''); return }
+cv.style.position = 'relative'; cv.parentElement.insertBefore(R.canvas, cv)
+try { if (matchMedia('(pointer:coarse)').matches && localStorage.getItem(TRY)) { store(KEY, '2d'); store(TRY, '') } R.on = localStorage.getItem(KEY) !== '2d' } catch { R.on = true }
+const q25 = /[?&]r25=([01])/.exec(location.search); if (q25) R.on = q25[1] === '1'
+for (const e of ['pagehide', 'visibilitychange']) addEventListener(e, () => { if (e === 'pagehide' || document.hidden) store(TRY, '') })
+R.F.r25 = R.U.r25 = true
+for (const k of ['items']) if (IMG[k]) IMG[k].r25skip = true
+
+// 큰 시트 올리기: 전투가 시작된 뒤 한 장씩 올리면 스무 프레임쯤 연달아 걸린다. 로딩 화면에서 미리 다 올린다. 원본 2D 용 예열은 2.5D 에서 필요 없다
+gpuWarm = () => { if (!(R.on && !stageDef().ep2)) warm0() }
+R.preload = async () => { if (!R.on) return; for (const i of [...WARM.map(k => IMG[k]), ...Object.values(KART)]) if (R.upload(i)) await rest(); R.warm.done = 1 }
+const rest = () => new Promise(f => setTimeout(f, 0))
+const can = () => R.on && !stageDef().ep2
+draw = function () {
+  active = false; ctx = main
+  // 카메라 확대: 2.5D 는 원근까지 겹쳐 원본보다 크게 느껴져서, 그리는 동안만 확대 폭을 ZOOM 배로 줄인다 (게임 계산은 그대로)
+  const z0 = G.zoom, soft = can() && z0 > 1; if (soft) G.zoom = 1 + (z0 - 1) * ZOOM
+  drawing = true; try { o.draw() } finally { drawing = false; if (soft) G.zoom = z0 }
+  R.canvas.style.visibility = active ? 'visible' : 'hidden'
+  if (panel) panelDraw()
+}
+
+// 마무리 연출 카메라도 같은 비율로: 확대를 줄인 만큼 화면 중심도 덜 옮겨 연출 앞뒤가 이어진다
+kcCam = function () { const v = kcCam0(); if (!drawing || !can() || v.z <= 1.0005) return v; const z = 1 + (v.z - 1) * ZOOM, k = (1 - 1 / z) / (1 - 1 / v.z); return { ...v, z, vx: 640 + (v.vx - 640) * k, vy: 360 + (v.vy - 360) * k } }
+
+// ───── 전투 ─────
+// at: 바닥 원근 그대로 (공격 범위 표시처럼 바닥에 그리는 것). near: x 에 선 캐릭터에 딸린 것. body: 캐릭터 그림
+const at = (z, fn) => { const c = ctx; c.save(); R.pz(c, z); try { fn() } finally { c.restore() } }
+const near = (x, z, fn) => { const c = ctx; c.save(); R.body(c, x - G.cam, z); try { fn() } finally { c.restore() } }
+const body = (x, z, fn) => near(x, z, () => { R.actor(ctx, z); fn() })
+function lights() {
+  const p = G.p, c = G.cam
+  for (const f of G.fx) {
+    const X = f.x - c, Y = GY + (f.z ?? p.z) - (f.y || 0) - 118
+    if (f.k === 'impact') { const k = Math.max(0, Math.min(1, f.t / (f.T || .3))); R.light(X, Y, f.z ?? p.z, 300, 1.15 * k, [1, .72, .42]) }
+    else if (f.k === 'zap') R.light(X, Y, f.z ?? p.z, 260, .7, [.45, .75, 1])
+  }
+  if (p.burst || p.st === 'super' || p.mv === 'super' && p.st === 'atk') R.light(p.x - c, GY + p.z - p.y - 100, p.z, 330, .75, [1, .55, .25])
+  if (p.will) R.light(p.x - c, GY + p.z - p.y - 95, p.z, 280, .26 + .06 * sin(G.tick * .3), [1, .14, .10])
+  if (G.lvT != null) R.light(p.x - c, GY + p.z - p.y - 100, p.z, 360, .7 * Math.max(0, 1 - G.lvT / LevelUp.frames), [1, .86, .6])
+}
+world = function () {
+  if (!can()) return o.world()
+  try { stage() } catch (e) { ctx = main; active = false; R.on = false; R.cap = false; console.error('[r25] 2D 화면으로 돌아감', e); throw e }
+}
+function stage() {
+  if (!seen) store(TRY, '1'); if (++seen === 1800) store(TRY, '')
+  main.save(); main.setTransform(1, 0, 0, 1, 0, 0); main.clearRect(0, 0, W, H); main.restore()
+  active = true; R.begin(); R.warm.done || (R.warm.done = 1, R.warm([...WARM.map(k => IMG[k]), ...Object.values(KART)])); R.warmStep()
+  const p = G.p, s = stageDef(), cf = camFx(), Z = G.zoom || 1, cy = G.camY > .5 ? G.camY : 0
+  const list = [p, ...G.ents].filter(e => e.st !== 'kc' && !(e.dr && (e.dr.hide || e.z < -5))).sort((a, b) => a.z - b.z || (a === p ? 1 : -1))
+  // 원본과 같은 확대·흔들림
+  push(); move(cf.sx, cf.sy)
+  if (G.kc) { const v = kcCam(); move(640, 360); scale(v.z, v.z); move(-v.vx, -v.vy) }
+  else if (Z > 1.0005) { const fx = G.zfx ?? 640, fy = G.zfy ?? 400; move(fx, fy); scale(Z, Z); move(-fx, -fy) }
+  push(); move(0, cy * .45); const mb = ctx.getTransform(); pop(); move(0, cy); const mn = ctx.getTransform(); pop()
+  R.camera({ near: [mn.a, mn.e, mn.f], back: [mb.a, mb.e, mb.f], px: p.x - G.cam, py: p.y, ticks: Math.max(0, Math.min(6, G.tick - lastTick)), kc: G.kc ? G.kc.f : 0, zoom: G.kc ? kcCam().z : Z, beat: G.flashC ? G.flashC.t / G.flashC.T : 0 })
+  lastTick = G.tick; lights()
+  const F = R.F, U = R.U; F.setTransform(mn); U.setTransform(mn)
+  try {
+    // 바닥에 붙는 것들 (캐릭터 아래)
+    ctx = U
+    if (mode === 'opus') drawSofa(780 - G.cam, 352)   // 오수진 등장 장면의 소파
+    for (const e of list) if (!(e.st === 'dead' && e.t % 6 < 3)) near(e.x, e.z, () => foot(e))
+    for (const e of G.ents) near(e.x, e.z, () => shAura(e))
+    if (G.items && G.items.length) { const all = G.items, h = G.heartT, kf = kfFloor; G.heartT = -999; kfFloor = () => {}; try { for (const it of all) { G.items = [it]; near(it.x, it.z, itemDraw) } } finally { G.items = all; G.heartT = h; kfFloor = kf } }
+    if (G.quake) at(G.quake.z, kfFloor)
+    if (MB2) for (const e of G.ents) {
+      if (e.st === 'atk' && e.ph === 'wind' && !e.evaded && !e.silent && e.phLen > 0 && danger(e)) at(e.z, () => zoneGuide(e, inWindow(e)))
+      if (e.st === 'mp' && e.mp && !e.evaded && Midboss.zone(e.mp)) at(e.z, () => { move(-G.cam, GY); Midboss.warning(ctx, e.mp, inWindow(e)) })
+    }
+    for (const e of G.ents) {
+      if (e.dummy || e.hp <= 0 || e.type.opus) continue; const dn = e.st === 'down' && e.wk != null && e.wk <= 45, gu = e.st === 'getup'; if (!dn && !gu) continue
+      const u = gu ? 1 : 1 - e.wk / 45, inside = abs(p.x - e.x) < WAKE.r && abs(p.z - e.z) < WAKE.rz
+      at(e.z, () => { ctx.globalAlpha = (inside ? .65 : .3) * u * (.75 + .25 * sin(G.tick * .5)); oval(e.x - G.cam, GY + e.z, WAKE.r, WAKE.rz, '#ff3b5c33', '#ff4d6a', 2.5) })
+    }
+    if (list.includes(p)) near(p.x, p.z, () => { lvDraw('back'); willAura(p, playerFrame(p), 'back') })
+    // 캐릭터: 그림은 GPU 스프라이트로, 효과는 F 층으로
+    ctx = F
+    for (const f of G.fx) if (f.k === 'trail') body(f.x, f.z, () => { ctx.globalCompositeOperation = 'lighter'; drawSprite(f.sheet, f.meta, f.frame, f.x, f.z, f.y, f.face, { alpha: .3 * f.t / .2 }) })
+    for (const e of list) body(e.x, e.z, () => e === p ? solo(p) : foe(e))
+    if (p.hp > 0) near(p.x, p.z, () => spFoot(p))
+    if (G.kc) body(G.kc.ax, G.kc.az, kcDraw)
+    near(p.x, p.z, drawArc)
+    const fx = G.fx, arc = G.arc, kw = kfWind, kd = kfDebris; near(p.x, p.z, kw); if (G.quake) near(G.quake.x, G.quake.z, kd); G.arc = null; kfWind = kfDebris = () => {}
+    try { for (const f of fx) if (f.k !== 'trail') { G.fx = [f]; near(f.x ?? p.x, f.z ?? p.z, drawFx) } } finally { G.fx = fx; G.arc = arc; kfWind = kw; kfDebris = kd }
+    if (G.items) { const all = G.items; G.items = null; try { near(p.x, p.z, heartDraw) } finally { G.items = all } }
+  } finally { ctx = main }
+  R.world({ cam: G.cam, bgx: s.prac ? 0 : s.bg.x, prac: !!s.prac, dim: G.dim ?? .06, night: G.stage >= 2 && !s.prac, city: IMG.rcity })
+  if (G.debug) { push(); ctx.setTransform(mn); debugDraw(list); pop() }
+  drawSpeed(); if (G.kc) KC.speedLines(ctx, G.kc.f); koDraw()
+  if (cf.light > .002) box(0, 0, W, H, `rgba(255,239,208,${min(.5, cf.light).toFixed(3)})`)
+  if (G.flashC) box(0, 0, W, H, `rgba(${G.flashC.c},${(.32 * G.flashC.t / G.flashC.T).toFixed(3)})`)
+}
+// 서 있는 그림은 칸마다 발 위치가 0.3~1.8px 씩 어긋나 있어 몸이 앞뒤로 떨려 보인다. 잰 값만큼 되밀어 발을 한곳에 둔다
+const PLANT = {"sol":{"I0":-0.36,"I1":0.08,"I2":0.12,"I3":0.12,"I4":0.12,"I5":0.12,"I6":0.12,"I7":0.12,"I8":0.29,"I9":0.07,"I10":0.07,"I11":0.07,"I12":0.07,"I13":0.07,"I14":0.07,"I15":0.07,"I16":0.29,"I17":0.29,"I18":0.29,"I19":0.29,"I20":0.29,"I21":0.29,"I22":0.29,"I23":0.29,"I24":-0.14,"I25":-0.14,"I26":-0.3,"I27":-0.3,"I28":-0.3,"I29":-0.3,"I30":-0.3,"I31":-0.3,"I32":-0.3,"I33":-0.3,"I34":-0.36,"I35":-0.36},"fox":{"C0":0.18,"C1":0.37,"C2":-0.54},"track":{"C0":-0.92,"C1":0.92}}
+const plant = (who, fr) => PLANT[who] && PLANT[who][fr] || 0
+// 발밑 접지 그림자: 원본의 또렷한 타원 대신 가장자리가 번지는 그림자
+function foot(e) {
+  const h = clamp(1 - e.y / 300, .35, 1); ctx.translate(e.x - G.cam, GY + e.z); ctx.scale(60 * h, 13 * h)
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(12,8,30,${.62 * h})`); g.addColorStop(.55, `rgba(14,10,36,${.36 * h})`); g.addColorStop(1, 'rgba(14,10,36,0)'); ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2)
+}
+function solo(p) {
+  const fr = playerFrame(p), opt = {}
+  if (p.inv > 0 && ['idle', 'walk', 'getup'].includes(p.st) && G.tick % 6 < 3) opt.alpha = .55
+  if (p.st === 'idle' && !RM) opt.sy = 1 + sin(G.tick / 14) * .008
+  if (p.st === 'super' || p.mv === 'super' && p.st === 'atk') opt.glow = p.burst ? '#ff9a4a' : lemon
+  if (p.st === 'counter' || p.st === 'back' && G.slow > 0) opt.glow = gold
+  if (p.st === 'atk' && p.mv === 'spin') spinLook(p, opt, fr)
+  if (eyeRedOn(p)) opt.eyeR = 1
+  drawSprite('sol', 'sol', fr, p.x + plant('sol', fr) * p.face, p.z, p.y, p.face, opt)
+  solWind(p); willAura(p, fr, 'front')
+  const fl = lvFlash(); if (fl > 0) drawSprite('sol', 'sol', fr, p.x, p.z, p.y, p.face, { alpha: fl, tint: 'brightness(6) saturate(.25) sepia(.35)' })
+  lvDraw('front'); lvDraw('label')
+}
+function foe(e) {
+  if (e.st === 'mp') return mpDraw(e)
+  const fr = enemyFrame(e), opt = {}, own = /^[Lx]/.test(fr)
+  if (e.st === 'fall' && !own) opt.rot = -clamp(.25 + (6 - e.vy) * .05, .1, .95)
+  if ((e.st === 'down' || e.st === 'dead') && !own) opt.down = true
+  if (e.st === 'dead' && e.t % 6 < 3) return
+  if (e.st === 'hurt' && fr[0] === 'C') opt.rot = -.13 * min(1, e.t / 3)
+  if (e.inv > 0 && e.st !== 'atk' && G.tick % 6 < 3) opt.alpha = .5
+  const win = inWindow(e); if (e.st === 'idle' && e.type.guard && e.open <= 0) opt.sy = 1
+  const sx = e.shk > 0 ? ((e.shk % 2) * 2 - 1) * (2 + e.shk * .45) : 0
+  drawSprite(e.sheet, e.meta, fr, e.x + sx + (e.st === 'idle' ? plant(e.meta, fr) * e.face : 0), e.z, e.y + (e.st === 'atk' && e.lift || 0), e.face, opt)
+  if (!MB2 && e.st === 'atk' && e.ph === 'wind' && !e.evaded && e.phLen > 0 && danger(e)) ctrGauge(e, win)
+  if (e.type.guard && e.open > 0 && e.hp > 0 && e.st !== 'down' && G.tick % 20 < 12) txt('빈틈!', e.x - G.cam, GY + e.z - 262, 20, lemon, 'center', 5)
+  if (e.st === 'guard') { push(); move(e.x - G.cam + e.face * 38, GY + e.z - 130); ctx.globalAlpha = .55; oval(0, 0, 18, 64, null, ice, 4); pop() }
+}
+
+// ───── 적 머리 위 체력바·피해 숫자를 원근 위치로 옮긴다 ─────
+const moved = (c, x, y, z, fn) => { const [a, b] = R.mapBody(x, y, z); c.save(); c.translate(a - x, b - y); try { fn() } finally { c.restore() } }
+h2mobs = function (c) {
+  if (!active || mode === 'title') return o.h2mobs(c)
+  const all = G.ents; try { for (const e of all) { G.ents = [e]; moved(c, e.x - G.cam, GY + e.z - (e.y || 0) - (['down', 'getup'].includes(e.st) ? 70 : 224), e.z, () => o.h2mobs(c)) } } finally { G.ents = all }
+}
+dnumDraw = function (c) {
+  if (!active || !G.dnum || !G.dnum.length) return o.dnumDraw(c)
+  const all = G.dnum; try { for (const d of all) { G.dnum = [d]; moved(c, d.x - G.cam, GY + d.z - d.h, d.z, () => o.dnumDraw(c)) } } finally { G.dnum = all }
+}
+
+// ───── 전환·성능 표시 ─────
+let panel = /[?&]fps/.test(location.search), gap = [], hits = [], hitN = 0, lastHit = '', el = null
+// 평균 FPS 에는 잠깐 걸린 것이 안 보인다. 화면이 실제로 바뀐 간격(rAF)을 한 장씩 재서 평소의 1.7배를 넘으면 걸림으로 센다
+function watch(t, dt) {
+  if (document.hidden || dt > 1000) { gap = []; return }
+  const s = [...gap].sort((a, b) => a - b), mid = s[s.length >> 1] || dt
+  if (gap.length > 60 && dt > mid * 1.7 && dt > mid + 4) { hits.push([t, dt]); hitN++; lastHit = `${dt.toFixed(0)}ms (그리기 준비 ${R.lastCpu.toFixed(0)}ms${R.busy ? ', ' + R.busy : ''})` }
+  R.busy = ''; gap.push(dt); if (gap.length > 240) gap.shift(); while (hits.length && t - hits[0][0] > 10000) hits.shift()
+}
+function panelDraw() {
+  if (!el) { el = document.createElement('div'); el.style.cssText = 'position:absolute;left:12px;bottom:12px;z-index:50;padding:7px 11px;border-radius:7px;background:#0a0e20cc;color:#e8ecff;font:12px/1.5 Consolas,monospace;white-space:pre;pointer-events:none'; cv.parentElement.append(el) }
+  if ((panelDraw.n = (panelDraw.n || 0) + 1) % 15) return
+  const a = gap.reduce((x, y) => x + y, 0) / (gap.length || 1), i = R.ok ? R.info : {}
+  el.style.display = 'block'; el.textContent = `${R.on ? '2.5D (WebGL2)' : '원본 (2D)'}   ${(1000 / a).toFixed(0)} FPS   최악의 프레임 ${Math.max(0, ...gap, ...hits.map(h => h[1])).toFixed(1)}ms\n걸림  최근 10초 ${hits.length}번, 전체 ${hitN}번${lastHit ? '\n마지막 걸림 ' + lastHit : ''}` + (R.on ? `\nCPU ${i.cpu.toFixed(2)}ms  GPU ${i.gpu.toFixed(2)}ms  해상도 ${Math.round(1280 * i.scale)}x${Math.round(720 * i.scale)}\n그리기 ${i.draws}회  캐릭터 ${i.sprites}  그림 ${i.vramMB}MB\n입체 음영 ${R.vol ? '켬' : '끔'}` : '')
+}
+R.toggle = v => { if (R.ok) R.on = v ?? !R.on; gap = []; hits = []; hitN = 0; lastHit = ''; G.warmI = 0 }
+R.panel = v => { panel = v ?? !panel; gap = []; hits = []; hitN = 0; lastHit = ''; if (!panel && el) el.style.display = 'none' }
+let last = 0; const beat = t => { if (last) { R.pace((t - last) / 1000); if (panel) watch(t, t - last) } last = t; requestAnimationFrame(beat) }; if (R.ok) requestAnimationFrame(beat)
+})()
+
+'use strict'
+// 매화 가지 불굴 게이지 (사용자 2026-12-24). 게이지 규칙은 그대로 두고 보이는 모습만 바꾼다: 아래쪽 긴 바(willBar) 대신 솔 얼굴 밑 가지에
+// 꽃이 얼굴 쪽부터 끝으로 하나씩 핀다. 가득 차면 살랑이고, 쓰면 꽃잎이 터지고, 켜진 동안 끝에서부터 진다. 가지는 화면에 고정
+;(() => {
+const img = new Image(); img.src = 'r25/gauge.webp'
+const K = .49, X0 = -50, Y0 = 41, CELL = 64, ROW = 340
+// [가지 그림 x, y, 꽃 종류, 크기, 기울기, 원래 봉오리가 있는 자리인가] 얼굴 쪽 → 끝
+const SL = [[155, 233, 0, 1.12, .5], [197, 225, 1, 1.08, 1.9], [180, 204, 0, 1.08, -.4], [238, 166, 1, .98, 2.6], [289, 185, 0, 1.08, 0], [331, 191, 2, 1.1, .8], [363, 172, 1, .92, -.8, 1], [408, 170, 1, .98, .4],
+  [398, 149, 0, 1.02, 1.1], [424, 214, 2, 1.2, 0], [456, 230, 2, 1.0, 2.2, 1], [490, 195, 0, .84, -.7, 1], [512, 190, 2, 1.02, 1.3, 1], [542, 192, 1, .84, .3], [579, 193, 0, .76, 2.0, 1], [601, 211, 2, .92, .5, 1], [622, 206, 1, .70, -.5, 1]]
+const N = SL.length, st = SL.map(() => ({ o: false, t: -99 })), bits = []
+let red = null, lastT = 0, wasOn = false, fullT = null, off = 0, use = true
+const bar0 = willBar, pt = i => [X0 + off + SL[i][0] * K, Y0 + SL[i][1] * K]
+function tinted() { // 켜진 동안의 붉은 꽃
+  if (red || !img.naturalWidth) return red || img
+  red = document.createElement('canvas'); red.width = img.naturalWidth; red.height = img.naturalHeight; const g = red.getContext('2d')
+  g.drawImage(img, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#ff7484'; g.fillRect(0, 0, red.width, red.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(img, 0, 0); return red
+}
+const shed = (i, n, burst, hot) => { const [x, y] = pt(i); for (let k = 0; k < n; k++) { const s = i * 17 + k * 7.3 + lastT, a = frand(s) * PI * 2, v = burst ? 2.5 + frand(s + 1) * 6.5 : .3 + frand(s + 1) * .7; bits.push({ x, y, vx: cos(a) * v + (burst ? 3.2 : .5), vy: sin(a) * v * .7 - (burst ? .6 : 0), r: frand(s + 2) * 6, w: (frand(s + 3) - .5) * .3, s: .8 + frand(s + 4) * .6, t: lastT, L: 50 + frand(s + 5) * 45, hot }) } }
+function petals(c, t) {
+  for (let i = bits.length - 1; i >= 0; i--) {
+    const b = bits[i], d = t - b.t; if (d < 0 || d > b.L) { bits.splice(i, 1); continue }
+    const q = (1 - Math.pow(.93, d)) / .07, x = b.x + b.vx * q + sin(d * .09 + b.r) * 5, y = b.y + b.vy * q + .012 * d * d + d * .25, a = b.r + b.w * d
+    c.save(); c.globalAlpha = min(1, (b.L - d) / 16); c.translate(x, y); c.rotate(a); c.scale(b.s, b.s * (.45 + .55 * abs(cos(d * .11 + b.r))))
+    c.beginPath(); c.moveTo(-5, 0); c.quadraticCurveTo(-1, -4.6, 4.2, -2); c.lineTo(3, 0); c.lineTo(4.2, 2); c.quadraticCurveTo(-1, 4.6, -5, 0); c.lineJoin = 'round'; c.lineWidth = 1.6; c.strokeStyle = 'rgba(42,33,64,.55)'; c.stroke(); c.fillStyle = b.hot ? '#ee7f8e' : '#f6b9c8'; c.fill(); c.restore()
+  }
+}
+// 가득 차 있는 동안: 불꽃 머리의 불씨(emberShape)와 같은 작은 조각이 꽃잎색으로 가지에서 오른쪽 아래로 은은하게 흩날린다.
+// 화면 가운데에 닿기 전에 모두 사라진다 (사용자 12-24: 크고 밝은 꽃바람 대신)
+const wind = [], EDGE = 600; let windT = null
+function drift(c, t, full) {
+  if (full) for (let q = Math.max(windT == null ? t : windT + 1, t - 8); q <= t; q++) if (frand(q * 1.7) < .34) { // 화면 주사율과 상관없이 틱마다 한 번
+    const s = q * 3.7; wind.push({ t: q, x: 16 + off + frand(s) * 250, y: 104 + frand(s + 1) * 46, v: 1.5 + frand(s + 2) * 1.9, g: .3 + frand(s + 3) * .36, s: 3 + frand(s + 4) * 3, a: frand(s + 5) * 6, L: 110 + frand(s + 6) * 90 })
+  }
+  windT = full ? t : null
+  for (let i = wind.length - 1; i >= 0; i--) {
+    const b = wind[i], d = t - b.t, u = d / b.L, x = b.x + b.v * d, y = b.y + b.v * d * b.g + sin(u * 7 + b.a) * 6
+    if (d < 0 || u >= 1 || x >= EDGE) { wind.splice(i, 1); continue }
+    const z = b.s * (1 - u * .4), a = b.a + u * 5; c.save(); c.globalAlpha = .85 * min(1, d / 14, (1 - u) / .45, (EDGE - x) / 170) * (sin(a * 3.1) > -.75 ? 1 : .5); c.translate(x, y); c.rotate(a)
+    c.fillStyle = u < .35 ? '#fbd3de' : u < .7 ? '#f3b3c4' : '#d98ea6'; c.beginPath(); c.moveTo(-z, 0); c.lineTo(0, -z * .5); c.lineTo(z, 0); c.lineTo(0, z * .5); c.closePath(); c.fill(); c.restore()
+  }
+}
+function branch(c, p) {
+  const t = G.tick, on = !!p.will, f = on ? clamp(1 - p.will.t / p.will.T, 0, 1) : clamp((p.awk || 0) / 100, 0, 1), full = f >= 1 && !on
+  if (t < lastT) { bits.length = 0; wind.length = 0; windT = null; st.forEach(s => { s.o = false; s.t = -99 }); wasOn = false } lastT = t
+  off += ((G.ents.filter(e => e.type.boss && e.hp > 0 && !e.gone).length > 1 ? -26 : 0) - off) * .12   // 보스가 둘이면 이름과 안 겹치게 살짝 비켜 준다
+  if (full && fullT == null) fullT = t; if (!full) fullT = null
+  if (on && !wasOn) SL.forEach((_, i) => shed(i, 4, true, i % 2))
+  const live = on || wasOn; wasOn = on
+  if (on) willGlowSol(c, t)
+  drift(c, t, full)
+  const sw = full ? sin(t * .055) * .016 : sin(t * .02) * .004, b = t - (G.willBoom ?? -999), kick = b >= 0 && b < 26 ? sin(b * .75) * .05 * (1 - b / 26) : 0
+  c.save(); c.translate(X0, Y0 + 70); c.rotate(sw + kick); c.translate(-X0, -Y0 - 70); c.imageSmoothingQuality = 'high'
+  c.drawImage(img, 0, 0, 660, ROW, X0 + off, Y0, 660 * K, ROW * K)
+  const sheet = on ? tinted() : img
+  const cell = (n, x, y, s, r, src = sheet) => { const q = CELL * K * s; c.save(); c.translate(x, y); c.rotate(r); c.drawImage(src, n * CELL, ROW, CELL, CELL, -q / 2, -q / 2, q, q); c.restore() }
+  for (let i = 0; i < N; i++) {
+    const [, , n, sz, r, has] = SL[i], s = st[i], [x, y] = pt(i), g = clamp(f * N - i, 0, 1), open = on ? g > 0 : g >= 1 - 1e-6
+    if (open !== s.o) { s.o = open; s.t = t; if (!open && live) shed(i, 5, false, true) }
+    const d = t - s.t
+    if (open) { // 톡 하고 핀 뒤 자리 잡는다. 가득이면 얼굴 쪽에서 끝으로 물결처럼 일렁인다
+      const pop = d < 16 ? .8 + .2 * d / 16 + .32 * sin(d / 16 * PI) : 1, wave = full ? 1 + .13 * Math.max(0, sin(t * .075 - i * .42)) ** 3 : 1, last = on && g < .6 ? sin(t * .5) * .16 : 0
+      cell(n, x, y, sz * pop * wave, r + (full ? sin(t * .06 + i) * .1 : 0) + last)
+    } else if (g > .02 && !on) cell(n, x, y, sz * (.34 + .42 * g), r - (1 - g) * .9)
+    else if (!has && !on) cell(3, x, y, .95 * min(1, d / 14), r)
+  }
+  c.restore(); petals(c, t)
+  if (full) hint(c, t)
+  if (on) willEdge(c, t)
+}
+// 말풍선은 가지 끝 바로 위. 모양은 원래 것 그대로
+const touch = matchMedia('(pointer:coarse)').matches
+function hint(c, t) {
+  const pad = navigator.getGamepads && [...navigator.getGamepads()].some(g => g && g.connected), s = pad ? 'RT !' : touch ? '톡 !' : 'SHIFT !', a = min(1, (t - (fullT ?? t)) / 12), bw = s.length > 5 ? 88 : 62, bh = 28, x = 214 + off, y = 84 + sin(t * .08) * 3
+  c.save(); c.globalAlpha = a; c.lineJoin = 'round'; c.beginPath(); c.roundRect(x, y, bw, bh, 9); c.moveTo(x + 24, y + bh); c.lineTo(x + 30, y + bh + 9); c.lineTo(x + 38, y + bh)
+  c.fillStyle = '#f4e9dc'; c.strokeStyle = '#2a2140'; c.lineWidth = 2.5; c.stroke(); c.fill(); c.font = '15px ' + H2.F; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#2a2140'; c.fillText(s, x + bw / 2, y + bh / 2 + 1); c.restore()
+}
+willBar = function (c, p) { if (!use || !img.complete || !img.naturalWidth) return bar0(c, p); branch(c, p) }
+// 휴대폰에는 불굴을 켜는 단추가 없어서, 가득 찼을 때 가지를 누르면 켜지게 한다
+if (touch) { const b = document.createElement('div'); b.style.cssText = 'position:absolute;left:0;top:11%;width:25%;height:15%;z-index:39;touch-action:none;pointer-events:none'; document.querySelector('main').append(b)
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); willStart() }); for (const k of ['touchstart', 'mousedown']) b.addEventListener(k, e => e.stopPropagation())
+  setInterval(() => { b.style.pointerEvents = use && mode === 'game' && G.p && !G.p.will && (G.p.awk || 0) >= 100 && sk('will') ? 'auto' : 'none' }, 150) }
+const sync = () => { if (window.R25) R25.noBranch = use }; sync()
+window.Maehwa = { toggle: v => { use = v ?? !use; sync(); return use }, isOn: () => use }
+})()

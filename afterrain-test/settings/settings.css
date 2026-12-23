@@ -26,6 +26,7 @@ section{align-self:center}
 .audio{border-right:1px solid var(--line);padding-right:39px;height:430px}
 h2{gap:10px;font-size:23px;color:#fff3ed;white-space:nowrap}
 h2:before{content:'';width:4px;height:19px;border-radius:3px;background:var(--pink);box-shadow:0 0 10px #fa8fb555}
+.view{margin-bottom:13px}.view~.levels{padding:9px 0 12px;gap:4px}.view~.padArea{padding-top:13px}.view~.padArea .padBody{padding-top:8px}
 .switch{padding:3px 0;gap:11px;font-size:16px;color:#dee4f6}
 .switch img{width:45px;height:25px}
 .levels{padding:18px 0 21px;display:grid;gap:10px}
