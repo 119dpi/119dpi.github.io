@@ -3898,6 +3898,7 @@ function fitPanel(){
   set:(id,v)=>{if(id==='set')Object.assign(FIT,FITSETS.find(a=>a[0]===v)[3]);else FIT[id]=v;fitSave();if(id==='fx')return Promise.resolve();clearTimeout(fitT);return new Promise((ok,no)=>{fitT=setTimeout(()=>fitApply().then(ok,no),fitWk?350:250)})},
   draw:fitDraw}
 }
+const GAMEVER=(()=>{const m=[...document.scripts].map(e=>e.src).join(' ').match(/game\.(v\d+)\.js/);return m?m[1]:''})()
 // ───────────────────────── 이야기 · 메뉴 (데모의 장면을 그대로 옮김) ─────────────────────────
 let buttons=[],pointer={x:-1,y:-1},time=0,age=0,page=0,choices=[],sel=0
 function startStory(){narrative=true;newRun();if(LVGATE){storyPlay([...EP1_INTRO],()=>beginStage(PRE));return}storyPlay([...EP1_INTRO,'S1-1','S1-2'],()=>beginStage(0))}
@@ -4075,7 +4076,8 @@ function title(){
  if(muted){path([1150,34,1172,56],'#ff6b8b',3);path([1150,56,1172,34],'#ff6b8b',3)}
  demoBadge(1112,86)
  prose('↑ ↓  선택     Enter  결정',72,690,15,'#e7ddea')
- if(record)prose('최고 점수  '+record,1240,690,14,'#d4cbe6','right')
+ // 사용자 12-23: 오른쪽 아래엔 점수 대신 버전 (본판/테스트판 헷갈리지 않게)
+ prose((TESTB?'TEST ':'')+GAMEVER,1240,690,14,'#d4cbe6','right')
  if(INSTALL.ev)control(1030,612,210,'앱으로 설치',appInstall)
  else if(INSTALL.hint&&age>4)prose('앱 설치: 크롬 오른쪽 위 ⋮ 메뉴 → 앱 설치 (또는 홈 화면에 추가)',1240,660,14,'#e7ddea','right')
  if(tPress&&time-tPress.t>.16){const f=tPress.fn;tPress=null;f()}
