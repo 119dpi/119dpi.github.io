@@ -424,10 +424,10 @@ const STAM={run:.35,dash:12,back:15,side:12,weave:INPUT2?16:10,guard:8,ukemi:20,
 function stamUse(n,quiet){if(!INPUT2)return true;const p=G.p;if(p.sp<n){if(!quiet&&G.tick-(G.stamFail??-99)>20){say('기력 부족',40);beep(240,180,.08,.05)}G.stamFail=G.tick;return false}p.sp-=n;p.stamT=G.tick;return true}
 function stamTick(p){if(!INPUT2)return
  if(p.st==='run'){p.sp=max(0,p.sp-STAM.run);p.stamT=G.tick;if(p.sp<=0){G.stamFail=G.tick;say('기력 부족',40);setSt(p,'brake');p.bk='brake'}}
- else if(G.tick-(p.stamT??-99)>STAM.wait)p.sp=min(100,p.sp+STAM.regen)}
+ else if(G.tick-(p.stamT??-99)>STAM.wait)p.sp=min(spMax(p),p.sp+STAM.regen)}
 function inCombat(){const p=G.p;if(!p)return false;if(['atk','aatk','counter'].includes(p.st))p.atkT=G.tick;return G.tick-(p.atkT??-99)<=8}
 function zDir(){if(!INPUT2)return (keys.ArrowDown?1:0)-(keys.ArrowUp?1:0);if(inCombat())return 0;const h=c=>keys[c]&&G.tick-(dirT[c]??-99)>=6;return (h('ArrowDown')?1:0)-(h('ArrowUp')?1:0)}
-function downAxe(){if(!INPUT2)return !!keys.ArrowDown;const p=G.p,h=cmdHist()
+function downAxe(){if(!unl('axe'))return false;if(!INPUT2)return !!keys.ArrowDown;const p=G.p,h=cmdHist()
  // 사용자: 내려찍기 = ↑↓X (↓→X 돌개차기가 자꾸 내려찍기로 나와서). 쓰러진 적 근처에서 ↓만 누르고 X도 내려찍기
  if(cmdEnd(h,'UD')){G.cmdFace=null;return true}
  return !!keys.ArrowDown&&!keys.ArrowLeft&&!keys.ArrowRight&&h.length>0&&h[h.length-1].k==='ArrowDown'&&(h.length<2||h[h.length-2].k==='ArrowDown'||G.tick-h[h.length-2].t>20)
@@ -458,7 +458,7 @@ function gameKey(code){
  }
  pressAt[code]=G.tick
  // 낙법 C (사용자: 아무리 눌러도 안 된다): 누른 순간 바로 기록한다. 예전엔 경직(히트스톱) 중이나 맞기 직전에 누른 C를 버렸다
- if(true&&code===UKK&&G.p){const p=G.p
+ if(true&&code===UKK&&G.p&&unl('ukemi')){const p=G.p
   if(p.st==='fall'&&p.clip==='knockdown'&&p.hp>0&&!p.ko){if(p.t<=AIRTECH.land+UKX)p.ukReq=1}
   else if((p.st==='down'||p.st==='fall'&&p.clip==='knockdown')&&p.hp>0&&!p.ko&&G.tick-(p.ukMiss??-99)>30){p.ukMiss=G.tick;say('낙법 늦음',35)}}
 }
@@ -482,12 +482,12 @@ function newRun(){
  G.score=G.best=G.perfect=G.elapsed=G.peak=0;G.lesson=true
  G.p={x:0,z:110,y:0,vx:0,vz:0,vy:0,face:1,hp:TUNE.playerHp,max:TUNE.playerHp,sp:30,atk:1,sk:{},st:'idle',t:0,inv:0,cd:0,chainT:0,linked:false,hitList:new Set(),hurtN:0,hurtT:0};growInit(G.p)
 }
-function checkpoint(){let p=G.p;G.retry={narrative,stage:G.stage,score:G.score,elapsed:G.elapsed,best:G.best,peak:G.peak,perfect:G.perfect,max:p.max,sp:p.sp,atk:p.atk,sk:{...p.sk},hp:p.hp,lv:p.lv,exp:p.exp,pts:p.pts,tr:{...p.tr}}}
-function restart(){let r=G.retry,p=G.p;Object.assign(G,{score:r.score,elapsed:r.elapsed,best:r.best,peak:r.peak,perfect:r.perfect});Object.assign(p,{max:r.max,sp:r.sp,atk:r.atk,sk:{...r.sk},lv:r.lv,exp:r.exp,pts:r.pts,tr:{...r.tr}});p.hp=p.max;beginStage(r.stage)}
+function checkpoint(){let p=G.p;G.retry={narrative,stage:G.stage,score:G.score,elapsed:G.elapsed,best:G.best,peak:G.peak,perfect:G.perfect,clr:{...(p.clr||{})},max:p.max,sp:p.sp,atk:p.atk,sk:{...p.sk},hp:p.hp,lv:p.lv,exp:p.exp,pts:p.pts,tr:{...p.tr}}}
+function restart(){let r=G.retry,p=G.p;Object.assign(G,{score:r.score,elapsed:r.elapsed,best:r.best,peak:r.peak,perfect:r.perfect});Object.assign(p,{clr:{...(r.clr||{})},max:r.max,sp:r.sp,atk:r.atk,sk:{...r.sk},lv:r.lv,exp:r.exp,pts:r.pts,tr:{...r.tr}});p.hp=p.max;beginStage(r.stage)}
 function beginStage(n){if(G.p)G.p.lastAtk=null;G.items=[];G.itemWave=-1;G.itemCnt=0;G.itemT=-1e9;
  // 데모: 마지막 스테이지(옥상 출입문) 진입 때 오수진 대화 3컷 → 소파에서 일어나 걸어오는 등장 → 보스전 곡
  if(n===3&&!OPUS.ok&&!G.prac&&!pracBoot){opusStart(()=>{OPUS.ok=true;try{beginStage(3)}finally{OPUS.ok=false}});return}
- G.stageHurt=false;G.stExp=0;G.stExpLog={};G.rcpt=null;G.exitOK=false;G.exitF=0;if(INPUT2&&G.p){G.p.sp=100;G.p.supCd=0}
+ G.stageHurt=false;G.stExp=0;G.stExpLog={};G.rcpt=null;G.exitOK=false;G.exitF=0;if(INPUT2&&G.p){G.p.sp=spMax(G.p);G.p.supCd=0}
  G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.slow=G.cutin=G.clearT=G.go=0;G.ko=G.koPend=null;G.zoom=1;G.zret=0;G.warmI=0;G.zfx=G.zfy=undefined;G.camY=0;G.kc=null
  G.hits=G.style=G.rank=G.comboT=0;G.sayT=0;G.lastFoe=null;G.intro=70
  let p=G.p;Object.assign(p,{x:180,z:110,y:0,vx:0,vz:0,vy:0,face:1,inv:0,cd:0,chainT:0,linked:false,hurtN:0});setSt(p,'idle')
@@ -529,7 +529,7 @@ function updWaves(){
  }
 }
 function spawn(type,side,z){
- let t=ETYPES[type],hp=round(t.hp*(G.stage>=2?.72:1)*(t.boss?1:1+G.stage*.12))
+ let t=ETYPES[type],hm=stageDef().hpMul,hp=round(t.hp*(hm?(t.boss?1:hm):(G.stage>=2?.72:1)*(t.boss?1:1+G.stage*.12)))
  let x=side==='R'?G.cam+W+70:side==='L'?G.cam-70:ep2DoorX(side)
  let e={type,typeKey:type,sheet:t.sheet,meta:t.meta,x,z,y:0,vx:0,vz:0,vy:0,face:side==='R'?-1:1,hp,maxhp:hp,st:'enter',t:0,cd:rand(20,60),hitN:0,inv:0,flash:0,
   tok:false,slot:rand(0,1)<.5?1:-1,seed:rand(0,99),open:0,guardN:0,chainHits:0,juggle:0}
@@ -576,6 +576,9 @@ function startDodge(r){
  // 바라보는 쪽으로 두 번 = 대시, 반대쪽으로 두 번 = 백스텝(몸 방향 유지)
  const ref=r.face
  let kind=r.z?'side':(r.x===ref?'dash':'back')
+ // 레벨 해금 (테스트판): Lv1은 →→가 대시 없이 바로 달리기, 백스텝·옆걸음은 열리기 전엔 안 나간다
+ if(kind==='dash'&&!unl('dash')){p.face=r.x;p.runDir=r.x;p.hitList=new Set();p.mv=null;setSt(p,'run');return}
+ if(!unl(kind))return
  let heat=0;if(true&&kind!=='back'){p.dh2=(p.dh2||[]).filter(t=>G.tick-t<DASHHEAT.win);heat=p.dh2.length}
  if(!stamUse(STAM[kind]+heat*DASHHEAT.add))return
  if(true&&kind!=='back')p.dh2.push(G.tick)
@@ -596,7 +599,7 @@ function startDodge(r){
   G.training=0;G.lesson=false
   for(let e of threats){e.evaded=true;opOpen(e,OPOPEN.ctr)}
   threats.forEach(ctrNote)
-  G.slow=TUNE.slowPerfect;p.sp=min(100,p.sp+(true&&kind!=='back'?DASHHEAT.refund:TUNE.spPerfect));if(p.sk.vamp)p.hp=min(p.max,p.hp+p.sk.vamp)
+  G.slow=TUNE.slowPerfect;p.sp=min(spMax(p),p.sp+(true&&kind!=='back'?DASHHEAT.refund:TUNE.spPerfect));if(p.sk.vamp)p.hp=min(p.max,p.hp+p.sk.vamp)
   addStyle('dodge',4);G.comboT=110;if(true)G.evG=G.tick+EVG
   let target=kind==='back'&&threats.map(e=>e).sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x)).find(e=>sign(e.x-p.x)===p.face&&abs(e.x-p.x)<380&&abs(e.z-p.z)<120&&!(true&&e.wakeAtk))
   // 카운터(백스텝)와 완벽 회피(대시·옆걸음)를 색으로 확실히 구분: 금색 vs 하늘색
@@ -628,7 +631,7 @@ function trySpecial(){
  specialReq=0
  if((INPUT2?(G.prac||G.tick>=(p.supCd||0)):p.sp>=100)&&cmdLv('rain')&&cmdSeq().s.endsWith('DFDF')){cStart('rain',false);return true}
  // 예전 Z+X 필살기는 뺐다 (사용자: 지금은 허접하니 빼자). SP 100 기술은 커맨드 초필살(비 가르기·폭우 연타)만
- if(p.hp>TUNE.spinCost){p.hp-=TUNE.spinCost;startMove('spin');sfx('leap',.6);return true}
+ if(unl('spin')&&p.hp>TUNE.spinCost){p.hp-=TUNE.spinCost;startMove('spin');sfx('leap',.6);return true}
  return false
 }
 // 방향키 없이 공격: 앞에 적이 없고 바로 뒤에 있으면 돌아서 친다
@@ -663,7 +666,7 @@ function updPlayer(){
  if(p.chainT>0){p.chainT--;if(!p.chainT){p.chainNext=null;p.linked=false}}
  if(dodgeReq&&G.tick-dodgeReq.t>TUNE.buffer)dodgeReq=null
  let ix=(keys.ArrowRight?1:0)-(keys.ArrowLeft?1:0),iz=zDir()
- let fast=(p.sk.fast?1.15:1)*GROW.mspd[trLv('agi')-1]  // 민첩성 훈련: 이동·달리기
+ let fast=(p.sk.fast?1.15:1)*(LVGATE?lvSpd(p):GROW.mspd[trLv('agi')-1])  // 민첩성 훈련: 이동·달리기
  if(p.guardT>0)p.guardT--
  switch(p.st){
  case 'idle':case 'walk':{
@@ -697,7 +700,7 @@ function updPlayer(){
   // 이어 치기(연결)는 이번 점프에서 맞힌 게 있을 때만. 예전 콤보 기록이 남아 연결 판정에 막히면 X가 먹히고 안 나갔다
   if(peek('KeyX')&&!p.kicked){const vx=abs(p.vx),vy=p.vy,y0=p.y;p.y0=max(p.y,40);cmdSeqFake();const lk=!!p.str&&p.str.n>0&&p.hitAny&&p.jHit
    if(cStart('dive',lk)||lk&&cStart('dive',false)){took('KeyX');p.kicked=true;p.dv0=clamp(vy,0,6);p.slideV=vx*.9;p.slideK=.94;break}took('KeyX')}
-  if(took('KeyZ')&&p.knees<2){p.knees++;startMove('aknee');break}
+  if(took('KeyZ')&&p.knees<2&&unl('aknee')){p.knees++;startMove('aknee');break}
   if(trySpecial())break
   break}
  case 'kc':kcTick();break
@@ -790,7 +793,7 @@ function updPlayer(){
   if(INPUT2&&p.clip==='knockdown'&&p.hp>0&&!p.ko){const t0=G.tick-p.t,pt=pressAt[UKK],land=true?AIRTECH.land:AIRTECH.until
    // 테스트판 (사용자: 타이밍이 너무 짧아 거의 안 됨): 맞은 뒤 땅에 처음 닿기 전(33틱)까지 C면 낙법. 15틱 전에 누르면 15틱에 갈라지고, 그 뒤면 바로 갈라진다
    if(pt!=null&&pt-t0>=(true?1:AIRTECH.from)&&pt-t0<=land)p.ukReq=1
-   if(p.ukReq&&p.t>=AIRTECH.branch&&p.t<=AIRTECH.land+(true?UKX:0)){p.ukReq=0;delete pressAt[UKK]
+   if(p.ukReq&&unl('ukemi')&&p.t>=AIRTECH.branch&&p.t<=AIRTECH.land+(true?UKX:0)){p.ukReq=0;delete pressAt[UKK]
     if(stamUse(STAM.ukemi)){const late=p.t-AIRTECH.branch,q=SOLREC.knockdown[p.t],u=SOLREC.ukemi[AIRTECH.branch]
      if(late>0){p.rx0+=p.face*(q[1]-u[1])*FXSC;p.ukY=(u[2]-q[2])*FXSC;p.t=AIRTECH.branch}else p.ukY=0
      p.clip='ukemi';p.inv=99;say('낙법!',45);sfx('dash',.6);fxDashLines(p,.3,20);rumble(.3,.5,80)}
@@ -892,9 +895,12 @@ function hitEnemy(e,m,hb){
  if(armor)dmg*=DMG.enemy.armor
  const mbA=mbArmor(e,key);if(mbA)dmg*=MBARM.dmg
  if(INPUT2&&e.type.boss)dmg*=DMG.enemy.boss
+ // 치명타 (테스트판, 레벨마다 조금씩, 상한 있음): 체력 피해에만. 쉴드는 운으로 더 깎이지 않는다
+ const crit=LVGATE&&!G.prac&&rand(0,1)<lvCrit(p)
  if(shOn(e))dmg=shDmg(e,dmg,key)
+ if(crit){dmg*=LVST.critX;fxTag(e,'치명타!','#ff9fbf')}
  dmg=max(1,round(dmg));e.hp-=dmg;e.flash=6;G.lastFoe=e;G.lastFoeT=240
- p.hitAny=true;p.lastHitT=p.t;if(p.y>1)p.jHit=true;rumble(min(1,.18+dmg/45),.5,45+min(60,dmg*2));p.sp=min(100,p.sp+(key==='super'||INPUT2?0:TUNE.spPerHit*(p.sk.charge?2:1)*(m.f==='p'?2:1)))  // 펀치는 SP 2배
+ p.hitAny=true;p.lastHitT=p.t;if(p.y>1)p.jHit=true;rumble(min(1,.18+dmg/45),.5,45+min(60,dmg*2));p.sp=min(spMax(p),p.sp+(key==='super'||INPUT2?0:TUNE.spPerHit*(p.sk.charge?2:1)*(m.f==='p'?2:1)))  // 펀치는 SP 2배
  let knock=m.knock,heavy=!!knock&&knock!=='pop'||m.dmg>=12
  if(key==='super'&&p.t>=40)knock='launch'
  else{
@@ -955,7 +961,7 @@ function comboLive(){return true&&G.hits>=2&&G.comboT>=110-CGUARD.gap}
 function comboGuard(){return comboLive()&&G.tick-(G.cgStart||0)<CGUARD.win}
 function cgOne(){if(G.cgT===G.tick)return G.cgE;const p=G.p;let b=null,bd=1e9;for(const o of G.ents)if(o!==G.lastFoe&&o.hp>0&&(o.tok||o.st==='atk'||o.st==='mp')){const d=abs(o.x-p.x)+abs(o.z-p.z)*2;if(d<bd){bd=d;b=o}}G.cgT=G.tick;G.cgE=b;return b}
 function cgBlock(e){return comboLive()&&e!==G.lastFoe&&!e.type.opus&&(comboGuard()||e!==cgOne())}
-function countHit(key,dmg){G.hits++;if(G.hits===2)G.cgStart=G.tick;if(G.hits>10)gainExp(2,null,'콤보');G.lastNm=MOVES[key]?.nm||G.lastNm;G.best=max(G.best,G.hits);G.comboT=110;G.score+=dmg*10*(1+G.rank*.25);addStyle(key,(MOVES[key]?.style||1))}
+function countHit(key,dmg){G.hits++;if(G.hits===2)G.cgStart=G.tick;if(G.hits>10)gainExp(2,null,'콤보');G.lastNm=MOVES[key]?.nm||G.lastNm;G.best=max(G.best,G.hits);G.stBest=max(G.stBest||0,G.hits);G.comboT=110;G.score+=dmg*10*(1+G.rank*.25);addStyle(key,(MOVES[key]?.style||1))}
 function resetCombo(){G.hits=0;G.style=0;G.rank=0;G.comboT=0;G.lastStyleKey=null}
 // 솔 피격·다운·기상: Sol-Recovery-Pack 클립을 그대로 재생 (위치·그림·소리·효과)
 function recStart(p,clip){p.clip=clip;p.rx0=p.x;p.ry0=p.y;p.vx=p.vy=p.vz=0;p.mv=null;recFx(p,0)}
@@ -1192,7 +1198,7 @@ lobbyMusic(mode==='title'||mode==='help'&&returnMode==='title')
  pracTick()
  updPlayer()
  // 민첩성 훈련: 공격 동작이 빨라진다 (가끔 한 틱 더 진행, 판정은 틱마다 그대로)
- if(G.p.st==='atk'){G.aacc=(G.aacc||0)+GROW.aspd[trLv('agi')-1]-1;if(G.aacc>=1){G.aacc-=1;updPlayer()}}
+ if(G.p.st==='atk'){G.aacc=(G.aacc||0)+(LVGATE?lvSpd(G.p):GROW.aspd[trLv('agi')-1])-1;if(G.aacc>=1){G.aacc-=1;updPlayer()}}
  growTick()
  if(G.kc&&G.p.st!=='kc')kcEnd(false)
  koTick()
@@ -1208,7 +1214,7 @@ lobbyMusic(mode==='title'||mode==='help'&&returnMode==='title')
  if(G.lastFoe?.gone)G.lastFoe=null
  G.ents=G.ents.filter(e=>!e.gone)
  // 처음 한 번은 카운터 타이밍을 알려 주려고 시간을 늦춘다
- if(G.lesson&&!G.training&&G.p.cd<=0&&G.ents.some(e=>inWindow(e)&&sign(e.x-G.p.x)===G.p.face)){G.training=50;G.lesson=false}
+ if(G.lesson&&unl('back')&&!G.training&&G.p.cd<=0&&G.ents.some(e=>inWindow(e)&&sign(e.x-G.p.x)===G.p.face)){G.training=50;G.lesson=false}
  // 카메라
  // 맵 중간의 보이지 않는 벽 없이, 카메라는 솔을 부드럽게 따라간다 (맵 양끝에서만 멈춤)
  let p=G.p,target=clamp(p.x-640+p.face*70,0,max(0,stageDef().L-W))
@@ -1260,7 +1266,7 @@ if(INPUT2&&e.type.boss&&!mbKey(e)){e.wcN=G.tick-(e.wcT??-999)<DMG.weaveRead.wind
   if(e.wcN>=DMG.weaveRead.n){fxTag(e,'읽혔다!','#ffd27a');e.cd=0;e.wcRead=1;return false}}
  opOpen(e,OPOPEN.ctr)  // 보스는 같은 위빙을 연달아 당하면 읽어낸다: 보상 없음, 바로 반격
  e.evaded=true;p.face=sign(e.x-p.x)||p.face;p.inv=max(p.inv,34);p.wc={e,t:0};p.cd=0;if(true)G.evG=G.tick+EVG
- G.perfect++;G.slow=24;gainExp(8,null,'카운터·회피');addStyle('dodge',4);G.comboT=110;p.sp=min(100,p.sp+TUNE.spPerfect)
+ G.perfect++;G.slow=24;gainExp(8,null,'카운터·회피');addStyle('dodge',4);G.comboT=110;p.sp=min(spMax(p),p.sp+TUNE.spPerfect)
  say('위빙 카운터!',60);p.lastAtk=G.tick;rumble(.3,.7,120);G.flashC={c:'255,170,210',t:12,T:12};fxSpeed(.6);sound('ok');if(G.prac)pracMark('counter');return true}
 function weaveTick(p){const w=p.wc,e=w.e;w.t++
  if(!e||!G.ents.includes(e)||e.st==='dead'||['hurt','fall','down'].includes(p.st)){p.wc=null;p.wcJab=false;return}
@@ -1356,7 +1362,7 @@ function cmdSeq(){const h=cmdHist();if(!h.length)return {s:'',face:G.p.face};con
 function cmdRef(def){const p=G.p;let best=null,bd=1e9;for(const e of G.ents){if(!hittable(e)&&e.st!=='fall'||abs(e.z-p.z)>TUNE.zr+40)continue;const d=abs(e.x-p.x);if(d<380&&d<bd){bd=d;best=e}}return best?(sign(best.x-p.x)||p.face):def}
 function cmdEnd(h,x){if(h.length<x.length)return false;const sub=h.slice(-x.length),f=cmdRef(sub[0].face);if(cmdLetters(sub,f)!==x)return false;G.cmdFace=f;return true}
 function cmdClear(){G.dhOld=G.dh;G.dh=[]}
-function cmdLv(k){return trLv('tec')>=(CMD_LV[k]||1)}
+function cmdLv(k){if(gateOn())return cmdUnl(k);return trLv('tec')>=(CMD_LV[k]||1)}
 // 버튼 + 방향 기록 → 기술 이름 (팩 engine.js command()와 같은 순서)
 function cmdFor(btn,ctx){
  const h=cmdHist(),p=G.p,end=x=>cmdEnd(h,x)
@@ -1372,8 +1378,11 @@ function cmdFor(btn,ctx){
 }
 // 연결 상태: p.str = {n: 이어 붙인 기술 수, used: 쓴 기술}
 function strFam(key){const m=MOVES[key];return m.f==='c'?'c_'+m.cmd:m.f==='p'?'P':m.f==='k'?'K':key}
-function strBegin(key){G.p.str={n:1,used:new Set([strFam(key)])}}
-function strCan(key){const s=G.p.str;if(!s)return true;const f=strFam(key);if(s.used.has(f))return false;return s.n<CMD_CAP[trLv('tec')-1]}
+function strBegin(key){G.p.str={n:1,used:new Set([strFam(key)]),first:strFam(key)}}
+function strCan(key){const s=G.p.str;if(!s)return true;const f=strFam(key);if(s.used.has(f))return false
+ // 테스트판: 기본 펀치·킥은 자유롭게 섞고, 커맨드 기술을 이어 붙이는 수만 레벨로 연다 (Lv5 +1)
+ if(gateOn()){if(!f.startsWith('c_'))return true;const n=[...s.used].filter(x=>x.startsWith('c_')&&x!==s.first).length;return n+1<=linkCap()}
+ return s.n<CMD_CAP[trLv('tec')-1]}
 function strAdd(key){
  const p=G.p,s=p.str||(p.str={n:0,used:new Set()}),f=strFam(key);if(s.used.has(f))return
  s.used.add(f);s.n++
@@ -2155,7 +2164,7 @@ function hudDom(){
  if(mode!=='game'){if(SHUD)SHUD.hide();return true}
  if(!SHUD)SHUD=AfterRainHUD.create(document.querySelector('main'),{pause:()=>{unlock();pause()},sound:()=>{unlock();mute()},full},{spLabel:'기력',spPct:false,spReady:false,opacity:.52,demo:DEMO&&!G.prac})
  const p=G.p,bs=G.ents.filter(e=>e.type.boss&&e.hp>0)
- SHUD.update({stage:STAGES[G.stage]?.ep2?G.stage-3:G.stage+1,area:chapters[G.stage],level:p.lv,exp:min(1,p.exp/expNeed(p.lv)),hp:max(0,p.hp),max:p.max,sp:p.sp,cd:p.cd/60,canDodge:p.sp>=12,
+ SHUD.update({stage:stageLab(G.stage),area:chapters[G.stage],level:p.lv,exp:min(1,p.exp/expNeed(p.lv)),hp:max(0,p.hp),max:p.max,sp:p.sp,cd:p.cd/60,canDodge:p.sp>=12,
   score:round(G.score),paused:mode==='pause',muted:!!muted,special:G.tick<(p.supCd||0)?'초필살 '+ceil((p.supCd-G.tick)/60)+'초':'',
   boss:bs.length?{name:bs.map(e=>e.type.name).join(' · '),hp:bs.reduce((a,e)=>a+e.hp,0),max:bs.reduce((a,e)=>a+e.maxhp,0)}:null})
  if(!NEWUI)shHud()
@@ -2177,7 +2186,7 @@ function hurtVignette(){
 function hud(){
  let p=G.p
  // 낙법 입력 때: 솔 머리 위에 '지금! C'
- if(INPUT2&&p.st==='fall'&&p.clip==='knockdown'&&p.hp>0&&(true?p.t>=1&&p.t<=AIRTECH.land+(true?UKX:0)&&!p.ukReq:p.t>=AIRTECH.from&&p.t<=AIRTECH.until)){const x=p.x-G.cam,y=GY+p.z-p.y-250;push();const kl=keyLabel(BIND.k.weave||'Space');ctx.font='1000 20px "Arial","Malgun Gothic",sans-serif';const bw=max(56,ctx.measureText(kl).width+30);box(x-bw/2,y-20,bw,40,'#ffdd92',8,'#18182b',2);txt(kl,x,y,20,'#18182b');pop()}  // 사용자 2026-12-23: '지금! Space'가 잘린다 → 키 이름만, 상자는 글자 길이에 맞춘다
+ if(INPUT2&&unl('ukemi')&&p.st==='fall'&&p.clip==='knockdown'&&p.hp>0&&(true?p.t>=1&&p.t<=AIRTECH.land+(true?UKX:0)&&!p.ukReq:p.t>=AIRTECH.from&&p.t<=AIRTECH.until)){const x=p.x-G.cam,y=GY+p.z-p.y-250;push();const kl=keyLabel(BIND.k.weave||'Space');ctx.font='1000 20px "Arial","Malgun Gothic",sans-serif';const bw=max(56,ctx.measureText(kl).width+30);box(x-bw/2,y-20,bw,40,'#ffdd92',8,'#18182b',2);txt(kl,x,y,20,'#18182b');pop()}  // 사용자 2026-12-23: '지금! Space'가 잘린다 → 키 이름만, 상자는 글자 길이에 맞춘다
  const dom=hudDom()
  hurtVignette()
  if(NEWUI)hud2()
@@ -2188,7 +2197,7 @@ function hud(){
  txt('솔',130,45,19,'#fff','left',.7,'#fff');txt('0'+(G.stage+1)+'  '+chapters[G.stage],160,46,15,lemon,'left');txt(ceil(p.hp)+' / '+p.max,392,46,16,'#fff','right')
  bar(128,61,264,17,p.hp/p.max,gradient(128,0,392,0,'#61a29b','#a0d7bc'))
  const sf=INPUT2&&G.tick-(G.stamFail??-99)<40&&(G.tick>>2)%2,sc=INPUT2?(sf?'#ff5c7a':p.sp<25?'#ff9a6b':'#8fd8ff'):p.sp>=100?lemon:mint
- bar(128,84,264,11,p.sp/100,sc,sf?'#7a2440':'#574264')
+ bar(128,84,264,11,p.sp/spMax(p),sc,sf?'#7a2440':'#574264')
  bar(128,99,264,4,min(1,p.exp/expNeed(p.lv)),lemon,'#2a3346');txt('Lv.'+p.lv,74,121,15,lemon,'center',4)
  if(G.expPop&&G.expPop.why)txt('+'+G.expPop.n+' EXP  '+G.expPop.why,640,200-(60-G.expPop.t)*.4,20,lemon,'center',5)
  if(INPUT2)txt('기력  '+floor(p.sp),136,123,17,sc,'left',5);else txt('SP  '+floor(p.sp)+'%',136,123,17,p.sp>=100?lemon:mint,'left',5)
@@ -2208,7 +2217,7 @@ function hud(){
  if(G.training>0){box(337,147,606,71,'#0a162bf2',6,lemon,2);txt('지금!   '+(p.face>0?'←  ←':'→  →')+'   뒤로 두 번',640,172,25,lemon);prose(KDs('발밑 게이지가 끝(금색)에 닿을 때 백대쉬하면 카운터, A를 누르면 위빙으로 붙어서 잽.'),640,200,17,paper,'center')}
  if(G.go>0&&G.go%40<26){push();move(1120+sin(G.tick/6)*8,330);for(let i=0;i<2;i++){path([i*34,-38,38+i*34,0,i*34,38],navy,20);path([i*34,-38,38+i*34,0,i*34,38],lemon,12)}pop();txt('GO',1150,268,40,lemon,'center',8,navy,'Impact')}
  if((G.sayT>0||G.intro>0)&&!window.MOCKUI){
-  let t=G.sayT>0?G.say:(STAGES[G.stage]?.ep2?'':'0'+(G.stage+1)+'  /  ')+chapters[G.stage]
+  let t=G.sayT>0?G.say:(STAGES[G.stage]?.ep2?'':stageLab(G.stage,1)+'  /  ')+chapters[G.stage]
   if(NEWUI)h2say(t);else{push();move(640,229);ctx.transform(1,0,-.13,1,0,0);box(-300,-36,600,72,gradient(-300,0,300,0,'#150e2c00',navy,navy,navy,'#150e2c00'));txt(t,0,1,40,lemon,'center',2,lemon);pop()}
  }
  const K=a=>keyLabel(BIND.k[a]);let keysHelp=[[K('left')+' '+K('up')+' '+K('down')+' '+K('right'),'이동'],[K('punch'),'펀치'],[K('kick'),'킥'],[K('jump'),'점프'],[K('right')+K('right'),'대시'],[K('left')+K('left'),'백스텝'],[BIND.k.spin?K('spin'):K('punch')+'+'+K('kick'),'회오리'],[K('list'),'콤보'],['H','조작법']]
@@ -2231,9 +2240,9 @@ function ctrGauge(e,win){
  else{const k=1+.08*sin(G.tick*.6);ctx.globalAlpha=.35;oval(sx,sy,R1*k*1.12,R1*k*.3,'#ffd25a55',null)}
  pop()}
 
-function spFoot(p){if(p.sp<99.5)p.spSeen=G.tick;const k=G.tick-(p.spSeen??-999);if(k>40)return
+function spFoot(p){if(p.sp<spMax(p)-.5)p.spSeen=G.tick;const k=G.tick-(p.spSeen??-999);if(k>40)return
  const a=k<=10?1:1-(k-10)/30,w=96,x=p.x-G.cam-w/2,y=GY+p.z+20,fail=G.tick-(G.stamFail??-99)<30&&G.tick%8<4
- push();ctx.globalAlpha=a*.9;box(x-1,y-1,w+2,6,'#0c0f24cc');box(x,y,w*clamp(p.sp/100,0,1),4,fail?'#ff4d6a':p.sp<25?'#ffc06a':'#8fe8ff');pop()}
+ push();ctx.globalAlpha=a*.9;box(x-1,y-1,w+2,6,'#0c0f24cc');box(x,y,w*clamp(p.sp/spMax(p),0,1),4,fail?'#ff4d6a':p.sp<25?'#ffc06a':'#8fe8ff');pop()}
 
 // 회오리 (테스터·사용자: 돌아 보이지 않는다, 그림이 반 바퀴뿐): 돌아서는 칸(앞→등, 등→앞)에서 몸을 가로로 접었다 펴 회전처럼 보이게,
 // 발 주위에 도는 바람 고리 두 줄 + 잔상. 제대로 한 바퀴는 회전 시트가 있어야 한다
@@ -2300,7 +2309,7 @@ function h2tick(){if(G.h2t===G.tick)return;G.h2t=G.tick;const p=G.p
  if(p.hp<G.h2php){G.h2hitT=G.tick;if(!(G.h2lagT>0))G.h2lag=G.h2php;G.h2lagT=30}
  if(p.hp>G.h2php&&(G.h2lag??0)<p.hp)G.h2lag=p.hp
  G.h2php=p.hp;if(G.h2lagT>0)G.h2lagT--;else G.h2lag=max(p.hp,(G.h2lag??p.hp)-p.max*.006)}
-function h2sol(c){const p=G.p,r=clamp(p.hp/p.max,0,1),lag=clamp((G.h2lag??p.hp)/p.max,0,1),sp=clamp(p.sp/100,0,1)
+function h2sol(c){const p=G.p,r=clamp(p.hp/p.max,0,1),lag=clamp((G.h2lag??p.hp)/p.max,0,1),sp=clamp(p.sp/spMax(p),0,1)
  const st=r<=.25?2:r<=.5?1:0,hit=G.tick-(G.h2hitT??-99)<17?3:0,F=IMG.hudFace
  if(F.complete&&F.naturalWidth)c.drawImage(F,(st+hit)*224,0,224,224,-1,-1,121,121) /* 사용자 2026-12-22: 왼쪽·위가 반듯하게 잘린 그림이니 화면 모서리에 딱 붙인다 (-1: 반 픽셀 겹쳐 그리기 틈 방지) */
  const L=100,Hy=18,Sy=48,sf=G.tick-(G.stamFail??-99)<40&&(G.tick>>2)%2
@@ -2908,16 +2917,19 @@ const GROW={
 // 기술 훈련 단계별로 쓸 수 있는 연속기 (없는 이름은 항상 열림)
 const TEC_LOCK={lhook:2,rhook:2,k4:2,k5:2,k6:3,k7:3,cine:3}
 let TEC_GATE=false  // 사용자: 기존 콤보는 처음부터 쓰고, 새 조합을 레벨별로 늘린다
-const expNeed=lv=>80+30*lv
+function expNeed(lv){return LVGATE?LVEXP:80+30*lv}
 function trLv(k){return (G.p.tr||{})[k]||1}
 function moveOpen(key){return !TEC_GATE||trLv('tec')>=(TEC_LOCK[key]||1)}
 const DEMO=true // 베타 데모: 기술 Lv5 고정
-function growInit(p){p.lv=1;p.exp=0;p.pts=0;p.tr={str:1,agi:1,vit:1,tec:DEMO?5:1};growApply(p,true)}
-function growApply(p,full){const t=p.tr;p.atk=GROW.atk[t.str-1];const m=GROW.hp[t.vit-1];if(full)p.hp=m;else p.hp=min(m,p.hp+max(0,m-p.max));p.max=m}
+function growInit(p){p.lv=1;p.exp=0;p.pts=0;p.clr={};p.tr={str:1,agi:1,vit:1,tec:DEMO?5:1};growApply(p,true)}
+function growApply(p,full){const t=p.tr;p.atk=LVGATE?lvAtk(p):GROW.atk[t.str-1];const m=LVGATE?lvHp(p):GROW.hp[t.vit-1];if(full)p.hp=m;else p.hp=min(m,p.hp+max(0,m-p.max));p.max=m}
 // 경험치: 잡몹 10, 보스 100, 실력 보너스(긴 콤보, 카운터, 회피, 노히트 웨이브·스테이지)
 function gainExp(n,why,cat){
  const p=G.p;if(!p||!p.tr||n<=0||G.prac)return
- p.exp+=n;G.stExp=(G.stExp||0)+n;{const L=G.stExpLog||(G.stExpLog={}),c=cat||expCat(why);L[c]=(L[c]||0)+n}G.expPop={n,why,t:60}
+ {const L=G.stExpLog||(G.stExpLog={}),c=cat||expCat(why);L[c]=(L[c]||0)+n;const N=G.stExpN||(G.stExpN={});N[c]=(N[c]||0)+1}
+ // 테스트판: 싸우는 동안의 점수는 정산 보너스 조건으로만 쓰고, 경험치는 클리어 정산에서 준다 (레벨 설계)
+ if(rcptDefer())return
+ p.exp+=n;G.stExp=(G.stExp||0)+n;G.expPop={n,why,t:60}
  // 테스트판: 레벨은 싸우는 도중이 아니라 클리어 정산 때 오른다 (사용자 12-22)
  if(!rcptDefer())while(p.exp>=expNeed(p.lv)){p.exp-=expNeed(p.lv);p.lv++;p.pts++;G.lvT=0;sfx('levelup',.9)}
 }
@@ -3618,6 +3630,51 @@ function ep2Over(){const E=G.e2;if(E&&E.fade>0)box(-BGM,-H,W+BGM*2,H*3,'rgba(10,
 function ep2Clear(){const next=G.stage+1,p=G.p;p.hp=min(p.max,p.hp+25)
  if(next<=6){checkpoint();G.retry.stage=next;savePut(G.retry);beginStage(next);return}
  storyPlay(['E2-END'],()=>{saveClear();home()})}
+// ── 레벨이 기술을 연다 + 1-1~1-3 스테이지 (사용자 2026-12-23, 테스트판만) ──
+// 스테이지를 처음 깰 때마다 1레벨. 기술은 레벨에 맞춰 열리고, 열릴 때 정산 창에서 동작 영상 팝업 (rcpt.js LVUP)
+const LVGATE=TESTB,LVEXP=120
+// 해금 레벨 (사용자 정함: Lv1 달리기·기본 공격, Lv2 백스텝, Lv3 낙법, Lv5 스텝 어퍼컷 + 기술 연결 +1).
+// 나머지는 성장 문서(레벨 설계 문서 '성장과 상점' 탭)의 제안: Lv2 카운터는 백스텝과 함께, Lv4 위빙·옆 피하기(사용자 답 기다림),
+// Lv6 회오리·점프 무릎, Lv7 더블 잽·돌진 원투·뒤후리기, Lv8 솟구치는 무릎·돌개차기·기상 후리기, Lv9 보디 연타·오버핸드·풀 카운터,
+// Lv10 연결 +1·위빙 어퍼·내려찍기(강하). 대시(빠른 한 걸음)는 문서에 없어 백스텝과 같이 Lv2 (Claude 판단). 초필살기 두 개는 정해지기 전까지 Lv10
+const ULV={dash:2,back:2,side:4,ukemi:3,bob:4,upper:5,link1:5,link2:10,spin:6,aknee:6,axe:10,cmd:10}
+const ULVC={bob:4,upper:5,jabstep:7,rush:7,sweep:7,knee:8,spin:8,wake:8,inside:9,over:9,pull:9,weave:10,dive:10,rain:10,storm:10}  // 커맨드 이름별
+function gateOn(){return LVGATE&&!G.prac&&!!G.p&&!G.p.lvAll}
+function unl(k){return !gateOn()||G.p.lv>=(ULV[k]??1)}
+function cmdUnl(k){return !gateOn()||G.p.lv>=(ULVC[k]??ULV.cmd)}
+function linkCap(){const l=G.p.lv;return l>=ULV.link2?2:l>=ULV.link1?1:0}
+// 레벨마다 오르는 공통 스탯 (사용자 항목, 수치는 성장 문서 제안): 공격력·최대 체력 +4%, 최대 스태미나 +3, 공격·이동 속도 +1%(최대 +15%),
+// 치명타 3% + 0.5%p(최대 10%), 치명타는 피해 1.5배 · 체력 피해에만 (오수진 쉴드는 더 깎지 않는다)
+const LVST={atk:.04,hp:.04,stam:3,spd:.01,spdMax:.15,crit0:.03,crit:.005,critMax:.10,critX:1.5}
+function lvAtk(p){return 1+LVST.atk*((p.lv||1)-1)}
+function lvHp(p){return round(120*(1+LVST.hp*((p.lv||1)-1)))}
+function lvSpd(p){return 1+min(LVST.spdMax,LVST.spd*((p.lv||1)-1))}
+function spMax(p){p=p||G.p;return LVGATE&&p&&p.lv&&!G.prac?100+LVST.stam*(p.lv-1):100}
+function lvCrit(p){return min(LVST.critMax,LVST.crit0+LVST.crit*((p.lv||1)-1))}
+// 1-1~1-3 (레벨 설계 문서의 구간별 적 배치, 잡몹 체력 ×0.80/0.85/0.90). 배경은 지금 옥상 그대로
+const PRE=STAGES.length
+STAGES.push(
+ {name:'옥상',lab:'1-1',pre:true,lv:1,hpMul:.8,bg:{x:0},L:2430,waves:[
+   {at:150,spawns:[['street','R',90,0],['street','R',150,50]]},
+   {at:650,spawns:[['street','R',70,0],['gyaru','R',160,40],['gyaru','L',110,90]]},
+   {at:1150,spawns:[['street','R',60,0],['gyaru','L',170,40],['street','R',130,80]]}]},
+ {name:'옥상',lab:'1-2',pre:true,lv:2,hpMul:.85,bg:{x:0},L:2430,waves:[
+   {at:150,spawns:[['fox','R',90,0],['fox','L',150,30],['street','R',60,70]]},
+   {at:650,spawns:[['track','R',70,0],['track','R',160,40],['gyaru','L',110,80]]},
+   {at:1150,spawns:[['fox','R',60,0],['track','L',170,30],['street','R',130,70]]}]},
+ {name:'옥상',lab:'1-3',pre:true,lv:3,hpMul:.9,bg:{x:0},L:2430,waves:[
+   {at:150,spawns:[['bag','R',90,0],['bag','L',150,40],['gyaru','R',60,80]]},
+   {at:650,spawns:[['taekwon','R',70,0],['taekwon','R',160,40],['street','L',110,80]]},
+   {at:1150,spawns:[['bag','R',60,0],['taekwon','L',170,30],['fox','R',130,60],['track','L',90,100]]}]})
+const PRENEXT={[PRE]:PRE+1,[PRE+1]:PRE+2,[PRE+2]:0}
+// 이야기 모드 시작 (테스트판): 인트로 → 1-1 → 1-2 → 1-3 → (소지현 대화) 지금의 첫 스테이지
+function stageLab(n,txt){const s=STAGES[n]||{};if(s.lab)return s.lab;if(s.ep2)return n-3;if(LVGATE&&n<4)return '1-'+(n+4);return (txt?'0':'')+(n+1)}
+function stageLv(n){const s=STAGES[n]||{};return s.lv||(n<4?n+4:1)}
+// 1-1~1-3 을 깬 뒤: 이야기·훈련 화면 없이 다음으로 (다음 스테이지는 왼쪽에서 걸어 들어온다)
+function preNext(){const p=G.p,next=PRENEXT[G.stage]??0
+ if(!G.prac){G.stage=next;checkpoint();G.retry.stage=next;savePut(G.retry)}
+ const pre=narrative&&next===0?['S1-1','S1-2']:null
+ if(pre)storyPlay(pre,()=>beginStage(next));else beginStage(next)}
 // 커스터마이징 '공격' 미리보기: 연습 모드에서 허수아비에게 주먹 콤보(Z 다섯 번)를 넣은 기록 한 바퀴
 // 틱마다 [솔 그림, 기술, 기술 틱, 솔 x, 적 그림, 적 x, 적 높이, 적 흔들림, 맞은 순간[기술, x, y, 방향, 세기]]. tools/rec.mjs로 다시 만든다
 const FITREC=[["I12",0,72,0,"C0",150,0,0,0],["j0",1,0,0,"C0",150,0,0,0],["j1",1,1,-12,"C0",150,0,0,0],["j2",1,2,-24,"C0",150,0,0,0],["j2",1,3,-36,"C0",150,0,0,0],["j3",1,4,-23.4,"C0",150,0,0,0],["j4",1,5,3.7,"C0",150,0,0,0],["j5",1,6,2.9,"C0",150,0,0,0],["j6",1,7,10,"C0",150,0,0,0],["j7",1,8,16.1,"x1",168,0,7,[1,126,-146,1,0]],["j7",1,8,16.1,"x1",168,0,6,0],["j7",1,8,16.1,"x1",168,0,5,0],["j7",1,8,16.1,"x1",168,0,4,0],["j8",1,9,18.9,"x1",170.9,0,3,0],["j8",1,10,18.9,"x1",173.4,0,2,0],["j9",1,11,21,"x1",175.8,0,1,0],["j10",1,12,23.8,"x1",177.8,0,0,0],["j11",1,13,27.9,"x2",179.5,0,0,0],["j11",1,14,27.9,"x2",181,0,0,0],["j12",1,15,33.5,"x2",182.3,0,0,0],["j12",1,16,33.5,"x2",183.2,0,0,0],["j13",1,17,39.1,"x2",183.9,0,0,0],["j13",1,18,39.1,"x2",184.2,0,0,0],["j0",2,0,43.3,"x1",184.4,0,0,0],["j1",2,1,31.3,"x1",184.4,0,0,0],["j2",2,2,19.3,"x1",184.4,0,0,0],["j2",2,3,7.3,"x1",184.4,0,0,0],["j3",2,4,11,"x1",184.4,0,0,0],["j4",2,5,38.1,"x1",184.4,0,0,0],["j5",2,6,37.3,"x1",184.4,0,0,0],["j6",2,7,44.4,"x1",184.4,0,0,0],["j7",2,8,50.5,"x3",202.4,0,7,[2,160,-146,1,0]],["j7",2,8,50.5,"x3",202.4,0,6,0],["j7",2,8,50.5,"x3",202.4,0,5,0],["j7",2,8,50.5,"x3",202.4,0,4,0],["j8",2,9,53.3,"x3",205.1,0,3,0],["j8",2,10,53.3,"x3",207.5,0,2,0],["j9",2,11,55.4,"x3",209.6,0,1,0],["j10",2,12,58.2,"x3",211.6,0,0,0],["j11",2,13,62.3,"x3",213.3,0,0,0],["j11",2,14,62.3,"x3",214.8,0,0,0],["j12",2,15,67.9,"x3",216,0,0,0],["j12",2,16,67.9,"x3",217.1,0,0,0],["j13",2,17,73.5,"x3",217.9,0,0,0],["j13",2,18,73.5,"x3",218.4,0,0,0],["j0",3,0,77.7,"x3",218.8,0,0,0],["j1",3,1,65.7,"x3",218.8,0,0,0],["j2",3,2,53.7,"x3",218.8,0,0,0],["j2",3,3,41.7,"x3",218.8,0,0,0],["j3",3,4,45.4,"x3",218.8,0,0,0],["j4",3,5,72.5,"x3",218.8,0,0,0],["j5",3,6,71.7,"x3",218.8,0,0,0],["j6",3,7,78.8,"x3",218.8,0,0,0],["j7",3,8,84.9,"x1",236.8,0,7,[3,195,-146,1,0]],["j7",3,8,84.9,"x1",236.8,0,6,0],["j7",3,8,84.9,"x1",236.8,0,5,0],["j7",3,8,84.9,"x1",236.8,0,4,0],["j8",3,9,87.7,"x1",239.6,0,3,0],["j8",3,10,87.7,"x1",242.1,0,2,0],["j9",3,11,89.8,"x1",244.5,0,1,0],["j10",3,12,92.6,"x1",246.6,0,0,0],["j11",3,13,96.7,"x2",248.3,0,0,0],["j11",3,14,96.7,"x2",249.8,0,0,0],["j12",3,15,102.3,"x2",251,0,0,0],["j12",3,16,102.3,"x2",252,0,0,0],["j13",3,17,107.9,"x2",252.6,0,0,0],["j13",3,18,107.9,"x2",253,0,0,0],["H2",4,0,112.1,"x1",253.2,0,0,0],["H2",4,1,126.1,"x1",253.2,0,0,0],["H3",4,2,140.1,"x1",253.2,0,0,0],["H3",4,3,154.1,"x1",253.2,0,0,0],["H3",4,4,167.5,"x1",264.1,0,9,[4,229,-161,1,1]],["H3",4,4,167.5,"x1",264.1,0,8,0],["H3",4,4,167.5,"x1",264.1,0,7,0],["H3",4,4,167.5,"x1",264.1,0,6,0],["H3",4,4,167.5,"x1",264.1,0,5,0],["H4",4,5,168.4,"x1",267.6,0,4,0],["H4",4,6,169.1,"x1",270.8,0,3,0],["H4",4,7,169.6,"x1",273.9,0,2,0],["H4",4,8,169.9,"x2",276.7,0,1,0],["H4",4,9,170.2,"x2",279.2,0,0,0],["H4",4,10,170.3,"x2",281.6,0,0,0],["H4",4,11,170.5,"x2",283.8,0,0,0],["H4",4,12,170.5,"x2",285.7,0,0,0],["H4",4,13,170.6,"x2",287.4,0,0,0],["H4",4,14,170.6,"x2",288.8,0,0,0],["H4",4,15,170.7,"x2",290.1,0,0,0],["H4",4,16,170.7,"x2",291.1,0,0,0],["H4",4,17,170.7,"x2",291.8,0,0,0],["H8",5,0,170.7,"x2",292.4,0,0,0],["H8",5,1,185.7,"x2",292.4,0,0,0],["H9",5,2,200.7,"x2",292.4,0,0,0],["H9",5,3,208.8,"x2",292.4,0,0,0],["H9",5,4,208.8,"x2",292.4,0,0,0],["H10",5,5,208.8,"x2",292.4,0,0,0],["H10",5,6,208.8,"x2",292.4,0,0,0],["H10",5,7,207.9,"x1",308.3,0,12,[5,268,-167,1,2]],["H10",5,7,207.9,"x1",308.3,0,11,0],["H10",5,7,207.9,"x1",308.3,0,10,0],["H10",5,7,207.9,"x1",308.3,0,9,0],["H10",5,7,207.9,"x1",308.3,0,8,0],["H10",5,7,207.9,"x1",308.3,0,7,0],["H11",5,8,209.3,"x1",311.8,0,6,0],["H11",5,9,210.4,"x1",315,0,5,0],["H11",5,10,211.1,"x1",318.1,0,4,0],["H11",5,11,211.6,"x2",320.9,0,3,0],["H11",5,12,211.9,"x2",323.4,0,2,0],["H11",5,13,212.2,"x2",325.8,0,1,0],["H11",5,14,212.4,"x2",328,0,0,0],["H11",5,15,212.5,"x2",329.9,0,0,0],["H11",5,16,212.6,"x2",331.6,0,0,0],["H11",5,17,212.6,"x2",333,0,0,0],["H11",5,18,212.7,"x2",334.3,0,0,0],["H11",5,19,212.7,"x2",335.3,0,0,0],["H11",5,20,212.7,"x2",336,0,0,0],["H11",5,21,212.7,"x2",336.6,0,0,0],["H12",5,22,212.7,"x2",336.6,0,0,0],["H12",5,23,212.7,"x2",336.6,0,0,0],["H12",5,24,212.8,"x2",336.6,0,0,0],["H12",5,25,212.8,"x2",336.6,0,0,0],["H13",5,26,212.8,"x2",336.6,0,0,0],["H13",5,27,212.8,"x2",336.6,0,0,0],["H13",5,28,212.8,"x2",336.6,0,0,0],["H13",5,29,212.8,"x2",336.6,0,0,0],["H14",5,30,212.8,"x2",336.6,0,0,0],["H14",5,31,212.8,"x2",336.6,0,0,0],["H14",5,32,212.8,"x2",336.6,0,0,0],["H14",5,33,212.8,"x2",336.6,0,0,0],["H15",5,34,212.8,"x2",336.6,0,0,0],["H15",5,35,212.8,"x2",336.6,0,0,0],["H15",5,36,212.8,"x4",346.6,6,0,0],["H15",5,37,212.8,"x4",356.6,10.2,0,0],["I0",0,0,212.8,"x4",366.6,13.5,0,0],["I0",0,1,212.8,"x5",376.6,16.1,0,0],["I0",0,2,212.8,"x5",386.6,17.8,0,0],["I0",0,3,212.8,"x5",396.6,18.7,0,0],["I0",0,4,212.8,"x5",406.6,18.8,0,0],["I0",0,5,212.8,"x5",416.6,18.1,0,0],["I1",0,6,212.8,"x5",426.6,16.6,0,0],["I1",0,7,212.8,"x5",436.6,14.2,0,0],["I1",0,8,212.8,"x6",446.6,11.1,0,0],["I1",0,9,212.8,"x6",456.6,7.1,0,0],["I1",0,10,212.8,"x6",466.6,2.3,0,0],["I1",0,11,212.8,"x7",476.6,0,0,0],["I2",0,12,212.8,"x7",479.4,0,0,0],["I2",0,13,212.8,"x7",481.1,0,0,0],["I2",0,14,212.8,"x7",482.2,0,0,0],["I2",0,15,212.8,"x7",482.9,0,0,0],["I2",0,16,212.8,"x7",483.4,0,0,0],["I2",0,17,212.8,"x8",483.7,0,0,0],["I3",0,18,212.8,"x8",483.8,0,0,0],["I3",0,19,212.8,"x8",483.9,0,0,0],["I3",0,20,212.8,"x8",484,0,0,0],["I3",0,21,212.8,"x8",484.1,0,0,0],["I3",0,22,212.8,"x8",484.1,0,0,0],["I3",0,23,212.8,"x9",484.1,0,0,0],["I4",0,24,212.8,"x9",484.1,0,0,0],["I4",0,25,212.8,"x9",484.1,0,0,0],["I4",0,26,212.8,"x9",484.1,0,0,0],["I4",0,27,212.8,"x9",484.1,0,0,0],["I4",0,28,212.8,"x9",484.1,0,0,0],["I4",0,29,212.8,"x9",484.1,0,0,0],["I5",0,30,212.8,"x9",484.1,0,0,0],["I5",0,31,212.8,"x9",484.1,0,0,0],["I5",0,32,212.8,"x9",484.1,0,0,0],["I5",0,33,212.8,"x9",484.1,0,0,0],["I5",0,34,212.8,"x9",484.1,0,0,0],["I5",0,35,212.8,"x9",484.1,0,0,0],["I6",0,36,212.8,"x9",484.1,0,0,0],["I6",0,37,212.8,"x9",484.1,0,0,0],["I6",0,38,212.8,"x9",484.1,0,0,0],["I6",0,39,212.8,"x9",484.1,0,0,0],["I6",0,40,212.8,"x9",484.1,0,0,0],["I6",0,41,212.8,"x9",484.1,0,0,0],["I7",0,42,212.8,"x9",484.1,0,0,0],["I7",0,43,212.8,"x9",484.1,0,0,0],["I7",0,44,212.8,"x9",484.1,0,0,0],["I7",0,45,212.8,"x10",484.1,0,0,0],["I7",0,46,212.8,"x10",484.1,0,0,0],["I7",0,47,212.8,"x10",484.1,0,0,0],["I8",0,48,212.8,"x10",484.1,0,0,0],["I8",0,49,212.8,"x10",484.1,0,0,0],["I8",0,50,212.8,"x10",484.1,0,0,0],["I8",0,51,212.8,"x10",484.1,0,0,0],["I8",0,52,212.8,"x10",484.1,0,0,0],["I8",0,53,212.8,"x11",481.9,0,0,0],["I9",0,54,212.8,"x11",479.8,0,0,0],["I9",0,55,212.8,"x11",477.7,0,0,0],["I9",0,56,212.8,"x11",475.7,0,0,0],["I9",0,57,212.8,"x11",473.8,0,0,0],["I9",0,58,212.8,"x11",472,0,0,0],["I9",0,59,212.8,"x11",470.2,0,0,0],["I10",0,60,212.8,"x11",468.5,0,0,0],["I10",0,61,212.8,"x12",466.8,0,0,0],["I10",0,62,212.8,"x12",465.2,0,0,0],["I10",0,63,212.8,"x12",463.7,0,0,0],["I10",0,64,212.8,"x12",462.2,0,0,0],["I10",0,65,212.8,"x12",460.8,0,0,0],["I11",0,66,212.8,"x12",459.4,0,0,0],["I11",0,67,212.8,"x12",458.2,0,0,0],["I11",0,68,212.8,"x13",457,0,0,0],["I11",0,69,212.8,"x13",455.8,0,0,0],["I11",0,70,212.8,"x13",454.8,0,0,0],["I11",0,71,212.8,"x13",453.8,0,0,0],["I12",0,72,212.8,"x13",452.8,0,0,0],["I12",0,73,212.8,"x13",451.9,0,0,0],["I12",0,74,212.8,"x13",451.2,0,0,0],["I12",0,75,212.8,"x13",450.4,0,0,0],["I12",0,76,212.8,"x14",449.7,0,0,0],["I12",0,77,212.8,"x14",449.1,0,0,0],["I13",0,78,212.8,"x14",448.5,0,0,0],["I13",0,79,212.8,"x14",448,0,0,0],["I13",0,80,212.8,"x14",447.6,0,0,0],["I13",0,81,212.8,"x14",447.2,0,0,0],["I13",0,82,212.8,"x14",447,0,0,0],["I13",0,83,212.8,"x15",446.7,0,0,0],["I14",0,84,212.8,"x15",446.6,0,0,0],["I14",0,85,212.8,"x15",446.4,0,0,0],["I14",0,86,212.8,"x15",446.4,0,0,0],["I14",0,87,212.8,"C0",446.4,0,0,0],["I14",0,88,212.8,"C0",440.4,0,0,0],["I14",0,89,212.8,"C0",434.4,0,0,0],["I15",0,90,212.8,"C0",428.4,0,0,0],["I15",0,91,212.8,"C0",422.4,0,0,0],["I15",0,92,212.8,"C0",416.4,0,0,0],["I15",0,93,212.8,"C0",410.4,0,0,0],["I15",0,94,212.8,"C0",404.4,0,0,0],["I15",0,95,212.8,"C0",398.4,0,0,0],["I16",0,96,212.8,"C0",392.4,0,0,0],["I16",0,97,212.8,"C0",386.4,0,0,0],["I16",0,98,212.8,"C0",380.4,0,0,0],["I16",0,99,212.8,"C0",374.4,0,0,0],["I16",0,100,212.8,"C0",368.4,0,0,0],["I16",0,101,212.8,"C0",362.8,0,0,0],["I17",0,102,212.8,"C0",362.8,0,0,0],["I17",0,103,212.8,"C0",362.8,0,0,0],["I17",0,104,212.8,"C0",362.8,0,0,0],["I17",0,105,212.8,"C0",362.8,0,0,0],["I17",0,106,212.8,"C0",362.8,0,0,0],["I17",0,107,212.8,"C0",362.8,0,0,0],["I18",0,108,212.8,"C0",362.8,0,0,0],["I18",0,109,212.8,"C0",362.8,0,0,0],["I18",0,110,212.8,"C0",362.8,0,0,0],["I18",0,111,212.8,"C0",362.8,0,0,0],["I18",0,112,212.8,"C0",362.8,0,0,0],["I18",0,113,212.8,"C0",362.8,0,0,0],["I19",0,114,212.8,"C0",362.8,0,0,0],["I19",0,115,212.8,"C0",362.8,0,0,0],["I19",0,116,212.8,"C0",362.8,0,0,0],["I19",0,117,212.8,"C0",362.8,0,0,0],["I19",0,118,212.8,"C0",362.8,0,0,0],["I19",0,119,212.8,"C0",362.8,0,0,0],["I20",0,120,212.8,"C0",362.8,0,0,0],["I20",0,121,212.8,"C0",362.8,0,0,0],["I20",0,122,212.8,"C0",362.8,0,0,0],["I20",0,123,212.8,"C0",362.8,0,0,0],["I20",0,124,212.8,"C0",362.8,0,0,0],["I20",0,125,212.8,"C0",362.8,0,0,0],["I21",0,126,212.8,"C0",362.8,0,0,0],["I21",0,127,212.8,"C0",362.8,0,0,0],["I21",0,128,212.8,"C0",362.8,0,0,0],["I21",0,129,212.8,"C0",362.8,0,0,0],["I21",0,130,212.8,"C0",362.8,0,0,0],["I21",0,131,212.8,"C0",362.8,0,0,0],["I22",0,132,212.8,"C0",362.8,0,0,0],["I22",0,133,212.8,"C0",362.8,0,0,0],["I22",0,134,212.8,"C0",362.8,0,0,0],["I22",0,135,212.8,"C0",362.8,0,0,0],["I22",0,136,212.8,"C0",362.8,0,0,0],["I22",0,137,212.8,"C0",362.8,0,0,0],["I23",0,138,212.8,"C0",362.8,0,0,0],["I23",0,139,212.8,"C0",362.8,0,0,0],["I23",0,140,212.8,"C0",362.8,0,0,0],["I23",0,141,212.8,"C0",362.8,0,0,0]]
@@ -3771,7 +3828,7 @@ function fitPanel(){
 }
 // ───────────────────────── 이야기 · 메뉴 (데모의 장면을 그대로 옮김) ─────────────────────────
 let buttons=[],pointer={x:-1,y:-1},time=0,age=0,page=0,choices=[],sel=0
-function startStory(){narrative=true;newRun();storyPlay([...EP1_INTRO,'S1-1','S1-2'],()=>beginStage(0))}
+function startStory(){narrative=true;newRun();if(LVGATE){storyPlay([...EP1_INTRO],()=>beginStage(PRE));return}storyPlay([...EP1_INTRO,'S1-1','S1-2'],()=>beginStage(0))}
 function startBattle(){narrative=false;newRun();beginStage(0)}
 function home(){go('title');age=0;beat=0;nextNote=0;if(typeof rainSrc!=='undefined'&&rainSrc)rainSrc.g.gain.value=.9}
 function clearStage(){
@@ -3779,8 +3836,10 @@ function clearStage(){
  // 에피소드 1 마지막: 오수진을 이기면 엔딩 13장 (OPUS-Ending-v2) 뒤 결과 화면
  if(G.stage===3){opusEnding(()=>finish('win'));return}
  if(!G.stageHurt&&!rcptOn())gainExp(150,'노히트 클리어')
+ if(STAGES[G.stage]?.pre){preNext();return}
  if(G.stage>=4){ep2Clear();return}
- const train=()=>{G.lvT=null;trainOpen();go('up');sound('ok');growShow()}
+ // 테스트판: 옛 훈련(포인트) 화면은 건너뛴다. 레벨이 스탯을 올리고, 상점은 새로 만든다
+ const train=LVGATE?()=>pick(0):()=>{G.lvT=null;trainOpen();go('up');sound('ok');growShow()}
  // 이야기 모드: 1·2 구역을 이긴 뒤 훈련 화면 앞에 대화 (S1-3, S2-2)
  const after=narrative&&{0:['S1-3'],1:['S2-2']}[G.stage]
  if(after)storyPlay(after,train);else train()
@@ -3892,11 +3951,12 @@ if(TESTB)TMENU[0][1]=()=>{EPSEL.on=true;EPSEL.i=0;EPSEL.t=time}
 const EPSEL={on:false,i:0,t:0,fight:false,items:[['에피소드 01','잘못된 옥상의 진실',()=>startStory()],['에피소드 02','테스트 중',()=>startEp2()],['전투 고르기','스테이지·보스전 바로 시작',()=>{EPSEL.on=true;EPSEL.fight=true;EPSEL.i=0;EPSEL.t=time}]]}
 // 테스트판 (사용자: 테스트할 게 많은데 일일이 스테이지 깨면서 갈 수 없다): 스테이지·보스전으로 바로. 능력치는 거기까지 보통 진행했을 때와 비슷하게 (포인트 0/3/6/7)
 // 보스전은 진입 스토리부터 (사용자): 소지현 S1-1·2, 우나현 S2-1, 1 대 2 S3-1, 오수진 B1~B3 → 대화 → 소파 등장
-const FSEL=[['1-1 옥상 입구','잡몹부터',0,0],['보스 · 소지현','진입 대화부터',0,'boss',['S1-1','S1-2']],['1-2 옥상 서편','잡몹부터',1,0],['보스 · 우나현','진입 대화부터',1,'boss',['S2-1']],
+const FSEL=[...(LVGATE?[['1-1 옥상','Lv1 · 기본 공격만',PRE,0],['1-2 옥상','Lv2 · 백스텝',PRE+1,0],['1-3 옥상','Lv3 · 낙법',PRE+2,0]]:[]),['1-1 옥상 입구','잡몹부터',0,0],['보스 · 소지현','진입 대화부터',0,'boss',['S1-1','S1-2']],['1-2 옥상 서편','잡몹부터',1,0],['보스 · 우나현','진입 대화부터',1,'boss',['S2-1']],
  ['보스 · 우나현 + 소지현','진입 대화부터',2,0,['S3-1']],['보스 · 오수진','진입 대화·등장부터',3,0,['B1','B2','B3']],['에피소드 2 · 2-1 복도','오프닝 없이',4,0],['에피소드 2 · 2-2 계단참','',5,0],['에피소드 2 · 2-3 소각장','',6,0]]
 const FPTS=[0,3,6,7]
 function fightGo([,,n,part,story]){narrative=true;newRun();const p=G.p
- if(n<4){const k=FPTS[n],o=['str','vit','agi'];for(let i=0;i<k;i++)p.tr[o[i%3]]++;p.lv=1+k;p.pts=0;growApply(p,true)}
+ if(LVGATE&&(n<4||STAGES[n]?.pre)){p.lv=stageLv(n);p.pts=0;growApply(p,true);for(let s=PRE;s<PRE+3;s++)if(stageLv(s)<p.lv)p.clr[s]=1;for(let s=0;s<n&&n<4;s++)p.clr[s]=1}
+ else if(n<4){const k=FPTS[n],o=['str','vit','agi'];for(let i=0;i<k;i++)p.tr[o[i%3]]++;p.lv=1+k;p.pts=0;growApply(p,true)}
  const go=()=>{beginStage(n);G.lesson=false
  if(part==='boss'){const s=stageDef(),bi=s.waves.findIndex(w=>w.boss);if(bi>0){G.waveIdx=bi;G.wave=null;const at=s.waves[bi].at;G.cam=at;G.p.x=at+640}}}
  if(story)storyPlay(story,go);else go()}
@@ -3907,7 +3967,7 @@ function epSelKey(k){const L=EPSEL.fight?FSEL:EPSEL.items,n=L.length
  if(k==='Enter'||k==='KeyZ'||k==='Space'){sfx('j-swing-jab',.45);if(EPSEL.fight){const it=FSEL[EPSEL.i];EPSEL.on=false;EPSEL.fight=false;fightGo(it);return}const f=EPSEL.items[EPSEL.i][2];EPSEL.on=false;f()}}
 function epSelDraw(){const a=min(1,(time-EPSEL.t)/.2);push();ctx.globalAlpha=a;box(0,0,W,H,'rgba(8,9,26,.8)')
  if(EPSEL.fight){dtxt('전투 고르기',640,96,36,'#fff','center',14)
-  FSEL.forEach(([a1,b1],i)=>{const y=168+i*54,cur=EPSEL.i===i
+  FSEL.forEach(([a1,b1],i)=>{const y=FSEL.length>10?140+i*40:168+i*54,cur=EPSEL.i===i
    if(ui(340,y-30,600,50,()=>{EPSEL.i=i;epSelKey('Enter')})&&EPSEL.i!==i){EPSEL.i=i}
    dtxt(a1,620,y,28,cur?'#fff':'#cfc3d6','right',cur?18:0);if(b1)dtxt(b1,650,y,18,cur?'#ffd0e4':'#a99fb8','left',0)})
   prose('↑ ↓  선택     Enter  바로 시작     Esc  돌아가기     능력치는 그 지점까지 온 것과 비슷하게 맞춰요',640,672,15,'#e7ddea','center');pop();return}
@@ -4187,7 +4247,16 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 const RC={W:760,H:414,glass:.8,starGap:16,drop:9,fill:70,cat:['처치','콤보','카운터·회피','노히트 웨이브','노히트 클리어','기타'],
 }
 // 레벨별로 열리는 기술: 레벨 설계 문서의 제안 그대로 (아직 정해지지 않음, 게임에서 기술을 잠그지도 않는다). [영상, 이름, 커맨드, 설명]
-const LVUP={
+const LVUP=LVGATE?{
+ 2:[['counter','백스텝 · 카운터','← ←','노란 신호에 맞춰 뒤로 두 번이면 카운터']],
+ 3:[['ukemi','낙법','A','맞고 쓰러질 때 바로 누른다']],
+ 4:[['weave','위빙','A','몸을 숙여 피한다 · 때를 맞추면 받아치기']],
+ 5:[['upper','스텝 어퍼컷','↑ + Z'],['link1','기술 연결 +1','맞힌 뒤 다음 기술','콤보 중에 기술 하나를 더 이어 붙인다']],
+ 6:[['spin','회오리 차기','Z + X'],['aknee','점프 무릎','C  Z']],
+ 7:[['jabstep','더블 잽 · 크로스','→ →  Z'],['rush','돌진 원투','↓ →  Z'],['sweep','뒤후리기','↓ ←  X']],
+ 8:[['knee','솟구치는 무릎','↓ ↑  Z'],['cspin','돌개차기 3연','↓ →  X'],['wake','기상 후리기','쓰러졌을 때 X']],
+ 9:[['inside','보디 연타','↓ ↓  Z'],['over','오버핸드','→ ↓  Z'],['pull','풀 카운터','←  Z']],
+ 10:[['link2','기술 연결 +1','맞힌 뒤 다음 기술'],['wvup','위빙 · 보디 · 어퍼','A 누르고 Z'],['dive','내려찍기 강하','점프 중 X']]}:{
  2:[['spin','회오리 차기','Z + X'],['upper','스텝 어퍼컷','↑ + Z'],['aknee','점프 공격','C  Z']],
  3:[['counter','백스텝 카운터','← ←','적 발밑 금색 고리가 빛날 때']],
  4:[['rush','돌진 원투','↓ →  Z'],['sweep','뒤후리기','↓ ←  X']],
@@ -4197,27 +4266,36 @@ const LVUP={
  8:[['inside','보디 연타','↓ ↓  Z']],
  9:[['over','오버핸드','→ ↓  Z']],
  10:[['link2','콤보 연결 2번','Z Z › ↓↓Z › →↓Z › ↓→X','공중까지 이어 붙인다']]}
+const LVUPNOTE=LVGATE?{2:'빠른 대시도 함께 열렸어요',4:'옆 피하기(↑↑ / ↓↓)도 함께 열렸어요'}:{}
+// 정산 항목 (테스트판, 레벨 설계 문서): 처음 깨면 120 = 꼭 1레벨, 다시 깨면 60 (스테이지보다 3레벨 이상 높으면 12), 보너스 각 +10
+function rcptRows(p){const first=!(p.clr||{})[G.stage],N=G.stExpN||{},rows=[]
+ rows.push(first?['첫 클리어',LVEXP]:['다시 깨기',p.lv-stageLv(G.stage)>=3?12:60])
+ if(N['노히트 웨이브'])rows.push(['노히트 구간',10])
+ if(G.perfect-(G.perf0||0)>=5)rows.push(['카운터 5번',10])
+ if((G.stBest||0)>=20)rows.push(['20콤보',10])
+ return rows}
 // 동작 영상: 연습 모드 예시를 찍은 장면 묶음 (img/lvclip, 240x180 한 칸, 8열). [장수, 한 장당 틱]
-const LVCLIP={spin:[50,2],upper:[40,2],aknee:[45,2],counter:[64,2.4],rush:[45,2],sweep:[45,2],link1:[64,2.7],weave:[35,2],knee:[45,2],cspin:[50,2],inside:[50,2],over:[50,2],link2:[64,3.9]}
+const LVCLIP={ukemi:[45,2],jabstep:[45,2],wake:[45,2],pull:[45,2],wvup:[55,2],dive:[45,2],spin:[50,2],upper:[40,2],aknee:[45,2],counter:[64,2.4],rush:[45,2],sweep:[45,2],link1:[64,2.7],weave:[35,2],knee:[45,2],cspin:[50,2],inside:[50,2],over:[50,2],link2:[64,3.9]}
 const RCCLIP={};function rcClip(k){if(!RCCLIP[k]){const m=new Image();m.src='img/lvclip/'+k+'.v1.webp';RCCLIP[k]=m}return RCCLIP[k]}
 // 다시하기 (사용자 2026-12-23): 깨기 전(패배 화면)의 다시하기는 그 판 시작 상태로 되돌린다(restart). 깬 뒤 정산 팝업의 다시하기는
 // 정산된 경험치·레벨을 그대로 갖고 같은 스테이지를 다시 해서 이어 쌓는다. 반복 때 경험치를 줄이는 규칙은 아직 없음 (그대로 준다)
-function rcptOn(){return TESTB&&!G.prac&&G.stage<3}
+function rcptOn(){return TESTB&&!G.prac&&(G.stage<3||!!STAGES[G.stage]?.pre)}
 function rcptDefer(){return rcptOn()&&mode==='game'}
 function expCat(why){return why||'기타'}
 function rcptStars(p){const r=p.hp/p.max;return r>.5?3:r>.2?2:1}
 function rcptOpen(){const p=G.p
- if(!G.stageHurt)gainExp(150,'노히트 클리어')
- const L=G.stExpLog||{},rows=RC.cat.filter(c=>L[c]>0).map(c=>[c,round(L[c])])
+ if(!LVGATE&&!G.stageHurt)gainExp(150,'노히트 클리어')
+ const L=G.stExpLog||{},rows=LVGATE?rcptRows(p):RC.cat.filter(c=>L[c]>0).map(c=>[c,round(L[c])])
+ if(LVGATE){p.clr=p.clr||{};p.clr[G.stage]=1}
  const stars=rcptStars(p);G.stars=G.stars||{};G.stars[G.stage]=max(G.stars[G.stage]||0,stars)
- const total=rows.reduce((a,r)=>a+r[1],0),left=min(total,p.exp);p.exp-=left
+ const total=rows.reduce((a,r)=>a+r[1],0);let left=total;if(!LVGATE){left=min(total,p.exp);p.exp-=left}
  G.rcpt={t:0,rows,total,left,stars,hpR:p.hp/p.max,sel:1,replay:!!G.replay,gain:[],pops:[],pop:null,shk:0,lvFx:-1,done:false}
  for(let l=p.lv+1;l<=p.lv+4;l++)(LVUP[l]||[]).forEach(m=>rcClip(m[0]))
  sound('ok')}
 // 연출 순서 (사용자 2026-12-23): 항목 → 합계 → 별이 멀리서 날아와 도장처럼 탕 탕 탕 → 경험치 막대가 쭈루룩 차고,
 // 넘치면 그 자리에서 레벨업(효과) → 새 기술이 열린 레벨이면 기술 팝업(동작 영상 + 커맨드) → 버튼
 function rcptT(R){const tT=30+R.rows.length*16+12,S0=tT+14;return {tT,S0,F0:S0+3*RC.starGap+12}}
-function rcptLvUp(R){const p=G.p;p.exp-=expNeed(p.lv);p.lv++;p.pts++;G.lvT=0;sfx('levelup',.9);R.lvFx=0;R.gain.push(p.lv);if(LVUP[p.lv])R.pops.push(p.lv)}
+function rcptLvUp(R){const p=G.p;p.exp-=expNeed(p.lv);p.lv++;p.pts++;growApply(p);G.lvT=0;sfx('levelup',.9);R.lvFx=0;R.gain.push(p.lv);if(LVUP[p.lv])R.pops.push(p.lv)}
 function rcptFill(R,d){const p=G.p;d=min(d,R.left);p.exp+=d;R.left-=d;while(p.exp>=expNeed(p.lv))rcptLvUp(R)}
 function rcptStep(R){const T=rcptT(R)
  for(let i=0;i<R.stars;i++)if(R.t===T.S0+i*RC.starGap+RC.drop){sfx('r-hit-ground',.75);beep(150,70,.12,.09,'triangle');R.shk=7}
@@ -4249,7 +4327,8 @@ function rcptLock(p){
  if(G.rcpt)return true
  if(p.enter){if(p.st!=='walk')setSt(p,'walk');p.face=1;p.vx=0;p.x+=3.4;if(p.x>=p.enter){p.enter=0;setSt(p,'idle')}return true}
  return false}
-function rcptBegin(p){if(!TESTB||!G.enterNext)return;G.enterNext=false;if(G.stage>=3)return;p.enter=p.x;p.x=-70}
+function rcptBegin(p){G.perf0=G.perfect;G.stBest=0;G.stExpN={};if(LVGATE&&!G.prac&&!p.lvAll)p.hp=p.max  // 테스트판: 스테이지마다 체력 가득 (별 조건이 공평하게, 레벨 설계 문서)
+ if(!TESTB||!G.enterNext)return;G.enterNext=false;if(G.stage>=3&&!STAGES[G.stage]?.pre)return;p.enter=p.x;p.x=-70}
 // 모양 (사용자 2026-12-23): '영수증'은 항목별 정산이라는 비유. 종이 모양이 아니라 설정 창과 같은 패널·글꼴·색·버튼으로 그린다
 const RCIMG={};['panel','sakura','check','back'].forEach(n=>{const m=new Image();m.src='settings/assets/svg/'+n+'.svg';RCIMG[n]=m})
 try{const f=new FontFace('Classic','url(settings/fonts/classic-i.woff2)');f.load().then(f=>document.fonts.add(f)).catch(()=>{})}catch(e){}
@@ -4278,7 +4357,7 @@ function rcptDraw(){
  const p=G.p,T=rcptT(R),k=min(1,R.t/10),w=RC.W,h=RC.H,sh=R.shk>.5?sin(R.t*2.7)*R.shk:0,x=round((W-w)/2+sh),y=round((720-h)/2+(1-k)*24+(R.shk>.5?cos(R.t*3.1)*R.shk*.5:0)),hd=56,ft=60
  ctx.save();ctx.globalAlpha=k*(R.pop?max(0,1-R.pop.t/6):1)
  ctx.fillStyle='rgba(9,14,33,.28)';ctx.fillRect(0,0,W,720)
- rcptPanel(x,y,w,h);rcptHead(x,y,w,hd,(G.stage+1)+'스테이지 클리어','Stage Clear',(STAGES[G.stage]||{}).name||'')
+ rcptPanel(x,y,w,h);rcptHead(x,y,w,hd,(LVGATE?stageLab(G.stage)+' ':(G.stage+1)+'스테이지 ')+'클리어','Stage Clear',(STAGES[G.stage]||{}).name||'')
  // 왼쪽: 얻은 경험치
  const L0=x+34,L1=x+w*.56-26,top=y+hd+34
  rcptH2('얻은 경험치',L0,top)
@@ -4328,7 +4407,7 @@ function rcptPopDraw(P){const L=LVUP[P.lv]||[],n=L.length,k=min(1,P.t/9),cw=n>=3
   prose(KDs(cmd),cx0+cw/2,cy+ch+52,17,RCS.pink,'center',700,'Arial')
   if(note)prose(note,cx0+cw/2,cy+ch+78,13,RCS.muted,'center',500)})
  const fy=y+h-ft;ctx.fillStyle=RCS.line;ctx.fillRect(x+1,fy,w-2,1)
- prose('레벨이 올라 새 기술이 열렸어요',x+34,fy+ft/2,14,RCS.muted,'left',500)
+ prose(LVUPNOTE[P.lv]||'레벨이 올라 새 기술이 열렸어요',x+34,fy+ft/2,14,RCS.muted,'left',500)
  if(P.t>20){const bw=126,bh=40,bx=x+w-34-bw,bt=fy+(ft-bh)/2;ui(bx,bt,bw,bh,()=>{G.rcpt.pop=null;sound('ok')});rcptBtn(bx,bt,bw,bh,'확인',true,true)}
  ctx.restore()}
 // 키 설정: 키보드·패드 버튼을 바꿀 수 있다 (설정 화면). 게임 안은 늘 기본 키 이름(KeyZ 등)으로 돌아간다
