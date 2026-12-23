@@ -4245,17 +4245,6 @@ function clKey(k){const L=tabList(clTab)
  return false}
 function clArrow(x,y,d,r,col){const v=CL_DIR[d];push();ctx.translate(x,y);ctx.rotate(Math.atan2(v[1],v[0]));ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(r,0);ctx.lineTo(-r*.2,-r*.75);ctx.lineTo(-r*.2,-r*.28);ctx.lineTo(-r,-r*.28);ctx.lineTo(-r,r*.28);ctx.lineTo(-r*.2,r*.28);ctx.lineTo(-r*.2,r*.75);ctx.closePath();ctx.fill();pop()}
 function clBtn(x,y,r,l,on){l=KD(l);push();ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=on?'#ff8fb8':'#1d2038e0';if(on){ctx.shadowColor='#ff5c9a';ctx.shadowBlur=24}ctx.fill();ctx.shadowBlur=0;ctx.lineWidth=2;ctx.strokeStyle=on?'#ffe1ec':'#8d88b0';ctx.stroke();pop();txt(l,x,y+1,r*(l.length>2?.42:.9),on?'#2a1030':'#f3eefc','center')}
-// 조이스틱 손잡이 위치: 이웃 방향(↓→ 등)은 테두리를 따라 호를 그리며 굴리고, 같은 방향 반복·반대 방향·버튼만은 가운데를 거친다
-function clKnob(ev,tt,STEP){const TR=8,i=floor(tt/STEP),u=tt-i*STEP
- const A=j=>{const e=ev[j];if(!e||e.gap||!e.d)return null;const v=CL_DIR[e.d];return Math.atan2(v[1],v[0])}
- const es=x=>x<.5?2*x*x:1-2*(1-x)*(1-x),P=(a,r)=>({x:Math.cos(a)*r,y:Math.sin(a)*r})
- if(i>=ev.length){const a=A(ev.length-1),w=tt-ev.length*STEP;return a==null?{x:0,y:0}:P(a,1-es(Math.min(1,w/TR)))}
- const a=A(i),p=A(i-1),s=es(Math.min(1,u/TR))
- if(a==null)return p==null?{x:0,y:0}:P(p,1-s)
- if(p==null)return P(a,s)
- let d=a-p;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI
- if(Math.abs(Math.abs(d)-Math.PI/2)<.01)return P(p+d*s,1)
- return s<.5?P(p,1-s*2):P(a,s*2-1)}
 function comboList(){
  dimLeft();const now=performance.now(),c=clCur(),tec=trLv('tec'),cap=CMD_CAP[tec-1]
  dtxt('기술 · 콤보 리스트',80,62,40,'#fff','left',14)
@@ -4289,7 +4278,8 @@ function comboList(){
  const jx=px+150,jy=440,R=78
  push();ctx.beginPath();ctx.arc(jx,jy,R,0,7);ctx.fillStyle='#0b0c1ec0';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#6e6990';ctx.stroke()
  ctx.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4+Math.PI/8;ctx.lineTo(jx+Math.cos(a)*R*.72,jy+Math.sin(a)*R*.72)}ctx.closePath();ctx.strokeStyle='#3c3a5c';ctx.stroke();pop()
- const e=ev[cur],held=e&&!e.gap&&e.d,k=clKnob(ev,tt,STEP)
+ const e=ev[cur],held=e&&!e.gap&&e.d&&(tt%STEP)<STEP-3,tv=held?CL_DIR[e.d]:[0,0]
+const k=comboList.k=comboList.k||{x:0,y:0};k.x+=(tv[0]-k.x)*.35;k.y+=(tv[1]-k.y)*.35
  const kx=jx+k.x*R*.55,ky=jy+k.y*R*.55
  push();ctx.strokeStyle='#ffb5ce80';ctx.lineWidth=10;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(jx,jy);ctx.lineTo(kx,ky);ctx.stroke()
  ctx.beginPath();ctx.arc(kx,ky,30,0,7);const g=ctx.createRadialGradient(kx-8,ky-10,4,kx,ky,30);g.addColorStop(0,held?'#ffd8e8':'#e8e4f4');g.addColorStop(1,held?'#ff6fa6':'#7f7aa0');ctx.fillStyle=g;if(held){ctx.shadowColor='#ff5c9a';ctx.shadowBlur=26}ctx.fill();pop()
