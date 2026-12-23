@@ -1787,7 +1787,8 @@ function shAura(e){if(!shOn(e)||e.hp<=0||e.draw)return;const x=e.x-G.cam,y=GY+e.
 // 회복 아이템 (테스트판, 사용자: 생존 피드백 → 잡몹을 쓰러뜨리면 확률로 빵·우유, 먹으면 HP 소량 회복)
 // 가까이 가면 자동으로 먹는다. 8초 뒤 깜빡이다 사라진다. 한 화면에 2개까지. HP가 낮을수록 잘 나온다.
 // 보스 바로 앞 구간에서는 마지막 잡몹이 하나는 꼭 떨군다
-const ITEM={base:.1,low:.12,lowAt:.4,cd:1200,cap:3,max:2,life:480,blink:120,kinds:{bread:{heal:.14,name:'빵'},milk:{heal:.09,name:'우유'}}}
+const ITEM={base:.1,low:.12,lowAt:.4,cd:1200,cap:3,max:2,life:Infinity,blink:0,kinds:{bread:{heal:.14,name:'빵'},milk:{heal:.09,name:'우유'}}}
+// 사용자 12-23: 떨어진 아이템은 주울 때까지 사라지지 않는다 (life 480 → 무한, 깜빡임 없음)
 // 사용자 그림 (2026-12-22): 우유 3맛·빵 2종. 시트 칸 [x,y,w,h], 그림은 0.3×1.6배(약 60px)로 그린다. 회복량·확률은 종류(bread/milk)대로
 IMG.items=art('img/items.v2.webp')  // v2: 채도·밝기 낮추고 외곽선을 솔 선 색으로, 광택 줄임 (사용자: 그래픽이 튐)
 const ITEMV={milk:[['milk','흰 우유',25,12,109,128],['smilk','딸기 우유',180,12,119,128],['cmilk','초코 우유',338,12,123,128]],bread:[['bun','빵',485,32,150,108],['melon','멜론빵',645,21,150,119]]}
