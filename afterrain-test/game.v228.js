@@ -2347,7 +2347,7 @@ function h2sol(c){const p=G.p,r=clamp(p.hp/p.max,0,1),lag=clamp((G.h2lag??p.hp)/
  const L=100,Hy=18,Sy=48,sf=G.tick-(G.stamFail??-99)<40&&(G.tick>>2)%2
  const hpP=h2bar(c,[[L,Hy],[L+320,Hy],[L+314,Hy+22],[L+6,Hy+22]],7,H2.glass,L+3,Hy,22,6,[[L+3+317*lag,H2.lag],[L+3+317*r,r<.3?H2.hpLow:H2.hp]])
  // 맷집단련 쉴드 (사용자 12-23: 내 캐릭에도 보스처럼 유리 쉴드): 바 전체를 덮는 유리, 깎일수록 금이 가고, 깨지면 조각
- if(p.shield>0)h2glass(c,L+3,Hy,317,22,clamp(p.shield/max(1,p.shield0||p.shield),0,1),5);else if(p.shB!=null)h2shards(c,L+160,Hy,317,22,G.tick-p.shB)
+ if(p.shield>0){const q=clamp(p.shield/max(1,p.shield0||p.shield),0,1);h2glass(c,L+3,Hy,317*q,22,q,5)}  // 사용자 12-23: 깎인 만큼 오른쪽부터 유리가 없어진다;else if(p.shB!=null)h2shards(c,L+160,Hy,317,22,G.tick-p.shB)
  // 사용자 2026-12-23: 30% 이하면 체력바 테두리가 붉게 천천히 깜빡인다 (번지는 빛 없이 테두리 선만)
  // 사용자 2026-12-23 (다음 안): 테두리 대신 깎여 비어 있는 반투명 배경이 붉게 점멸. H2.lowHp='line'이면 예전 테두리 방식
  if(TESTB&&r<=.3&&p.hp>0){const a=.5+.5*sin(G.tick*.11)
