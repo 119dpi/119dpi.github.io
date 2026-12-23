@@ -305,8 +305,19 @@ function opBuild(){
 mk('opus_roll',M.roll);mk('opus_taunt',M.taunt);mk('opus_evade',M.evade)
  ETYPES.opus={sheet:'opusb',meta:'opus',name:'오수진',hp:OPCFG.hp,walk:M.walk.travel/78*OPS,run:M.walk.travel/78*OPS*1.4,moves:['opus_lance','opus_axe',OP_STORM?'opus_gale':'opus_spin'],wind:1,score:5000,boss:true,opus:true}
 }
-opBuild()
-{const rb=rebindData;rebindData=function(){rb();opBuild()}}
+// 사용자 12-23: 오수진 발차기가 너무 느리다 → 차는 동작(act)과 거두는 동작(rec)을 빠르게, 준비(wind)는 앞쪽만 조금.
+// 노란 신호(준비 끝 24틱)는 줄이지 않는다: 준비는 최소 OPFAST.minW틱. 대공 내려찍기(opus_aa)는 그대로
+const OPFAST={keys:['opus_lance','opus_fly','opus_axe','opus_spin'],w:.8,a:.6,r:.7,minW:27}
+function opRetime(m){const seg=(q,k,min0)=>{const old=seqLen(q);let tgt=Math.max(min0||1,Math.round(old*k));if(tgt>=old)return {q,old,n:old};const out=q.map(([f,d])=>[f,d]);let n=old
+  while(n>tgt){let bi=-1;for(let i=0;i<out.length;i++)if(out[i][1]>1&&(bi<0||out[i][1]>out[bi][1]))bi=i;if(bi<0)break;out[bi][1]--;n--}return {q:out,old,n}}
+ const W=seg(m.wind,OPFAST.w,OPFAST.minW),A=seg(m.act,OPFAST.a),R=seg(m.rec,OPFAST.r),map=[]
+ let o=0;for(const P of [W,A,R]){for(let j=0;j<P.n;j++)map.push(o+Math.floor(j*P.old/P.n));o+=P.old}
+ const rs=arr=>arr&&map.map(i=>arr[Math.min(i,arr.length-1)])
+ return {...m,wind:W.q,act:A.q,rec:R.q,pos:rs(m.pos),lift:rs(m.lift)}}
+function opFast(){if(!/afterrain-test|[?&]input2/.test(location.pathname+location.search))return;  // 테스트판만 (TESTB는 sim.js에서 나중에 정해진다)
+ for(const D of [DATA,DATA_DEFAULT])for(const k of OPFAST.keys)if(D.EMOVES[k]&&!D.EMOVES[k].fastT)D.EMOVES[k]={...opRetime(D.EMOVES[k]),fastT:1}}
+opBuild();opFast()
+{const rb=rebindData;rebindData=function(){rb();opBuild();opFast()}}
 const opPh=e=>e.hp<=e.maxhp*OPCFG.phaseAt?1:0
 // 기술 고르기: 멀면 긴 옆차기, 붙으면 내려찍기·회축, 상대가 다가와 때리려 하면 뒤로 흘리기, 가끔 도발
 function opPick(e){const p=G.p,d=abs(p.x-e.x),ph=opPh(e),r=random(),spin=OP_STORM?'opus_gale':'opus_spin'
