@@ -5083,8 +5083,15 @@ if(TESTB){
   while(Q.length&&(G.tick<Q[0].t||G.tick-Q[0].t>(Q[0].no?TUNE.buffer:INBUF.hold)))Q.shift()}
  // 기술이 나갈 때 입력 기록을 비우는데, 그 뒤에 이미 넣기 시작한 방향키(다음 커맨드·회피)는 남긴다
  const fire=(q,link)=>{const h=(G.dh||[]).filter(e=>e.t>=q.t),t=tapInfo,d=dodgeReq;G.cmdFace=q.f;G.supNow=q.s;const r=cStart(q.k,link);if(!r)G.supNow=0;G.dh=h;tapInfo=t;dodgeReq=d;return r}
+ // 위빙 키 + ↑/↓ 는 옆 피하기인데, 그 때문에 ↑↓를 누른 채로는 낙법이 전혀 안 나가고 대각선으로 돌아서며 누른 위빙이 옆 피하기로 샜다 (사용자: 소지현전)
+ // 맞거나 날아가는 중이면 낙법, 노란 신호가 떴거나 ←→도 누른 대각선이면 위빙이 먼저. ↑↓만 누르고 있으면 그대로 옆 피하기
+ const key1=code=>{
+  if(code==='KeyA'&&G.p&&(keys.ArrowUp||keys.ArrowDown)&&(['hurt','fall','down'].includes(G.p.st)||cmdLv('bob')&&(keys.ArrowLeft||keys.ArrowRight||weaveTarget()))){
+   const u=keys.ArrowUp,d=keys.ArrowDown;delete keys.ArrowUp;delete keys.ArrowDown
+   try{gameKey0(code)}finally{if(u)keys.ArrowUp=u;if(d)keys.ArrowDown=d}
+  }else gameKey0(code)}
  gameKey=function(code){
-  gameKey0(code)
+  key1(code)
   if(code==='KeyA'||code==='KeyC'){Q.length=0;return}
   if(code!=='KeyZ'&&code!=='KeyX')return
   delete SNAP[code]
