@@ -1777,7 +1777,7 @@ function itemDrop(e){if(!NEWUI||/noitem/.test(location.search)||G.prac||e.type.b
 function itemTick(){if(!NEWUI||!G.items)return;const it=itemsOf(),p=G.p
  for(const o of it){o.t++;if(o.y>0||o.vy>0){o.vy-=.7;o.y=Math.max(0,o.y+o.vy);o.x+=o.vx;if(o.y===0){o.vy=0;o.vx=0}}
   if(o.y===0&&o.t>20&&!['down','getup','fall','kc'].includes(p.st)&&Math.abs(p.x-o.x)<46&&Math.abs(p.z-o.z)<24){const K=ITEM.kinds[o.k],h=Math.max(1,Math.round(p.max*K.heal)),got=Math.min(h,p.max-p.hp)
-   p.hp=Math.min(p.max,p.hp+h);o.gone=1;if(o.k==='bread'&&o.v===1)G.heartT=G.tick;G.itemN=(G.itemN||0)+1;G.itemHp=(G.itemHp||0)+got;{const L=(G.itemLog||(G.itemLog={}));(L[G.stage]||(L[G.stage]=[0,0]))[1]+=Math.round(got/p.max*100)}G.fx.push({k:'tag',e:null,x:p.x,z:p.z,y:p.y,t:.9,T:.9,txt:((ITEMV[o.k][o.v??0]||[])[1]||K.name)+' +'+Math.max(got,0),c:'#b9e8b0'});beep(880,1320,.08,.06,'sine')}}
+   p.hp=Math.min(p.max,p.hp+h);o.gone=1;if(o.k==='bread'&&o.v===1)G.heartT=G.tick;G.itemN=(G.itemN||0)+1;G.itemHp=(G.itemHp||0)+got;{const L=(G.itemLog||(G.itemLog={}));(L[G.stage]||(L[G.stage]=[0,0]))[1]+=Math.round(got/p.max*100)}G.fx.push({k:'tag',e:null,x:p.x,z:p.z,y:p.y,t:.9,T:.9,txt:((ITEMV[o.k][o.v??0]||[])[1]||K.name)+' +'+Math.max(Math.round(got),0),c:'#b9e8b0'});beep(880,1320,.08,.06,'sine')}}
  G.items=it.filter(o=>!o.gone&&o.t<ITEM.life)}
 // 납작한 색 + 어두운 외곽선 (임시 그림)
 // 멜론빵을 먹으면 솔 머리 위에 하트 말풍선 (사용자). 1.2초, 싸움은 그대로
