@@ -2249,7 +2249,7 @@ function spinLook(p,opt,fr){const t=p.t,L=seqLen(MOVES.spin.seq),u=t/L
 // 솔: 오린 얼굴(평소/지침/위험 + 맞을 때) 옆 위쪽에 HP·기력, 아래 '솔 Lv.N'. 점수는 오른쪽 위 SCORE.
 // 보스: 위 가운데 한 줄, 쉴드 = 체력 위 투명 유리(금·빛 지나감, 위아래로 살짝 넘침), 중간 보스 둘이면 위아래 두 줄.
 // 잡몹: 한 번 맞은 적은 죽을 때까지 머리 위 작은 바. 모든 적: 콤보로 깎인 만큼 흰색, 끊기거나 넘어지면 쭉 꺼짐.
-const H2={ink:'#1b1430',cr:'#fff3e6',hp:'#f2a7bf',hpLow:'#e78d9e',sp:'#98d4e0',lag:'#f4ece2',boss:'#f0ad86',rage:'#de7f90',mob:'#d65a5f',
+const H2={lowHp:'bg',ink:'#1b1430',cr:'#fff3e6',hp:'#f2a7bf',hpLow:'#e78d9e',sp:'#98d4e0',lag:'#f4ece2',boss:'#f0ad86',rage:'#de7f90',mob:'#d65a5f',
  glass:'rgba(20,15,36,.46)',glassB:'rgba(15,26,38,.46)',F:'"Black Han Sans"',N:'PNum',tint:'#8a7090',top:230}
 IMG.hudFace=art('img/hudface.v1.webp')
 let H2C=null,H2X=null,H2G=null,H2F=false
@@ -2304,7 +2304,10 @@ function h2sol(c){const p=G.p,r=clamp(p.hp/p.max,0,1),lag=clamp((G.h2lag??p.hp)/
  const L=100,Hy=18,Sy=48,sf=G.tick-(G.stamFail??-99)<40&&(G.tick>>2)%2
  const hpP=h2bar(c,[[L,Hy],[L+320,Hy],[L+314,Hy+22],[L+6,Hy+22]],7,H2.glass,L+3,Hy,22,6,[[L+3+317*lag,H2.lag],[L+3+317*r,r<.3?H2.hpLow:H2.hp]])
  // 사용자 2026-12-23: 30% 이하면 체력바 테두리가 붉게 천천히 깜빡인다 (번지는 빛 없이 테두리 선만)
- if(TESTB&&r<=.3&&p.hp>0){const a=.35+.65*(.5+.5*sin(G.tick*.11));c.save();c.strokeStyle='rgba(214,74,92,'+a.toFixed(3)+')';c.lineWidth=3;c.lineJoin='round';c.stroke(hpP);c.restore()}
+ // 사용자 2026-12-23 (다음 안): 테두리 대신 깎여 비어 있는 반투명 배경이 붉게 점멸. H2.lowHp='line'이면 예전 테두리 방식
+ if(TESTB&&r<=.3&&p.hp>0){const a=.5+.5*sin(G.tick*.11)
+  if(H2.lowHp==='line'){c.save();c.strokeStyle='rgba(214,74,92,'+(.35+.65*a).toFixed(3)+')';c.lineWidth=3;c.lineJoin='round';c.stroke(hpP);c.restore()}
+  else{const x1=L+3+317*max(r,lag);c.save();c.clip(hpP);c.fillStyle='rgba(205,52,72,'+(.22+.4*a).toFixed(3)+')';c.beginPath();c.moveTo(x1,Hy);c.lineTo(L+330,Hy);c.lineTo(L+330,Hy+22);c.lineTo(x1-6,Hy+22);c.closePath();c.fill();c.restore()}}
  // 사용자 2026-12-23: 체력바 안에 남은 % (실제 체력=분홍 끝선에 붙는다, 흰 잔상 끝이 아니라). 끝선 바로 안쪽, 자리가 없으면 바깥으로
  if(TESTB){const ex=L+3+317*r-3,n=String(ceil(r*100)),y=Hy+17
   c.font='16px '+H2.N;const wn=c.measureText(n).width;c.font='11px '+H2.N;const wp=c.measureText('%').width,w=wn+wp+1
