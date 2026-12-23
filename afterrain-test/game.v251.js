@@ -5783,7 +5783,8 @@ const sharp = new WeakMap()
 // 배치가 같은 1.5배 시트를 원래 시트 자리에 끼운다. 칸 좌표는 원래 크기(w,h) 그대로 쓴다
 R.setSharp = (img, big) => { gl.activeTexture(gl.TEXTURE0); const t = mkTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, big); t.w = img.width; t.h = img.height; vram += big.width * big.height * 4; sharp.set(img, t); const o = atlas.get(img); if (o) { if (o.sh) dropShades(); gl.deleteTexture(o); vram -= o.w * o.h * 4; atlas.delete(img) } }
 R.tru = 0
-R.vol = matchMedia('(pointer:fine)').matches && !/[?&]vol=0/.test(location.search)   // 휴대폰은 그래픽 부담이 커서 꺼 둔 채로 시작
+// 휴대폰도 켠 채로 시작한다 (사용자 12-24: "입체음영 안들어간거같은데"). 버거우면 R.pace 가 이것부터 끈다. 손으로 바꾸면(R.volPin) 그대로 둔다
+R.phone = matchMedia('(pointer:coarse)').matches; R.vol = !/[?&]vol=0/.test(location.search); R.volPin = !R.phone
 R.drop = img => { const o = atlas.get(img); if (o) { if (o.sh) dropShades(); gl.deleteTexture(o); vram -= o.w * o.h * 4; atlas.delete(img) } }
 R.sharpOn = true; R.hasSharp = img => sharp.has(img); R.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE)
 function sheet(img) { let t = R.sharpOn && sharp.get(img) || atlas.get(img); if (t) return t; gl.activeTexture(gl.TEXTURE0); t = mkTex(); R.busy = '그림 올림'; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); t.w = img.width; t.h = img.height; vram += t.w * t.h * 4; atlas.set(img, t); return t }
@@ -5792,7 +5793,7 @@ let shades = [], shTmp = null
 const dropShades = () => { for (const m of shades) { gl.deleteTexture(m.t); m.of.sh = null } shades = [] }
 function shadeOf(t, f) {
   const key = f.join(), had = t.sh && t.sh.get(key); if (had) return had
-  if (shades.length >= 500) dropShades()
+  if (shades.length >= (R.phone ? 220 : 500)) dropShades()
   const w = Math.ceil(f[2] / 2) + SPAD * 2, h = Math.ceil(f[3] / 2) + SPAD * 2
   if (!shTmp || shTmp.w < w || shTmp.h < h) { const o = shTmp; if (o) { gl.deleteTexture(o.t); gl.deleteFramebuffer(o.f) } gl.activeTexture(gl.TEXTURE0); shTmp = target(Math.max(w, o ? o.w : 256), Math.max(h, o ? o.h : 256), true) }
   gl.activeTexture(gl.TEXTURE0); const r = target(w, h, true), u = use('shade'); gl.disable(gl.BLEND); gl.uniform1i(u.uT, 0); gl.uniform4fv(u.uF, f); gl.uniform2f(u.uTS, t.w, t.h); gl.uniform2f(u.uSh, w, h); gl.uniform2f(u.uB, shTmp.w, shTmp.h)
@@ -5995,7 +5996,14 @@ function frameEnd() {
   R.lastCpu = performance.now() - cpu0; R.stats.cpu = R.stats.cpu * .92 + (performance.now() - cpu0) * .08; R.used = true
 }
 // 느린 기기: 2초 넘게 버거우면 해상도를 낮춘다
-R.pace = dt => { if (dt > 0 && dt < .5) { R.stats.fps = R.stats.fps ? R.stats.fps * .95 + .05 / dt : 1 / dt; if (R.used && !document.hidden && !q720) { slow = dt > 1 / 48 ? slow + dt : Math.max(0, slow - dt * .5); if (slow > 2.5 && quality > .55) { quality = quality > .8 ? .75 : .5; slow = 0; console.info('[r25] 화질 조절', quality) } } } }
+// 휴대폰: 느리면 입체 음영을 먼저 꺼 본다. 꺼도 빨라지지 않으면(절전 모드의 30프레임 제한 등) 그게 원인이 아니니 다시 켜 둔다
+let cutFps = 0
+function volCut() {
+  if (R.volPin) return false
+  if (R.vol) { cutFps = R.stats.fps; R.vol = false; console.info('[r25] 느려서 입체 음영 끔', cutFps.toFixed(0)); return true }
+  R.volPin = true; if (R.stats.fps < cutFps * 1.12) { R.vol = true; console.info('[r25] 음영 탓이 아니라 다시 켬') } return false
+}
+R.pace = dt => { if (dt > 0 && dt < .5) { R.stats.fps = R.stats.fps ? R.stats.fps * .95 + .05 / dt : 1 / dt; if (R.used && !document.hidden && !q720) { slow = dt > 1 / 48 ? slow + dt : Math.max(0, slow - dt * .5); if (slow > 2.5 && volCut()) slow = 0; else if (slow > 2.5 && quality > .55) { quality = quality > .8 ? .75 : .5; slow = 0; console.info('[r25] 화질 조절', quality) } } } }
 Object.defineProperty(R, 'info', { get: () => ({ ...R.stats, scale: RS, quality, hdr, vramMB: Math.round(vram / 1048576), gpu: R.stats.gpu, renderer: (() => { const e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '' })() }) })
 
 // ───────── 전투 화면 ─────────
@@ -6332,7 +6340,7 @@ const add = (p, t, f, on) => {
 const upd = () => box.querySelectorAll('button').forEach(b => b.upd()), l = document.createElement('div'); box.append(l)
 if (R.ok) {
   add(l, '2.5D', () => R.toggle(), () => R.on); add(l, '원근 강하게', () => R.persp(), () => R.isStrong()); add(l, '크기 고르게', () => R.even(), () => R.isEven())
-  add(l, '입체 음영', () => { R.vol = !R.vol }, () => R.vol); add(l, '애니 채색', () => { R.anime = R.anime ? 0 : 1 }, () => R.anime > 0); let perf = false; add(l, '성능 표시', () => { perf = !perf; R.panel(perf) }, () => perf)
+  add(l, '입체 음영', () => { R.vol = !R.vol; R.volPin = true }, () => R.vol); add(l, '애니 채색', () => { R.anime = R.anime ? 0 : 1 }, () => R.anime > 0); let perf = false; add(l, '성능 표시', () => { perf = !perf; R.panel(perf) }, () => perf)
 }
 // 의상: 저장은 건드리지 않고 이번에만 갈아입는다. 한 바퀴 돌면 원래 고른 옷('내 옷')으로 돌아온다
 let own = null, at = 0, busy = 0
