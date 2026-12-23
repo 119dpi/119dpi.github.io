@@ -896,7 +896,7 @@ function hitEnemy(e,m,hb){
   koMark(e)
   return}
  const kind=atkKind(key)
- let armor=!p.wcJab&&e.type.armor&&e.st==='atk'&&e.ph!=='rec'&&EMOVES[e.mvKey].heavy&&!['super','rush'].includes(key)&&kind!=='k'  // 킥은 버티기를 깬다
+ let armor=!p.wcJab&&e.type.armor&&e.st==='atk'&&e.ph!=='rec'&&EMOVES[e.mvKey].heavy&&!['super','rush'].includes(key)&&!(TESTB&&key==='c_storm')&&kind!=='k'  // 킥은 버티기를 깬다
  const wsp=p.willSup&&String(p.mv||'').startsWith(p.willSup.mv)
  let dmg=wsp?p.willSup.per:(LVGATE&&p.mv==='c_storm'?STORMN:1)*dmgBase(key,m)*p.atk*(G.slow>0?(INPUT2?DMG.counter.perfect:1.35):1)*dmgCombo()*(INPUT2&&p.wcJab?DMG.counter.weave:1)*(INPUT2&&p.ctr&&key==='rush'?DMG.counter.backdash:1)
  if(TESTB&&p.supMv&&String(p.mv||'').startsWith(p.supMv))dmg*=p.supMul||1  // 폭우연타 기력 배수 (combo.js cStart)
@@ -4660,6 +4660,16 @@ const EYER={};function eyeR(k){if(!EYER[k]){const m=new Image();m.src='img/fit/'
 function eyeRedOn(p){return TESTB&&p&&(willOn()||!!p.willSup&&p.st==='atk'&&String(p.mv||'').startsWith(p.willSup.mv))}
 let eyeRPre=0
 function eyeRLoad(){if(eyeRPre)return;eyeRPre=1;[...FITSH,'face'].forEach(eyeR)}
+
+// 폭우연타 (사용자 12-23): 시전 중엔 솔 공격이 우선. 잡몹·소지현·우나현은 가드·버팀·반격·노란 신호까지 뚫고, 솔은 맞지 않는다.
+// 오수진만 진 폭우연타와 같은 규칙 (노란 신호가 뜬 공격은 못 끊는다)
+function supRun(p){return TESTB&&p&&p.st==='atk'&&(p.mv==='c_storm'||p.mv==='c_gale')}
+{const h0=hitEnemy;hitEnemy=function(e,m,hb){const p=G.p;if(!(supRun(p)&&p.mv==='c_storm'))return h0(e,m,hb)
+ const arm=e.type.opus&&mbArmor(e,'c_storm'),op=e.open
+ if(!arm){if(e.st==='mp')mpStop(e);e.open=max(1,op||0);e.tok=false}
+ KFH_ON=1;KFH_ALL=!arm
+ try{h0(e,m,hb)}finally{KFH_ON=KFH_ALL=0;if(!arm)e.open=op}}}
+{const u0=hurtPlayer;hurtPlayer=function(...a){if(supRun(G.p))return;return u0(...a)}}
 // 키 설정: 키보드·패드 버튼을 바꿀 수 있다 (설정 화면). 게임 안은 늘 기본 키 이름(KeyZ 등)으로 돌아간다
 const KACTS=[['left','← 왼쪽','ArrowLeft',null],['right','→ 오른쪽','ArrowRight',null],['up','↑ 위','ArrowUp',null],['down','↓ 아래','ArrowDown',null],
  ['punch','펀치','KeyZ',2],['kick','킥','KeyX',3],['jump','점프','KeyC',0],['weave','위빙','KeyA',1],['spin','회오리 (Z+X)','',4],['list','콤보 목록','KeyL',8]]
@@ -4866,7 +4876,7 @@ kfBuild();{const rb=rebindData;rebindData=function(){rb();kfBuild()}}
 function kfCan(e){return !['dead','down','getup','enter','kc'].includes(e.st)&&!e.gone&&!e.dr&&!e.draw&&e.hp>0}
 // 노란 신호가 뜬 보스 공격: 끝날 때까지 붙잡지 못한다 (띄우기부터는 뚫는다)
 let KFH_ON=0,KFH_ALL=0
-function kfArm(e){return !(G.kf&&G.kf.up)&&mbArmor(e,'c_gale')}
+function kfArm(e){return !(G.kf&&G.kf.up)&&(!TESTB||e.type.opus)&&mbArmor(e,'c_gale')}  // 테스트판 (사용자 12-23): 필살기 중엔 솔 공격이 우선, 노란 신호 버팀은 오수진만
 {const f=mbArmor;mbArmor=function(e,k){return KFH_ALL?false:f(e,k)}}
 {const f=opDefend;opDefend=function(...a){return KFH_ON?false:f(...a)}}
 {const f=opPoise;opPoise=function(e,knock,dmg,key){return KFH_ON?(e.hp<=0?knock||'down':knock||null):f(e,knock,dmg,key)}}
