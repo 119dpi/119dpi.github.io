@@ -3043,7 +3043,7 @@ function tecDesc(lv){
 
 // 데모 표시 배지
 // 사용자 12-23: 본판 배지는 'DEMO ONLY' 대신 'BETA V1' (본판을 올릴 때마다 V2, V3…). 테스트판은 TEST 배지만. DEMO 값(콤보 단계 등)은 그대로
-const BETAV='BETA V5',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
+const BETAV='BETA V5.0.1',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
 function demoBadge(x,y){if(!DEMO||!BADGE)return;push();move(x,y);box(0,0,132,30,'#c2185bdd',6,'#ffd6ec',1.5);txt(BADGE,66,15,16,'#fff','center',.6);pop()}
 
 // ── 성장 화면 (DOM, 재도전·설정 팩과 같은 스타일). 사용자 사양: 공격력 · 민첩성 · 체력 · 콤보, 각 Lv1~5 (5칸) ──
@@ -5653,12 +5653,14 @@ void main(){
  c=mix(c,vec3(.055,.063,.157),uC.z);
  o=vec4(c,1.);}`],
 sprite: [HEAD + `
-uniform vec4 uD,uF;uniform vec3 uMa,uMb;uniform vec4 uG;uniform int uK;uniform float uPad;uniform vec2 uTS;out vec2 v;out vec2 sp;out float hh;
+uniform vec4 uD,uF;uniform vec3 uMa,uMb;uniform vec4 uG;uniform int uK;uniform float uPad;uniform vec2 uTS;uniform vec2 uGr;out vec2 v;out vec2 sp;out float hh;
 void main(){vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1);vec2 k=c+(c-.5)*2.*uPad/uD.zw;
  vec2 l=uD.xy+k*uD.zw;vec2 p=vec2(uMa.x*l.x+uMb.x*l.y+uMa.z,uMa.y*l.x+uMb.y*l.y+uMb.z);
  v=(uF.xy+k*uF.zw);hh=uG.x-p.y;
- if(uK==1)p.y=2.*uG.x-p.y;
- if(uK==2)p=vec2(p.x+hh*uG.y,uG.x+hh*uG.z);
+ // 두 발의 높이가 다른 그림은 땅을 수평선이 아니라 두 발을 잇는 선으로 본다 (그림자와 반사가 발마다 붙는다)
+ float gr=uG.x-abs(uMb.y)*(uGr.x+uGr.y*l.x);
+ if(uK==1){hh=gr-p.y;p.y=2.*gr-p.y;}
+ if(uK==2){hh=gr-p.y;p=vec2(p.x+hh*uG.y,gr+hh*uG.z);}
  sp=p;gl_Position=vec4(p.x/640.-1.,1.-p.y/360.,0.,1.);}`, LIGHTS + `
 in vec2 v;in vec2 sp;in float hh;out vec4 o;uniform sampler2D uT;uniform vec4 uF;uniform vec2 uTS;uniform int uK;uniform vec4 uA;uniform vec4 uFl;uniform vec3 uGl;uniform vec2 uSun;uniform vec3 uMa,uMb;uniform vec4 uG;uniform sampler2D uSm;uniform vec2 uSh;uniform float uAn;
 vec4 T(vec2 p){vec2 a=step(uF.xy,p)*step(p,uF.xy+uF.zw);return texture(uT,p/uTS)*a.x*a.y;}
@@ -5671,6 +5673,10 @@ vec3 anime(vec4 t){vec3 b=t.rgb/t.a,m=b;float w=1.;
 void main(){
  if(uK==2){float r=1.5+max(0.,hh)*.045;float a=0.;for(int i=0;i<8;i++){float t=float(i)*2.4;a+=T(v+vec2(cos(t),sin(t))*r*sqrt((float(i)+.5)/8.)).a;}
   o=vec4(vec3(.055,.043,.15),1.)*(a/8.)*uA.x*(1.-smoothstep(60.,330.,hh)*.75);return;}
+ if(uK==4){ // 발밑 접지 그림자: 바닥에 닿은 신발 밑창 바로 아래와 둘레만 짙게. 들린 발은 높이에 따라 옅어진다
+  float a=0.,w=0.,H=hh/max(.2,abs(uMb.y));
+  for(int j=0;j<5;j++){float dy=.6+float(j)*1.7;for(int i=-3;i<=3;i++){float dx=float(i)*2.6,k=exp(-dx*dx*.018-dy*dy*.03);a+=T(v+vec2(dx,-dy)).a*k*(1.-smoothstep(8.,17.,H+dy));w+=k;}}
+  o=vec4(vec3(.035,.025,.10),1.)*min(1.,a/w*1.5)*uA.x*(1.-smoothstep(12.,22.,H));return;}
  vec4 t=T(v);
  if(uK==1){t*=uA.x*(1.-smoothstep(40.,300.,hh));o=t;return;}
  if(uK==3){float a=0.;for(int i=0;i<16;i++){float k=float(i)*2.4,r=18.*sqrt((float(i)+.5)/16.);a+=T(v+vec2(cos(k),sin(k))*r).a;}
@@ -5863,7 +5869,7 @@ function grab(L, a) {
   const m = x.getTransform(); if (m.d < 0 && Math.abs(Math.hypot(m.c, m.d) / Math.hypot(m.a, m.b) - .47) < .03) return true   // 원본의 납작한 반사 그림은 GPU 반사로 대신한다
   const f = x.filter; let fl = 0, fc = [1, 1, 1]
   if (f && f !== 'none') { const b = /brightness\(([\d.]+)\)/.exec(f); if (b) { const k = +b[1]; if (k >= 5) { fl = 1; fc = [1, .95, .82] } else if (k > 1) fl = Math.min(.85, (k - 1) * .5) } }
-  list.push({ im: a[0], f: [a[1], a[2], a[3], a[4]], d: [a[5], a[6], a[7], a[8]], m: [m.a, m.b, m.c, m.d, m.e, m.f], a: x.globalAlpha, add: x.globalCompositeOperation === 'lighter' ? 1 : 0, fl, fc, glow: blur > 10 ? x.shadowColor : null, gy: actor.gy, ghost: x.globalCompositeOperation === 'lighter' || fl === 1 })
+  list.push({ im: a[0], f: [a[1], a[2], a[3], a[4]], d: [a[5], a[6], a[7], a[8]], m: [m.a, m.b, m.c, m.d, m.e, m.f], a: x.globalAlpha, add: x.globalCompositeOperation === 'lighter' ? 1 : 0, fl, fc, glow: blur > 10 ? x.shadowColor : null, gy: actor.gy, gr: actor.gr, ct: actor.ct, ghost: x.globalCompositeOperation === 'lighter' || fl === 1 })
   return true
 }
 
@@ -5882,7 +5888,8 @@ R.body = (c, x, z) => { R.pz(c, z); const k = er(z); if (k !== 1) { c.translate(
 R.mapBody = (x, y, z, ax = x) => { const k = er(z), q = R.map(nearX(ax, k) + (x - ax) * k, GY + z + (y - GY - z) * k, z); q[2] *= k; return q }
 // 2D 문맥에 깊이 z 의 원근을 건다. 같은 깊이 안에서는 (VX,VY) 중심의 균일 확대라서 기존 그리기 코드가 그대로 맞는다
 R.pz = (c, z) => { const s = sc(z), vx = 640 + view.ox, vy = VY0 + view.oy; c.translate(vx, vy); c.scale(s, s); c.translate(-vx, -vy) }
-R.actor = (c, z) => { const m = c.getTransform(); actor = { gy: m.d * (GY + z) + m.f } }
+// gr: 두 발을 잇는 땅 기울기 [높이, 기울기], ct: 접지 그림자 세기 (0 = 공중)
+R.actor = (c, z, gr = null, ct = 0) => { const m = c.getTransform(); actor = { gy: m.d * (GY + z) + m.f, gr, ct } }
 R.map = (x, y, z) => { const s = sc(z), vx = 640 + view.ox, vy = VY0 + view.oy, S = view.s; return [(vx + (x - vx) * s) * S[0] + S[1], (vy + (y - vy) * s) * S[0] + S[2], s * S[0]] }
 
 let T0 = performance.now(), last = 0, time = 0, lights = [], hitK = 0
@@ -5973,11 +5980,11 @@ function drawDecals(S, sun) {
 function sprites(kind, sun) {
   const u = use('sprite'); gl.bindVertexArray(noVA); gl.uniform1i(u.uT, 0); gl.uniform1i(u.uK, kind); gl.uniform2f(u.uSun, sun[0], sun[1]); if (kind === 0) setLights(u); gl.uniform1i(u.uSm, 1); gl.uniform1f(u.uAn, kind === 0 ? R.anime ? .3 : 0 : 0)
   for (const s of list) {
-    if (kind === 3 ? !s.glow : (kind === 1 || kind === 2) && s.ghost) continue
+    if (kind === 3 ? !s.glow : (kind === 1 || kind === 2 || kind === 4) && s.ghost || kind === 4 && !(s.ct > 0)) continue
     const t = sheet(s.im); bind(t); gl.uniform4fv(u.uD, s.d); gl.uniform4fv(u.uF, s.f); gl.uniform2f(u.uTS, t.w, t.h); const m = s.m
-    gl.uniform3f(u.uMa, m[0], m[1], m[4]); gl.uniform3f(u.uMb, m[2], m[3], m[5]); gl.uniform1f(u.uPad, kind === 3 ? 20 : kind === 2 ? 8 : 0)
+    gl.uniform3f(u.uMa, m[0], m[1], m[4]); gl.uniform3f(u.uMb, m[2], m[3], m[5]); gl.uniform1f(u.uPad, kind === 3 ? 20 : kind === 2 ? 8 : kind === 4 ? 11 : 0); gl.uniform2f(u.uGr, s.gr ? s.gr[0] : 0, s.gr ? s.gr[1] : 0)
     const fx = m[4], k = Math.max(-.62, Math.min(.62, (fx - sun[0]) / 1150)); gl.uniform4f(u.uG, s.gy, k, .36, 0)
-    gl.uniform4f(u.uA, kind === 2 ? .50 * s.a : kind === 1 ? .85 * s.a : s.a, s.add, s.sh ? 1 : 0, R.flat ? 1 : R.tru)
+    gl.uniform4f(u.uA, kind === 4 ? .78 * s.ct * s.a : kind === 2 ? .50 * s.a : kind === 1 ? .85 * s.a : s.a, s.add, s.sh ? 1 : 0, R.flat ? 1 : R.tru)
     if (kind === 0 && s.sh) { bind(s.sh.t, 1); gl.uniform2f(u.uSh, s.sh.w, s.sh.h); gl.activeTexture(gl.TEXTURE0) }
     if (kind === 0) gl.uniform4f(u.uFl, s.fc[0], s.fc[1], s.fc[2], s.fl)
     if (kind === 3) { const h = /^#(\w\w)(\w\w)(\w\w)/.exec(s.glow); gl.uniform3f(u.uGl, h ? parseInt(h[1], 16) / 255 : 1, h ? parseInt(h[2], 16) / 255 : .8, h ? parseInt(h[3], 16) / 255 : .5) }
@@ -6053,7 +6060,7 @@ R.world = S => { // S: {cam,bgx,prac,dim,night,city,flash}
   { const u = use('floor'), s = view.s; gl.uniform3f(u.uV, 640 + view.ox, VY0 + view.oy, view.kap); gl.uniform3f(u.uS, s[0], s[1], s[2]); bind(RT.refl.t); gl.uniform1i(u.uT, 0); gl.uniform4f(u.uC, (S.cam + S.bgx) % 191000, time, S.dim, 0); gl.uniform2f(u.uSun, sun[0], sun[1]); gl.uniform2f(u.uR, RT.main.w, RT.main.h); gl.uniform1f(u.uWet, 1); setLights(u); gl.bindVertexArray(floorVA); gl.drawArrays(gl.TRIANGLES, 0, 6); R.stats.draws++ }
   // 바닥에 깔린 것 → 바닥 위 구조물 순서로 (난간·실외기·벤치 밑단이 가려지지 않게)
   drawDecals(S, sun); buildWorld(S); drawCards(S, sun, 1)
-  sprites(2, sun); overlay(U, .25)
+  sprites(2, sun); overlay(U, .25); if (R.contact !== 0) sprites(4, sun)
   weather('petal', 16, .5, .95, .9, view.b, camS)
   sprites(3, sun); sprites(0, sun)
   overlay(F, 1)
@@ -6122,7 +6129,10 @@ kcCam = function () { const v = kcCam0(); if (!drawing || !can() || v.z <= 1.000
 // at: 바닥 원근 그대로 (공격 범위 표시처럼 바닥에 그리는 것). near: x 에 선 캐릭터에 딸린 것. body: 캐릭터 그림
 const at = (z, fn) => { const c = ctx; c.save(); R.pz(c, z); try { fn() } finally { c.restore() } }
 const near = (x, z, fn) => { const c = ctx; c.save(); R.body(c, x - G.cam, z); try { fn() } finally { c.restore() } }
-const body = (x, z, fn) => near(x, z, () => { R.actor(ctx, z); fn() })
+const body = (x, z, fn, e) => near(x, z, () => { R.actor(ctx, z, e && ground(e), e ? clamp(1 - (e.y || 0) / 16, 0, 1) : 0); fn() })
+// 칸마다 두 발의 높이가 다르면 [앞발·뒷발을 잇는 선의 높이, 기울기]. 선 그림의 앞발은 뒷발보다 6px 위에 그려져 있어, 그림자가 뒷발 높이에만 붙으면 앞발이 떠 보인다
+const LINE = {"sol":{"e0":[3.0,0.115],"e15":[3.0,0.115],"j0":[2.6,0.115],"j1":[1.4,0.075],"j2":[0.9,0.075],"j13":[2.1,0.033],"j14":[1.2,0.043],"j15":[2.6,0.115],"h0":[2.5,0.117],"h1":[1.2,0.061],"h2":[2.1,0.062],"h3":[3.1,0.062],"h6":[0.9,0.056],"h7":[2.5,0.117],"h8":[2.5,0.117],"h12":[2.0,0.062],"h13":[2.0,0.061],"h14":[1.6,0.059],"h15":[2.5,0.117],"r1":[0.2,0.025],"r3":[1.1,0.031],"r11":[3.3,0.115],"g0":[2.6,0.115],"Q0":[5.4,0.097],"Q18":[0.0,0.045],"Q28":[0.6,0.034],"Q29":[2.0,0.073],"Q45":[1.1,0.102],"Q46":[1.8,0.052],"Q47":[2.0,0.073],"Q48":[2.7,0.097],"Q49":[5.4,0.097],"P0":[2.6,0.115],"P1":[1.5,0.075],"P2":[1.0,0.075],"K8":[1.0,0.041],"W7":[2.3,0.035],"H0":[2.6,0.115],"H1":[2.5,0.071],"H2":[3.1,0.08],"H3":[2.3,0.074],"H5":[2.0,0.042],"H12":[1.9,0.04],"H13":[2.5,0.054],"H14":[2.7,0.067],"H15":[2.6,0.115],"X0":[2.6,0.115],"X1":[-0.9,0.107],"X11":[2.6,0.115],"M0":[2.6,0.115],"M1":[0.6,0.055],"M10":[0.4,0.045],"M11":[2.6,0.115],"S0":[2.6,0.115],"S10":[1.0,0.034],"S11":[2.6,0.115],"A0":[2.6,0.115],"A1":[0.2,0.079],"A11":[2.6,0.115],"F11":[3.8,-0.11],"F12":[0.5,0.102],"F13":[1.3,0.051],"F14":[2.0,0.071],"F15":[2.6,0.115],"z0":[2.6,0.115],"z8":[2.6,0.115],"z11":[0.2,0.043],"z21":[1.5,0.028],"z24":[0.5,0.116],"z26":[2.6,0.115],"z34":[-0.3,0.064],"z35":[2.2,-0.113],"z37":[5.3,-0.048],"z47":[1.0,0.041],"z52":[7.5,-0.11],"z67":[0.5,0.102],"z68":[2.6,0.115],"z69":[0.8,0.043],"z78":[1.4,0.037],"z80":[0.8,0.033],"z93":[2.0,0.071],"z94":[1.7,0.031],"z122":[2.6,0.115],"z125":[0.2,0.043],"u40":[1.4,-0.059],"I2":[2.3,0.117],"I3":[2.3,0.117],"I4":[2.3,0.117],"I5":[2.3,0.117],"I6":[2.3,0.117],"I7":[2.3,0.117],"I8":[3.0,0.117],"I9":[3.0,0.115],"I10":[3.0,0.115],"I11":[3.0,0.115],"I12":[3.0,0.115],"I13":[3.0,0.115],"I14":[3.0,0.115],"I15":[3.0,0.115],"I16":[3.0,0.117],"I17":[3.0,0.117],"I18":[3.0,0.117],"I19":[3.0,0.117],"I20":[3.0,0.117],"I21":[3.0,0.117],"I22":[3.0,0.117],"I23":[3.0,0.117],"I24":[3.0,0.115],"I25":[3.0,0.115],"I26":[2.3,0.115],"I27":[2.3,0.115],"I28":[2.3,0.115],"I29":[2.3,0.115],"I30":[2.3,0.115],"I31":[2.3,0.115],"I32":[2.3,0.115],"I33":[2.3,0.115],"I0":[2.6,0.115],"I1":[2.6,0.117],"I34":[2.6,0.115],"I35":[2.6,0.115],"Nb0":[3.1,0.043],"Nw0":[4.5,0.055],"Nw1":[5.0,0.055],"Nw2":[4.3,0.056],"Nk0":[5.0,0.095],"Nd3":[-1.1,0.037],"Nd7":[3.9,0.033],"V0":[2.8,0.115],"V1":[3.0,0.067],"V22":[2.6,0.038],"V23":[2.8,0.115]},"son":{"N1":[1.1,-0.085],"x6":[6.4,0.128],"x12":[0.7,0.037],"x14":[2.4,0.049]},"luna":{"N8":[3.3,0.035],"L13":[-3.5,-0.13],"x8":[2.5,0.067],"x14":[2.3,0.043]},"heavy":{"x10":[1.0,0.035],"x11":[1.5,0.035]},"fox":{"x2":[2.0,0.075],"x6":[3.5,-0.07],"x8":[1.7,0.055],"x12":[2.4,0.027],"x13":[2.1,-0.049]},"gyaru":{"x2":[2.7,0.049],"x11":[1.2,-0.033],"x12":[-0.2,0.055],"x13":[6.4,-0.047],"x14":[2.6,0.076]},"street":{"x3":[1.1,0.071],"x8":[0.4,0.081]},"track":{"x8":[-0.2,0.027]},"kendo":{"x12":[0.3,-0.039]},"riot":{"x5":[3.5,-0.05],"x6":[3.5,-0.05]},"judo":{"x4":[1.4,-0.042],"x13":[2.3,-0.059],"x14":[2.3,-0.059],"x15":[2.3,-0.059]}}
+const ground = e => { if (e.y > 1 || ['fall', 'down', 'dead'].includes(e.st)) return null; const me = e === G.p, L = LINE[me ? 'sol' : e.meta]; return L && L[me ? playerFrame(e) : enemyFrame(e)] || null }
 function lights() {
   const p = G.p, c = G.cam
   for (const f of G.fx) {
@@ -6173,7 +6183,7 @@ function stage() {
     // 캐릭터: 그림은 GPU 스프라이트로, 효과는 F 층으로
     ctx = F
     for (const f of G.fx) if (f.k === 'trail') body(f.x, f.z, () => { ctx.globalCompositeOperation = 'lighter'; drawSprite(f.sheet, f.meta, f.frame, f.x, f.z, f.y, f.face, { alpha: .3 * f.t / .2 }) })
-    for (const e of list) body(e.x, e.z, () => e === p ? solo(p) : foe(e))
+    for (const e of list) body(e.x, e.z, () => e === p ? solo(p) : foe(e), e)
     if (p.hp > 0) near(p.x, p.z, () => spFoot(p))
     if (G.kc) body(G.kc.ax, G.kc.az, kcDraw)
     near(p.x, p.z, drawArc)
@@ -6193,7 +6203,7 @@ const plant = (who, fr) => PLANT[who] && PLANT[who][fr] || 0
 // 발밑 접지 그림자: 원본의 또렷한 타원 대신 가장자리가 번지는 그림자
 function foot(e) {
   const h = clamp(1 - e.y / 300, .35, 1); ctx.translate(e.x - G.cam, GY + e.z); ctx.scale(60 * h, 13 * h)
-  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(12,8,30,${.62 * h})`); g.addColorStop(.55, `rgba(14,10,36,${.36 * h})`); g.addColorStop(1, 'rgba(14,10,36,0)'); ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2)
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(12,8,30,${.44 * h})`); g.addColorStop(.55, `rgba(14,10,36,${.26 * h})`); g.addColorStop(1, 'rgba(14,10,36,0)'); ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2)
 }
 function solo(p) {
   const fr = playerFrame(p), opt = {}
