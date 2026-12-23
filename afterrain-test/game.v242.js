@@ -5098,6 +5098,8 @@ function kfDebris(){const q=G.quake;if(!q)return;const d=G.tick-q.t;if(d>58||d<0
 // 지금: 공격 중 버튼을 누른 순간 커맨드를 확정하고, 앞 기술이 맞아 연결이 열릴 때까지 순서대로 최대 2개 기억한다
 // hold: 연결을 기다리는 상한, late: 앞 기술이 끝난 뒤(헛침) 단독으로 내보내는 상한 — 너무 늦게 튀어나오지 않게
 const INBUF={hold:40,late:32,max:2,order:3,dodge:8,foe:45,zx:2,zxMash:1}
+// 위빙: reach = 돌아서며 누른 위빙에 봐주는 거리(px, 위빙이 파고드는 만큼), turn = 방향키를 누른 지 이 틱 안이면 '막 돌아선 것'
+const WV={reach:130,turn:9}
 if(TESTB){
  const Q=[],SNAP={}
  const cmdFor0=cmdFor,gameKey0=gameKey,cmdCancel0=cmdCancel,ground0=groundActions,upd0=updPlayer
@@ -5109,13 +5111,31 @@ if(TESTB){
   while(Q.length&&(G.tick<Q[0].t||G.tick-Q[0].t>(Q[0].no?TUNE.buffer:INBUF.hold)))Q.shift()}
  // 기술이 나갈 때 입력 기록을 비우는데, 그 뒤에 이미 넣기 시작한 방향키(다음 커맨드·회피)는 남긴다
  const fire=(q,link)=>{const h=(G.dh||[]).filter(e=>e.t>=q.t),t=tapInfo,d=dodgeReq;G.cmdFace=q.f;G.supNow=q.s;const r=cStart(q.k,link);if(!r)G.supNow=0;G.dh=h;tapInfo=t;dodgeReq=d;return r}
- // 위빙 키 + ↑/↓ 는 옆 피하기인데, 그 때문에 ↑↓를 누른 채로는 낙법이 전혀 안 나가고 대각선으로 돌아서며 누른 위빙이 옆 피하기로 샜다 (사용자: 소지현전)
- // 맞거나 날아가는 중이면 낙법, 노란 신호가 떴거나 ←→도 누른 대각선이면 위빙이 먼저. ↑↓만 누르고 있으면 그대로 옆 피하기
- const key1=code=>{
-  if(code==='KeyA'&&G.p&&(keys.ArrowUp||keys.ArrowDown)&&(['hurt','fall','down'].includes(G.p.st)||cmdLv('bob')&&(keys.ArrowLeft||keys.ArrowRight||weaveTarget()))){
-   const u=keys.ArrowUp,d=keys.ArrowDown;delete keys.ArrowUp;delete keys.ArrowDown
-   try{gameKey0(code)}finally{if(u)keys.ArrowUp=u;if(d)keys.ArrowDown=d}
-  }else gameKey0(code)}
+ // 위빙 키는 방향키와 상관없이 언제나 위빙 (사용자: "위빙 잘 안들어가는게 계속 걸리네"). 예전엔 ↑/↓ 를 누르고 있으면 옆 피하기로 샜다. 옆 피하기는 ↑↑/↓↓
+ // 맞거나 날아가는 중이면 낙법. 위빙이 열리기 전(Lv4 미만)에는 예전 그대로
+ const hide=(ks,f)=>{const h=ks.filter(k=>keys[k]);h.forEach(k=>delete keys[k]);try{return f()}finally{h.forEach(k=>keys[k]=true)}}
+ const key1=code=>{const p=G.p
+  if(p&&code==='KeyA'&&(['hurt','fall','down'].includes(p.st)||cmdLv('bob')))hide(['ArrowUp','ArrowDown'],()=>gameKey0(code))
+  else if(p&&(code==='ArrowUp'||code==='ArrowDown')&&cmdLv('bob'))hide(['KeyA'],()=>gameKey0(code))
+  else gameKey0(code)}
+ // 도망가다 돌아서며 위빙 (사용자: "뒤돌아 걸어 도망가다가 티이밍 맞춰 뒤돌아서 위빙쓰면 씹힘")
+ // 물러난 만큼 적의 사거리를 살짝 벗어나 신호가 꺼지고, 그 순간 누른 위빙은 받아치기가 안 됐다
+ // → 이번 공격에서 노란 신호를 봤거나, 등지고 있다가(또는 막 돌아서며) 사거리를 WV.reach 안쪽으로 벗어난 것이면 받아치기로 친다
+ // 때를 맞춰야 하는 시간(cWin)은 그대로다
+ const litNow=e=>{if(e.evaded||e.silent)return false
+  if(e.st==='mp'){const r=e.mp&&Midboss.zone(e.mp),l=r?r.t-e.mp.t:0;return l>0&&l<=cWin(e)}
+  return e.st==='atk'&&e.ph==='wind'&&e.phLen-e.pt<=cWin(e)}
+ const closer=(e,f)=>{const p=G.p,x=p.x,d=e.x-x;p.x+=sign(d)*min(abs(d),WV.reach);try{return f()}finally{p.x=x}}
+ const turning=e=>{const p=G.p,s=sign(e.x-p.x);return p.face!==s||G.tick-(dirT[s>0?'ArrowRight':'ArrowLeft']??-99)<=WV.turn}
+ const wt0=weaveTarget,wd0=weaveDir
+ weaveTarget=function(){const p=G.p
+  return wt0()||G.ents.filter(e=>litNow(e)&&abs(e.x-p.x)<300&&abs(e.z-p.z)<TUNE.zr+30&&(e.litA===e.t0||turning(e)&&closer(e,()=>inWindow(e))))
+   .sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x))[0]||null}
+ // ←→ 를 겹쳐 누르고 있으면 나중에 누른 쪽 (이전 방향키를 아직 안 뗀 채 돌아선 것)
+ weaveDir=function(p){const l=keys.ArrowLeft,r=keys.ArrowRight
+  // 받아치기가 안 된 채 휘두르기 직전인 적에게 파고들면 무적이 켜지기 전에 맞는다 → 그때는 돌아보기만 하고 제자리에서 피한다
+  const f=()=>{wd0(p);if(p.bobV>0&&G.ents.some(e=>litNow(e)&&abs(e.x-p.x)<420&&abs(e.z-p.z)<TUNE.zr+30&&sign(e.x-p.x)===p.face))p.bobV=0}
+  if(l&&r)hide([(dirT.ArrowLeft??-1)>(dirT.ArrowRight??-1)?'ArrowRight':'ArrowLeft'],f);else f()}
  // ↓ Z ↓ : 펀치가 두 번째 ↓ 보다 살짝(3틱까지) 빨랐던 보디 연타 (사용자: ↓↓ 펀치가 안 나간다). ↓를 두 번 누르지 않은 Z 는 절대 바뀌지 않는다
  let zT=-99,ar=[]  // ar: 최근 방향키 두 개 (기본 잽으로 이어질 때 게임 쪽 기록이 비워져서 따로 둔다)
  const lateDown=()=>{const p=G.p,[c,a]=ar;if(!p||p.st!=='atk'||G.tick-zT>INBUF.order)return
@@ -5171,12 +5191,16 @@ if(TESTB){
   clean()
   // 기억해 둔 기술이 있을 때 →→ 는 다음 커맨드의 앞부분일 수 있어 8틱 기다린다. ←← 처럼 빠지는 입력은 언제나 바로 회피가 우선
   const d=dodgeReq;if(Q.length&&d&&!d.side&&G.p.st==='atk'){if(d.x&&d.x===cmdRef(G.p.face)&&G.tick-d.t<INBUF.dodge){dodgeReq=null;upd0();if(!dodgeReq&&Q.length)dodgeReq=d;return}Q.length=0}
+  // 달리기·급정지 중에도 위빙이 바로 나간다 (예전엔 신호가 떠 있을 때만 받고 나머지는 버렸다)
+  {const p=G.p;if(['run','brake'].includes(p.st)&&p.y<=0&&peek('KeyA')&&cmdLv('bob')&&p.sp>=weaveCost(p))setSt(p,'idle')}
   upd0()
  }
  // 콤보 중 커맨드의 앞(→)은 방금 때린 적 쪽. 등 뒤의 다른 적이 더 가까우면 ↓→ 가 ↓← 로 읽혀 다른 기술이 나갔다
  // 때린 지 0.75초가 지나거나 그 적이 없어지면 예전처럼 가장 가까운 적 기준
  const ref0=cmdRef,tick0=tick;let foe=null,foeT=-999
- tick=function(){tick0();const p=G.p;if(p&&p.st==='atk'&&p.hitAny&&p.hitList)for(const e of p.hitList)if((e.x-p.x)*p.face>0){foe=e;foeT=G.tick}}
+ tick=function(){tick0();const p=G.p
+  if(p)for(const e of G.ents)if(inWindow(e))e.litA=e.t0
+  if(p&&p.st==='atk'&&p.hitAny&&p.hitList)for(const e of p.hitList)if((e.x-p.x)*p.face>0){foe=e;foeT=G.tick}}
  cmdRef=function(d){const p=G.p;if(foe&&G.tick>=foeT&&G.tick-foeT<=INBUF.foe&&foe.hp>0&&G.ents.includes(foe)&&abs(foe.x-p.x)<380)return sign(foe.x-p.x)||p.face;return ref0(d)}
 }
 // ── 연습 모드 새 화면 (테스트판, 사용자 2026-12-23: 콤보 리스트에 맞춰 연습해보기도 리뉴얼, 화면 글은 늘리지 말 것) ──
