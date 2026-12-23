@@ -2334,7 +2334,7 @@ function h2glass(c,x,y,hpW,h,sh,seed){const o=5,Y0=y-o,Y1=y+h+o,w=hpW;if(sh<=0)r
  const edge=new Path2D(),brk=new Path2D();edge.moveTo(x+1.25,Y0);edge.lineTo(x+1.25+w,Y0);brk.moveTo(x+1.25+w,Y0)
  for(let i=1;i<=n;i++){const yy=Y0+(Y1-Y0)*i/n,xx=x+1.25+w-sl*i/n-(i<n?(i%2?R()*14+4:R()*4):0);edge.lineTo(xx,yy);brk.lineTo(xx,yy)}
  edge.lineTo(x+1.25-sl,Y1);edge.closePath()
- c.save();c.fillStyle='rgba(78,168,238,'+(.5+.12*sh).toFixed(3)+')';c.fill(edge);c.strokeStyle='#244e74';c.lineWidth=2.6  /* 사용자 12-23: 너무 투명해 잘 안 보인다 → 진한 푸른 유리, 끝 경계는 어두운 남색 선 */;c.lineJoin='miter';c.stroke(brk)
+ c.save();c.fillStyle='rgba(200,230,255,'+(.14+.12*sh).toFixed(3)+')';c.fill(edge);c.strokeStyle='rgba(244,251,255,.75)';c.lineWidth=2.4  /* 사용자 12-23: 진한 푸른 유리(v241)는 아니다 → 예전처럼 투명하게, 푸른 끼만 살짝 */;c.lineJoin='miter';c.stroke(brk)
  const sw=(G.tick%200)/70;if(sw<=1){const bx=x-60+(w+120)*sw;c.save();c.clip(edge);c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.moveTo(bx,Y0);c.lineTo(bx+26,Y0);c.lineTo(bx-4,Y1);c.lineTo(bx-30,Y1);c.fill()
   c.fillStyle='rgba(255,255,255,.4)';c.beginPath();c.moveTo(bx+36,Y0);c.lineTo(bx+43,Y0);c.lineTo(bx+13,Y1);c.lineTo(bx+6,Y1);c.fill();c.restore()}
  const k=Math.round((1-sh)*26*Math.max(sh,.3)),R2=h2rng(seed*31+7);c.strokeStyle='rgba(238,250,255,.95)';c.lineWidth=1.3;c.lineJoin='bevel'
