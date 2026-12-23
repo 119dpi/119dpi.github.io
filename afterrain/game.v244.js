@@ -2334,7 +2334,7 @@ function h2glass(c,x,y,hpW,h,sh,seed){const o=5,Y0=y-o,Y1=y+h+o,w=hpW;if(sh<=0)r
  const edge=new Path2D(),brk=new Path2D();edge.moveTo(x+1.25,Y0);edge.lineTo(x+1.25+w,Y0);brk.moveTo(x+1.25+w,Y0)
  for(let i=1;i<=n;i++){const yy=Y0+(Y1-Y0)*i/n,xx=x+1.25+w-sl*i/n-(i<n?(i%2?R()*14+4:R()*4):0);edge.lineTo(xx,yy);brk.lineTo(xx,yy)}
  edge.lineTo(x+1.25-sl,Y1);edge.closePath()
- c.save();c.fillStyle='rgba(212,236,255,'+(.12+.12*sh).toFixed(3)+')';c.fill(edge);c.strokeStyle='rgba(244,251,255,.75)';c.lineWidth=2.4;c.lineJoin='miter';c.stroke(brk)
+ c.save();c.fillStyle='rgba(200,230,255,'+(.14+.12*sh).toFixed(3)+')';c.fill(edge);c.strokeStyle='rgba(244,251,255,.75)';c.lineWidth=2.4  /* 사용자 12-23: 진한 푸른 유리(v241)는 아니다 → 예전처럼 투명하게, 푸른 끼만 살짝 */;c.lineJoin='miter';c.stroke(brk)
  const sw=(G.tick%200)/70;if(sw<=1){const bx=x-60+(w+120)*sw;c.save();c.clip(edge);c.fillStyle='rgba(255,255,255,.5)';c.beginPath();c.moveTo(bx,Y0);c.lineTo(bx+26,Y0);c.lineTo(bx-4,Y1);c.lineTo(bx-30,Y1);c.fill()
   c.fillStyle='rgba(255,255,255,.4)';c.beginPath();c.moveTo(bx+36,Y0);c.lineTo(bx+43,Y0);c.lineTo(bx+13,Y1);c.lineTo(bx+6,Y1);c.fill();c.restore()}
  const k=Math.round((1-sh)*26*Math.max(sh,.3)),R2=h2rng(seed*31+7);c.strokeStyle='rgba(238,250,255,.95)';c.lineWidth=1.3;c.lineJoin='bevel'
@@ -3038,7 +3038,7 @@ function tecDesc(lv){
 
 // 데모 표시 배지
 // 사용자 12-23: 본판 배지는 'DEMO ONLY' 대신 'BETA V1' (본판을 올릴 때마다 V2, V3…). 테스트판은 TEST 배지만. DEMO 값(콤보 단계 등)은 그대로
-const BETAV='BETA V2',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
+const BETAV='BETA V3',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
 function demoBadge(x,y){if(!DEMO||!BADGE)return;push();move(x,y);box(0,0,132,30,'#c2185bdd',6,'#ffd6ec',1.5);txt(BADGE,66,15,16,'#fff','center',.6);pop()}
 
 // ── 성장 화면 (DOM, 재도전·설정 팩과 같은 스타일). 사용자 사양: 공격력 · 민첩성 · 체력 · 콤보, 각 Lv1~5 (5칸) ──
@@ -4594,6 +4594,7 @@ const heatCol=(h,a=1)=>'rgba('+heatRGB(h).join(',')+','+a+')'
 // 테스트판 (사용자 12-23): 화면 아래 끝에서 끝까지 긴 바 한 줄. 불꽃 없이 바 자체가 달궈진 쇳덩이 — 차오를수록 달아오르고,
 // 가득 차면 밝게 숨 쉬듯 이글거리며 살짝 떨림 → Shift로 펑 → 켜진 동안 줄어들며 다시 식는다. 좌우 화면 가장자리에만 불씨. 숫자·글씨 없음
 function willBar(c,p){const B=WBAR,t=G.tick,on=!!p.will,f=on?clamp(1-p.will.t/p.will.T,0,1):clamp((p.awk||0)/100,0,1),full=f>=1&&!on
+ if(full&&G.willFullT==null)G.willFullT=t;if(!full)G.willFullT=null
  const jx=full?sin(t*1.7)*.8:0,jy=full?cos(t*2.3)*.8:0,x=B.x+jx,y=B.y+jy,r=B.h/2
  const pill=(xx,w)=>{c.beginPath();c.roundRect(xx,y,max(w,0),B.h,r)}
  const br=full?.5+.5*sin(t*.07):0,heat=full?.88+.12*br:on?.3+.62*f:.08+.72*f
@@ -4613,7 +4614,14 @@ function willBar(c,p){const B=WBAR,t=G.tick,on=!!p.will,f=on?clamp(1-p.will.t/p.
   c.fillStyle=g;c.fillRect(0,y-40*(1-u)-6,W,B.h+80*(1-u)+12)
   for(let i=0;i<40;i++){const a=frand(i*13.1)*PI,v=(6+frand(i*7.7)*14)*b,gx=cx+cos(a)*v*1.6,gy=y-sin(a)*v*.55+.18*b*b;c.fillStyle='rgba(255,'+(150+frand(i)*90|0)+',90,.9)';c.fillRect(gx,gy,3,3)}
   if(b<6){c.fillStyle='rgba(255,240,220,'+(.3*(1-b/6)).toFixed(3)+')';c.fillRect(0,0,W,720)}c.restore()}
+ if(full)willHint(c,t,B)
  if(on)willEdge(c,t)}
+// 사용자 12-23: 게이지가 꽉 차면 오른쪽 아래쯤 작은 말풍선 'SHIFT !'가 둥실둥실 (패드면 RT). 단색 + 어두운 외곽선, 번지는 빛 없음
+function willHint(c,t,B){const pad=navigator.getGamepads&&[...navigator.getGamepads()].some(g=>g&&g.connected),s=(pad?'RT':'SHIFT')+' !'
+ const a=min(1,(t-(G.willFullT??t))/12),bw=pad?62:88,bh=28,x=B.x+B.w-bw-26,y=B.y-bh-16+sin(t*.08)*4
+ c.save();c.globalAlpha=a;c.lineJoin='round';c.beginPath();c.roundRect(x,y,bw,bh,9);c.moveTo(x+bw-30,y+bh);c.lineTo(x+bw-22,y+bh+9);c.lineTo(x+bw-16,y+bh)
+ c.fillStyle='#f4e9dc';c.strokeStyle='#2a2140';c.lineWidth=2.5;c.stroke();c.fill()
+ c.font='15px '+H2.F;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#2a2140';c.fillText(s,x+bw/2,y+bh/2+1);c.restore()}
 // 켜진 동안 (사용자 12-23): 하단 게이지와 왼쪽 위 솔 프로필(얼굴+체력·기력바 한 덩어리)의 외곽선에서 노랑 · 주황 · 빨강 세 겹 띠가
 // 윤곽 모양 그대로 바깥으로 퍼지며 옅어지고 끊김 없이 되풀이. 두 곳 박자는 같다. 윤곽 안쪽은 지워서 얼굴·바·숫자는 가리지 않는다
 const WRIP={P:54,cols:[[255,214,90],[255,128,36],[226,44,26]]},WRC=document.createElement('canvas'),WRX=WRC.getContext('2d')
@@ -5089,7 +5097,9 @@ function kfDebris(){const q=G.quake;if(!q)return;const d=G.tick-q.t;if(d>58||d<0
 // 예전: 버튼을 0.27초(16틱)만 기억하고 커맨드는 나가는 순간에 다시 읽었다 → 앞 기술이 맞기 전에 지워지거나, 다음 기술 방향키가 섞여 다른 기술이 나갔다
 // 지금: 공격 중 버튼을 누른 순간 커맨드를 확정하고, 앞 기술이 맞아 연결이 열릴 때까지 순서대로 최대 2개 기억한다
 // hold: 연결을 기다리는 상한, late: 앞 기술이 끝난 뒤(헛침) 단독으로 내보내는 상한 — 너무 늦게 튀어나오지 않게
-const INBUF={hold:40,late:32,max:2,order:3,dodge:8,foe:45}
+const INBUF={hold:40,late:32,max:2,order:3,dodge:8,foe:45,zx:2,zxMash:1}
+// 위빙: reach = 돌아서며 누른 위빙에 봐주는 거리(px, 위빙이 파고드는 만큼), turn = 방향키를 누른 지 이 틱 안이면 '막 돌아선 것'
+const WV={reach:130,turn:9}
 if(TESTB){
  const Q=[],SNAP={}
  const cmdFor0=cmdFor,gameKey0=gameKey,cmdCancel0=cmdCancel,ground0=groundActions,upd0=updPlayer
@@ -5101,15 +5111,55 @@ if(TESTB){
   while(Q.length&&(G.tick<Q[0].t||G.tick-Q[0].t>(Q[0].no?TUNE.buffer:INBUF.hold)))Q.shift()}
  // 기술이 나갈 때 입력 기록을 비우는데, 그 뒤에 이미 넣기 시작한 방향키(다음 커맨드·회피)는 남긴다
  const fire=(q,link)=>{const h=(G.dh||[]).filter(e=>e.t>=q.t),t=tapInfo,d=dodgeReq;G.cmdFace=q.f;G.supNow=q.s;const r=cStart(q.k,link);if(!r)G.supNow=0;G.dh=h;tapInfo=t;dodgeReq=d;return r}
- // 위빙 키 + ↑/↓ 는 옆 피하기인데, 그 때문에 ↑↓를 누른 채로는 낙법이 전혀 안 나가고 대각선으로 돌아서며 누른 위빙이 옆 피하기로 샜다 (사용자: 소지현전)
- // 맞거나 날아가는 중이면 낙법, 노란 신호가 떴거나 ←→도 누른 대각선이면 위빙이 먼저. ↑↓만 누르고 있으면 그대로 옆 피하기
- const key1=code=>{
-  if(code==='KeyA'&&G.p&&(keys.ArrowUp||keys.ArrowDown)&&(['hurt','fall','down'].includes(G.p.st)||cmdLv('bob')&&(keys.ArrowLeft||keys.ArrowRight||weaveTarget()))){
-   const u=keys.ArrowUp,d=keys.ArrowDown;delete keys.ArrowUp;delete keys.ArrowDown
-   try{gameKey0(code)}finally{if(u)keys.ArrowUp=u;if(d)keys.ArrowDown=d}
-  }else gameKey0(code)}
+ // 위빙 키는 방향키와 상관없이 언제나 위빙 (사용자: "위빙 잘 안들어가는게 계속 걸리네"). 예전엔 ↑/↓ 를 누르고 있으면 옆 피하기로 샜다. 옆 피하기는 ↑↑/↓↓
+ // 맞거나 날아가는 중이면 낙법. 위빙이 열리기 전(Lv4 미만)에는 예전 그대로
+ const hide=(ks,f)=>{const h=ks.filter(k=>keys[k]);h.forEach(k=>delete keys[k]);try{return f()}finally{h.forEach(k=>keys[k]=true)}}
+ const key1=code=>{const p=G.p
+  if(p&&code==='KeyA'&&(['hurt','fall','down'].includes(p.st)||cmdLv('bob')))hide(['ArrowUp','ArrowDown'],()=>gameKey0(code))
+  else if(p&&(code==='ArrowUp'||code==='ArrowDown')&&cmdLv('bob'))hide(['KeyA'],()=>gameKey0(code))
+  else gameKey0(code)}
+ // 도망가다 돌아서며 위빙 (사용자: "뒤돌아 걸어 도망가다가 티이밍 맞춰 뒤돌아서 위빙쓰면 씹힘")
+ // 물러난 만큼 적의 사거리를 살짝 벗어나 신호가 꺼지고, 그 순간 누른 위빙은 받아치기가 안 됐다
+ // → 이번 공격에서 노란 신호를 봤거나, 등지고 있다가(또는 막 돌아서며) 사거리를 WV.reach 안쪽으로 벗어난 것이면 받아치기로 친다
+ // 때를 맞춰야 하는 시간(cWin)은 그대로다
+ const litNow=e=>{if(e.evaded||e.silent)return false
+  if(e.st==='mp'){const r=e.mp&&Midboss.zone(e.mp),l=r?r.t-e.mp.t:0;return l>0&&l<=cWin(e)}
+  return e.st==='atk'&&e.ph==='wind'&&e.phLen-e.pt<=cWin(e)}
+ const closer=(e,f)=>{const p=G.p,x=p.x,d=e.x-x;p.x+=sign(d)*min(abs(d),WV.reach);try{return f()}finally{p.x=x}}
+ const turning=e=>{const p=G.p,s=sign(e.x-p.x);return p.face!==s||G.tick-(dirT[s>0?'ArrowRight':'ArrowLeft']??-99)<=WV.turn}
+ const wt0=weaveTarget,wd0=weaveDir
+ weaveTarget=function(){const p=G.p
+  return wt0()||G.ents.filter(e=>litNow(e)&&abs(e.x-p.x)<300&&abs(e.z-p.z)<TUNE.zr+30&&(e.litA===e.t0||turning(e)&&closer(e,()=>inWindow(e))))
+   .sort((a,b)=>abs(a.x-p.x)-abs(b.x-p.x))[0]||null}
+ // ←→ 를 겹쳐 누르고 있으면 나중에 누른 쪽 (이전 방향키를 아직 안 뗀 채 돌아선 것)
+ weaveDir=function(p){const l=keys.ArrowLeft,r=keys.ArrowRight
+  // 받아치기가 안 된 채 휘두르기 직전인 적에게 파고들면 무적이 켜지기 전에 맞는다 → 그때는 돌아보기만 하고 제자리에서 피한다
+  const f=()=>{wd0(p);if(p.bobV>0&&G.ents.some(e=>litNow(e)&&abs(e.x-p.x)<420&&abs(e.z-p.z)<TUNE.zr+30&&sign(e.x-p.x)===p.face))p.bobV=0}
+  if(l&&r)hide([(dirT.ArrowLeft??-1)>(dirT.ArrowRight??-1)?'ArrowRight':'ArrowLeft'],f);else f()}
+ // ↓ Z ↓ : 펀치가 두 번째 ↓ 보다 살짝(3틱까지) 빨랐던 보디 연타 (사용자: ↓↓ 펀치가 안 나간다). ↓를 두 번 누르지 않은 Z 는 절대 바뀌지 않는다
+ let zT=-99,ar=[]  // ar: 최근 방향키 두 개 (기본 잽으로 이어질 때 게임 쪽 기록이 비워져서 따로 둔다)
+ const lateDown=()=>{const p=G.p,[c,a]=ar;if(!p||p.st!=='atk'||G.tick-zT>INBUF.order)return
+  if(!a||!c||a.k!=='ArrowDown'||c.k!=='ArrowDown'||a.t-c.t>TUNE.buffer)return
+  if(!cmdLv('inside'))return
+  const r={k:'inside',f:cmdRef(p.face),s:0}
+  const done=()=>{delete pressAt.KeyZ;delete SNAP.KeyZ;tapInfo=null;dodgeReq=null;G.sidePend=null}
+  if(pressAt.KeyZ===zT){done();G.dh=[];Q.push({...r,t:G.tick});if(Q.length>INBUF.max)Q.shift();return}  // 아직 기다리던 펀치 → 보디 연타로 기억
+  if(!['jab','jab2','jab3','lhook','rhook'].includes(p.mv)||p.t>INBUF.order+1||p.hitAny)return
+  if(p.str&&p.str.n>1){if(!strCan('c_inside'))return}else p.str=null  // 막 시작한 잽 → 보디 연타로 바꾼다
+  done();G.cmdFace=r.f;cStart('inside',false)}
+ // 회오리(Z+X 동시): 예전엔 0.1초(6틱) 안이면 동시로 봐서 Z·X를 빠르게 번갈아 치면 자꾸 나갔다 (사용자). 거의 동시일 때만 (zx 틱)
+ // 같은 버튼을 방금(16틱 안) 누르고 다른 버튼을 거쳐 돌아온 것이면 번갈아 치는 중 → 더 엄하게 (zxMash 틱)
+ // 프레임이 떨어져 두 입력이 한 틱에 몰려도 구분되게 실제 시간도 같이 본다
+ const atkP={KeyZ:{t:-99,ms:-1e4},KeyX:{t:-99,ms:-1e4}}
+ const zxGate=code=>{const o=code==='KeyZ'?'KeyX':'KeyZ',q=atkP[o],me=atkP[code],ms=performance.now()
+  const gap=max(G.tick-q.t,(ms-q.ms)/16.67-.5)
+  if(gap>(me.t<q.t&&G.tick-me.t<=16?INBUF.zxMash:INBUF.zx))delete lastTap[o]
+  atkP[code]={t:G.tick,ms}}
  gameKey=function(code){
+  if(code==='KeyZ'||code==='KeyX')zxGate(code)
   key1(code)
+  if(code==='KeyZ')zT=G.tick
+  if(code.startsWith('Arrow')){ar.push({k:code,t:G.tick});if(ar.length>2)ar.shift();if(code==='ArrowDown')lateDown();return}
   if(code==='KeyA'||code==='KeyC'){Q.length=0;return}
   if(code!=='KeyZ'&&code!=='KeyX')return
   delete SNAP[code]
@@ -5141,12 +5191,16 @@ if(TESTB){
   clean()
   // 기억해 둔 기술이 있을 때 →→ 는 다음 커맨드의 앞부분일 수 있어 8틱 기다린다. ←← 처럼 빠지는 입력은 언제나 바로 회피가 우선
   const d=dodgeReq;if(Q.length&&d&&!d.side&&G.p.st==='atk'){if(d.x&&d.x===cmdRef(G.p.face)&&G.tick-d.t<INBUF.dodge){dodgeReq=null;upd0();if(!dodgeReq&&Q.length)dodgeReq=d;return}Q.length=0}
+  // 달리기·급정지 중에도 위빙이 바로 나간다 (예전엔 신호가 떠 있을 때만 받고 나머지는 버렸다)
+  {const p=G.p;if(['run','brake'].includes(p.st)&&p.y<=0&&peek('KeyA')&&cmdLv('bob')&&p.sp>=weaveCost(p))setSt(p,'idle')}
   upd0()
  }
  // 콤보 중 커맨드의 앞(→)은 방금 때린 적 쪽. 등 뒤의 다른 적이 더 가까우면 ↓→ 가 ↓← 로 읽혀 다른 기술이 나갔다
  // 때린 지 0.75초가 지나거나 그 적이 없어지면 예전처럼 가장 가까운 적 기준
  const ref0=cmdRef,tick0=tick;let foe=null,foeT=-999
- tick=function(){tick0();const p=G.p;if(p&&p.st==='atk'&&p.hitAny&&p.hitList)for(const e of p.hitList)if((e.x-p.x)*p.face>0){foe=e;foeT=G.tick}}
+ tick=function(){tick0();const p=G.p
+  if(p)for(const e of G.ents)if(inWindow(e))e.litA=e.t0
+  if(p&&p.st==='atk'&&p.hitAny&&p.hitList)for(const e of p.hitList)if((e.x-p.x)*p.face>0){foe=e;foeT=G.tick}}
  cmdRef=function(d){const p=G.p;if(foe&&G.tick>=foeT&&G.tick-foeT<=INBUF.foe&&foe.hp>0&&G.ents.includes(foe)&&abs(foe.x-p.x)<380)return sign(foe.x-p.x)||p.face;return ref0(d)}
 }
 // ── 연습 모드 새 화면 (테스트판, 사용자 2026-12-23: 콤보 리스트에 맞춰 연습해보기도 리뉴얼, 화면 글은 늘리지 말 것) ──
