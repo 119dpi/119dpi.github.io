@@ -5116,8 +5116,21 @@ if(TESTB){
    const u=keys.ArrowUp,d=keys.ArrowDown;delete keys.ArrowUp;delete keys.ArrowDown
    try{gameKey0(code)}finally{if(u)keys.ArrowUp=u;if(d)keys.ArrowDown=d}
   }else gameKey0(code)}
+ // ↓ Z ↓ : 펀치가 두 번째 ↓ 보다 살짝(3틱까지) 빨랐던 보디 연타 (사용자: ↓↓ 펀치가 안 나간다). ↓를 두 번 누르지 않은 Z 는 절대 바뀌지 않는다
+ let zT=-99,ar=[]  // ar: 최근 방향키 두 개 (기본 잽으로 이어질 때 게임 쪽 기록이 비워져서 따로 둔다)
+ const lateDown=()=>{const p=G.p,[c,a]=ar;if(!p||p.st!=='atk'||G.tick-zT>INBUF.order)return
+  if(!a||!c||a.k!=='ArrowDown'||c.k!=='ArrowDown'||a.t-c.t>TUNE.buffer)return
+  if(!cmdLv('inside'))return
+  const r={k:'inside',f:cmdRef(p.face),s:0}
+  const done=()=>{delete pressAt.KeyZ;delete SNAP.KeyZ;tapInfo=null;dodgeReq=null;G.sidePend=null}
+  if(pressAt.KeyZ===zT){done();G.dh=[];Q.push({...r,t:G.tick});if(Q.length>INBUF.max)Q.shift();return}  // 아직 기다리던 펀치 → 보디 연타로 기억
+  if(!['jab','jab2','jab3','lhook','rhook'].includes(p.mv)||p.t>INBUF.order+1||p.hitAny)return
+  if(p.str&&p.str.n>1){if(!strCan('c_inside'))return}else p.str=null  // 막 시작한 잽 → 보디 연타로 바꾼다
+  done();G.cmdFace=r.f;cStart('inside',false)}
  gameKey=function(code){
   key1(code)
+  if(code==='KeyZ')zT=G.tick
+  if(code.startsWith('Arrow')){ar.push({k:code,t:G.tick});if(ar.length>2)ar.shift();if(code==='ArrowDown')lateDown();return}
   if(code==='KeyA'||code==='KeyC'){Q.length=0;return}
   if(code!=='KeyZ'&&code!=='KeyX')return
   delete SNAP[code]
