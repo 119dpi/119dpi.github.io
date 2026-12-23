@@ -3850,7 +3850,7 @@ function fitSwap(k,c,old,swap){
   if(old&&old!==c){if(window.R25&&R25.ok)R25.drop(old);if(old.close)old.close();else if(old.fit)old.width=old.height=0}
  }
  if(k==='sol'||k==='solj')FITNEW[k]=c
- put.drop=()=>{if(FITNEW[k]===c)delete FITNEW[k];if(c.close)c.close()}
+ put.drop=()=>{if(FITNEW[k]===c)delete FITNEW[k];if(window.R25&&R25.ok)R25.drop(c);if(c.close)c.close()}
  swap.push(put)
 }
 async function fitApply(par=fitWk?1:3){ // par = 동시에 입히는 장수. 고르는 중에는 하나씩 해서 화면이 안 밀리게, 시작할 때는 셋
@@ -3869,14 +3869,14 @@ function fitSave(){try{localStorage.setItem('afterrain-fit',JSON.stringify(FIT))
 // 설정 창의 미리보기: 한 칸 340x336, 7칸씩
 // 기본 자세 미리보기 그림: 대기 8칸 (공격은 게임 시트로 그린다)
 const FITPI={},fitPw=n=>'img/fit/pw.'+n+'.v2.webp'
-let fitPm={key:'',im:null,want:''}
+let fitPm={key:null,im:null,want:null}
 function fitPvMix(){
  const N=fitNames(),key=N.join()
- if(fitPm.key!==key&&fitPm.want!==key){fitPm.want=key;fitWk(['base',...N].map(fitPw),N.map(fitOp)).then(b=>{const shut=m=>m&&m.close();if(fitPm.want!==key)return shut(b);shut(fitPm.im);fitPm.im=b;fitPm.key=key},()=>{setTimeout(()=>{if(fitPm.want===key)fitPm.want=''},1500)})}
+ if(fitPm.key!==key&&fitPm.want!==key){fitPm.want=key;fitWk(['base',...N].map(fitPw),N.map(fitOp)).then(b=>{const shut=m=>{if(m){if(window.R25&&R25.ok)R25.drop(m);m.close()}};if(fitPm.want!==key)return shut(b);shut(fitPm.im);fitPm.im=b;fitPm.key=key},()=>{setTimeout(()=>{if(fitPm.want===key)fitPm.want=null},1500)})}
  return fitPm.im
 }
 function fitPv(n){if(!FITPI[n]){FITPI[n]=new Image;FITPI[n].src=fitPw(n)}return FITPI[n]}
-let fitPc=null,fitT=0,fitBg=null
+let fitPc=null,fitT=0,fitBg=null,fitBg3=0
 // 미리보기 배경: 게임 옥상(원경+바닥)을 한 번만 그려 둔다. 발 자리는 게임 바닥 높이에 맞춘다
 function fitRoof(w,h,foot){
  if(fitBg||!IMG.rcityS)return fitBg
@@ -3886,8 +3886,16 @@ function fitRoof(w,h,foot){
  g.drawImage(IMG.rcity,RF.cx,RF.cy,RF.cw,RF.ch);g.drawImage(IMG.rfield,RF.fx,RF.fy)
  return fitBg=c
 }
+// 2.5D 무대에 세운 미리보기 (사용자 12-24: "커스터마이징 화면은 2.5d 로 안바꼇네"). 못 그리면 false 를 돌려주고 원래 2D 로 그린다
+const FITCAM=420
+function fitShade(g,x,y,k){g.save();g.translate(x,y);g.scale(76*k,16*k);const r=g.createRadialGradient(0,0,0,0,0,1);r.addColorStop(0,'rgba(12,8,30,.6)');r.addColorStop(.55,'rgba(14,10,36,.34)');r.addColorStop(1,'rgba(14,10,36,0)');g.fillStyle=r;g.fillRect(-1,-1,2,2);g.restore()}
+const fit3d=()=>!!(fitWk&&window.R25&&R25.ok&&R25.on&&R25.preview)
+function fitEmbers(g,w,t){if(FITEMBER[FIT.hair])for(let i=0;i<14;i++){const T=1.1+frand(i)*.7,k=t/T+frand(i+20),n=floor(k),u=k-n,r=frand(i*9+n*5);emberShape(g,w/2-30-r*150-u*46,150+frand(i*3+n*7)*190-u*70,(5+r*5)*(1-u*.5),u,k*5+i)}}
 function fitDraw(g,w,h,pose,t){
+ if(fit3d())R25.hold() // 뒤에 멈춰 있는 싸움 화면을 먼저 한 장 떠 둔다
  if(pose==='attack')return fitAtk(g,w,h,t)
+ if(fit3d()){const b=fitPvMix(),i=floor(t*60/11)%8;if(!b&&fitBg3)return
+  if(R25.preview(g,w,h,{zoom:1.7,foot:656,cam:FITCAM,under:u=>fitShade(u,w/2,654,1.7),over:f=>{f.imageSmoothingQuality='high';if(b)f.drawImage(b,i%7*340,floor(i/7)*336,340,336,(w-680)/2,0,680,672);fitEmbers(f,w,t)}})){fitBg3=1;return}}
  const i=floor(t*60/11)%8,X=i%7*340,Y=floor(i/7)*336,b=fitWk?fitPvMix():fitPv('base')
  const cx=(w-680)/2,foot=656,R=fitRoof(w,h,foot);g.clearRect(0,0,w,h);if(R)g.drawImage(R,0,0)
  g.fillStyle='#14102a66';g.beginPath();g.ellipse(w/2,foot-6,132,19,0,0,TAU);g.fill()
@@ -3896,13 +3904,13 @@ function fitDraw(g,w,h,pose,t){
  const q=fitPc.getContext('2d');q.globalCompositeOperation='copy';q.drawImage(b,X,Y,340,336,0,0,340,336)
  if(!fitWk){const N=fitNames();if(N.every(n=>{const im=fitPv(n);return im.complete&&im.naturalWidth}))for(const n of N)fitPut(q,n,fitPv(n),X,Y,340,336,0,0,340,336)}
  g.imageSmoothingQuality='high';g.drawImage(fitPc,cx,0,680,672)
- if(FITEMBER[FIT.hair])for(let i=0;i<14;i++){const T=1.1+frand(i)*.7,k=t/T+frand(i+20),n=floor(k),u=k-n,r=frand(i*9+n*5);emberShape(g,w/2-30-r*150-u*46,150+frand(i*3+n*7)*190-u*70,(5+r*5)*(1-u*.5),u,k*5+i)}
+ fitEmbers(g,w,t)
 }
 // 공격 미리보기: 게임에서 기록한 주먹 콤보 한 바퀴(FITREC)를 게임의 그림·타격 효과로 되풀이한다
 // 효과 함수들이 보는 G와 ctx를 그리는 동안만 미리보기 것으로 바꿔 끼운다 (멈춰 둔 싸움은 건드리지 않는다). 소리는 끈다
 const FITMV=['','jab','jab2','jab3','lhook','rhook'];let fitA=null
 function fitAtk(g,w,h,t){
- const foot=656,R=fitRoof(w,h,foot),s=1.55,n=floor(t*60);g.clearRect(0,0,w,h);if(R)g.drawImage(R,0,0)
+ const foot=656,s=1.55,n=floor(t*60)
  if(!fitA||n<fitA.n||n>fitA.n+90)fitA={n:n-1,i:-1,x:0,G:{tick:0,cam:0,camX:0,fx:[],ents:[],p:null}}
  const bak={...G},ck=ctx,mu=muted,sh={sol:SHEETS.sol,solj:SHEETS.solj},A=fitA;let q
  const wear=o=>{for(const k in G)delete G[k];Object.assign(G,o)}
@@ -3914,11 +3922,11 @@ function fitAtk(g,w,h,t){
    if(G.tick!==A.tk){A.tk=G.tick;G.camX+=(G.p.x+clamp(q[5]-q[3]-236,0,36)-G.camX)*.1;G.cam=G.camX-118;if(q[8]){const H=q[8];fxHit(FITMV[H[0]],A.x+H[1],GY+H[2],H[3],H[4],'p')}emberTick();fistTick()}
   }while(A.n<n)
   const e={x:A.x+q[5],y:q[6],z:0},cf=camFx()
-  g.save();g.scale(s,s);g.translate(cf.sx*.5,foot/s-GY+cf.sy*.5);g.imageSmoothingQuality='high'
-  shadow(e);shadow(G.p)
-  drawSprite('crew','street',q[4],e.x+(q[7]>0?(q[7]%2*2-1)*(2+q[7]*.45):0),0,e.y,-1)
-  drawSprite('sol','sol',q[0],G.p.x,0,0,1)
-  drawFx();g.restore();A.G={...G}
+  const at=(c,fn)=>{ctx=c;c.save();c.scale(s,s);c.translate(cf.sx*.5,foot/s-GY+cf.sy*.5);c.imageSmoothingQuality='high';try{fn()}finally{c.restore()}}
+  const men=()=>{drawSprite('crew','street',q[4],e.x+(q[7]>0?(q[7]%2*2-1)*(2+q[7]*.45):0),0,e.y,-1);drawSprite('sol','sol',q[0],G.p.x,0,0,1);drawFx()}
+  if(!(fit3d()&&R25.preview(g,w,h,{zoom:s,foot,cam:FITCAM,under:c=>{for(const o of [e,G.p])fitShade(c,(o.x-G.cam)*s,foot-2,s*clamp(1-o.y/300,.35,1)*.8)},over:c=>at(c,men)}))){
+   const R=fitRoof(w,h,foot);g.clearRect(0,0,w,h);if(R)g.drawImage(R,0,0);at(g,()=>{shadow(e);shadow(G.p);men()})}
+  A.G={...G}
  }finally{wear(bak);ctx=ck;muted=mu;Object.assign(SHEETS,sh)}
 }
 function fitPanel(){
@@ -5696,6 +5704,7 @@ void main(){
  for(int i=0;i<6;i++){if(uL[i].w<=0.)continue;vec2 d=uL[i].xy-sp;float l=length(d),k=exp(-l*l/(uL[i].z*uL[i].z)*2.2)*uL[i].w;float e=dot(n,d/(l+1.));
   // 반지름이 음수면 무대 조명(문 옆 등): 원래 색이 하얗게 뜨지 않게 얇은 테두리만. 양수면 타격·필살기 번쩍임이라 그대로
   if(uL[i].z<0.)c=min(c+uLC[i]*k*(t.rgb*.10+t.a*.20*pow(clamp(e,0.,1.),2.)),max(c,t.rgb*1.04+t.a*.05));else c+=uLC[i]*k*(t.rgb*.45+t.a*.95*clamp(e+.12,0.,1.));}
+ c=mix(c,t.rgb,uA.w);   // 옷 미리보기: 고른 색이 제대로 보이게 원래 색을 섞는다
  c=mix(c,uFl.rgb*t.a,uFl.a);
  o=vec4(c,t.a)*uA.x;}`],
 rain: [HEAD + NOISE + `
@@ -5767,6 +5776,7 @@ let vram = 0
 const sharp = new WeakMap()
 // 배치가 같은 1.5배 시트를 원래 시트 자리에 끼운다. 칸 좌표는 원래 크기(w,h) 그대로 쓴다
 R.setSharp = (img, big) => { gl.activeTexture(gl.TEXTURE0); const t = mkTex(); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, big); t.w = img.width; t.h = img.height; vram += big.width * big.height * 4; sharp.set(img, t); const o = atlas.get(img); if (o) { if (o.sh) dropShades(); gl.deleteTexture(o); vram -= o.w * o.h * 4; atlas.delete(img) } }
+R.tru = 0
 R.vol = matchMedia('(pointer:fine)').matches && !/[?&]vol=0/.test(location.search)   // 휴대폰은 그래픽 부담이 커서 꺼 둔 채로 시작
 R.drop = img => { const o = atlas.get(img); if (o) { if (o.sh) dropShades(); gl.deleteTexture(o); vram -= o.w * o.h * 4; atlas.delete(img) } }
 R.sharpOn = true; R.hasSharp = img => sharp.has(img); R.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE)
@@ -5946,7 +5956,7 @@ function sprites(kind, sun) {
     const t = sheet(s.im); bind(t); gl.uniform4fv(u.uD, s.d); gl.uniform4fv(u.uF, s.f); gl.uniform2f(u.uTS, t.w, t.h); const m = s.m
     gl.uniform3f(u.uMa, m[0], m[1], m[4]); gl.uniform3f(u.uMb, m[2], m[3], m[5]); gl.uniform1f(u.uPad, kind === 3 ? 20 : kind === 2 ? 8 : 0)
     const fx = m[4], k = Math.max(-.62, Math.min(.62, (fx - sun[0]) / 1150)); gl.uniform4f(u.uG, s.gy, k, .36, 0)
-    gl.uniform4f(u.uA, kind === 2 ? .50 * s.a : kind === 1 ? .85 * s.a : s.a, s.add, s.sh ? 1 : 0, R.flat ? 1 : 0)
+    gl.uniform4f(u.uA, kind === 2 ? .50 * s.a : kind === 1 ? .85 * s.a : s.a, s.add, s.sh ? 1 : 0, R.flat ? 1 : R.tru)
     if (kind === 0 && s.sh) { bind(s.sh.t, 1); gl.uniform2f(u.uSh, s.sh.w, s.sh.h); gl.activeTexture(gl.TEXTURE0) }
     if (kind === 0) gl.uniform4f(u.uFl, s.fc[0], s.fc[1], s.fc[2], s.fl)
     if (kind === 3) { const h = /^#(\w\w)(\w\w)(\w\w)/.exec(s.glow); gl.uniform3f(u.uGl, h ? parseInt(h[1], 16) / 255 : 1, h ? parseInt(h[2], 16) / 255 : .8, h ? parseInt(h[3], 16) / 255 : .5) }
@@ -5983,6 +5993,16 @@ R.pace = dt => { if (dt > 0 && dt < .5) { R.stats.fps = R.stats.fps ? R.stats.fp
 Object.defineProperty(R, 'info', { get: () => ({ ...R.stats, scale: RS, quality, hdr, vramMB: Math.round(vram / 1048576), gpu: R.stats.gpu, renderer: (() => { const e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '' })() }) })
 
 // ───────── 전투 화면 ─────────
+// 옷 미리보기: 같은 무대를 가까이서 한 장 그려 다른 캔버스로 옮긴다. 싸움 카메라와 목록은 그대로 되돌린다. 세로 y 는 솔이 선 바닥 줄(foot)에 맞춘다
+R.still = (g, w, h, { zoom, foot, cam, dim = .02, under, over }) => {
+  const keep = { ...view }, li = list, lg = lights, hk = hitK, nb = R.noBranch, x0 = (W - w) / 2, y0 = (H - h) / 2, m = [zoom, 640 - 640 * zoom, y0 + foot - zoom * (GY + ZR)]
+  try {
+    Object.assign(view, { px: 640, ox: 0, oy: 0, kap: .0016 * view.persp, s: m, b: m }); hitK = 0; R.noBranch = true; R.tru = .5; R.begin()
+    actor = { gy: y0 + foot }; for (const [L, fn] of [[U, under], [F, over]]) { L.x.save(); L.x.setTransform(1, 0, 0, 1, x0, y0); try { fn(L.x) } finally { L.x.restore() } }
+    R.world({ cam, bgx: 0, prac: false, dim, night: false, city: IMG.rcity, still: true })
+    const k = cvs.width / W; g.drawImage(cvs, x0 * k, y0 * k, w * k, h * k, 0, 0, w, h)
+  } finally { R.cap = false; Object.assign(view, keep); list = li; lights = lg; hitK = hk; R.noBranch = nb; R.tru = 0 }
+}
 R.world = S => { // S: {cam,bgx,prac,dim,night,city,flash}
   R.cap = false; frameStart(); R.stats.sprites = list.length
   const b = view.b, camS = S.prac ? S.cam % 27200 : S.cam + S.bgx
@@ -6008,7 +6028,7 @@ R.world = S => { // S: {cam,bgx,prac,dim,night,city,flash}
   sprites(3, sun); sprites(0, sun)
   overlay(F, 1)
   weather('rain', 210, .9, 1.7, .26, view.s, camS); weather('rain', 26, 2.2, 3.4, .16, view.s, camS)
-  weather('petal', 12, 1.05, 1.6, .95, view.s, camS); weather('petal', 4, 2.6, 4.2, .62, view.s, camS)
+  if (!S.still) { weather('petal', 12, 1.05, 1.6, .95, view.s, camS); weather('petal', 4, 2.6, 4.2, .62, view.s, camS) }
   if (!S.prac && TEX.branch && !R.noBranch) { // 화면 앞쪽 벚꽃 가지
     cn = 0; batches = []; const x = -S.cam - S.bgx, sw = Math.sin(time * .8) * 3; if (x > -500) { wall(x - 54, x + 276, 340 + sw, 510 + sw, 62, [0, 0, 1, 1], [1, 1, 1, 1]); flushAs(TEX.branch); gl.bindBuffer(gl.ARRAY_BUFFER, cardVB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, CB, 0, cn); drawCards(S, sun, 1) }
   }
@@ -6047,7 +6067,15 @@ gpuWarm = () => { if (!(R.on && !stageDef().ep2)) warm0() }
 R.preload = async () => { if (!R.on) return; for (const i of [...WARM.map(k => IMG[k]), ...Object.values(KART)]) if (R.upload(i)) await rest(); R.warm.done = 1 }
 const rest = () => new Promise(f => setTimeout(f, 0))
 const can = () => R.on && !stageDef().ep2
+// 옷 고르는 동안 뒤에 멈춰 있는 싸움 화면: GPU 캔버스는 미리보기가 쓰므로, 마지막 장면을 한 장 떠서 대신 보여 준다
+let pvLast = -1e9, pvStill = null
+R.hold = () => {
+  if (active && !pvStill) { draw(); pvStill = document.createElement('canvas'); pvStill.width = R.canvas.width; pvStill.height = R.canvas.height; pvStill.getContext('2d').drawImage(R.canvas, 0, 0); pvStill.className = R.canvas.className; pvStill.style.cssText = R.canvas.style.cssText; R.canvas.before(pvStill); R.canvas.style.visibility = 'hidden' }
+  pvLast = performance.now()
+}
+R.preview = (g, w, h, o) => { try { R.still(g, w, h, o); return true } catch (e) { console.error('[r25] 미리보기를 2D 로', e); R.preview = null; return false } }
 draw = function () {
+  if (pvStill) { if (performance.now() - pvLast < 300) return; pvStill.remove(); pvStill = null }
   active = false; ctx = main
   // 카메라 확대: 2.5D 는 원근까지 겹쳐 원본보다 크게 느껴져서, 그리는 동안만 확대 폭을 ZOOM 배로 줄인다 (게임 계산은 그대로)
   const z0 = G.zoom, soft = can() && z0 > 1; if (soft) G.zoom = 1 + (z0 - 1) * ZOOM
