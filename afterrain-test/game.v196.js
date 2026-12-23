@@ -2175,7 +2175,7 @@ function hurtVignette(){
 function hud(){
  let p=G.p
  // 낙법 입력 때: 솔 머리 위에 '지금! C'
- if(INPUT2&&p.st==='fall'&&p.clip==='knockdown'&&p.hp>0&&(true?p.t>=1&&p.t<=AIRTECH.land+(true?UKX:0)&&!p.ukReq:p.t>=AIRTECH.from&&p.t<=AIRTECH.until)){const x=p.x-G.cam,y=GY+p.z-p.y-250;push();box(x-58,y-20,116,40,'#ffdd92',8,'#18182b',2);txt('지금!  '+keyLabel(BIND.k.weave||'KeyC'),x,y,20,'#18182b');pop()}
+ if(INPUT2&&p.st==='fall'&&p.clip==='knockdown'&&p.hp>0&&(true?p.t>=1&&p.t<=AIRTECH.land+(true?UKX:0)&&!p.ukReq:p.t>=AIRTECH.from&&p.t<=AIRTECH.until)){const x=p.x-G.cam,y=GY+p.z-p.y-250;push();const kl=keyLabel(BIND.k.weave||'Space');ctx.font='1000 20px "Arial","Malgun Gothic",sans-serif';const bw=max(56,ctx.measureText(kl).width+30);box(x-bw/2,y-20,bw,40,'#ffdd92',8,'#18182b',2);txt(kl,x,y,20,'#18182b');pop()}  // 사용자 2026-12-23: '지금! Space'가 잘린다 → 키 이름만, 상자는 글자 길이에 맞춘다
  const dom=hudDom()
  hurtVignette()
  if(NEWUI)hud2()
@@ -2957,7 +2957,7 @@ function training(){
  box(66,by,330,56,trSel===4?'#2b4a3cf5':'#0e2032ed',8,bh?paper:trSel===4?lemon:'#577080',trSel===4?3:1.5)
  txt('다음 스테이지  ▶',231,by+29,22,paper)
  prose('체력 25 회복   ·   남은 포인트는 다음에 써도 돼요',420,by+30,17,paper,'left')
- prose('↑ ↓  선택      Z / Enter  올리기      X  되돌리기',70,672,17,ice)
+ prose(KDs('↑ ↓  선택      Z / Enter  올리기      X  되돌리기'),70,672,17,ice)
 }
 // 기술 훈련 설명: 지금 이어 붙일 수 있는 기술 수와 다음 레벨에서 열리는 기술
 function tecDesc(lv){
@@ -3202,7 +3202,7 @@ function pracPanel(){
  const c=COMBOS[pracSel],by=y0-8+N*27
  box(x+8,by,w-16,520-(by-y)-10,'#132438f0',8)
  txt((c.lv?'기술 Lv.'+c.lv+'  ':'')+c.nm,x+20,by+20,18,lemon,'left');txt(KDs(c.in),x+20,by+46,c.in.length>18?16:22,paper,'left')
- if(c.note)prose(c.note,x+20,by+70,14,ice,'left')
+ if(c.note)prose(KDs(c.note),x+20,by+70,14,ice,'left')
  if(G.demo)txt('▶ 예시 재생 중',445,170,28,lemon,'center',5)
  else if(P.ok>0)txt('성공!  '+c.nm,445,170,34,mint,'center',6)
  // 예시 보기 버튼 (터치용)
@@ -3796,7 +3796,7 @@ function clearOpen(){return !!(CLEAR&&!CLEAR.root.hidden)}
 function retryOpen(){return !!(RETRY&&!RETRY.root.hidden)}
 const RTIPS=['발밑 원이 금색이 되는 순간 ←← 백대시나 A 위빙으로 카운터.','둘러싸이면 Z+X 회오리 차기로 한 번에 밀어내.']
 function finish(m){if(m==='win')saveClear();record=max(round(G.score),record);try{localStorage.afterRain_belt_01=record}catch{}go(m);if(m==='win'){sound('ok');const c=INPUT2&&clearUI();if(c)c.open({chapter:1,title:'잘못된 옥상의 진실',score:round(G.score),record,rank:ranks[G.peak]||'D',combo:G.best|0,counter:G.perfect|0,seconds:G.elapsed|0})}else{beep(295,45,.7,.18)
- const r=retryUI();if(r){const st=G.stage|0,tips=st===3?[KDs(RTIPS[0]),'오수진은 쓰러지면 바로 일어나 반격해. 넘어뜨리면 바로 피해.']:RTIPS
+ const r=retryUI();if(r){const st=G.stage|0,tips=st===3?[KDs(RTIPS[0]),'오수진은 쓰러지면 바로 일어나 반격해. 넘어뜨리면 바로 피해.']:RTIPS.map(KDs)
   r.open({stage:st+1,area:(STAGES[st]||{}).name||'',score:round(G.score),record,combo:G.best|0,counter:G.perfect|0,rank:ranks[G.peak]||'D',seconds:G.elapsed|0,tip:tips[(G.rtry=(G.rtry|0)+1)%2?0:1]})}}}
 function pause(){if(mode==='game')go('pause');else if(mode==='pause')go('game')}
 function help(){returnMode=mode;go('help')}
@@ -3955,7 +3955,7 @@ function result(win){
  spaced(win?'CHAPTER   01   /   CLEAR':'RETRY   /   0'+(G.stage+1),78,83,17,rose)
  txt(win?'잘못된 옥상의 진실':'다시 일어설 시간',75,156,48,paper,'left')
  if(win)prose(narrative?'“선생님, 그날 옥상에서 뭘 보셨어요?”':'세 구역을 모두 통과했어.',79,224,21,ice)
- else{prose(KDs('적 발밑 원이 줄어들어 금색이 되는 순간, ←← 백대시나 A 위빙으로 카운터.'),79,216,20,ice);prose('둘러싸이면 Z+X 회오리 차기.',79,248,20,ice)}
+ else{prose(KDs('적 발밑 원이 줄어들어 금색이 되는 순간, ←← 백대시나 A 위빙으로 카운터.'),79,216,20,ice);prose(KDs('둘러싸이면 Z+X 회오리 차기.'),79,248,20,ice)}
  let data=[['점수',round(G.score)],['최고 기록',record],['최대 콤보',G.best+' HIT'],['퍼펙트 카운터',G.perfect+' 회'],['최고 등급',ranks[G.peak]],['전투 시간',floor(G.elapsed)+' 초']]
  data.forEach(([k,v],i)=>{let x=81+(i%2)*335,y=313+floor(i/2)*76;prose(k,x,y,19,'#c9daea');txt(v,x+285,y,26,paper,'right');path([x,y+32,x+285,y+32],'#577a9277',1)})
  control(78,575,302,win?'다시 플레이':'이 구역에서 재도전',win?(narrative?startStory:startBattle):restart,true)
@@ -3968,7 +3968,7 @@ function overlay(){
   dimLeft()
   dtxt('조작법',84,86,58,'#fff');dtxt(KDs('적 발밑 원이 금색이 되는 순간  ←← 백대시  또는  A 위빙  =  카운터'),90,140,22,'#ffc2d6')
   let rows=[['방향키','이동 (위아래로 깊이를 맞춰야 맞는다)'+(INPUT2?'  ·  ↑↓는 조금 눌러야 걷는다':'')],['Z  펀치','잽 잽 잽 → 레프트 훅 → 라이트 훅 (5연타)  /  ↑+Z 어퍼컷 (적중 후 C로 공중 추격)'],['X  킥','약 약 약 → 옆차기 → 상단차기 → 뒤돌려차기 (6연타)  /  '+(INPUT2?'↑↓X':'↓+X')+' 내려찍기'],['C  점프','공중 Z 무릎 2번  /  공중 X 내려찍기'],['→→  대시','누르고 있으면 달리기  /  달리며 X 옆돌려차기'],['←←  백스텝','무적 회피. 금색 순간에 쓰면 반격  /  '+'↑↑ ↓↓ 옆 회피'+(INPUT2?' (공격 중엔 커맨드)':'')],['A  위빙','몸을 숙여 피하기. 금색 순간 = 위빙 카운터, 이어서 Z'],['Z + X','회오리 차기 (체력 소모)  /  ↓→↓→ Z+X 초필살 '+(INPUT2?'(10초에 한 번)':'(SP 100)')],['Esc  M  F','일시정지  /  소리  /  전체 화면'],...(INPUT2?[['기력','달리기·대시·백스텝·옆걸음·위빙·가드·낙법에 쓰임. 쉬면 차고, 완벽 회피·카운터로 되찾는다']]:[])]
-  rows.forEach(([k,t],i)=>{k=KDs(k);t=KDs(t);if(/위빙/.test(k))t+='  ·  A+→ 파고들기, A+← 빠지기'.replace(/A/g,KD('A'));let y=190+i*(rows.length>9?46:50);dtxt(k,300,y,25,'#ffc2d6','right');prose(t,330,y,18,'#f4f0f8')})
+  rows.forEach(([k,t],i)=>{k=KDs(k);t=KDs(t);if(/위빙/.test(k))t+=KDs('  ·  A+→ 파고들기, A+← 빠지기').replace(/A/g,KD('A'));let y=190+i*(rows.length>9?46:50);dtxt(k,300,y,25,'#ffc2d6','right');prose(t,330,y,18,'#f4f0f8')})
   backLink(returnMode==='title'?'처음 화면으로':'돌아가기',()=>go(returnMode))
  }else if(mode==='pause'){
   pauseMenu()
@@ -4159,8 +4159,8 @@ const k=comboList.k=comboList.k||{x:0,y:0};k.x+=(tv[0]-k.x)*.35;k.y+=(tv[1]-k.y)
  prose(KDs('Z 펀치 · X 킥 · C 점프 · A 위빙'),bx,by+R+22,14,'#b9b3d4','center')
  // 설명
  const note=lock?'기술 Lv '+c.lv+'에서 열린다':c.note||(c.route?'맞힌 직후 다음 커맨드를 넣어 이어 간다':'')
- if(note)prose(note,px+30,592,16,lock?'#8a86a2':'#dcd7ee')
- prose('↑↓ 기술 선택   ·   ←→ 탭   ·   Esc / L 닫기',80,672,15,'#b9b3d4')
+ if(note)prose(KDs(note),px+30,592,16,lock?'#8a86a2':'#dcd7ee')
+ prose(KDs('↑↓ 기술 선택   ·   ←→ 탭   ·   Esc / L 닫기'),80,672,15,'#b9b3d4')
  backLink(clistFrom==='game'?'계속하기':'돌아가기',()=>go(clistFrom))
 }
 
@@ -4183,8 +4183,10 @@ bindDefault();try{const o=JSON.parse(localStorage['afterrain-keys-v1']||'null');
 // 기본 키 (사용자 2026-12-22, 본판도): C = 점프, Space = 위빙(낙법 포함). 예전 기본값들(C 점프·A 위빙, Space 점프·C 위빙) 그대로였던 저장만 새 기본값으로, 직접 바꾼 키는 그대로
 window.AR_KEYDEF=['ArrowUp','ArrowLeft','ArrowDown','ArrowRight','KeyZ','KeyX','KeyC','Space',null,'KeyL']  // 테스트판 (사용자 2026-12-22 저녁): C 점프, Space 위빙(낙법·옆 피하기·방향 위빙 포함)
 // 화면 안내의 버튼 글자: 게임 안 이름 A(위빙)·C(점프) → 실제 눌러야 하는 키
-function KD(b){return b==='A'?keyLabel(BIND.k.weave):b==='C'?keyLabel(BIND.k.jump):b}
-function KDs(s){return typeof s==='string'?s.replace(/(?<![A-Za-z])[CA](?![A-Za-z])/g,KD):s}
+// 사용자 2026-12-23: 모든 키 안내는 설정 창에서 바꾼 키를 따른다 → Z 펀치·X 킥·C 점프·A 위빙·L 콤보 목록 모두
+const KDMAP={Z:'punch',X:'kick',C:'jump',A:'weave',L:'list'}
+function KD(b){const a=KDMAP[b];return a?keyLabel(BIND.k[a])||b:b}
+function KDs(s){return typeof s==='string'?s.replace(/(?<![A-Za-z])[ZXCAL](?![A-Za-z])/g,KD):s}
 function bindSave(){try{localStorage['afterrain-keys-v1']=JSON.stringify(BIND)}catch{}}
 // 눌린 실제 키 → 게임 안 키 목록
 function kbMap(code){
@@ -4193,7 +4195,7 @@ function kbMap(code){
  // 다른 키로 옮긴 기본 키는 전투 중엔 무시 (메뉴에서는 그대로)
  if(mode==='game'&&KACTS.some(([a,,d])=>d===code&&BIND.k[a]!==code))return []
  return [code]}
-function keyLabel(c){if(!c)return '—';return {ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Space:'Space',Enter:'Enter',ShiftLeft:'Shift',ShiftRight:'Shift',ControlLeft:'Ctrl'}[c]||c.replace(/^Key|^Digit|^Numpad/,'')}
+function keyLabel(c){if(!c)return '—';return {ArrowLeft:'←',ArrowRight:'→',ArrowUp:'↑',ArrowDown:'↓',Space:'Space',Enter:'Enter',ShiftLeft:'Shift',ShiftRight:'Shift',ControlLeft:'Ctrl',ControlRight:'Ctrl',AltLeft:'Alt',AltRight:'Alt',Semicolon:';',Comma:',',Period:'.',Slash:'/',Quote:"'",BracketLeft:'[',BracketRight:']',Backquote:'`',Minus:'-',Equal:'=',Backslash:'\\',Tab:'Tab',Backspace:'Backspace'}[c]||c.replace(/^Key|^Digit|^Numpad/,'')}
 function padLabel(i){return i===undefined||i===null?'—':PADNAME[i]||('버튼 '+i)}
 // 게임패드 (표준 배치: Xbox·PS·스위치 프로 등). 매 프레임 읽어서 키보드 키로 바꿔 넣는다
 // 전투: X·□ 펀치(Z) / Y·△ 킥(X) / A·× 점프(C) / B·○ 위빙(A) / LB·RB 회오리(Z+X) / START 일시정지 / SELECT 콤보 목록
