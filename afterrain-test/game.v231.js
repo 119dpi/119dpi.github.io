@@ -1057,6 +1057,8 @@ function updEnemy(e,i){
  // 오수진: 이야기상 승리가 아니라 공방 끝 무승부 → 쓰러지지 않고 밀려난 뒤 그대로 선다
  if(t.opus&&e.hp<=0&&!e.draw&&!G.kc)opStandoff(e)
  if(e.draw){opStandTick(e);return}
+ // 체력이 0인데 쓰러지지 않고 걸어 다니는 적이 가끔 남아 구역이 끝나지 않았다 (v230에서 자동 플레이로 확인) → 바로 쓰러뜨린다
+ if(e.hp<=0&&!e.dummy&&!G.kc&&!G.kf&&['idle','walk','guard','atk','mp'].includes(e.st)){e.mp=null;e.ph=null;setSt(e,'fall');e.y=1;e.vy=6;e.vx=(sign(e.x-p.x)||1)*4;e.juggle=9}
  switch(e.st){
  case 'enter':{
   let tx=e.x<G.cam+W/2?G.cam+90:G.cam+W-90
@@ -2697,6 +2699,7 @@ function kcEnd(final){
  if(G.ents.includes(e)){
   if(final){e.y=0;setSt(e,'down');e.t=8}
   else if(e.y>1){setSt(e,'fall');e.vy=0;e.vx=k.face*2;e.juggle=3}
+  else if(e.hp<=0){setSt(e,'fall');e.y=1;e.vy=8;e.vx=k.face*6;e.juggle=3}  // 연출을 중간에 멈췄는데 이미 쓰러뜨린 적: 다시 일어나 걸어 다니던 버그
   else{setSt(e,'hurt');e.stun=26;e.hk='hurtHi'}
  }
 }
@@ -3947,11 +3950,11 @@ let RETRY=null
 function retryUI(){if(!RETRY&&typeof AfterRainRetry!=='undefined')RETRY=AfterRainRetry.create(document.querySelector('main'),{retry:()=>{restart();cv.focus()},home:()=>{home();cv.focus()},move:()=>beep(570,710,.04,.03,'sine')});return RETRY}
 // 클리어 화면: 사용자 팩 AfterRain-Clear (clear/clear.js, DOM). 테스트 빌드에서 에피소드 클리어 때 연다
 let CLEAR=null
-function clearUI(){if(!CLEAR&&typeof AfterRainClear!=='undefined')CLEAR=AfterRainClear.create(document.querySelector('main'),{replay:()=>{startStory();cv.focus()},home:()=>{home();cv.focus()},move:()=>beep(570,710,.04,.03,'sine')});return CLEAR}
+function clearUI(){if(!CLEAR&&typeof AfterRainClear!=='undefined')CLEAR=AfterRainClear.create(document.querySelector('main'),{replay:()=>{storyAgain();cv.focus()},home:()=>{home();cv.focus()},move:()=>beep(570,710,.04,.03,'sine')});return CLEAR}
 function clearOpen(){return !!(CLEAR&&!CLEAR.root.hidden)}
 function retryOpen(){return !!(RETRY&&!RETRY.root.hidden)}
 const RTIPS=['발밑 원이 금색이 되는 순간 ←← 백대시나 A 위빙으로 카운터.','둘러싸이면 Z+X 회오리 차기로 한 번에 밀어내.']
-function finish(m){if(m==='win')saveClear();record=max(round(G.score),record);try{localStorage.afterRain_belt_01=record}catch{}go(m);if(m==='win'){sound('ok');const c=INPUT2&&clearUI();if(c)c.open({chapter:1,title:'잘못된 옥상의 진실',score:round(G.score),record,rank:ranks[G.peak]||'D',combo:G.best|0,counter:G.perfect|0,seconds:G.elapsed|0})}else{beep(295,45,.7,.18)
+function finish(m){if(m==='win')saveClear();record=max(round(G.score),record);try{localStorage.afterRain_belt_01=record}catch{}go(m);if(m==='win'){sound('ok');const c=INPUT2&&clearUI();if(c)c.open({chapter:1,title:'잘못된 옥상의 진실',...(G.hard?{quote:DIFFNM[G.hard]+' 클리어'}:HS.fresh?{quote:'하드와 헬이 열렸어요'}:{}),score:round(G.score),record,rank:ranks[G.peak]||'D',combo:G.best|0,counter:G.perfect|0,seconds:G.elapsed|0})}else{beep(295,45,.7,.18)
  const r=retryUI();if(r){const st=G.stage|0,tips=st===3?[KDs(RTIPS[0]),'오수진은 쓰러지면 바로 일어나 반격해. 넘어뜨리면 바로 피해.']:RTIPS.map(KDs)
   r.open({stage:st+1,area:(STAGES[st]||{}).name||'',score:round(G.score),record,combo:G.best|0,counter:G.perfect|0,rank:ranks[G.peak]||'D',seconds:G.elapsed|0,tip:tips[(G.rtry=(G.rtry|0)+1)%2?0:1]})}}}
 function pause(){if(mode==='game')go('pause');else if(mode==='pause')go('game')}
@@ -4058,9 +4061,9 @@ function epSelKey(k){const L=EPSEL.fight?FSEL:EPSEL.items,n=L.length
  if(k==='Enter'||k==='KeyZ'||k==='Space'){sfx('j-swing-jab',.45);if(EPSEL.fight){const it=FSEL[EPSEL.i];EPSEL.on=false;EPSEL.fight=false;fightGo(it);return}const f=EPSEL.items[EPSEL.i][2];EPSEL.on=false;f()}}
 function epSelDraw(){const a=min(1,(time-EPSEL.t)/.2);push();ctx.globalAlpha=a;box(0,0,W,H,'rgba(8,9,26,.8)')
  if(EPSEL.fight){dtxt('전투 고르기',640,96,36,'#fff','center',14)
-  FSEL.forEach(([a1,b1],i)=>{const y=FSEL.length>10?140+i*40:168+i*54,cur=EPSEL.i===i
-   if(ui(340,y-30,600,50,()=>{EPSEL.i=i;epSelKey('Enter')})&&EPSEL.i!==i){EPSEL.i=i}
-   dtxt(a1,620,y,28,cur?'#fff':'#cfc3d6','right',cur?18:0);if(b1)dtxt(b1,650,y,18,cur?'#ffd0e4':'#a99fb8','left',0)})
+  FSEL.forEach(([a1,b1],i)=>{const y=FSEL.length>10?136+i*30:168+i*54,cur=EPSEL.i===i
+   if(ui(340,y-15,600,30,()=>{EPSEL.i=i;epSelKey('Enter')})&&EPSEL.i!==i){EPSEL.i=i}
+   dtxt(a1,620,y,FSEL.length>10?22:28,cur?'#fff':'#cfc3d6','right',cur?18:0);if(b1)dtxt(b1,650,y,18,cur?'#ffd0e4':'#a99fb8','left',0)})
   prose('↑ ↓  선택     Enter  바로 시작     Esc  돌아가기     능력치는 그 지점까지 온 것과 비슷하게 맞춰요',640,672,15,'#e7ddea','center');pop();return}
  dtxt('에피소드 선택',640,150,40,'#fff','center',14)
  EPSEL.items.forEach(([a1,b1],i)=>{const y=260+i*120,cur=EPSEL.i===i
@@ -4116,7 +4119,7 @@ function result(win){
  else{prose(KDs('적 발밑 원이 줄어들어 금색이 되는 순간, ←← 백대시나 A 위빙으로 카운터.'),79,216,20,ice);prose(KDs('둘러싸이면 Z+X 회오리 차기.'),79,248,20,ice)}
  let data=[['점수',round(G.score)],['최고 기록',record],['최대 콤보',G.best+' HIT'],['퍼펙트 카운터',G.perfect+' 회'],['최고 등급',ranks[G.peak]],['전투 시간',floor(G.elapsed)+' 초']]
  data.forEach(([k,v],i)=>{let x=81+(i%2)*335,y=313+floor(i/2)*76;prose(k,x,y,19,'#c9daea');txt(v,x+285,y,26,paper,'right');path([x,y+32,x+285,y+32],'#577a9277',1)})
- control(78,575,302,win?'다시 플레이':'이 구역에서 재도전',win?(narrative?startStory:startBattle):restart,true)
+ control(78,575,302,win?'다시 플레이':'이 구역에서 재도전',win?(narrative?storyAgain:startBattle):restart,true)
  control(399,575,238,'처음으로',home)
  small('ENTER',83,658,ice,14)
 }
@@ -4185,7 +4188,7 @@ function press(k){unlock()
  if(mode==='story'){storyKey(k);return}
  if(mode==='game'&&G.shop&&shopKey(k))return
  if(mode==='game'&&G.rcpt&&rcptKey(k))return
- if(mode==='win'||mode==='lose'){if(k==='Escape')home();if(k==='Enter'||k==='Space')mode==='lose'?restart():(narrative?startStory():startBattle());return}
+ if(mode==='win'||mode==='lose'){if(k==='Escape')home();if(k==='Enter'||k==='Space')mode==='lose'?restart():(narrative?storyAgain():startBattle());return}
  if(mode==='help'){if(['Escape','KeyH','Enter','Space'].includes(k))go(returnMode);return}
  if(mode==='clist'){if(clKey(k))return;if(['Escape','KeyL','KeyP'].includes(k))go(clistFrom);return}
  if(k==='KeyL'&&['pause','game'].includes(mode)&&!G.prac){clistFrom=mode;go('clist');return}
@@ -5248,3 +5251,166 @@ if(TESTB){
   box(x+w-64,by,50,36,f?PR2.pink:PR2.cell,8,PR2.line,1.5);cap('V',x+w-47,by+18);path([x+w-30,by+12,x+w-24,by+18,x+w-30,by+24],f?PR2.ink:'#f3eefc',2.5)
  }
 }
+// ── 에피소드 1 노말 · 하드 · 헬 (사용자 2026-12-23) ──
+// 사용자: '이야기 시작' → 에피소드 1 / 에피소드 2(준비중) 목록, 노말·하드·헬을 고른다. 처음엔 노말만 열려 있고 하드·헬은 쇠사슬과 자물쇠,
+// 밑에 '에피소드 1 클리어시 개방'. 이야기 장면은 노말과 똑같이 나온다 (건너뛰기는 원래 있는 기능으로). 하드부터는 필드에 일반 적이 많이 나와도 된다
+// 나머지 수치는 Claude 제안: 솔의 레벨·기술은 이어 가고 (하드·헬이 같이 쓴다), 적 레벨은 난이도마다 +10 (1-1 = 11 / 21),
+// 잡몹은 많아지되 체력은 불리지 않는다, 쉬는 시간이 짧고 여럿이 동시에 덤빈다, 정예·보스는 공격을 이어서 한다. 노란 신호 길이는 줄이지 않는다
+const DIFFKEY='afterrain-diff-v1',DIFFNM=['노말','하드','헬'],HARDORD=[PRE,PRE+1,PRE+2,PRE+3,PRE+4,PRE+5,0,1,2,3]
+// hp·atk = 잡몹 배율 (레벨마다 솔이 크는 만큼 4%씩 같이 큰다), opAtk = 오수진 피해 (레벨을 따르지 않아서 따로),
+// chain = 공격 하나가 끝난 뒤 바로 이어서 칠 확률 (분노·광폭이면 +rage), midRage·opRage = 분노·광폭 시작 체력, shMul = 오수진 쉴드
+const DIFF=[null,
+ {lv:10,onScreen:7,atk:3,hp:.72,dmg:.95,wind:.95,rest:.7,opAtk:1.35,shMul:1.3,midRage:.7,opRage:.5,max:1,chain:{elite:.6,mid:.55,opus:.45,rage:.2}},
+ {lv:20,onScreen:8,atk:4,hp:.76,dmg:1.08,wind:.9,rest:.55,opAtk:1.9,shMul:1.75,midRage:.9,opRage:.7,max:2,chain:{elite:.85,mid:.8,opus:.7,rage:.15}}]
+const DF=()=>DIFF[G.hard]
+// 구간별 적: 한 글자 = 한 명, 대문자 = 정예 (레벨 +3). s일진 g갸루 f여우상 t체육부원 b가방잡이 w태권도부 h야구부 j유도부 k검도부 r난투꾼
+const HT={s:'street',g:'gyaru',f:'fox',t:'track',b:'bag',w:'taekwon',h:'heavy',j:'judo',k:'kendo',r:'riot'}
+function hardWave(str,lv){const Z=[90,40,150,70,170,110,55,130];return [...str].map((c,i)=>{const a=[HT[c.toLowerCase()],i%2?'L':'R',Z[i%8],i*20];if(c<'a')a.push(lv+3);return a})}
+const HWAVES=[null,
+ {[PRE]:['ssgsfsgs','sgftsgsfs','fssgtsgsW'],[PRE+1]:['ftsftsgf','tfwstfsgt','ftgwsftsT'],[PRE+2]:['bswsgsbf','wfwtswsbs','bwsfbtwsW'],
+  [PRE+3]:['twstwsfs','hsfsgfst','wbthsfsH'],[PRE+4]:['ksfkssfs','jsgtsjsf','kwfjsfsK'],[PRE+5]:['rsgrsfsg','kwrskfsf','hrsjfksR'],
+  0:['stswfsrsKs'],1:['fkstrfsbRs']},
+ {[PRE]:['sfgsWsfsgs','tsgfsWgsfs','fwsgtsgsfWT'],[PRE+1]:['ftsfTsgfts','tfwstfsWgt','ftgwsftsTTf'],[PRE+2]:['bswsBsbfws','wfwtsWsbsf','bwsfbtwsWB'],
+  [PRE+3]:['twsHwsfstw','hsfsWfsths','wbthsfsHH'],[PRE+4]:['ksfKssfsjs','jsgtJjsfks','kwfjsfsKJ'],[PRE+5]:['rsgRsfsgks','kwrsKfsfrs','hrsjfksRR'],
+  0:['stWwfsrsKsRf'],1:['fkSstrfHbRsw']}]
+const HBOSS=[null,[{sonnet:800},{luna:900},{sonnet:580,luna:650},{opus:1450}],[{sonnet:1090},{luna:1200},{sonnet:780,luna:880},{opus:1950}]]
+const HSTAGE=[null,1,2].map(d=>d&&Object.fromEntries(HARDORD.map((n,k)=>{const D=DIFF[d],lv=1+k+D.lv,w=HWAVES[d][n],s=STAGES[n],b=HBOSS[d][n]
+ let i=0;const waves=w?s.waves.map(v=>v.boss||i>=w.length?v:{...v,spawns:hardWave(w[i++],lv)}):s.waves
+ return [n,{...s,lv,onScreen:D.onScreen,atk:n<PRE&&n>1?s.atk:D.atk,waves,...(b?{bossHp:b}:{})}]})))
+
+// ── 저장: {open, last, p:{레벨·기술}, d:{1:{clr,star3,run},2:{…}}}. 노말 저장(SAVEKEY)은 건드리지 않는다 ──
+let DSV=null
+function dsGet(){if(!DSV)try{DSV=JSON.parse(localStorage[DIFFKEY]||'null')}catch{}return DSV||(DSV={open:0,last:0,p:null,d:{}})}
+function dsPut(){try{localStorage[DIFFKEY]=JSON.stringify(DSV)}catch{}}
+const dsGrow=o=>({lv:o.lv,exp:o.exp,pts:o.pts,shop:{...o.shop},tr:{...o.tr},awk:o.awk||0})
+const normalSave=saveGet
+savePut=(f=>function(o){if(G.hardTest||G.fsel)return;const s=dsGet();if(!G.hard){f(o);if(s.last&&!G.prac){s.last=0;dsPut()}return}
+ s.last=G.hard;s.p=dsGrow(o);s.d[G.hard]={clr:{...o.clr},star3:{...o.star3},run:o};dsPut()})(savePut)
+saveClear=(f=>function(){if(G.hardTest||G.fsel)return;if(!G.hard){f();return}const s=dsGet(),p=G.p;s.p=dsGrow(p);s.d[G.hard]={clr:{...p.clr},star3:{...p.star3},run:null,done:1};s.last=0;dsPut()})(saveClear)
+// 이어서 진행: 마지막에 하던 난이도. 레벨·상점은 가장 최근 것 (하드와 헬이 같이 쓴다)
+saveGet=function(){const s=dsGet(),run=s.last&&s.d[s.last]?.run;if(run)return {...run,...dsGrow(s.p)};const n=normalSave();if(n)return n
+ for(const d of [2,1])if(s.d[d]?.run)return {...s.d[d].run,...dsGrow(s.p)};return null}
+checkpoint=(f=>function(){f();G.retry.hard=G.hard||0;G.retry.hardTest=G.hardTest||0;G.retry.fsel=G.fsel||0})(checkpoint)
+restart=(f=>function(){const r=G.retry;G.hard=r.hard||0;G.hardTest=r.hardTest||0;G.fsel=r.fsel||0;f();if(G.hard&&G.p){growApply(G.p,true);G.p.hp=G.p.max}})(restart)
+// 전투 고르기로 들어간 판은 저장을 건드리지 않는다 (전에는 '이어서 진행'을 덮어썼다)
+let fsNext=0
+newRun=(f=>function(){G.hard=G.hardTest=0;G.fsel=fsNext;fsNext=0;f()})(newRun)
+// 에피소드 1을 이야기로 끝까지 깨면 열린다 (전투 고르기로 오수진만 이긴 건 치지 않는다)
+const HS={d:0,i:0,k:0,list:false,shake:0,open:0,fresh:false}
+finish=(f=>function(m){HS.fresh=false
+ if(m==='win'&&LVGATE&&!G.fsel&&!G.hard&&G.stage===3){const s=dsGet();if(!s.open){s.open=1;s.fresh=1;HS.fresh=true}
+  if(!s.p||s.p.lv<G.p.lv)s.p=dsGrow(G.p);dsPut()}
+ f(m)})(finish)
+function diffOpen(d){return !d||!!dsGet().open}
+function hardStart(d){const s=dsGet(),o=s.d[d]||{};narrative=true;newRun();G.hard=d;const p=G.p;Object.assign(p,dsGrow(s.p),{clr:{...o.clr},star3:{...o.star3}});growApply(p,true)
+ storyPlay([...EP1_INTRO],()=>beginStage(PRE))}
+function storyAgain(){G.hard&&!G.hardTest?hardStart(G.hard):startStory()}
+
+// 시험용 (전투 고르기): 저장하지 않고, 레벨은 그 스테이지에 맞추고 상점은 자동으로 채운다
+function hardAutoBuy(p){for(const [k,t] of [['will',1],['sup',1],['tough',1],['sup',2],['weak',1],['eye',1],['will',2],['tough',2],['weak',2],['will',3],['shut',1],['eye',2],['tough',3],['sup',3],['weak',3],['will',4],['eye',3],['shut',2],['tough',4],['sup',4],['weak',4],['will',5],['eye',4],['sup',5],['tough',5],['weak',5]])
+ if((p.shop[k]||0)<t){if(shopCan(k))continue;p.pts-=SKILL.cost[t-1];p.shop[k]=t}}
+function hardTry(d,k){narrative=true;newRun();G.hard=d;G.hardTest=1;const p=G.p;p.lv=1+k+DIFF[d].lv;p.pts=p.lv-1+6+(d-1)*4
+ for(let i=0;i<k;i++)p.clr[HARDORD[i]]=1;hardAutoBuy(p);p.pts=0;growApply(p,true);beginStage(HARDORD[k]);G.lesson=false}
+fightGo=(f=>function(it){if(it[3]==='hard'){HS.d=it[2];HS.k=0;HS.list=true;EPSEL.on=true;return}fsNext=1;if(it[3]==='ep2')startEp2();else f(it)})(fightGo)
+
+stageDef=(f=>function(){return G.hard&&!G.prac&&!pracBoot&&HSTAGE[G.hard][G.stage]||f()})(stageDef)
+stageLab=(f=>function(n,t){const s=f(n,t);return G.hard&&HSTAGE[G.hard][n]?DIFFNM[G.hard]+' '+s:s})(stageLab)
+stageLv=(f=>function(n){return G.hard&&HSTAGE[G.hard][n]?HSTAGE[G.hard][n].lv:f(n)})(stageLv)
+elvRow=(f=>function(lv){if(!G.hard)return f(lv);const D=DF(),g=1+.04*(lv-1);return [D.hp*g,D.dmg*g,D.wind,D.rest]})(elvRow)
+
+// ── 적: 이어서 치기 ──
+updEnemy=(f=>function(e,i){const st=e.st,ph=e.ph,mv=e.mvKey,mp=e.mp;f(e,i);if(G.hard&&!G.prac)hardChain(e,st,ph,mv,mp)})(updEnemy)
+function hardChain(e,st,ph,mv,mp){const D=DF()
+ if(isMid(e)&&!e.rage&&e.hp>0&&e.hp<=e.maxhp*D.midRage){e.rage=1;fxTag(e,'분노!','#ff6b8a');sound('warn')}
+ // 공격이 끝까지 나가고 막 끝난 틱만 (맞아서 끊긴 공격은 이어지지 않는다 → 빈틈을 때리면 막을 수 있다)
+ if(e.st!=='idle'||e.hp<=0||!(st==='mp'&&mp||st==='atk'&&ph==='rec'))return
+ const p=G.p,opus=e.type.opus,mid=isMid(e)
+ if(!opus&&!mid&&!e.elite)return
+ const dx=abs(p.x-e.x),dz=abs(p.z-e.z),pr=opus?D.chain.opus:mid?D.chain.mid:D.chain.elite
+ if((e.hc||0)>=D.max+(e.rage?1:0)||dz>(mid?70:30)||e.wakeAtk||shBroken(e)||p.hp<=0||['fall','down','getup'].includes(p.st)||rand(0,1)>=pr+(e.rage?D.chain.rage:0)){e.hc=0;return}
+ if(mid&&G.ents.some(b=>b!==e&&(b.st==='mp'||b.st==='atk')))return  // 둘이 같이 있을 때는 한 명씩
+ let k=null
+ if(mid){const id=Midboss.choose(mpSkin(e),dx,e.lastMp);if(!id){e.hc=0;return}mpStart(e,id)}
+ else{if(opus)k=(dx<170?['opus_axe','opus_spin']:dx<240?['opus_lance','opus_spin']:['opus_fly']).filter(q=>q!==mv||dx>=240)[0]
+  else{k=pickMove(e);if(!k||dx>eRange(k)*1.1||dz>TUNE.zr)k=null}
+  if(!k){e.hc=0;return}startEAtk(e,k)}
+ e.hc=(e.hc||0)+1}
+// 분노·광폭으로 준비 동작이 짧아져도 노란 신호 길이만큼은 남긴다
+startEAtk=(f=>function(e,k){f(e,k);if(G.hard){const raw=round(seqLen(EMOVES[k].wind)*e.type.wind);e.phLen=max(e.phLen,min(raw,cWin(e)))}})(startEAtk)
+hurtPlayer=(f=>function(e,m){f(e,G.hard&&e.type.opus?{...m,dmg:m.dmg*DF().opAtk}:m)})(hurtPlayer)
+const SHD={}
+shCfg=(f=>function(e){const c=f(e);if(!G.hard||!c)return c;const k=G.hard+e.typeKey,D=DF();return SHD[k]||(SHD[k]={...c,max:round(c.max*D.shMul),rageMax:round(c.rageMax*D.shMul),rage:D.opRage})})(shCfg)
+
+// ── 에피소드 · 난이도 고르기 창 (상점·설정과 같은 창 모양) ──
+const DART=['img/ep1/rd/15.v1.jpg','img/ep1/rd/21.v1.jpg','img/opus/talk2.v5.jpg'],DARTX=[.5,.27,.56],DIMG=[]
+if(LVGATE){TMENU[0][1]=()=>{EPSEL.on=true;EPSEL.fight=HS.list=false;EPSEL.i=0;EPSEL.t=time;HS.i=0;if(dsGet().fresh){HS.open=1;HS.i=1;delete DSV.fresh;dsPut();chainSnd()}else HS.open=0
+ DART.forEach((s,i)=>{if(!DIMG[i]){DIMG[i]=new Image();DIMG[i].src=s}})}
+ EPSEL.items.splice(0,EPSEL.items.length,['에피소드 1','잘못된 옥상의 진실'],['에피소드 2','준비중'],...(TESTB?[['전투 고르기','테스트용']]:[]))
+ FSEL.splice(12,0,['하드 모드','스테이지 고르기',1,'hard'],['헬 모드','스테이지 고르기',2,'hard'],['에피소드 2','오프닝부터',4,'ep2'])}
+function diffGo(){const i=EPSEL.i
+ if(i===2){sfx('j-swing-jab',.45);EPSEL.fight=true;EPSEL.i=0;EPSEL.t=time;return}
+ if(i===1||!diffOpen(HS.i)){if(i===0)HS.shake=time;chainSnd();return}
+ sfx('j-swing-jab',.45);EPSEL.on=false;HS.i?hardStart(HS.i):startStory()}
+epSelKey=(f=>function(k){if(!LVGATE)return f(k)
+ const up=['ArrowUp','KeyW'].includes(k),dn=['ArrowDown','KeyS'].includes(k),lf=['ArrowLeft','KeyA'].includes(k),rt=['ArrowRight','KeyD'].includes(k),ok=['Enter','KeyZ','Space'].includes(k),esc=['Escape','Backspace','KeyX'].includes(k)
+ if(HS.list){if(up||lf||dn||rt){HS.k=(HS.k+(up||lf?9:1))%10;sfx('j-step-19',.5)}else if(esc){HS.list=false;sfx('j-step-19',.4)}else if(ok){sfx('j-swing-jab',.45);HS.list=EPSEL.on=EPSEL.fight=false;hardTry(HS.d,HS.k)}return}
+ if(EPSEL.fight){f(k);if(!EPSEL.fight&&EPSEL.on&&!HS.list)EPSEL.i=2;return}
+ const n=EPSEL.items.length
+ if(up||dn){EPSEL.i=(EPSEL.i+(up?n-1:1))%n;sfx('j-step-19',.5)}
+ else if((lf||rt)&&EPSEL.i===0){const v=clamp(HS.i+(lf?-1:1),0,2);if(v!==HS.i){HS.i=v;sfx('j-step-19',.5)}}
+ else if(esc){EPSEL.on=false;sfx('j-step-19',.4)}
+ else if(ok)diffGo()})(epSelKey)
+epSelDraw=(f=>function(){if(!LVGATE||EPSEL.fight&&!HS.list){f();return}
+ const k=min(1,(time-EPSEL.t)/.16),w=1040,h=520,x=(W-w)/2,y=round((720-h)/2+(1-k)*16),hd=56,ft=60
+ push();ctx.globalAlpha=k;ctx.fillStyle='rgba(9,14,33,.5)';ctx.fillRect(0,0,W,H);rcptPanel(x,y,w,h)
+ rcptHead(x,y,w,hd,HS.list?DIFFNM[HS.d]+' 모드':'에피소드',HS.list?'Test':'Episode','')
+ const fy=y+h-ft;ctx.fillStyle=RCS.line;ctx.fillRect(x+1,y+hd,w-2,1);ctx.fillRect(x+1,fy,w-2,1)
+ if(HS.list)hardListDraw(x,y+hd,w);else diffDraw(x,y+hd,w,h-hd-ft)
+ prose('← → ↑ ↓ 고르기   Enter 시작   Esc 닫기',x+34,fy+ft/2,14,RCS.muted,'left',500)
+ const bw=126,bh=40,bx=x+w-34-bw,by=fy+(ft-bh)/2;ui(bx,by,bw,bh,()=>epSelKey('Enter'))
+ ctx.save();if(!HS.list&&(EPSEL.i===1||EPSEL.i===0&&!diffOpen(HS.i)))ctx.globalAlpha*=.4;rcptBtn(bx,by,bw,bh,'시작',true,false);ctx.restore();pop()})(epSelDraw)
+const HNOTE=['옥상','옥상','옥상','옥상','옥상','옥상','소지현','우나현','소지현 + 우나현','오수진']
+function selBox(x,y,w,h,on){ctx.fillStyle=on?'rgba(255,178,202,.13)':'rgba(255,255,255,.04)';ctx.beginPath();ctx.roundRect(x,y,w,h,8);ctx.fill();ctx.lineWidth=on?2:1;ctx.strokeStyle=on?RCS.pink:'rgba(162,172,197,.28)';ctx.stroke()}
+function hardListDraw(x,y,w){HARDORD.forEach((n,k)=>{const xx=x+34+(k/5|0)*((w-54)/2),yy=y+26+(k%5)*70,cw=(w-88)/2,on=HS.k===k
+ if(ui(xx,yy,cw,58,()=>{HS.k=k;epSelKey('Enter')}))HS.k=k
+ selBox(xx,yy,cw,58,on);prose('1-'+(k+1),xx+24,yy+30,22,RCS.head,'left',400,'Diph');prose(HNOTE[k],xx+92,yy+30,16,RCS.txt,'left',500);prose('Lv.'+HSTAGE[HS.d][n].lv,xx+cw-22,yy+30,15,RCS.muted,'right',700)})}
+function diffDraw(x,y,w,h){
+ const moved=pointer.x!==HS.px||pointer.y!==HS.py;HS.px=pointer.x;HS.py=pointer.y
+ EPSEL.items.forEach(([a,b],i)=>{const xx=x+34,yy=y+30+(i<2?i*92:h-110),ch=i<2?78:50,on=EPSEL.i===i
+  if(ui(xx,yy,236,ch,()=>{EPSEL.i=i;if(i===2)diffGo()})&&moved)EPSEL.i=i
+  selBox(xx,yy,236,ch,on);ctx.save();if(i===1)ctx.globalAlpha*=.5
+  if(i<2){prose(a,xx+20,yy+28,23,RCS.head,'left',400,'Diph');prose(b,xx+20,yy+55,14,i?RCS.muted:RCS.pink,'left',500)}else prose(a,xx+20,yy+26,16,RCS.txt,'left',500)
+  ctx.restore()})
+ ctx.fillStyle=RCS.line;ctx.fillRect(x+292,y+20,1,h-40)
+ if(EPSEL.i===1){prose('준비중',x+292+(w-292)/2,y+h/2,30,RCS.muted,'center',400,'Diph');return}
+ const cw=214,cg=17,ch=h-60,x0=x+318,cy=y+30
+ DIFFNM.forEach((nm,i)=>{const lock=!diffOpen(i),on=EPSEL.i===0&&HS.i===i,sh=on&&time-HS.shake<.35?sin((time-HS.shake)*70)*5*(1-(time-HS.shake)/.35):0,xx=x0+i*(cw+cg),im=DIMG[i]
+  if(ui(xx,cy,cw,ch,()=>{EPSEL.i=0;HS.i=i;diffGo()})&&moved){EPSEL.i=0;HS.i=i}
+  ctx.save();ctx.beginPath();ctx.roundRect(xx,cy,cw,ch,8);ctx.clip()
+  if(im&&im.complete&&im.naturalWidth){const s=ch/im.naturalHeight,sw=cw/s,sx=clamp(im.naturalWidth*DARTX[i]-sw/2,0,im.naturalWidth-sw);ctx.drawImage(im,sx,0,sw,im.naturalHeight,xx,cy,cw,ch)}
+  ctx.fillStyle=lock?'rgba(13,16,32,.72)':on?'rgba(13,16,32,.05)':'rgba(13,16,32,.34)';ctx.fillRect(xx,cy,cw,ch)
+  ctx.fillStyle='rgba(15,19,38,.82)';ctx.fillRect(xx,cy+ch-76,cw,76)
+  const u=HS.open&&i?(time-EPSEL.t-.5)/.6:lock?0:1   // 처음 열릴 때: 사슬이 풀려 떨어진다
+  if(u<1){ctx.save();const g=max(0,u);ctx.globalAlpha*=1-g*g;ctx.drawImage(chainArt(cw,ch-76),xx+sh,cy+g*g*170,cw,ch-76);ctx.restore()}
+  ctx.restore()
+  prose(nm,xx+cw/2,cy+ch-(lock?48:37),28,lock?RCS.muted:RCS.head,'center',400,'Diph')
+  if(lock)prose('에피소드 1 클리어시 개방',xx+cw/2,cy+ch-19,13,RCS.muted,'center',500)
+  ctx.beginPath();ctx.roundRect(xx,cy,cw,ch,8);ctx.lineWidth=on?2.5:1;ctx.strokeStyle=on?RCS.pink:'rgba(162,172,197,.35)';ctx.stroke()})}
+function chainSnd(){[0,55,95,160].forEach((d,i)=>setTimeout(()=>beep(2300+i%2*700,1900+i%2*500,.05,.035,'triangle'),d))}
+// 쇠사슬과 자물쇠: 단색 + 짙은 외곽선 (게임 그림체). 한 번만 그려 둔다
+let CHART=null
+function chainArt(w,h){if(CHART)return CHART;const R=2,c=document.createElement('canvas');c.width=w*R;c.height=h*R;const g=c.getContext('2d');g.scale(R,R);g.lineCap=g.lineJoin='round'
+ const INK='#1b1a30',ST='#a3abc4',HI='#d3d9ea',SD='#717a98'
+ const chain=(x0,y0,x1,y1)=>{const L=hypot(x1-x0,y1-y0),n=Math.ceil(L/21),a=Math.atan2(y1-y0,x1-x0);g.save();g.translate(x0,y0);g.rotate(a)
+  for(const odd of [0,1])for(let i=odd;i<=n;i+=2){const X=i*21;g.save();g.translate(X,0)
+   if(!odd){for(const [lw,col] of [[11,INK],[6.5,ST]]){g.lineWidth=lw;g.strokeStyle=col;g.beginPath();g.roundRect(-15,-8.5,30,17,8.5);g.stroke()}
+    g.lineWidth=2;g.strokeStyle=HI;g.beginPath();g.moveTo(-7,-9.5);g.lineTo(7,-9.5);g.stroke()}
+   else{for(const [lw,col] of [[12,INK],[7,SD]]){g.lineWidth=lw;g.strokeStyle=col;g.beginPath();g.moveTo(-11,0);g.lineTo(11,0);g.stroke()}g.lineWidth=1.8;g.strokeStyle=HI;g.beginPath();g.moveTo(-9,-1.6);g.lineTo(8,-1.6);g.stroke()}
+   g.restore()}g.restore()}
+ chain(-12,34,w+12,h-34);chain(w+12,34,-12,h-34)
+ const X=w/2,Y=h/2+12
+ for(const [lw,col] of [[19,INK],[12,ST]]){g.lineWidth=lw;g.strokeStyle=col;g.beginPath();g.moveTo(X-19,Y-12);g.lineTo(X-19,Y-30);g.arc(X,Y-30,19,PI,0);g.lineTo(X+19,Y-12);g.stroke()}
+ g.lineWidth=2.5;g.strokeStyle=HI;g.beginPath();g.arc(X,Y-30,21.5,PI*1.12,PI*1.6);g.stroke()
+ g.fillStyle='#e6b980';g.strokeStyle=INK;g.lineWidth=4;g.beginPath();g.roundRect(X-37,Y-17,74,58,9);g.fill();g.save();g.clip();g.fillStyle='#c08f63';g.fillRect(X-37,Y+25,74,20);g.fillStyle='#f6d9ae';g.fillRect(X-30,Y-11,42,4);g.restore();g.stroke()
+ g.fillStyle=INK;g.beginPath();g.arc(X,Y+5,7.5,0,PI*2);g.fill();g.beginPath();g.moveTo(X-3.5,Y+6);g.lineTo(X+3.5,Y+6);g.lineTo(X+6,Y+23);g.lineTo(X-6,Y+23);g.closePath();g.fill()
+ return CHART=c}
