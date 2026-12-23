@@ -709,7 +709,8 @@ function updPlayer(){
   if(took('KeyC')){setSt(p,'pre');p.running=true;break}
   if(ix!==p.runDir){setSt(p,'brake');p.bk='brake';break}
   p.vx=p.runDir*TUNE.runX*fast;p.vz=iz*TUNE.walkZ*.7;trail(p,animFrame('sol','run',p.t),'sol','sol')
-  // 달리기: 가벼운 속도선 (발밑 물보라와 발소리는 wet.js 가 발 닿는 그림에 맞춰 낸다)
+  // 달리기: 젖은 바닥 발걸음 물보라 + 가벼운 속도선
+  if(p.t%12===4){fxSplash(p.x-p.face*10,p.z,.42,-p.face);sfx('step',.25)}
   if(p.t===1)fxDashLines(p,.3,20);else if(p.t%10===0)fxDashLines(p,.22,9)
   break}
  case 'brake':{
@@ -1216,7 +1217,7 @@ lobbyMusic(mode==='title'||mode==='help'&&returnMode==='title')
  if(mode==='story'||mode==='up'){quiet();return}
  if(mode!=='game')return
  music()
- wetTick();updFx();updCam()
+ updFx();updCam()
  if(G.kc)G.camY=0;else if(G.p){let ty=clamp((G.p.y-70)*.6,0,130);G.camY=(G.camY||0)+(ty-(G.camY||0))*.12}
  if(G.sayT>0)G.sayT--;if(G.rankPop>0)G.rankPop=max(0,G.rankPop-.05);if(G.lastFoeT>0)G.lastFoeT--
  if(G.intro>0){G.intro--;if(G.intro>40)return}
@@ -2064,7 +2065,7 @@ function world(){
  else drawBG()
  // 예시처럼 배경을 가라앉혀 효과가 돋보이게 + 바닥 빗방울 파문
  box(-BGM,-H,W+BGM*2,H*3,`rgba(14,16,40,${(G.dim??.06).toFixed(3)})`)
- drawRipples();for(const f of G.fx)if(f.k==='wet')drawWetRing(f)
+ drawRipples()
  let p=G.p,list=[p,...G.ents].filter(o=>o.st!=='kc'&&!(o.dr&&(o.dr.hide||o.z<-5))).sort((a,b)=>a.z-b.z||(a===p?1:-1))
  for(let o of list)if(!(o.st==='dead'&&o.t%6<3))shadow(o)
  // 바닥 가이드는 그림자와 같이 먼저 깐다 (캐릭터 발을 덮지 않게)
@@ -2136,7 +2137,7 @@ function world(){
 }
 function drawFx(){
  drawArc()
- for(let f of G.fx){if(f.k==='impact')drawImpact(f);else if(f.k==='zap')drawZap(f);else if(f.k==='flame')drawFlame(f);else if(f.k==='ember')drawEmber(f);else if(f.k==='splash')drawSplash(f);else if(f.k==='wet')drawWet(f);else if(f.k==='dashl')drawDashLines(f);else if(f.k==='tag'){const u=1-f.t/f.T;push();ctx.globalAlpha=min(1,(1-u)*2);txt(f.txt,f.x-G.cam,GY+f.z-f.y-230-u*30,24,f.c,'center',5,navy);pop()}}
+ for(let f of G.fx){if(f.k==='impact')drawImpact(f);else if(f.k==='zap')drawZap(f);else if(f.k==='flame')drawFlame(f);else if(f.k==='ember')drawEmber(f);else if(f.k==='splash')drawSplash(f);else if(f.k==='dashl')drawDashLines(f);else if(f.k==='tag'){const u=1-f.t/f.T;push();ctx.globalAlpha=min(1,(1-u)*2);txt(f.txt,f.x-G.cam,GY+f.z-f.y-230-u*30,24,f.c,'center',5,navy);pop()}}
 }
 function drawDashLines(f){
  const u=1-f.t/f.T,a=sin(PI*min(1,u*1.6))*(1-u*.4),sc=FXSC,frand2=i=>frand(i+f.seed)
@@ -3807,7 +3808,7 @@ const fitLayers=(f=FIT)=>[f.skirt!=='gray'&&f.skirt,FITJK[f.jacket]&&f.jacket,fi
 const fitImg=(src,n=0)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>n<2?setTimeout(()=>fitImg(src,n+1).then(ok,no),500*(n+1)):no(new Error('fit '+src));i.src=src+(n?'?r='+n:'')})
 // 스타킹은 cut(원래 다리 자리를 지우는 틀)으로 다리를 비운 뒤 그린다. 대기 자세(I0~I35)는 다리 바깥 선을 양쪽 1px씩 줄였다 (사용자 12-24: 되돌려 봤다가 줄인 쪽이 더 예쁘다고 확정)
 // sol 시트는 걷기 종아리를 서 있는 그림 굵기에 맞춘 sol11 레이어를 쓴다 (sol.v11 과 짝)
-const fitFile=(k,n)=>k==='sol'?'img/fit/sol11.'+n+'.v1.webp':'img/fit/'+k+'.'+n+(n==='black'?'.v4':n==='kneet'||n==='jkw'?'.v3':n==='knee'||n==='jkg'||n==='hairc'||n==='hairp'||n==='loafer'||n==='loaferd'||n.startsWith('skirt')&&n!=='skirto'?'.v2':FITTIGHT.includes(n)?'.v3':'.v1')+'.webp'
+const fitFile=(k,n)=>k==='sol'?'img/fit/sol11.'+n+(FITTIGHT.includes(n)?'.v2':'.v1')+'.webp':'img/fit/'+k+'.'+n+(n==='black'?'.v4':n==='kneet'||n==='jkw'?'.v3':n==='knee'||n==='jkg'||n==='hairc'||n==='hairp'||n==='loafer'||n==='loaferd'||n.startsWith('skirt')&&n!=='skirto'?'.v2':FITTIGHT.includes(n)?'.v3':'.v1')+'.webp'
 // 치마 색은 맨 먼저 입힌다 (치마 자리만 칠하고 속바지는 원래 색 그대로)
 // 스타킹은 다리 자리를 지우고 새로 그린다. 니삭스는 다리 위에, 토시양말은 신발까지 그린 뒤 맨 위에 겹친다
 const FITTIGHT=['mid','dark','black']
@@ -3868,7 +3869,7 @@ function fitBoot(){return BARE&&fitLayers().length?fitApply(3).catch(e=>console.
 function fitSave(){try{localStorage.setItem('afterrain-fit',JSON.stringify(FIT))}catch{}}
 // 설정 창의 미리보기: 한 칸 340x336, 7칸씩
 // 기본 자세 미리보기 그림: 대기 8칸 (공격은 게임 시트로 그린다)
-const FITPI={},fitPw=n=>'img/fit/pw.'+n+'.v2.webp'
+const FITPI={},fitPw=n=>'img/fit/pw.'+n+(FITTIGHT.includes(n)?'.v3':'.v2')+'.webp' // 스타킹 v3: 대기 자세를 한쪽 0.5px 만 줄인 그림
 let fitPm={key:null,im:null,want:null}
 function fitPvMix(){
  const N=fitNames(),key=N.join()
@@ -4583,7 +4584,7 @@ function willHurt(){const w=willT();return w?1+w[1]:1}
 function willStart(){const p=G.p;if(!sk('will')||(p.awk||0)<100||p.will||p.hp<=0||p.st==='kc')return
  p.will={t:0,T:SKILL.will[sk('will')-1][0]*60};G.willBoom=G.tick;G.shake=max(G.shake||0,10);sfx('r-hit-ground',.9);sfx('levelup',.5);rumble(1,1,300);fxTag(p,'불굴의 의지!','#ffb070')}
 function willEnd(){const p=G.p;if(!p.will)return;p.will=null;p.awk=0}
-function willTick(){const p=G.p;if(TESTB&&p&&p.awk>=60)eyeRLoad();if(!p||!p.will)return;if(++p.will.t>=p.will.T)willEnd();else p.awk=100*(1-p.will.t/p.will.T)}
+function willTick(){const p=G.p;if(p)willAuraK(p);if(TESTB&&p&&p.awk>=60)eyeRLoad();if(!p||!p.will)return;if(++p.will.t>=p.will.T)willEnd();else p.awk=100*(1-p.will.t/p.will.T)}
 // 필살기: 불굴의 의지가 켜져 있을 때만 ↓←↓→ + Z 또는 X. 사용자: 주먹·킥을 섞은 필살기 하나 → Z와 X 모두 같은 기술
 // 동작은 src/kfin.js 의 c_gale (제자리 난타 → 공중 뒤돌려차기 → 공중 내려찍기). 타격별 피해는 거기서 SKILL.sup 총합을 나눠 준다
 const SUPMV={Z:'gale',X:'gale'}
@@ -4739,13 +4740,18 @@ function willSil(p,fr,col){// 솔 모양 그대로 한 색으로 칠한 실루�
  o.globalCompositeOperation='source-in';o.fillStyle=col;o.fillRect(sx-260,sy-360,520,420);o.globalCompositeOperation='source-over'
  return [sx,sy]}
 function silAt(sx,sy,s,sy2,a,dx=0,dy=0){ctx.save();ctx.globalAlpha=a;ctx.translate(sx+dx,sy+dy);ctx.scale(s,sy2);ctx.drawImage(WSIL,sx-260,sy-360,520,420,-260,-360,520,420);ctx.restore()}
-function willAura(p,fr,layer){if(!LVGATE)return;const b=G.tick-(G.willBoom??-999),on=!!p.will;if(!on&&b>=30)return
- const k=on?.45+.55*clamp((p.awk||0)/100,0,1):0,t=G.tick
+// 붉은 기운의 세기. 불굴 중 + 진 폭우연타가 끝날 때까지 (사용자 12-24: 진 연타 시에도 유지), 그 뒤 반 초 동안 옅어진다. 게이지·피해량과는 상관없다
+function willAuraK(p){
+ if(p.will){G.auraE=null;return G.auraK=.45+.55*clamp((p.awk||0)/100,0,1)}
+ if(eyeRedOn(p)){G.auraE=G.tick;return G.auraK=max(.7,G.auraK||0)}
+ const u=G.auraE==null?1:(G.tick-G.auraE)/34;return u>=0&&u<1?G.auraK*(1-u):0}
+function willAura(p,fr,layer){if(!LVGATE)return;const b=G.tick-(G.willBoom??-999),k=willAuraK(p),on=k>0;if(!on&&b>=30)return
+ const t=G.tick
  if(layer==='back'){
   const [sx,sy]=willSil(p,fr,'#ff3a24')
   ctx.save()
   if(on){// 발밑 붉은 빛, 몸 뒤로 일렁이는 붉은 기운 세 겹, 위로 타오르는 불꽃 혀
-   const g=ctx.createRadialGradient(sx,sy,4,sx,sy,130);g.addColorStop(0,'rgba(255,50,30,'+(.45*k).toFixed(3)+')');g.addColorStop(1,'rgba(255,40,30,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(sx,sy,130,36,0,0,PI*2);ctx.fill()
+   const fy=sy+p.y,g=ctx.createRadialGradient(sx,fy,4,sx,fy,130);g.addColorStop(0,'rgba(255,50,30,'+(.45*k).toFixed(3)+')');g.addColorStop(1,'rgba(255,40,30,0)');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(sx,fy,130,36,0,0,PI*2);ctx.fill()
    for(let i=0;i<3;i++){const s=1.06+i*.06+.025*sin(t*.31+i*2.1);silAt(sx,sy,s,s+.03,(.42-.11*i)*k,sin(t*.23+i*3)*3,0)}
    for(let i=0;i<16;i++){const ph=(t*.05+i*.0625)%1,xx=sx+(i-7.5)*8*(1-ph*.5)+sin(t*.17+i*1.7)*5,yy=sy-6-ph*210,h=(30+14*sin(i*2.3+t*.1))*(1-ph*.55),a=.6*k*(1-ph)*(ph<.08?ph/.08:1)
     ctx.fillStyle='rgba(255,'+(40+110*(1-ph)|0)+',30,'+a.toFixed(3)+')';ctx.beginPath();ctx.moveTo(xx-7,yy);ctx.quadraticCurveTo(xx+sin(t*.3+i)*7,yy-h,xx+7,yy);ctx.closePath();ctx.fill()}}
@@ -6100,7 +6106,7 @@ function lights() {
     else if (f.k === 'zap') R.light(X, Y, f.z ?? p.z, 260, .7, [.45, .75, 1])
   }
   if (p.burst || p.st === 'super' || p.mv === 'super' && p.st === 'atk') R.light(p.x - c, GY + p.z - p.y - 100, p.z, 330, .75, [1, .55, .25])
-  if (p.will) R.light(p.x - c, GY + p.z - p.y - 95, p.z, 280, .26 + .06 * sin(G.tick * .3), [1, .14, .10])
+  const red = LVGATE ? willAuraK(p) : 0; if (red > 0) R.light(p.x - c, GY + p.z - p.y - 95, p.z, 280, (.26 + .06 * sin(G.tick * .3)) * (p.will ? 1 : Math.min(1, red / .7)), [1, .14, .10])
   if (G.lvT != null) R.light(p.x - c, GY + p.z - p.y - 100, p.z, 360, .7 * Math.max(0, 1 - G.lvT / LevelUp.frames), [1, .86, .6])
 }
 world = function () {
@@ -6126,7 +6132,6 @@ function stage() {
     ctx = U
     if (mode === 'opus') drawSofa(780 - G.cam, 352)   // 오수진 등장 장면의 소파
     for (const e of list) if (!(e.st === 'dead' && e.t % 6 < 3)) near(e.x, e.z, () => foot(e))
-    for (const f of G.fx) if (f.k === 'wet') near(f.x, f.z, () => drawWetRing(f))
     for (const e of G.ents) near(e.x, e.z, () => shAura(e))
     if (G.items && G.items.length) { const all = G.items, h = G.heartT, kf = kfFloor; G.heartT = -999; kfFloor = () => {}; try { for (const it of all) { G.items = [it]; near(it.x, it.z, itemDraw) } } finally { G.items = all; G.heartT = h; kfFloor = kf } }
     if (G.quake) at(G.quake.z, kfFloor)
@@ -6309,62 +6314,38 @@ if (touch) { const b = document.createElement('div'); b.style.cssText = 'positio
 const sync = () => { if (window.R25) R25.noBranch = use }; sync()
 window.Maehwa = { toggle: v => { use = v ?? !use; sync(); return use }, isOn: () => use }
 })()
-// ── 발밑 물 튀기기 (사용자 12-24: "걸을때 물 찰박이는거, 뛰어들때 더 튀는거") ──
-// 발이 바닥에 닿는 그림으로 넘어가는 순간에 튀긴다. 보기만 하는 효과라 판정·난수(Math.random)에는 손대지 않는다.
-// 표: 그림 → [발 위치 x(앞이 +), 세기, 튀는 쪽(앞 1 / 뒤 -1 / 양쪽 0)]
-const WETSTEP={
- sol:{W1:[34,.42,0],W9:[32,.42,0],U2:[20,.72,-1],U10:[22,.72,-1],U6:[-50,.6,-1],U14:[-54,.6,-1],D2:[-50,1.15,-1]},
- street:{C0:[26,.26,0],C2:[-22,.22,0]},gyaru:{C1:[24,.26,0],C3:[14,.24,0]},fox:{C0:[24,.22,0],C2:[26,.22,0]},
- track:{C3:[-46,.28,-1],C1:[26,.26,0]},heavy:{C1:[30,.36,0],C3:[-32,.32,0]},
- son:{N1:[-4,.28,0],N5:[-26,.5,-1],N3:[-62,.2,-1],N7:[-60,.42,-1]},luna:{N1:[-4,.28,0],N5:[-26,.5,-1],N3:[-62,.2,-1],N7:[-60,.42,-1]},
- kendo:{m1:[14,.28,0],m5:[4,.28,0]},taekwon:{m1:[8,.28,0],m5:[6,.28,0]},riot:{m1:[24,.32,0],m5:[24,.32,0]},judo:{m1:[14,.4,0],m5:[-8,.4,0]},bag:{m1:[-2,.22,0],m5:[2,.22,0]},
- opus:{F1:[56,.3,0],B1:[56,.3,0]}}
-let wetSeen=new WeakMap(),wetN=0
-const wetDry=()=>!!stageDef().ep2 // 에피소드2 는 실내·마른 바닥
-// 2.5D 바닥 셰이더의 웅덩이와 같은 무늬를 같은 식으로 계산한다 (0 = 젖은 타일, 1 = 웅덩이)
-const wetH=(x,y)=>{const fr=v=>v-floor(v);let a=fr(x*123.34),b=fr(y*456.21);const d=a*(a+45.32)+b*(b+45.32);a+=d;b+=d;return fr(a*b)}
-function wetVn(x,y){const i=floor(x),j=floor(y);let u=x-i,v=y-j;u=u*u*(3-2*u);v=v*v*(3-2*v);const a=wetH(i,j),b=wetH(i+1,j),c=wetH(i,j+1),d=wetH(i+1,j+1);return a+(b-a)*u+(c-a+(a-b-c+d)*u)*v}
-function wetPud(x,z){const s=stageDef(),X=x+(s.prac?0:s.bg?s.bg.x:0);let a=.5,n=0,p=X*.0042+3,q=z*.0125+1.7;for(let i=0;i<4;i++){n+=a*wetVn(p,q);p=p*2.03+7.1;q=q*2.03+7.1;a*=.5}n+=.05*wetVn(X*.05,z*.12);return clamp((n-.49)/.05,0,1)}
-function fxWet(x,z,s,dir=0){if(wetDry())return;const pud=wetPud(x,z),k=s*(.82+.5*pud),T=(17+13*min(1.2,k))/60;G.fx.push({k:'wet',x,z,s:k,dir,pud,t:T,T,seed:wetN=(wetN+37)%9973})}
-function wetTick(){
- if(wetDry()||G.kc)return
- for(const e of [G.p,...G.ents]){
-  if(!e||e.st==='kc'||e.dr)continue
-  const sol=e===G.p,was=wetSeen.get(e)||{},st=e.st;let fr=null
-  if(e.y<=0){
-   if(sol?['walk','run','dash'].includes(st):st==='walk'||st==='enter')fr=sol?animFrame('sol',st,e.t):enemyFrame(e)
-   const w=fr&&fr!==was.fr&&WETSTEP[sol?'sol':e.meta]&&WETSTEP[sol?'sol':e.meta][fr]
-   if(w){const r=!sol&&abs(e.vx)>e.type.walk*1.6 // 적이 뛰어들 때는 뒤로 더 튄다
-    fxWet(e.x+w[0]*e.face,e.z+1,min(.75,w[1]*(r?1.7:1)),r?-e.face:w[2]*e.face)
-    if(sol&&st==='walk')sfx('step',.07);else if(sol&&st==='run')sfx('step',w[1]>.7?.28:.16)}
-   if(sol&&st==='brake'&&abs(e.vx)>1.5&&e.t%3===1)fxWet(e.x+(e.bk==='dstop'?24:84)*e.face,e.z+1,.3+.05*abs(e.vx),sign(e.vx))
-   if(st!==was.st){
-    if(sol&&st==='run'&&was.st!=='dash')fxWet(e.x-34*e.face,e.z+1,1,-e.face)
-    if(sol&&st==='land')fxWet(e.x,e.z+1,1.05,0)
-    if(sol&&st==='back')fxWet(e.x+18*e.face,e.z+1,.8,e.face)
-    if(sol&&st==='side')fxWet(e.x,e.z+1,.55,0)
-    if(st==='down')fxWet(e.x,e.z+1,1.1,0)}
-  }
-  wetSeen.set(e,{st,fr})}
+// ── 비교 단추 (사용자 12-24: "그 시험판 에 있던 왼쪽아래 옵션버튼 테스트판에도 넣어") ── 테스트판 주소에서만 나온다.
+// 여기서 바꾼 것은 저장하지 않는다. 새로고침하면 설정 창과 커스터마이징에서 고른 대로 돌아간다.
+;(() => {
+if (!TSITE) return
+const R = window.R25 || {}, css = document.createElement('style')
+css.textContent = `#cmp{position:absolute;left:12px;bottom:8.5%;z-index:60;display:none;flex-direction:column;gap:6px;align-items:flex-start;font:700 13px "Malgun Gothic","Apple SD Gothic Neo",sans-serif}#cmp.show{display:flex}
+#cmp button{font:inherit;color:#f4e9dc;background:#2a2140cc;border:1.5px solid #1b1430;border-radius:7px;padding:5px 11px;cursor:pointer;min-height:30px;touch-action:manipulation}
+#cmp button.on{background:#c86a8ee6}#cmp button.off{opacity:.45}#cmp div{display:none;flex-direction:column;gap:5px;align-items:flex-start}#cmp.open div{display:flex}
+@media(pointer:coarse){#cmp{bottom:auto;top:28%;flex-direction:column-reverse}#cmp div{flex-direction:row;flex-wrap:wrap;max-width:46vw}#cmp button{min-height:36px}}`
+document.head.append(css)
+const box = document.createElement('div'); box.id = 'cmp'
+const add = (p, t, f, on) => {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.tabIndex = -1; b.upd = () => b.classList.toggle('on', !!(on && on()))
+  b.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); f(); upd(); cv.focus() }); for (const k of ['pointerup', 'mousedown', 'click', 'touchstart', 'touchend']) b.addEventListener(k, e => e.stopPropagation()); p.append(b); return b
 }
-// 바닥에 깔리는 물결 (캐릭터 아래 층)
-function drawWetRing(f){
- const d=(f.T-f.t)*60,u=clamp(1-f.t/f.T,0,1),a=(1-u)*(1-u)
- ctx.save();ctx.translate(f.x-G.cam,GY+f.z);ctx.lineCap='round'
- for(let i=0;i<(f.s>.5?2:1);i++){const r=(7+15*f.s)*(.35+.65*sqrt(clamp(u*1.15-i*.22,0,1)))*(1+.5*f.pud*u);if(u*1.15<i*.22)continue
-  ctx.globalAlpha=a*(.34+.3*f.pud)*(i?.6:1);ctx.strokeStyle='#dbe4ff';ctx.lineWidth=1.5-.6*u
-  ctx.beginPath();ctx.ellipse(0,0,r*1.6,r*.42,0,.25,2.95);ctx.stroke();ctx.beginPath();ctx.ellipse(0,0,r*1.6,r*.42,0,3.4,6);ctx.stroke()}
- ctx.restore()
+const upd = () => box.querySelectorAll('button').forEach(b => b.upd()), l = document.createElement('div'); box.append(l)
+if (R.ok) {
+  add(l, '2.5D', () => R.toggle(), () => R.on); add(l, '원근 강하게', () => R.persp(), () => R.isStrong()); add(l, '크기 고르게', () => R.even(), () => R.isEven())
+  add(l, '입체 음영', () => { R.vol = !R.vol }, () => R.vol); add(l, '애니 채색', () => { R.anime = R.anime ? 0 : 1 }, () => R.anime > 0); let perf = false; add(l, '성능 표시', () => { perf = !perf; R.panel(perf) }, () => perf)
 }
-// 튀어 오르는 물방울: 자리는 나이만으로 계산해 매 장면 같은 길을 그린다
-function drawWet(f){
- const d=(f.T-f.t)*60,s=f.s,S=f.seed,n=round(7+21*s),g=.42
- ctx.save();ctx.translate(f.x-G.cam,GY+f.z);ctx.lineCap='round'
- for(let i=0;i<n;i++){const a=frand(S+i*3.1),b=frand(S+i*5.7+9),c=frand(S+i*7.3+23)
-  // 셋에 하나는 바닥을 타고 낮고 멀리, 나머지는 위로 솟는다
-  const q=f.dir&&c>.16?f.dir:i%2?1:-1,low=i%3===0,vx=q*(f.dir?1.2+a*6.4:.5+a*3.6)*(.42+.72*s)*(low?1.25:.8),vy=(low?.8+b*1.3:1.8+b*3.9)*(.5+.62*s),t=d-c*2.2;if(t<0)continue
-  const y=-vy*t+.5*g*t*t,fall=-vy+g*t,z=(b-.5)*9;if(y>1.5)continue
-  const x=vx*t,v=max(.01,hypot(vx,fall)),k=min((t<5?9:5)*(.6+.4*s),.6+v*(t<5?1.5:.8))/v
-  ctx.globalAlpha=(i%4?.78:.92)*min(1,f.t*60/7);ctx.strokeStyle=i%4===0?'#e9efff':i%4===1?'#93a7e6':'#c3d1fa';ctx.lineWidth=(.8+c*1.1+.5*s)*(low?.8:1);ctx.beginPath();ctx.moveTo(x,y+z);ctx.lineTo(x-vx*k,min(y+z-fall*k,z+1));ctx.stroke()}
- ctx.restore()
-}
+// 의상: 저장은 건드리지 않고 이번에만 갈아입는다. 한 바퀴 돌면 원래 고른 옷('내 옷')으로 돌아온다
+let own = null, at = 0, busy = 0
+const ob = BARE && add(l, '의상: 내 옷', () => {
+  if (at === 0) own = { ...FIT }; at = (at + 1) % (FITSETS.length + 1); Object.assign(FIT, at ? FITSETS[at - 1][3] : own); const n = ++busy
+  fitApply().catch(e => console.warn('[의상]', e)).then(() => { if (n === busy) { busy = 0; upd() } })
+})
+// 커스터마이징에서 새로 고르면 그 옷이 '내 옷'이 된다
+if (ob) { const save0 = fitSave; fitSave = function () { at = 0; own = null; const r = save0.apply(this, arguments); setTimeout(upd, 0); return r }
+  ob.upd = () => { ob.textContent = '의상: ' + (busy ? '바꾸는 중' : at ? FITSETS[at - 1][1] : '내 옷') } }
+if (window.Maehwa) add(l, '매화 게이지', () => Maehwa.toggle(), () => Maehwa.isOn())
+// 불굴의 의지를 배우기 전에는 흐리게 두고 아무 일도 하지 않는다
+const canAwk = () => !!(G.p && sk('will')), ab = add(l, '분노 +25%', () => { if (canAwk() && mode === 'game') awkAdd(25) }); ab.upd = () => ab.classList.toggle('off', !canAwk())
+add(box, '비교', () => box.classList.toggle('open')); document.querySelector('main').append(box)
+setInterval(() => { const s = mode === 'game'; if (s !== box.classList.contains('show')) box.classList.toggle('show', s); if (s && box.classList.contains('open')) upd() }, 200)
+})()
