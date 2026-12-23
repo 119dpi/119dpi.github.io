@@ -3673,7 +3673,7 @@ const LVGATE=TESTB,LVEXP=120
 // 나머지는 성장 문서(레벨 설계 문서 '성장과 상점' 탭)의 제안: Lv2 카운터는 백스텝과 함께, Lv4 위빙·옆 피하기(사용자 답 기다림),
 // Lv6 회오리·점프 무릎, Lv7 더블 잽·돌진 원투·뒤후리기, Lv8 솟구치는 무릎·돌개차기·기상 후리기, Lv9 보디 연타·오버핸드·풀 카운터,
 // Lv10 연결 +1·위빙 어퍼·내려찍기(강하). 대시(빠른 한 걸음)는 문서에 없어 백스텝과 같이 Lv2 (Claude 판단). 초필살기 두 개는 정해지기 전까지 Lv10
-const ULV={dash:2,back:2,side:4,ukemi:3,bob:4,upper:5,link1:5,link2:10,spin:6,aknee:6,axe:10,cmd:10}
+const ULV={dash:2,back:2,side:2,ukemi:3,bob:4,upper:5,link1:5,link2:10,spin:6,aknee:6,axe:10,cmd:10}
 const ULVC={bob:4,upper:5,jabstep:7,rush:7,sweep:7,knee:8,spin:8,wake:8,inside:9,over:9,pull:9,weave:10,dive:10,rain:10,storm:10}  // 커맨드 이름별
 function gateOn(){return LVGATE&&!G.prac&&!!G.p&&!G.p.lvAll}
 function unl(k){return !gateOn()||G.p.lv>=(ULV[k]??1)}
@@ -4358,7 +4358,7 @@ const LVUP=LVGATE?{
  8:[['inside','보디 연타','↓ ↓  Z']],
  9:[['over','오버핸드','→ ↓  Z']],
  10:[['link2','콤보 연결 2번','Z Z › ↓↓Z › →↓Z › ↓→X','공중까지 이어 붙인다']]}
-const LVUPNOTE=LVGATE?{2:'빠른 대시도 함께 열렸어요',4:'옆 피하기(↑↑ / ↓↓)도 함께 열렸어요'}:{}
+const LVUPNOTE=LVGATE?{2:'빠른 대시와 옆 피하기(↑↑ / ↓↓)도 함께 열렸어요'}:{}
 // 정산 항목 (테스트판, 레벨 설계 문서): 처음 깨면 120 = 꼭 1레벨, 다시 깨면 60 (스테이지보다 3레벨 이상 높으면 12), 보너스 각 +10
 function rcptRows(p){const first=!(p.clr||{})[G.stage],N=G.stExpN||{},rows=[]
  rows.push(first?['첫 클리어',LVEXP]:['다시 깨기',p.lv-stageLv(G.stage)>=3?12:60])
