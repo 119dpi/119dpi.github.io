@@ -4451,6 +4451,7 @@ function dtxt(t,x,y,sz,col='#fff',align='left',glow=0){push();ctx.font=sz+'px Di
 function glBack(t,y,f){const w=196,x=1240-44-w;glIn((time-glT0)*60,24,()=>{ui(x,y,w,50,f);glPath(x,y,w,50,10);ctx.fillStyle=GL.rose;ctx.fill();gtxt(t,x+w/2,y+26,23,GL.dark,'center')},0,0)}
 // 유리 창 + 계단 없이 가운데 줄. 고른 줄로 분홍 판이 미끄러진다
 function pauseMenu(){
+ if(settingsOpen())return // 설정 창이 위에 떠 있으면 비켜 준다 (두 창이 겹쳐 비치지 않게)
  const it=pauseItems(),t=glOpen('pause'),w=440,h=206+it.length*56,x=(W-w)/2,y=round((720-h)/2);pSel=min(pSel,it.length-1);glPanel(x,y,w,h,t)
  glIn(t,18,()=>gtxt('일시 정지',W/2,y+66,46,GL.txt,'center'));glIn(t,22,()=>gfit(G.prac?'연습 모드':rcptName().join('  '),W/2,y+112,21,w-60,GL.rose,'center'))
  glIn(t,24,()=>{const y0=y+152;it.forEach(([,f],i)=>{if(ui(x+80,y0+i*56,w-160,50,f)&&glMoved&&pSel!==i){pSel=i;sfx('j-step-19',.4)}})

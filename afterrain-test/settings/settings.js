@@ -10,7 +10,7 @@ const glyph={ArrowUp:'↑',ArrowLeft:'←',ArrowDown:'↓',ArrowRight:'→',Spac
 function defs(){const o=copy(original);if(window.AR_KEYDEF)o.keys=window.AR_KEYDEF.slice();return o}
 function code(k){return glyph[k]||k.replace(/^Key|^Digit/,'')}
 const copy=o=>JSON.parse(JSON.stringify(o))
-const img=(name,text='')=>'<img draggable="false" alt="'+text+'" src="'+root+'assets/svg/'+name+'.svg">'
+const img=(name,text='')=>'<img draggable="false" alt="'+text+'" src="'+root+'assets/svg/'+name+'.svg?v=2">'
 function keycap(k){return '<kbd class="'+(k.length>5?'long':'')+'">'+k+'</kbd>'}
 const btn=(text,big=false)=>'<span class="trig'+(big?' lg':'')+'">'+text+'</span>'
 const padlabels=['A / ×','B / ○','X / □','Y / △','LB / L1','RB / R1','LT / L2','RT / R2','SELECT','START','LS / L3','RS / R3']
@@ -39,10 +39,10 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  const levels=[['fx','효과음','effect'],['rain','빗소리','rain'],['music','음악','music']]
  const label=(n,t)=>'<span class="label">'+img(n)+t+'</span>'
  const toggle=(id,t)=>'<button class="switch" role="switch" data-toggle="'+id+'">'+t+img('switch-on')+'</button>'
- dom.innerHTML=`<link rel="stylesheet" href="${root}settings.css?v=19"><div class="shade"></div>
+ dom.innerHTML=`<link rel="stylesheet" href="${root}settings.css?v=20"><div class="shade"></div>
  <div class="shell" role="dialog" aria-modal="true" aria-labelledby="ar-heading">
  <div class="basic">
- <header><div class="line">${img('sakura')}<h1 id="ar-heading">설정</h1><i>Settings</i></div><button id="dismiss">닫기 <kbd>Esc</kbd></button></header>
+ <header><h1 id="ar-heading">설정</h1><button id="dismiss">닫기 <kbd>Esc</kbd></button></header>
  <article>
  <section class="audio">
  ${typeof saved.stage3d==='boolean'?'<div class="between view"><h2>화면</h2>'+toggle('stage3d','2.5D 무대')+'</div>':''}<div class="between"><h2>사운드</h2>${toggle('mute','전체 음소거')}</div>
@@ -62,7 +62,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  <footer><button class="base" id="reset">${img('reset')}기본값 복원</button><span id="feedback" role="status"></span>${custom?'<button class="action" id="fitopen"><b>캐릭터 커스터마이징<em>BETA</em></b></button>':''}<div class="actions"><button class="action" id="cancel">취소</button><button class="action" id="save">적용</button><button class="action primary" id="ok">${img('check')}확인</button></div></footer>
  </div>
  ${custom?`<div class="fitv" hidden>
- <header><div class="line">${img('sakura')}<h1>캐릭터 커스터마이징</h1><em>BETA</em></div><button id="fitback">설정으로 <kbd>Esc</kbd></button></header>
+ <header><div class="line"><h1>캐릭터 커스터마이징</h1><em>BETA</em></div><button id="fitback">설정으로 <kbd>Esc</kbd></button></header>
  <div class="fitbody"><div class="fitpv"><canvas id="fitcv" width="744" height="700"></canvas><div class="poses">${custom.poses.map(([k,t])=>'<button data-pose="'+k+'">'+t+'</button>').join('')}</div></div>
  <div class="fitopts">${custom.rows.map(r=>'<div class="fitrow"><h2>'+r.name+'</h2><div class="chips'+(r.cols?' c'+r.cols:'')+'">'+r.items.map(([k,t,c])=>'<button data-fit="'+r.id+'" data-v="'+k+'"><i style="background:'+c+'"></i>'+t+'</button>').join('')+'</div></div>').join('')}</div><div class="fitend"><p id="fitmsg" role="status"></p><button class="action primary" id="fitok">${img('check')}적용</button></div></div>
  </div>`:''}
@@ -81,9 +81,9 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
   levels.forEach(([n])=>level(n))
   $('.levels').classList.toggle('muted',draft.mute)
   for(let t of $$('[data-toggle]')){
-   const b=draft[t.dataset.toggle];t.setAttribute('aria-checked',String(b));t.querySelector('img').src=root+'assets/svg/switch-'+(b?'on':'off')+'.svg'
+   const b=draft[t.dataset.toggle];t.setAttribute('aria-checked',String(b));t.querySelector('img').src=root+'assets/svg/switch-'+(b?'on':'off')+'.svg?v=2'
   }
-  $('.padBody>img').src=root+'assets/svg/pad-'+(draft.vibration?'on':'off')+'.svg'
+  $('.padBody>img').src=root+'assets/svg/pad-'+(draft.vibration?'on':'off')+'.svg?v=2'
   $('.test').disabled=!draft.vibration
   for(let el of $$('[data-key]')){
    let i=+el.dataset.key,k=draft.keys[i],t=k?code(k):'Z + X'
@@ -264,7 +264,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  }
  function open(){
    if(!host.hidden)return
-   caller=document.activeElement;host.hidden=false;draft=copy(saved);fit();render();toast('');padReady=false;poll()
+   caller=document.activeElement;host.hidden=false;host.classList.add('opening');setTimeout(()=>host.classList.remove('opening'),620);draft=copy(saved);fit();render();toast('');padReady=false;poll()
  }
  const blockKeyup=e=>{if(!host.hidden)e.stopImmediatePropagation()}
  window.addEventListener('keyup',blockKeyup,true)
