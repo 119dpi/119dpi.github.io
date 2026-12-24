@@ -3734,8 +3734,10 @@ function ep2BG(s){const L0=-BGM,R0=W+BGM,E=G.e2||{}
 function ep2Over(){const E=G.e2;if(E&&E.fade>0)box(-BGM,-H,W+BGM*2,H*3,'rgba(10,10,29,'+(E.fade/14).toFixed(3)+')')}
 
 // 스테이지 클리어: 복도 → (계단) 계단참 → 소각장 → 끝 카드 → 로비
-function ep2Clear(){const next=G.stage+1,p=G.p;p.hp=min(p.max,p.hp+25)
- if(next<=6){checkpoint();G.retry.stage=next;savePut(G.retry);beginStage(next);return}
+// 스테이지 순서. 중간 맵(src/mid.js)은 저장된 번호가 밀리지 않게 STAGES 뒤쪽에 붙어 있어서 번호가 이어지지 않는다
+const EP2SEQ=[4,5,6]
+function ep2Clear(){const next=EP2SEQ[EP2SEQ.indexOf(G.stage)+1],p=G.p;p.hp=min(p.max,p.hp+25)
+ if(next){checkpoint();G.retry.stage=next;savePut(G.retry);beginStage(next);return}
  storyPlay(['E2-END'],()=>{saveClear();home()})}
 // ── 레벨이 기술을 연다 + 1-1~1-3 스테이지 (사용자 2026-12-23, 테스트판만) ──
 // 스테이지를 처음 깰 때마다 1레벨. 기술은 레벨에 맞춰 열리고, 열릴 때 정산 창에서 동작 영상 팝업 (rcpt.js LVUP)
@@ -4150,7 +4152,7 @@ const EPSEL={on:false,i:0,t:0,fight:false,items:[['에피소드 01','잘못된 �
 // 테스트판 (사용자: 테스트할 게 많은데 일일이 스테이지 깨면서 갈 수 없다): 스테이지·보스전으로 바로. 능력치는 거기까지 보통 진행했을 때와 비슷하게 (포인트 0/3/6/7)
 // 보스전은 진입 스토리부터 (사용자): 소지현 S1-1·2, 우나현 S2-1, 1 대 2 S3-1, 오수진 B1~B3 → 대화 → 소파 등장
 const FSEL=[...(LVGATE?[['1-1 옥상','Lv1 · 기본 공격만',PRE,0],['1-2 옥상','Lv2 · 백스텝',PRE+1,0],['1-3 옥상','Lv3 · 낙법',PRE+2,0],['1-4 옥상','Lv4 · 야구부',PRE+3,0],['1-5 옥상','Lv5 · 유도부·검도부',PRE+4,0],['1-6 옥상','Lv6 · 난투꾼',PRE+5,0]]:[]),['1-1 옥상 입구','잡몹부터',0,0],['보스 · 소지현','진입 대화부터',0,'boss',['S1-1','S1-2']],['1-2 옥상 서편','잡몹부터',1,0],['보스 · 우나현','진입 대화부터',1,'boss',['S2-1']],
- ['보스 · 우나현 + 소지현','진입 대화부터',2,0,['S3-1']],['보스 · 오수진','진입 대화·등장부터',3,0,['B1','B2','B3']],['에피소드 2 · 2-1 복도','오프닝 없이',4,0],['에피소드 2 · 2-2 계단참','',5,0],['에피소드 2 · 2-3 소각장','',6,0]]
+ ['보스 · 우나현 + 소지현','진입 대화부터',2,0,['S3-1']],['보스 · 오수진','진입 대화·등장부터',3,0,['B1','B2','B3']],['에피소드 2 · 2-1 복도','오프닝 없이',4,0],['에피소드 2 · 2-2 계단','',5,0],['에피소드 2 · 2-3 소각장','',6,0]]
 const FPTS=[0,3,6,7]
 function fightGo([,,n,part,story]){narrative=true;newRun();const p=G.p
  if(LVGATE&&(n<4||STAGES[n]?.pre)){p.lv=stageLv(n);p.pts=0;growApply(p,true);for(let s=PRE;s<PRE+6;s++)if(stageLv(s)<p.lv)p.clr[s]=1;for(let s=0;s<n&&n<4;s++)p.clr[s]=1}
@@ -4165,8 +4167,8 @@ function epSelKey(k){const L=EPSEL.fight?FSEL:EPSEL.items,n=L.length
  if(k==='Enter'||k==='KeyZ'||k==='Space'){sfx('j-swing-jab',.45);if(EPSEL.fight){const it=FSEL[EPSEL.i];EPSEL.on=false;EPSEL.fight=false;fightGo(it);return}const f=EPSEL.items[EPSEL.i][2];EPSEL.on=false;f()}}
 function epSelDraw(){const a=min(1,(time-EPSEL.t)/.2);push();ctx.globalAlpha=a;box(0,0,W,H,'rgba(8,9,26,.8)')
  if(EPSEL.fight){dtxt('전투 고르기',640,96,36,'#fff','center',14)
-  FSEL.forEach(([a1,b1],i)=>{const y=FSEL.length>10?136+i*30:168+i*54,cur=EPSEL.i===i
-   if(ui(340,y-15,600,30,()=>{EPSEL.i=i;epSelKey('Enter')})&&EPSEL.i!==i){EPSEL.i=i}
+  FSEL.forEach(([a1,b1],i)=>{const st=min(30,520/FSEL.length),y=FSEL.length>10?136+i*st:168+i*54,cur=EPSEL.i===i
+   if(ui(340,y-st/2,600,st,()=>{EPSEL.i=i;epSelKey('Enter')})&&EPSEL.i!==i){EPSEL.i=i}
    dtxt(a1,620,y,FSEL.length>10?22:28,cur?'#fff':'#cfc3d6','right',cur?18:0);if(b1)dtxt(b1,650,y,18,cur?'#ffd0e4':'#a99fb8','left',0)})
   prose('↑ ↓  선택     Enter  바로 시작     Esc  돌아가기     능력치는 그 지점까지 온 것과 비슷하게 맞춰요',640,672,15,'#e7ddea','center');pop();return}
  dtxt('에피소드 선택',640,150,40,'#fff','center',14)
@@ -6749,6 +6751,163 @@ R.scenes.yard = {
     deck(10, x0, x1, 0, ZF, 420)
     wall(8, x0, x1, 0, 183, ZF); quad(9, [[x0, 22, ZF - 4], [x1, 22, ZF - 4], [x0, 22, ZF + 7], [x1, 22, ZF + 7]], null, 11); wall(9, x0, x1, 0, 22, ZF + 7, null, 22)
     card(T('s_yshed'), 150, 24, 254, 210, -13); card(T('s_ybld'), -125, 27, 262, 700, -13, 1.1); card(T('s_yinc'), 1330, 27, 380, 700, -13)
+    gl.activeTexture(gl.TEXTURE0)
+  }, front() {}
+}
+}
+})()
+'use strict'
+// 에피소드 2 중간 맵 (사용자 12-24: "계단1층 부터 소각장 사이의 맵이 추가되어야함"): 2-3 1층 현관(신발장) → 2-4 건물 뒤편(자전거 보관소) → 2-5 소각장
+// 배경 그림은 임시다. 사용자가 그린 그림이 오면 r25/m_*.webp 만 바꾸면 된다 (만드는 스크립트 tools/mid-art.mjs)
+// 저장에 스테이지 번호가 들어가므로 STAGES 뒤에 붙이고, 순서는 EP2SEQ 로 정한다
+;(() => {
+const LOB = STAGES.length, BAK = LOB + 1
+// 체력: 계단(1.15배)과 소각장(1.24배) 사이. hpMul 을 주면 스테이지 번호로 붙는 가산은 빠진다 (sim.js spawn)
+STAGES.push(
+  { name: '2-3  1층 현관', lab: '3', ep2: 'lobby', L: 3200, depth: [36, 188], hpMul: 1.17, waves: [
+    { at: 0, px: 382, spawns: [['violet', 'R', 80, 0], ['bag', 'R', 150, 40], ['silver', 'L', 110, 110]] },
+    { at: 690, px: 1200, spawns: [['taekwon', 'R', 70, 0], ['silver', 'R', 150, 30], ['kendo', 'L', 110, 90]] },
+    { at: 1310, px: 1820, spawns: [['violet', 'L', 80, 0], ['kendo', 'R', 160, 20], ['bag', 'R', 60, 80], ['silver', 'R', 120, 150]] },
+    { at: 1920, px: 2430, spawns: [['silver', 'R', 70, 0], ['violet', 'R', 160, 25], ['taekwon', 'L', 120, 80], ['kendo', 'R', 100, 160]] }] },
+  { name: '2-4  건물 뒤편', lab: '4', ep2: 'back', L: 3600, depth: [68, 196], hpMul: 1.21, waves: [
+    { at: 0, px: 382, spawns: [['silver', 'R', 90, 0], ['kendo', 'R', 170, 35], ['bag', 'L', 130, 100]] },
+    { at: 760, px: 1270, spawns: [['violet', 'R', 80, 0], ['taekwon', 'L', 160, 25], ['silver', 'R', 130, 80], ['bag', 'R', 100, 150]] },
+    { at: 1540, px: 2050, spawns: [['kendo', 'L', 90, 0], ['violet', 'R', 170, 20], ['taekwon', 'R', 110, 80], ['silver', 'L', 140, 160]] },
+    { at: 2320, px: 2830, spawns: [['violet', 'R', 90, 0], ['silver', 'L', 170, 20], ['kendo', 'R', 130, 70], ['taekwon', 'R', 100, 150], ['violet', 'L', 150, 220]] }] })
+STAGES[6].name = '2-5  소각장'; STAGES[6].lab = '5'
+for (const n of [LOB, BAK, 6]) chapters[n] = STAGES[n].name
+EP2SEQ.splice(2, 0, LOB, BAK)
+{ const i = FSEL.findIndex(f => f[2] === 6); if (i >= 0) { FSEL[i][0] = '에피소드 2 · 2-5 소각장'; FSEL.splice(i, 0, ['에피소드 2 · 2-3 1층 현관', '임시 배경', LOB, 0], ['에피소드 2 · 2-4 건물 뒤편', '임시 배경', BAK, 0]) } }
+
+// ───── 자리 (월드 x) ─────
+const LW = 3680, OX = 240, BW = 2400, WEND = BW - OX   // 벽 그림 폭, 그림 왼쪽 여백, 건물이 끝나는 곳
+const LOCK = [36, 290, 544, 1690, 1944, 2198], PIL = [6, 922, 1628, 2548, 2866, 3196]
+const BIKES = [[668, 20, 0], [800, 36, 1], [926, 18, 2], [1062, 38, 3], [1200, 20, 1], [1326, 36, 0], [1466, 18, 3], [1590, 34, 2]], SH0 = 636, SH1 = 1846
+const FILES = { lobby: ['m_lwall', 'm_locker', 'm_umb'], back: ['m_bwall', 'm_ac', 'm_bike', 'm_roof', 'm_desks', 'm_bags'] }
+const R = window.R25, IM = {}, im = n => IM[n] || ((IM[n] = new Image()).src = 'r25/' + n + '.webp', IM[n])
+// 두 맵의 그림은 에피소드 2 에 들어갔을 때만 받는다. 앞 스테이지에서 미리 받아 둔다
+const fetch2 = () => { for (const k in FILES) for (const n of FILES[k]) if (R.ok && R.scenes.lobby) R.kit.load(n, { mip: 1, repeat: n === 'm_roof' ? 1 : 0 }); else im(n) }
+
+ep2Begin = (f => function (n) {
+  f(n); const s = STAGES[n]; if (!s || !s.ep2) return; fetch2()
+  if (n !== LOB && n !== BAK) return
+  const p = G.p; p.x = n === LOB ? 110 : 150; p.z = n === LOB ? 112 : 124; p.face = 1; G.e2.fade = 14; e2im('yard')
+})(ep2Begin)
+
+// ───── 2D 화면 (2.5D 를 끄거나 못 쓰는 기기) ─────
+ep2BG = (f => function (s) {
+  if (s.ep2 !== 'lobby' && s.ep2 !== 'back') return f(s)
+  const c = G.cam, L0 = -BGM, w = W + BGM * 2, ok = e2ok, y = e2im('yard'), lob = s.ep2 === 'lobby'
+  const pic = (n, x, h, dw, dh, sx = 0, sw = 0) => { const g = im(n); if (ok(g)) ctx.drawImage(g, sx, 0, sw || g.width, g.height, x - c, h - dh, dw, dh) }
+  box(L0, 0, w, H, '#e7b9c4'); if (ok(y)) ctx.drawImage(y, 300, 0, 560, 470, L0, 0, w, 470)
+  if (lob) { pic('m_lwall', -OX, 470, LW, 570); box(L0, 462, w, H - 462, gradient(0, 462, 0, 720, '#b9a2d4', '#a48fc4')); for (const x of LOCK) pic('m_locker', x, 484, 248, 184); pic('m_umb', 820, 486, 92, 126) }
+  else { box(L0, 440, w, 24, '#8d7aa8'); pic('m_bwall', -OX, 470, BW, 590); box(L0, 462, w, H - 462, gradient(0, 462, 0, 720, '#a98bb4', '#8f77a6')); pic('m_ac', 470, 476, 150, 108); for (const [x, z, k] of BIKES) pic('m_bike', x, 470 + z, 236, 150, k * 472, 472); pic('m_desks', 1890, 484, 256, 230); pic('m_bags', 2290, 486, 86, 96)
+    for (let x = SH0 + 6; x <= SH1 - 10; x += 236) box(x - c, 280, 9, 240, '#a08bbb')
+    const g = im('m_roof'); if (ok(g)) for (let x = SH0; x < SH1; x += 256) ctx.drawImage(g, x - c, 232, Math.min(256, SH1 - x), 56) }
+})(ep2BG)
+
+if (R.ok) try { build() } catch (e) { console.error('[중간 맵] 2.5D 그림 준비 실패, 2D 로', e) }
+function build() {
+const K = R.kit, gl = K.gl, ZW = -8
+K.load('s_ysky', { mip: 1 }); K.load('s_yinc', { mip: 1 })
+K.add('mid', [K.HEAD + K.VIEW + `
+uniform vec3 uP[4];uniform vec3 uO;uniform vec4 uUV;out vec3 P;out vec2 u,t;
+void main(){P=uP[gl_VertexID];u=vec2(gl_VertexID&1,gl_VertexID>>1);t=mix(uUV.xy,uUV.zw,u);gl_Position=proj(vec3(P.x-uO.x,P.y,P.z));}`, K.NOISE + `
+in vec3 P;in vec2 u,t;out vec4 o;uniform int uI;uniform sampler2D uT,uRf;uniform vec2 uR;uniform vec4 uA,uB;uniform float uDim;
+float bx(float v,float a,float b,float s){return smoothstep(a-s,a+s,v)*(1.-smoothstep(b-s,b+s,v));}
+float edge(float v,float n){float f=max(fwidth(v),1e-4),d=min(v,n-v)/f;return 1.-smoothstep(.5,1.9,d);}
+// 유리 현관문과 창으로 들어와 바닥에 길게 눕는 햇살 (벽 쪽이 밝고 앞으로 올수록 퍼진다)
+float doorSun(vec2 p,float s){float d=p.y+8.,x=p.x+d*.62;s+=d*.05;
+ float g=bx(x,969.,1095.,s)+bx(x,1120.,1240.,s)+bx(x,1290.,1410.,s)+bx(x,1445.,1571.,s);
+ float h=d*1.75;float r=g*bx(h,26.,300.,8.+s)+bx(x,969.,1571.,s)*bx(h,318.,360.,6.);
+ float q=mod(x-1650.,1630.);float w=(bx(q,30.,140.,s)+bx(q,152.,276.,s)+bx(q,306.,420.,s)+bx(q,440.,556.,s)+bx(q,586.,700.,s)+bx(q,716.,860.,s))*bx(h,196.,316.,8.+s);
+ return min(1.,r+w);}
+void main(){vec3 c;float A=1.;vec2 sc=gl_FragCoord.xy/uR;
+ if(uI==0){vec4 q=texture(uT,t);if(q.a<.004)discard;A=q.a;c=q.rgb/A;c*=mix(uA.x,1.,smoothstep(-8.,40.,P.y));   // 그림 한 장
+ }else if(uI==1){ // 단색 면. uA 위 색, uB 아래 색
+  c=mix(uA.rgb,uB.rgb,u.y);c=mix(c,vec3(.36,.29,.51),max(edge(u.x,1.),edge(u.y,1.))*.65*uA.w);
+ }else if(uI==2){ // 현관 바닥
+  float m=P.z+8.,L=doorSun(P.xz,3.);c=mix(vec3(.665,.565,.80),vec3(1.,.85,.75),L*.88);
+  vec2 T=vec2(P.x/128.,m/62.),f=fract(T),w=max(fwidth(T),vec2(1e-4));vec2 e=min(f,1.-f)/w;c*=1.-.13*(1.-smoothstep(.4,1.5,min(e.x,e.y)));c*=.985+.03*h2(floor(T));
+  vec4 r=textureLod(uT,vec2((P.x+${OX}.)/${LW}.,(562.-m*1.02)/570.),2.6+m*.012);c=mix(c,r.rgb+(1.-r.a)*vec3(1.,.80,.70),.40-.0009*min(m,300.));
+  vec4 q=textureLod(uRf,sc,2.);c=c*(1.-q.a*.32)+q.rgb*.32;
+  // 문 앞 발판
+  float mt=bx(P.x,1080.,1460.,1.5)*bx(P.z,34.,82.,1.);vec3 mc=mix(vec3(.49,.36,.52),vec3(.78,.53,.54),L)*(.92+.16*vn(P.xz*vec2(.9,1.6)));c=mix(c,mc,mt*.92);
+  c*=mix(.76,1.,smoothstep(0.,26.,m));c*=1.-.20*smoothstep(190.,330.,P.z);
+ }else if(uI==3){ // 건물 뒤 콘크리트
+  vec2 g=P.xz;float n=fbm(g*vec2(.012,.028)+4.),n2=fbm(g*vec2(.10,.22)+9.);c=mix(vec3(.555,.465,.645),vec3(.69,.585,.725),n);c*=.95+.10*n2;
+  float s=g.y-g.x*.085+16.*(fbm(vec2(g.x*.006,8.))-.5),k=mod(s,138.),L=bx(k,18.,58.,11.)+.75*bx(k,84.,106.,9.);L*=.5+.6*fbm(vec2(g.x*.0045+floor(s/138.)*3.7,g.y*.01+2.));
+  float sh=bx(g.x,${SH0 - 30}.,${SH1 + 90}.,40.)*(1.-smoothstep(52.,96.,g.y));L*=1.-sh*.85;c*=1.-.24*sh;   // 보관소 지붕 그늘
+  c=mix(c,vec3(1.,.745,.655),clamp(L,0.,1.)*.72);
+  vec2 T=vec2(g.x/300.,(g.y+30.)/118.),f=fract(T),w=max(fwidth(T),vec2(1e-4));vec2 e=min(f,1.-f)/w;c*=1.-.17*(1.-smoothstep(.5,1.9,min(e.x,e.y)));
+  float cr=abs(fbm(g*vec2(.017,.034)+17.)-.5);c*=1.-.16*(1.-smoothstep(0.,.0045,cr))*smoothstep(.52,.6,n);
+  vec2 cl=vec2(74.,46.),lc=floor(g/cl),lf=(fract(g/cl)-.5)*cl;float lh=h2(lc+11.),dn=smoothstep(1900.,2500.,g.x)*.14;
+  if(lh>.86-dn){vec2 of=(vec2(h1(lc.x*7.+lc.y),h1(lc.y*13.+lc.x))-.5)*vec2(46.,26.);float an=lh*90.;vec2 q=lf-of;q=vec2(q.x*cos(an)+q.y*sin(an)*1.6,-q.x*sin(an)+q.y*cos(an)*1.6);c=mix(c,mix(vec3(.86,.56,.30),vec3(.98,.78,.38),h1(lh*50.)),(1.-smoothstep(.8,1.15,length(q/vec2(6.,3.2))))*.85);}
+  vec4 q=textureLod(uRf,sc,3.);c=c*(1.-q.a*.12)+q.rgb*.12;c*=mix(.66,1.,smoothstep(-8.,30.,g.y));c*=1.-.22*smoothstep(200.,330.,g.y);
+ }else{ // 물건 밑 그늘
+  c=vec3(.16,.11,.28);vec2 d=abs(u-.5)*2.;A=(1.-smoothstep(.55,1.,d.x))*(1.-smoothstep(.2,1.,d.y))*uA.x;}
+ c=mix(c,vec3(.055,.045,.14),uDim);o=vec4(c*A,A);}`])
+
+const va = gl.createVertexArray(), T = n => K.TEX[n]
+let u = null
+const common = () => { const v = K.view, s = v.s, M = K.main(); gl.bindVertexArray(va); gl.uniform3f(u.uV, 640 + v.ox, 576 + v.oy, v.kap); gl.uniform3f(u.uS, s[0], s[1], s[2]); gl.uniform2f(u.uR, M.w, M.h); gl.uniform3f(u.uO, G.cam, v.ox, v.oy); gl.uniform1i(u.uT, 0) }
+const mid = () => { u = K.use('mid'); common(); gl.uniform1i(u.uRf, 1); K.bind(K.refl().t, 1); gl.uniform1f(u.uDim, G.dim ?? .06) }
+const fire = (id, p) => { gl.uniform1i(u.uI, id); gl.uniform3fv(u.uP, new Float32Array(p.flat())); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); R.stats.draws++ }
+const seen = (a, b) => b > G.cam - 260 && a < G.cam + 1540
+const W4 = (x0, x1, y0, y1, z) => [[x0, y1, z], [x1, y1, z], [x0, y0, z], [x1, y0, z]]
+const pic = (n, p, uv = [0, 0, 1, 1], k = .8) => { const t = T(n); if (!t) return; K.bind(t, 0); gl.uniform4fv(u.uUV, uv); gl.uniform4f(u.uA, k, 0, 0, 0); fire(0, p) }
+const card = (n, x, z, w, h, y = 0, uv, k) => { if (seen(x, x + w)) pic(n, W4(x, x + w, y, y + h, z), uv, k) }
+const face = (p, a, b, ln = 1) => { gl.uniform4f(u.uA, ...a, ln); gl.uniform4f(u.uB, ...b, 0); fire(1, p) }
+const shade = (x0, x1, z0, z1, a) => { if (!seen(x0, x1)) return; gl.uniform4f(u.uA, a, 0, 0, 0); fire(4, [[x0, .2, z0], [x1, .2, z0], [x0, .2, z1], [x1, .2, z1]]) }
+// 상자의 윗면과 보이는 쪽 옆면. 앞면은 따로
+const hull = (x0, x1, h, z0, z1, top, side) => {
+  if (!seen(x0 - 40, x1 + 40)) return; const eye = G.cam + 640 + K.view.ox
+  if (h < 500) face([[x0, h, z0], [x1, h, z0], [x0, h, z1], [x1, h, z1]], top, top)
+  const d = side.map(v => v * .8); if (eye > x1) face([[x1, h, z1], [x1, h, z0], [x1, 0, z1], [x1, 0, z0]], side, d); if (eye < x0) face([[x0, h, z0], [x0, h, z1], [x0, 0, z0], [x0, 0, z1]], side, d)
+}
+const deck = (id, z1 = 420) => { const a = G.cam - 260, b = G.cam + 1540; fire(id, [[a, 0, ZW], [b, 0, ZW], [a, 0, z1], [b, 0, z1]]) }
+// 하늘·철망·담장 밑단은 소각장 것을 그대로 쓴다 (src/ep2st.js 의 e2st)
+function old(fn) { u = K.use('e2st'); common(); gl.uniform1i(u.uN, 1); gl.uniform1i(u.uRf, 1); const b = K.view.b; gl.uniform3f(u.uB, b[0], b[1], b[2]); fn((id, p, a = 0) => { gl.uniform4f(u.uC, a, 0, 0, G.dim ?? .06); fire(id, p) }) }
+// 먼 풍경 그림은 한 화면 남짓이라, 맵 길이에 맞춰 천천히 밀어 끝이 드러나지 않게 한다
+const sky = (q, mid0, k) => { if (!T('s_ysky')) return; const X = (G.cam - mid0) * k, v = K.view; K.bind(T('s_ysky'), 0); gl.uniform3f(u.uO, X, v.ox, v.oy); q(6, W4(X - 1200, X + 2480, -400, 1600, ZW)); gl.uniform3f(u.uO, G.cam, v.ox, v.oy) }
+
+R.scenes.lobby = {
+  tone(x, z) { const d = z + 8, k = x + d * .62, m = k > 960 && k < 1580 ? Math.max(0, 1 - Math.abs(d - 95) / 110) : 0; return [.94 + .12 * m, .905 + .10 * m, .98] },
+  sun: [330, -220], post: { rays: 0, bloom: .32, th: .92, vig: .36, con: 1.03, sat: 1.05, tint: [1, 1, 1] },
+  back() {
+    old(q => sky(q, 700, .45)); mid()
+    if (T('m_lwall')) { K.bind(T('m_lwall'), 0); deck(2) }
+    pic('m_lwall', W4(-OX, LW - OX, 0, 662, ZW), [0, -100 / 570, 1, 562 / 570], .9)
+    for (const x of LOCK) shade(x - 16, x + 268, 8, 44, .55); shade(806, 924, 12, 44, .5)
+    const a = [.80, .71, .86], b = [.63, .54, .77]
+    for (const x of PIL) { hull(x - 34, x + 34, 900, ZW, 16, a, b); if (seen(x - 34, x + 34)) { face(W4(x - 34, x + 34, 0, 900, 16), a, [.74, .64, .82]); face(W4(x - 34, x + 34, 0, 13, 16.2), [.43, .40, .59], [.40, .37, .56]) } }
+    for (const x of LOCK) { hull(x, x + 248, 184, ZW, 24, [.95, .85, .78], [.66, .54, .64]); card('m_locker', x, 24, 248, 184) }
+    card('m_umb', 820, 26, 92, 126)
+    gl.activeTexture(gl.TEXTURE0)
+  }, front() {}
+}
+R.scenes.back = {
+  tone(x, z) { const s = x > SH0 && x < SH1 ? Math.max(0, 1 - (z - 60) / 50) : 0; return [1 - .08 * s, .955 - .07 * s, .965 - .03 * s] },
+  sun: [230, 170], post: { rays: 0, bloom: .30, th: .90, vig: .36, con: 1.03, sat: 1.05, tint: [1, 1, 1] },
+  back() {
+    const x0 = Math.max(WEND - 30, G.cam - 260), x1 = G.cam + 1540
+    old(q => sky(q, 1700, .6)); mid()
+    card('s_yinc', 3440, -150, 380, 700, -13)   // 다음 맵의 소각로 굴뚝이 철망 너머로 보인다
+    if (G.cam + 640 > WEND) face([[WEND, 900, ZW], [WEND, 900, -260], [WEND, -220, ZW], [WEND, -220, -260]], [.56, .44, .65], [.46, .36, .57])
+    deck(3)
+    if (x1 > x0) old(q => { q(8, W4(x0, x1, 0, 183, ZW + 2)); q(9, [[x0, 22, ZW - 2], [x1, 22, ZW - 2], [x0, 22, ZW + 9], [x1, 22, ZW + 9]], 11); q(9, W4(x0, x1, 0, 22, ZW + 9), 22) })
+    mid()
+    if (seen(-OX, WEND)) pic('m_bwall', W4(-OX, WEND, 0, 682, ZW), [0, -100 / 590, 1, 582 / 590], .9)
+    shade(460, 640, 0, 46, .5); shade(SH0, SH1 + 60, 0, 60, .5); shade(1870, 2150, 0, 52, .5); shade(2280, 2385, 6, 40, .5)
+    hull(474, 618, 104, ZW + 6, 14, [.94, .84, .84], [.60, .49, .68]); card('m_ac', 471, 14, 150, 108)
+    // 자전거 보관소: 뒤 기둥 → 자전거 → 앞 기둥 → 지붕
+    const pc = [.93, .80, .82], pd = [.55, .45, .67], post = (x, z, h) => seen(x, x + 9) && face(W4(x, x + 9, 0, h, z), pc, pd)
+    for (let x = SH0 + 6; x <= SH1 - 10; x += 236) post(x, 0, 236)
+    if (seen(SH0, SH1)) { face(W4(SH0 + 6, SH1 - 6, 92, 98, 2), pc, pd); face(W4(SH0 + 6, SH1 - 6, 6, 13, 10), pc, pd) }
+    for (const [x, z, k] of [...BIKES].sort((a, b) => a[1] - b[1])) card('m_bike', x, z, 236, 150, -2, [k / 4, 0, (k + 1) / 4, 1])
+    for (let x = SH0 + 6; x <= SH1 - 10; x += 236) post(x, 50, 214)
+    if (seen(SH0 - 20, SH1 + 20)) { const a = SH0 - 16, b = SH1 + 16; pic('m_roof', [[a, 240, -7], [b, 240, -7], [a, 216, 58], [b, 216, 58]], [0, 0, (b - a) / 256, 1], 1); face(W4(a, b, 205, 217, 58), [.96, .83, .82], [.60, .49, .70]) }
+    card('m_desks', 1888, 24, 256, 230); card('m_bags', 2290, 26, 86, 96, -3); card('s_yshed', 2640, 18, 254, 210, -10)
     gl.activeTexture(gl.TEXTURE0)
   }, front() {}
 }
