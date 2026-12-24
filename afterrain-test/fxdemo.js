@@ -4,7 +4,7 @@
 const Q=new URLSearchParams(location.search),MV=[['all','전부 이어서'],['punch','주먹'],['kick','발차기'],['sup','필살기']]
 // k=키 연타 [키, 횟수], c=커맨드 기술, m=기본 기술, w=쉬는 틱
 const Z=['KeyZ',4],X=['KeyX',4]
-const RUN={punch:[{k:Z},{c:'upper'},{c:'over'},{c:'rush'},{c:'inside'}],kick:[{k:X},{m:'spin'},{c:'spin'},{m:'axe'},{c:'sweep'}],sup:[{s:'gale'}],
+const RUN={punch:[{k:Z},{c:'upper'},{c:'over'},{c:'rush'},{c:'inside'},{m:'rush'}],kick:[{k:X},{m:'spin'},{c:'spin'},{m:'axe'},{c:'sweep'},{f:1}],sup:[{s:'gale'},{s:'storm'}],
  all:[{k:Z},{c:'upper'},{k:X},{m:'spin'},{c:'over'},{c:'spin'},{s:'gale'}]}
 let set=FITSETS.some(a=>a[0]===Q.get('set'))?Q.get('set'):'olive',mv=RUN[Q.get('mv')]?Q.get('mv'):'all',on=false,busy=0,dn=0,i=0,cur=null,calm=0,n=0,down=null,cam=null
 // 2.5D 화면은 확대를 이 비율로 줄여서 쓴다 (stage25.js ZOOM)
@@ -42,12 +42,13 @@ updCam=function(){u0();if(!on||!G.p)return
  const z=cam.z,h=360/z,y=clamp(cam.y,h,720-h);G.zret=0;G.zoom=window.R25&&R25.on?1+(z-1)/Z25:z;G.zfx=(640-(cam.x-G.cam)*z)/(1-z);G.zfy=(360-y*z)/(1-z)}
 tick=function(){
  if(on&&mode==='game'&&G.p){const p=G.p,e=G.ents[0];n++;p.sp=100;p.hp=p.max;if(e)e.hp=e.maxhp
-  const idle=['idle','walk','run'].includes(p.st);calm=idle&&!G.kf&&!G.hd&&e&&['idle','walk'].includes(e.st)&&abs(e.x-p.x)<190?calm+1:0;if(idle&&e&&['idle','walk'].includes(e.st)&&G.prac)G.prac.still=99
+  const idle=['idle','walk','run'].includes(p.st);calm=idle&&!G.kc&&!G.kf&&!G.hd&&e&&['idle','walk'].includes(e.st)&&abs(e.x-p.x)<190?calm+1:0;if(idle&&e&&['idle','walk'].includes(e.st)&&G.prac)G.prac.still=99
   // 쓰러진 상대는 바로 일어나 제자리로 온다 (기다리는 시간을 줄인다)
   if(idle&&e){if(e.st==='down')e.dhold=min(e.dhold??99,8);if(e.st==='getup')e.wFs=1.5;}
-  if(cur){const fin=cur.k?mash():true;if(fin&&n-cur.n>20&&calm>6)cur=null}
-  else if(calm>10){const L=RUN[mv];cur={...L[i%L.length],i:0,n};i++;p.str=null;p.face=e.x>=p.x?1:-1
-   if(cur.c)cStart(cur.c,true);else if(cur.m)startMove(cur.m);else if(cur.s)cStart(cur.s,true)}
+  if(cur){const fin=cur.k?mash():true;if(fin&&n-cur.n>(cur.s&&__fxd.gap||20)&&calm>6)cur=null}
+  else if(calm>10){const L=RUN[mv];cur={...L[i%L.length],i:0,n};i++;p.str=null;e.inv=0;p.face=e.x>=p.x?1:-1
+   if(cur.f)kcTry(12);else if(cur.c)cStart(cur.c,true);else if(cur.m)startMove(cur.m);else if(cur.s)cStart(cur.s,true)}
+  if(G.kc)G.kc.want=true
   // 멈춘 채 남으면 다음 동작으로 넘어간다
   if(cur&&n-cur.n>700){cur=null;pracReset()}}
  t0()}
