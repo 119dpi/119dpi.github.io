@@ -3045,7 +3045,7 @@ function tecDesc(lv){
 
 // 데모 표시 배지
 // 사용자 12-23: 본판 배지는 'DEMO ONLY' 대신 'BETA V1' (본판을 올릴 때마다 V2, V3…). 테스트판은 TEST 배지만. DEMO 값(콤보 단계 등)은 그대로
-const BETAV='BETA V5.2.3',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
+const BETAV='BETA V5.2.4',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
 function demoBadge(x,y){if(!DEMO||!BADGE)return;push();move(x,y);box(0,0,132,30,'#c2185bdd',6,'#ffd6ec',1.5);txt(BADGE,66,15,16,'#fff','center',.6);pop()}
 
 // ── 성장 화면 (DOM, 재도전·설정 팩과 같은 스타일). 사용자 사양: 공격력 · 민첩성 · 체력 · 콤보, 각 Lv1~5 (5칸) ──
@@ -3422,6 +3422,8 @@ EP1RD['B2']='29'  // 테스트판: 원래 오수진 학생회실 컷, 톤 보정
 const EP1CCTV=true?'art/rd/14.png':'art/F.png'
 if(true){EP1.frames.forEach(d=>{if(EP1RD[d.id])d.art='art/rd/'+EP1RD[d.id]+'.png'});EP1.phones={"4":[468,46,343],"7":[452,60,374],"10":[473,55,329]}}
 const EP1_TITLE='잘못된 옥상의 진실'
+// 사용자: 공터(8-3)에서 1년을 건너뛰는 자리가 안 보임 → 검은 화면에 '1년 뒤' 카드
+EP1.frames.splice(EP1.frames.findIndex(d=>d.id==='9-1'),0,{id:'Y1',title:'',speaker:'',art:null,lines:['',''],seconds:3.4,card:true})
 const EP1BY={};EP1.frames.forEach((d,i)=>EP1BY[d.id]=i)
 const EP1_INTRO=EP1.frames.slice(0,EP1BY['10-3']+1).map(d=>d.id)
 const ST={list:[],i:0,t:0,last:0,done:null,rain:null,full:false,typed:true,fired:{}}
@@ -3478,6 +3480,7 @@ function ep1Draw(c,i,t){
  box(0,0,w,h,'#05060c')
  if(id==='5-2a'){c.restore();return}
  if(d.kind==='end'){ep2End(c,t);ST.typed=true;c.restore();return}
+ if(d.id==='Y1'){c.globalAlpha=smooth((t-.4)/.9)*(1-smooth((t-2.6)/.7));text('1년 뒤',640,382,64,'#fff5e8','center');c.restore();return}
  if(d.card){const u=smooth(t/1.1)*(1-smooth((t-2.7)/.7));c.globalAlpha=u;c.textAlign='center';c.textBaseline='alphabetic';c.shadowColor='#040615';c.shadowBlur=12
   c.font='italic 17px Georgia';c.fillStyle='#f5c2b4';c.fillText('A F T E R     R A I N',640,300)
   text('에피소드 01',640,352,24,'#ffcee1','center');text(EP1_TITLE,640,420,52,'#fff5e8','center')
