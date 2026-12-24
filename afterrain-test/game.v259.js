@@ -11,7 +11,7 @@ const RM=true  // v115: 본 베타에도 적용 (사용자)
 const BARE=true,solArtV=(a,b)=>BARE?b:a
 const art=src=>{let im=new Image;im.src=src;return im}
 const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
- sol:art(solArtV('img/sol.v9.webp','img/sol.v11.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v1.webp'),wave2:art('img/wave2.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
+ sol:art(solArtV('img/sol.v9.webp','img/sol.v11.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v2.webp'),wave2:art('img/wave2.v2.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
 function fill(c,l,w=2){if(c){ctx.fillStyle=c;ctx.fill()}if(l){ctx.strokeStyle=l;ctx.lineWidth=w;ctx.stroke()}}
@@ -1913,7 +1913,7 @@ function drawSprite(sheet,metaKey,frame,x,z,y,face,o={}){
  if(o.glow){ctx.shadowColor=o.glow;ctx.shadowBlur=22}
  if(o.flash)ctx.filter='brightness(2.6) saturate(.4)'
  if(o.tint)ctx.filter=o.tint
- if(sheet==='sol'){const k=evenK(frame);if(evenOn&&EVENX[frame])move(EVENX[frame],0);if(k!==1)scale(k,k)}  // 크게 그려진 칸을 발 중심으로 대기 크기에 맞춘다 (src/even.js)
+ if(sheet==='sol'){const k=evenK(frame);if(evenOn&&EVENX[frame])move(EVENX[frame],0);if(k!==1)scale(k,k)}else{const v=evenFoe(metaKey,frame);if(v){if(v[1])move(v[1],0);if(v[0]!==1)scale(v[0],v[0])}}  // 크게 그려진 칸을 발 중심으로 대기 크기에 맞춘다 (src/even.js)
  ctx.drawImage(img,f.sx,f.sy,f.w,f.h,-f.ax,-f.fy,f.w,f.h)
  if(o.eyeR&&sheet==='sol'){const e=eyeR(_sk);if(e.complete&&e.naturalWidth)ctx.drawImage(e,f.sx,f.sy,f.w,f.h,-f.ax,-f.fy,f.w,f.h)}  // 불굴 중 붉은 눈동자 (사용자 12-23): 꾸미기 '빨강' 눈 층을 그 칸에 덧그린다
  if(o.glow){ctx.shadowBlur=8;ctx.drawImage(img,f.sx,f.sy,f.w,f.h,-f.ax,-f.fy,f.w,f.h)}
@@ -3799,7 +3799,17 @@ const EVENX={U9:11,U5:-3}
 // 여러 시트가 쓰는 칸 이름 → 시트 이름 (drawSprite 와 같은 규칙)
 const solSheet=f=>({Q:'solk',z:'solc',j:'solj',e:'solf',u:'solu',N:'soln',V:'solv',h:'solr',f:'solr',r:'solr',g:'solr'})[f[0]]||'sol'
 let evenOn=!/[?&]even=off/.test(location.search)
-function evenSet(v){evenOn=v;for(const k in EYER)if(k!=='face')delete EYER[k];return fitApply().catch(e=>console.warn(e))}
+// 적도 같은 방법으로 (사용자 12-23 "시트들중 중간중간 살짝 크기가 달라서 튀는 프레임"): 맞기·일어나기·걷기에서 커지던 머리는 img/react.v2, wave2.v2 에 구워 두었다 (tools: head-size/bake.py, 원본은 v1).
+// 여기는 그릴 때 곱하는 몸 배율이다. r = 맞기~일어나기, w = 걷기, dx = 걷기 m0-m7 이 좌우로 흔들리던 것을 바로잡는 양. 공격 칸, 판정, 시간은 그대로다
+const EVFOE={bag:{r:1,dx:[-3,2,-4,4,0,4,-2,0]},judo:{r:0.964,w:0.982,dx:[0,6,0,0,-5,3,-2,0]},heavy:{r:0.983},fox:{r:0.976},gyaru:{r:0.98},kendo:{r:0.937,w:0.993,dx:[0,2,0,0,0,0,-2,2]},riot:{r:0.991,w:0.986,dx:[0,-5,0,4,-2,3,0,0]},taekwon:{r:0.974,dx:[5,0,-9,-2,6,0,-5,5]},street:{r:0.977},track:{r:0.964}}
+function evenFoe(meta,f){const v=evenOn&&EVFOE[meta];if(!v)return null
+ const n=+f.slice(1),walk=f[0]==='m'&&n<8,k=walk?v.w||1:f[0]==='x'||f[0]==='m'?v.r:1,dx=walk&&v.dx?v.dx[n]:0
+ return k!==1||dx?[k,dx]:null}
+// 비교 단추로 끄면 원래 시트(v1)를 그때 받아 와서 바꿔 끼운다
+const foeArt={}
+function foeSheets(){for(const k of ['react','wave2']){const key=k+(evenOn?'.v2':'.v1');foeArt[k+'.v2']??=IMG[k]
+ const im=foeArt[key]??=art('img/'+key+'.webp');(im.decode?im.decode():Promise.resolve()).then(()=>{if(key===k+(evenOn?'.v2':'.v1'))SHEETS[k]=IMG[k]=im}).catch(()=>{})}}
+function evenSet(v){evenOn=v;foeSheets();for(const k in EYER)if(k!=='face')delete EYER[k];return fitApply().catch(e=>console.warn(e))}
 // 시트 k 에서 머리를 고칠 칸들: [sx,sy,w,h, 배율,cx,cy,px,py,r]
 function evenJobs(k){return evenOn&&BARE?Object.keys(EVENT).filter(f=>EVENT[f].length>1&&META.sol[f]&&solSheet(f)===k).map(f=>[...META.sol[f].slice(0,4),...EVENT[f].slice(1)]):[]}
 const evenK=f=>evenOn&&BARE&&EVENT[f]?EVENT[f][0]:1
@@ -6833,7 +6843,7 @@ if (R.ok) {
 { const b = add(l, '계단 공격 방향', () => { R.bend = R.bend === 0 ? 1 : 0 }, () => R.bend !== 0), u0 = b.upd; b.upd = () => { u0(); b.style.display = stageDef().ep2 === 'zig' ? '' : 'none' } }
 { const V = [0, 3, 6], N = ['끔', '3도', '6도'], b = add(l, '', () => { R.rollDeg = V[(V.indexOf(R.rollDeg || 0) + 1) % 3] }, () => R.rollDeg > 0), u0 = b.upd; b.upd = () => { u0(); b.textContent = '계단 돌리기: ' + N[V.indexOf(R.rollDeg || 0)]; b.style.display = stageDef().ep2 === 'zig' ? '' : 'none' } }
 let own = null, at = 0, busy = 0
-if (BARE) add(l, '솔 크기 맞춤', () => evenSet(!evenOn), () => evenOn)
+if (BARE) add(l, '크기 맞춤', () => evenSet(!evenOn), () => evenOn)
 const ob = BARE && add(l, '의상: 내 옷', () => {
   if (at === 0) own = { ...FIT }; at = (at + 1) % (FITSETS.length + 1); Object.assign(FIT, at ? FITSETS[at - 1][3] : own); const n = ++busy
   fitApply().catch(e => console.warn('[의상]', e)).then(() => { if (n === busy) { busy = 0; upd() } })
