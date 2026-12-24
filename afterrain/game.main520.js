@@ -3045,7 +3045,7 @@ function tecDesc(lv){
 
 // 데모 표시 배지
 // 사용자 12-23: 본판 배지는 'DEMO ONLY' 대신 'BETA V1' (본판을 올릴 때마다 V2, V3…). 테스트판은 TEST 배지만. DEMO 값(콤보 단계 등)은 그대로
-const BETAV='BETA V5.1.0',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
+const BETAV='BETA V5.2.0',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
 function demoBadge(x,y){if(!DEMO||!BADGE)return;push();move(x,y);box(0,0,132,30,'#c2185bdd',6,'#ffd6ec',1.5);txt(BADGE,66,15,16,'#fff','center',.6);pop()}
 
 // ── 성장 화면 (DOM, 재도전·설정 팩과 같은 스타일). 사용자 사양: 공격력 · 민첩성 · 체력 · 콤보, 각 Lv1~5 (5칸) ──
@@ -4083,6 +4083,157 @@ function topIcons(){
 }
 let tPress=null
 function titlePress(k,fn){if(tPress)return;unlock();tPress={k,t:time,fn};sfx('j-swing-jab',.45)}
+// 로비 2.5D (사용자 2026-12-24: "바로 본베타에 적용해도 될듯"). 하늘 · 산과 도시 · 난간 · 솔 · 벚꽃 가지를 따로 움직이고, 솔에는 빛 방향을 따라가는 셀채색 음영을 넣는다.
+// 그림과 만드는 방법: /mnt/project-files/lobby-25d. WebGL2 가 없거나, 그림을 못 받았거나, 너무 느리면 원래 로비 영상이 그대로 나온다
+const LOBBY25=(()=>{
+const SHADE=1  // 솔 입체 음영: 0 끄기 · .6 약하게 · 1 보통 · 1.5 강하게
+const q=/[?&]lobby=([\d.]+)/.exec(location.search),TRY='afterrain-lobby-try',coarse=matchMedia('(pointer:coarse)').matches
+const c=document.createElement('canvas');c.id='lobby25';c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden'
+const L={canvas:c,ok:true,on:false,draw,hide,why:''},FILES=['sky','mid','fence','branch','sol','m1','m2'],UN=['sky','mid','fen','bra','sol','m1','m2']
+const put=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{}},get=k=>{try{return localStorage.getItem(k)}catch{return null}}
+let gl=null,U=null,imgs=null,tex=null,state=0,t0=0,shown=0,cx=0,cy=0,last=0,mx=-1,my=-1,mAt=-1e9,cap=coarse?1280:1920,slow=[],hideAt=0
+const off=(why,e)=>{L.ok=false;L.why=why;hide();if(get(TRY)==='1')put(TRY,'');console.warn('[lobby25] 로비 영상으로 보여 줌:',why,e||'');free()}
+function free(){if(gl&&tex){for(const t of tex)gl.deleteTexture(t);tex=null}}
+const load=n=>new Promise((r,j)=>{const i=new Image;i.onload=()=>r(i);i.onerror=()=>j(n);i.src='img/lobby/'+n+'.v1.webp'})
+const VS='#version 300 es\nout vec2 uv;void main(){vec2 a=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);uv=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0,1);}'
+const FS=`#version 300 es
+precision highp float;
+in vec2 uv;out vec4 o;
+uniform sampler2D sky,mid,fen,bra,sol,m1,m2;
+uniform vec2 cam;uniform float t,sh;uniform vec3 L;
+const vec2 P=vec2(1./1280.,1./720.);
+vec2 Z(vec2 p,float s,vec2 c){return (p-c)/s+c;}
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+vec4 strip(sampler2D s,vec2 p,float y0,float y1,float b){float v=(p.y-y0)/(y1-y0);return v<0.||p.x<0.||p.x>1.?vec4(0):texture(s,vec2(p.x,min(v,1.)),b);}
+vec4 texL(sampler2D s,vec2 p){return textureLod(s,p,0.);}
+float A(vec2 p){return textureLod(sol,p,.5).a;}
+vec3 skyAt(vec2 p){
+  float k=clamp((.80-p.y)/.80,0.,1.);vec2 f=vec2(-34.,5.)*P*k;
+  float a=fract(t/26.),b=fract(t/26.+.5),w=abs(a*2.-1.);
+  return mix(texture(sky,p+f*(a-.5),.2).rgb,texture(sky,p+f*(b-.5),.2).rgb,w);}
+vec2 sway(vec2 p){
+  float w=texL(m2,p).b;
+  float x=p.x*9.-p.y*5.;
+  return w*vec2(sin(t*1.25+x)*5.+sin(t*2.3+x*1.9)*1.6,cos(t*1.05+x*1.15)*9.+sin(t*2.05+x*2.1)*2.6)*P;}
+void main(){
+  vec2 c=cam;
+  vec2 ps=Z(uv,1.045,vec2(.5,.62))-c*vec2(5.,3.)*P;
+  vec3 col=skyAt(ps);
+  vec2 q=(ps-vec2(.745,.55))*vec2(1.78,1.);float an=atan(q.x,q.y),r=length(q);
+  float ray=smoothstep(.45,1.,noise(vec2(an*9.+t*.05,t*.07)))*smoothstep(.02,.12,r)*smoothstep(.62,.12,r)*smoothstep(1.1,.2,abs(an+.45));
+  col+=vec3(.95,.88,.86)*ray*.13;
+  vec2 pm=Z(uv,1.045,vec2(.5,.75))-c*vec2(11.,5.)*P;
+  vec4 m=strip(mid,pm,910./1440.,1.,.35);
+  float lit=smoothstep(.0,.16,m.r-m.b+.02)*smoothstep(.55,.8,m.r)*smoothstep(.8,.86,pm.y);
+  m.rgb*=1.+lit*.35*(sin(t*1.7+40.*hash(floor(pm*vec2(210.,120.))))-.2);
+  col=mix(col,m.rgb/max(m.a,.001),m.a);
+  col=mix(col,vec3(.62,.62,.80),.13*smoothstep(.72,.95,uv.y));
+  vec2 pf=Z(uv,1.05,vec2(.5,.8))-c*vec2(21.,8.)*P;
+  vec4 f=strip(fen,pf,1040./1440.,1.,-.3);
+  col=mix(col,f.rgb/max(f.a,.001)*vec3(.93,.93,.97),f.a);
+  col=mix(col,vec3(.057,.063,.157),.533*smoothstep(790.,470.,uv.x*1280.-uv.y*75.6));
+  vec2 b0=Z(uv,1.03,vec2(.75,.70))-c*vec2(30.,9.)*P;
+  b0.y+=sin(t*1.1)*.9*P.y*smoothstep(1.,.3,uv.y);
+  vec2 p=b0;
+  for(int i=0;i<4;i++){float d=textureLod(m1,p,4.6).b;p=b0-c*vec2(20.,7.)*(d-.45)*P-sway(p);}
+  vec4 s=texture(sol,p,-.35);
+  if(s.a>.004){
+    vec3 b=s.rgb/s.a;vec4 g=texL(m1,p),k=texL(m2,p);
+    vec3 n=vec3(g.rg*2.-1.,0.);n.xy-=.004;n.z=sqrt(max(0.,1.-dot(n.xy,n.xy)));
+    float hair=k.g,face=k.r;
+    float nl=dot(n,L);
+    float occ=0.;vec2 st=normalize(L.xy)*4.5*P;
+    for(int i=1;i<=9;i++){vec2 q=p+st*float(i);float dq=texL(m1,q).b;
+      occ=max(occ,smoothstep(.055,.085,dq-g.b-.007*float(i))*step(.5,A(q)));}
+    float e=.045;
+    float s1=smoothstep(.50-e,.50+e,nl)*(1.-occ*(.9-.72*hair)*(1.-face));
+    float s2=smoothstep(.16-e,.16+e,nl);
+    float hi=smoothstep(.90-e,.90+e,nl);
+    float keep=1.-face*.86;
+    vec3 t1=mix(vec3(.775,.735,.865),vec3(.815,.665,.805),hair),t2=vec3(.80,.77,.89);
+    vec3 x=b;
+    x=mix(x,x*t1,(1.-s1)*.80*min(sh,1.25)*keep);
+    x=mix(x,x*t2,(1.-s2)*.75*min(sh,1.3)*keep);
+    x=mix(x,1.-(1.-x)*(1.-vec3(.20,.17,.15)),hi*.55*sh*keep);
+    x*=1.+(nl-.62)*.16*sh*keep;
+    float band=smoothstep(.055,.0,abs(n.y+.30*L.y+.02*sin(p.x*70.)+.04))*hair*smoothstep(.2,.6,n.z);
+    x+=vec3(.16,.12,.13)*band*.3*sh*(1.-face);
+    vec2 rd=normalize(vec2(.86,-.5));
+    float w=1.-A(p+rd*3.4*P),w2=1.-A(p+normalize(L.xy)*2.6*P);
+    float dr=smoothstep(.10,.16,g.b-texL(m1,p+rd*3.*P).b);
+    x=mix(x,vec3(1.,.93,.90),smoothstep(.35,.75,w)*.5*min(sh,1.3)*(1.-hair*.3));
+    x=mix(x,vec3(.93,.90,1.),smoothstep(.4,.8,w2)*.38*sh*(1.-hair*.35)*(1.-face*.5));
+    x+=vec3(.12,.11,.12)*dr*sh*(1.-face);
+    float edge=1.-textureLod(sol,p,4.).a;
+    x+=textureLod(sky,ps,6.).rgb*edge*.20*sh;
+    x=mix(x,x*vec3(.90,.91,.98),smoothstep(.62,1.05,uv.y)*.55*sh);
+    col=mix(col,clamp(x,0.,1.),s.a);
+  }else{
+    float glow=textureLod(sol,p-vec2(-6.,-9.)*P,4.5).a;col*=1.-glow*.20*min(sh,1.);
+  }
+  vec2 pb=Z(uv,1.10,vec2(0.))-c*vec2(30.,10.)*P+vec2(33.,12.)*P;
+  pb+=vec2(sin(t*.9+pb.x*6.)*2.2,cos(t*.75+pb.x*8.)*3.4)*P*smoothstep(0.,.35,pb.x+pb.y);
+  vec2 qb=pb/vec2(765./2560.,284./1440.);
+  if(qb.x<1.&&qb.y<1.){vec4 z=textureLod(bra,max(qb,vec2(.002)),.4);vec3 zc=z.rgb/max(z.a,.001);col=mix(col,zc*vec3(.86,.83,.92),z.a);}
+  col+=pow(textureLod(sky,ps,5.).rgb,vec3(3.))*.10;
+  col*=1.-.16*dot((uv-.5)*vec2(1.,.8),(uv-.5)*vec2(1.,.8))*2.;
+  col+=(hash(uv*911.+fract(t))-.5)/255.;
+  o=vec4(col,1.);
+}`
+function start(){state=1
+ // 휴대폰에서 그림을 올리다 메모리가 모자라 페이지가 죽었으면 다음부터는 영상으로 연다
+ if(q&&q[1]==='0')return off('주소 설정')
+ if(coarse&&get(TRY)){put(TRY,'2');L.ok=false;L.why='지난번에 멈춤';return}
+ gl=c.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false,powerPreference:'high-performance'});if(!gl)return off('WebGL2 없음')
+ cv.style.position='relative';cv.parentElement.insertBefore(c,cv)
+ c.addEventListener('webglcontextlost',e=>{e.preventDefault();tex=null;off('그래픽 연결 끊김')})
+ Promise.all(FILES.map(load)).then(a=>{imgs=a;state=2},n=>off('그림을 못 받음 '+n))}
+function build(){
+ if(coarse)put(TRY,'1')
+ if(!U){const sh=(k,s)=>{const x=gl.createShader(k);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x},p=gl.createProgram()
+  gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw gl.getProgramInfoLog(p)
+  gl.useProgram(p);U={};for(const n of ['cam','t','sh','L'])U[n]=gl.getUniformLocation(p,n);UN.forEach((n,i)=>gl.uniform1i(gl.getUniformLocation(p,n),i))}
+ gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE)
+ tex=imgs.map((im,i)=>{let s=im;if(coarse&&im.naturalWidth>2000){s=document.createElement('canvas');s.width=im.naturalWidth*.6|0;s.height=im.naturalHeight*.6|0;const g=s.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,s.width,s.height)}
+  const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,s);gl.generateMipmap(gl.TEXTURE_2D)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);if(s!==im)s.width=s.height=0;return t})
+ const e=gl.getError();if(e)throw 'GL '+e;shown=0;t0=time;slow=[]}
+// 앞을 지나는 꽃잎: 한 번 그려 두고 옮기기만 한다
+const rnd=i=>{const x=Math.sin(i*91.7+3.1)*43758.5;return x-Math.floor(x)}
+let PT=null
+const petal=k=>{const e=document.createElement('canvas');e.width=e.height=96;const g=e.getContext('2d'),d=g.createLinearGradient(-20,14,24,-16);d.addColorStop(0,'#fff0f6');d.addColorStop(.55,'#fbb9d3');d.addColorStop(1,'#ee86b2');g.fillStyle=d
+ // 흐림은 겹쳐 그려서 만든다 (사파리는 캔버스 blur 가 없다)
+ const n=k?24:1;g.globalAlpha=k?.075:1;for(let i=0;i<n;i++){const a=i*2.4,r=k*Math.sqrt(i/n);g.setTransform(1,0,0,1,48+Math.cos(a)*r,48+Math.sin(a)*r);g.beginPath();g.moveTo(-28,8);g.bezierCurveTo(-20,-16,8,-24,28,-12);g.lineTo(24,-7);g.bezierCurveTo(22,14,-6,26,-28,8);g.fill()}return e}
+const PET=Array.from({length:26},(_,i)=>({d:i<4?1.5+rnd(i)*.5:.28+rnd(i+9)*.62,x:rnd(i+20)*1500,y:rnd(i+50)*860,s:rnd(i+70),r:rnd(i+90)*6.3}))
+function petals(t){PT=PT||[petal(0),petal(2.5),petal(11)]
+ for(const p of PET){const x=1400-((p.x+t*(34+p.d*62))%1560),y=((p.y+t*(16+p.d*26)+Math.sin(t*1.1+p.r)*16)%860)-70,s=p.d*.52
+  ctx.save();ctx.translate(x-cx*p.d*30,y-cy*p.d*12);ctx.rotate(p.r+t*(.5+p.s)*(p.s>.5?1:-1));ctx.scale(s,s*(.55+.45*Math.abs(Math.sin(t*(.9+p.s)+p.r))));ctx.globalAlpha*=p.d>1.4?.72:.9;ctx.drawImage(PT[p.d>1.4?2:p.d<.45?1:0],-48,-48);ctx.restore()}}
+// 로비를 2.5D 로 그렸으면 true. 아직이거나 못 쓰면 false (그러면 부른 쪽이 원래 영상을 그린다)
+function draw(old){
+ if(!L.ok||window.R25&&R25.ok&&!R25.on)return hide(),false  // 설정에서 2.5D 를 끈 사람에게는 로비도 원래대로
+ if(state===0)start();if(!L.ok||state!==2)return false
+ try{
+  if(!tex)build()
+  const now=performance.now(),dt=Math.min(.1,(now-last)/1000);pace(now-last);last=now;if(!L.ok)return false
+  if(pointer.x!==mx||pointer.y!==my){if(mx!==-1||my!==-1)mAt=now;mx=pointer.x;my=pointer.y}
+  const use=now-mAt<4000&&mx>=0&&mx<=W&&my>=0&&my<=H,tx=use?mx/640-1:Math.sin(time*.42)*.85,ty=use?my/360-1:Math.sin(time*.31+1)*.5,k=1-Math.exp(-dt*(use&&!coarse?6:2));cx+=(tx-cx)*k;cy+=(ty-cy)*k
+  const w=Math.max(480,Math.min(cap,Math.round((cv.clientWidth||1280)*Math.min(devicePixelRatio||1,2))));if(c.width!==w){c.width=w;c.height=Math.round(w*9/16)}
+  gl.viewport(0,0,c.width,c.height);gl.uniform2f(U.cam,cx,cy);gl.uniform1f(U.t,time%2600);gl.uniform1f(U.sh,q?+q[1]:SHADE)
+  // 주광은 그림과 같은 왼쪽 위, 시점을 따라 조금 돈다
+  const l=[-.58+cx*.42,-.50+cy*.22,.66],n=Math.hypot(...l);gl.uniform3f(U.L,l[0]/n,l[1]/n,l[2]/n);gl.drawArrays(gl.TRIANGLES,0,3)
+  if(!L.on){L.on=true;c.style.visibility='visible'}
+  hideAt=0;ctx.clearRect(0,0,W,H);const f=Math.min(1,(time-t0)/.6);if(f<1&&f>=0){ctx.save();ctx.globalAlpha=1-f;old();ctx.restore()}else if(!TVID.paused)TVID.pause()  // 영상에서 부드럽게 넘어온다
+  ctx.save();ctx.globalAlpha=Math.max(0,f);petals(time);ctx.restore()
+  if(++shown===240)put(TRY,'')
+  return true
+ }catch(e){off('그리기 오류',e);return false}}
+// 느린 기기: 해상도를 두 번 낮춰 보고, 그래도 느리면 영상으로 돌아간다
+function pace(ms){if(shown<30||ms>250||document.hidden)return;slow.push(ms);if(slow.length<90)return;const m=slow.sort((a,b)=>a-b)[45];slow=[];if(m<26)return;if(cap>1280)cap=1280;else if(cap>800)cap=800;else if(m>40)off('기기가 느림 '+Math.round(m)+'ms')}
+function hide(){if(L.on){L.on=false;if(get(TRY)==='1')put(TRY,'');c.style.visibility='hidden';hideAt=time}
+ if(coarse&&hideAt&&tex&&time-hideAt>2){free();hideAt=0}}  // 휴대폰은 싸움이 시작되면 그림 메모리를 돌려준다
+for(const e of ['pagehide','visibilitychange'])addEventListener(e,()=>{if((e==='pagehide'||document.hidden)&&get(TRY)==='1')put(TRY,'')})
+return L})()
 // 새 타이틀 (AfterRain-Full UI + Sol-Ink-v2 머리카락 루프, 계단식 메뉴)
 const TM={"logo":[0,0,600,260],"epi":[0,262,600,56],"tools":[0,320,150,70],"story0":[0,392,470,88],"story1":[0,482,470,88],"cont0":[0,572,470,88],"cont1":[0,662,470,88],"practice0":[0,752,470,88],"practice1":[0,842,470,88],"opt0":[0,932,470,88],"opt1":[0,1022,470,88]}
 const TVID=document.createElement('video');Object.assign(TVID,{src:'img/title-loop.v1.mp4',muted:true,loop:true,playsInline:true,preload:'auto'});TVID.setAttribute('playsinline','')
@@ -4133,8 +4284,9 @@ function titleKey(k){
  if(k==='Enter'||k==='KeyZ'||k==='Space')titleGo(tSel)
 }
 function title(){
- if(TVID.paused&&TVID.readyState>=0)TVID.play().catch(()=>{})
- if(TVID.readyState>=2)ctx.drawImage(TVID,0,0,W,H);else ctx.drawImage(IMG.tstill,0,0,W,H)
+ const old=()=>{if(TVID.paused&&TVID.readyState>=0)TVID.play().catch(()=>{})
+  if(TVID.readyState>=2)ctx.drawImage(TVID,0,0,W,H);else ctx.drawImage(IMG.tstill,0,0,W,H)}
+ if(!LOBBY25.draw(old))old()  // lobby25.js
  rainlines(60)
  const fl=sin(time*1.3)*2.5
  tm('logo',36,25+fl)
@@ -4220,6 +4372,7 @@ function draw(){
  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.filter='none'
  buttons=[];ctx.lineJoin=ctx.lineCap='round'
  if(mode!=='title'&&!TVID.paused)TVID.pause()
+ if(!(mode==='title'||mode==='help'&&returnMode==='title'))LOBBY25.hide()
  if(mode==='title'||mode==='help'&&returnMode==='title')title()
  else if(mode==='opus')opusDraw()
  else if(mode==='story')storyDraw()
