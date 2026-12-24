@@ -3511,7 +3511,7 @@ const OPIMG={}
 const opImg=src=>OPIMG[src]||(OPIMG[src]=art(src))
 const OPUS={ph:'talk',list:OPUS_TALK,page:0,t:0,then:null,ok:false,full:false,typed:true}
 // 컷 카메라 (story3.js camAt): 그림 파일별
-const OPCAM={'img/opus/talk0.v1.jpg':[.45,.62,1.15,.4,.3,1.15],'img/opus/talk1.v1.jpg':[.4,.4,1.04,.4,.34,1.18],'img/opus/talk2.v1.jpg':[.45,.42,1.05,.45,.34,1.2],
+const OPCAM={'img/opus/talk0.v5.jpg':[.5,.52,1.02,.56,.34,1.14],'img/opus/talk2.v5.jpg':[.5,.55,1.0,.52,.42,1.13],'img/opus/talk0.v1.jpg':[.45,.62,1.15,.4,.3,1.15],'img/opus/talk1.v1.jpg':[.4,.4,1.04,.4,.34,1.18],'img/opus/talk2.v1.jpg':[.45,.42,1.05,.45,.34,1.2],
  'img/opus/end0.v1.jpg':[.2,.42,1.16,.7,.4,1.16,9],'img/opus/end1.v1.jpg':[.6,.42,1.04,.62,.34,1.16],'img/opus/end2.v1.jpg':[.3,.45,1.06,.3,.38,1.18],'img/opus/end3.v1.jpg':[.55,.62,1.18,.55,.3,1.18],
  'img/opus/end7.v1.jpg':[.4,.42,1.04,.4,.35,1.15],'img/opus/end8.v1.jpg':[.62,.45,1.15,.6,.48,1.03,2],'img/opus/end9.v2.jpg':[.4,.45,1.0,.38,.4,1.12,1.2],'img/opus/end10.v1.jpg':[.5,.5,1.0,.5,.45,1.16,1],'img/opus/end11.v1.jpg':[.5,.55,1.25,.5,.5,1.03,7]}
 const OPUS_ENTER_T=560 // 등장 동작 426틱 + 멈춘 뒤 잠깐 (등장 곡은 그 뒤 보스전 곡으로 넘어간다)
@@ -3524,9 +3524,9 @@ function opPlay(k){opStop();const T=OPTR[k];if(!ac||!T.buf)return false
  g.gain.value=1;s.connect(g);g.connect(bus('bgm'));s.start(0,at);opS.src=s;opS.g=g;return true}
 function opStop(){if(!opS.src)return;const {src,g}=opS;opS.src=null;g.gain.setTargetAtTime(0,ac.currentTime,.25);src.stop(ac.currentTime+1.2)}
 // 마지막 스테이지 진입 때 한 번: 대화 → 등장(스테이지를 미리 깔아 두고 그 위에서) → 전투
-function opusStart(then){musicStop();Object.assign(OPUS,{ph:'talk',list:OPUS_TALK,page:0,t:0,then,music:false,full:false,typed:false});OPUS_TALK.forEach(d=>opImg(d.img));opLoad('intro');opLoad('battle');go('opus')}
+function opusStart(then){musicStop();Object.assign(OPUS,{ph:'talk',list:OPUS_TALK,page:0,t:0,then,music:false,full:false,typed:false});OPUS_TALK.forEach(d=>opImg(d.img));S25.pre(OPUS_TALK.map(d=>d.img));opLoad('intro');opLoad('battle');go('opus')}
 // 보스전 승리 뒤: 엔딩 13장 → then
-function opusEnding(then){musicStop();Object.assign(OPUS,{ph:'end',list:OPUS_END,page:0,t:0,then,full:false,typed:false});OPUS_END.forEach(d=>opImg(d.img));go('opus')}
+function opusEnding(then){musicStop();Object.assign(OPUS,{ph:'end',list:OPUS_END,page:0,t:0,then,full:false,typed:false});OPUS_END.forEach(d=>opImg(d.img));S25.pre(OPUS_END.map(d=>d.img));go('opus')}
 function opusNext(){
  if(OPUS.ph==='talk'||OPUS.ph==='end'){{const d=OPUS.list[OPUS.page];if(!OPUS.typed&&!d.kind&&d.text){OPUS.full=true;OPUS.typed=true;return}}if(OPUS.page<OPUS.list.length-1){OPUS.page++;OPUS.t=0;OPUS.full=false;OPUS.typed=false;return}
   if(OPUS.ph==='end'){opusEnd();return}
@@ -3552,7 +3552,7 @@ function opusTick(){
 function opusTalk(){
  const d=OPUS.list[OPUS.page],c=ctx,w=1280,h=720,accent=d.id==='SOL'?'#ffb6d0':'#ffca91',im=opImg(d.img)
  c.save();c.imageSmoothingQuality='high'
- if(im.complete&&im.naturalWidth){const cm=true&&OPCAM[d.img],k=OPUS.page>0&&OPUS.list[OPUS.page-1].img===d.img&&d.kind==='title'?99:OPUS.t/60;if(cm){const [dx,dy,z]=camAt(cm,k);c.save();c.translate(dx,dy);c.scale(z,z);c.drawImage(im,0,0,w,h);c.restore()}else c.drawImage(im,0,0,w,h)}else{c.fillStyle='#0b0a16';c.fillRect(0,0,w,h)}
+ if(im.complete&&im.naturalWidth){const cm=OPCAM[d.img]||OPCAM[d.img.replace(/\.v\d+\./,'.v1.')],k=OPUS.page>0&&OPUS.list[OPUS.page-1].img===d.img&&d.kind==='title'?99:OPUS.t/60;if(cm){const [dx,dy,z]=camAt(cm,k);if(!S25.draw(d.img,[dx,dy,z])){c.save();c.translate(dx,dy);c.scale(z,z);c.drawImage(im,0,0,w,h);c.restore()}}else c.drawImage(im,0,0,w,h)}else{c.fillStyle='#0b0a16';c.fillRect(0,0,w,h)}
  if(d.kind==='reveal'){c.restore();ui(0,0,w,h,opusNext);return}
  if(d.kind==='title'){
   const u=min(1,OPUS.t/40)
@@ -8405,3 +8405,101 @@ shopKey=function(k){if(bad)return old.key(k);if(!ready||byeT>0)return true
 world=(f=>function(){if(mode==='game'&&G.shop&&ready&&!bad&&shown)return;return f.apply(this,arguments)})(world)
 const paint=draw;draw=function(){paint();if((mode!=='game'||!G.shop))show(0)}
 return{get s(){return{sel,cur,ready,bad,fill,fg:!!FG,T}}}})()
+// ── 이야기 그림 2.5D (사용자 2026-12-25: "오수진전 부터해서 배경과 캐릭분리 리뉴얼, 셀채색 깔끔하게 … 최신게임처럼") ──
+// 컷마다 인물(f) · 뒤 배경(b) · 빛 방향(n) · 부위와 거리(m) 네 장을 따로 움직인다: 구름이 흐르고, 머리카락이 날리고, 카메라가 다가갈 때 인물과 배경이 다른 속도로 움직인다.
+// 만드는 도구: /mnt/project-files/story-25d/tools (cuts.json 에 컷 추가). WebGL2 가 없거나 그림을 못 받으면 원래 그림(jpg)이 그대로 나온다
+const S25=(()=>{
+const SHADE=.75  // 입체 음영 세기 (로비는 .6)
+// L 빛 방향 · rim 테두리 빛 색 · wind 바람 · far 배경이 덜 따라오는 정도 · fit 1 이면 화면 확대를 그대로
+const CUTS={
+ 'img/opus/talk0.v5.jpg':{k:'talk0',L:[-.62,-.42,.66],rim:[1,.86,.70],wind:.8},
+ 'img/opus/talk1.v1.jpg':{k:'talk1',L:[.66,-.30,.68],rim:[1,.84,.70],wind:1},
+ 'img/opus/talk2.v5.jpg':{k:'talk2',L:[-.62,-.42,.66],rim:[1,.86,.70],wind:.9}}
+const q=/[?&]story=([\d.]+)/.exec(location.search),coarse=matchMedia('(pointer:coarse)').matches
+const c=document.createElement('canvas');c.id='story25';c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden'
+const S={canvas:c,ok:!(q&&q[1]==='0'),on:false,draw,pre,end,cuts:CUTS,why:''},SET={},KEYS=['f','b','n','m']
+let gl=null,U=null,used=false,last=0,cap=coarse?1280:1920,slow=[],shown=0
+const off=(why,e)=>{S.ok=false;S.why=why;hide();console.warn('[story25] 원래 그림으로 보여 줌:',why,e||'');for(const k in SET)drop(k)}
+const hide=()=>{if(S.on){S.on=false;c.style.visibility='hidden'}}
+function drop(k){const s=SET[k];if(s&&s.tex&&gl)for(const t of s.tex)gl.deleteTexture(t);delete SET[k]}
+function get(cut){let s=SET[cut.k];if(s)return s;s=SET[cut.k]={im:null,tex:null,t:0,at:0,bad:false}
+ Promise.all(KEYS.map(n=>new Promise((r,j)=>{const i=new Image;i.onload=()=>{(i.decode?i.decode():Promise.resolve()).then(()=>r(i),()=>r(i))};i.onerror=()=>j(n);i.src='img/story25/'+cut.k+'.'+n+'.v1.webp'}))).then(a=>{s.im=a},n=>{s.bad=true;console.warn('[story25] 그림을 못 받음',cut.k,n)})
+ return s}
+const usable=()=>S.ok&&!(window.R25&&R25.ok&&!R25.on)  // 설정에서 2.5D 를 끈 사람에게는 이야기도 원래대로
+function pre(list){if(usable())for(const s of list)if(CUTS[s])get(CUTS[s])}
+const VS='#version 300 es\nout vec2 uv;void main(){vec2 a=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);uv=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0,1);}'
+const FS=`#version 300 es
+precision highp float;
+in vec2 uv;out vec4 o;
+uniform sampler2D F,B,N,M;uniform vec2 cam;uniform vec4 vw;uniform float t,sh,wind;uniform vec3 L,rim;
+const vec2 P=vec2(1./1280.,1./720.);
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+vec4 X(sampler2D s,vec2 p){return textureLod(s,p,0.);}
+vec3 part(vec2 p){return X(M,vec2(clamp(p.x,.001,.999)*.5,p.y)).rgb;}
+vec2 back(vec2 p){return X(M,vec2(.5+clamp(p.x,.001,.999)*.5,p.y)).rg;}
+float A(vec2 p){return textureLod(F,p,.5).a;}
+// 화면 자리 → 그림 자리. k 만큼만 카메라 확대·이동을 따라간다 (먼 것은 덜)
+vec2 V(float k){vec2 a=(uv-vw.xy)/vw.z,m=vec2(.5);float z=mix(1.,vw.z,k);vec2 c=mix(m,(m-vw.xy)/vw.z,mix(.55,1.,k));vec2 r=vec2(.5/z);c=clamp(c,r,1.-r);return (uv-m)/z+c;}
+vec2 zoom(vec2 p,float s){return (p-.5)/s+.5;}
+vec2 sway(vec2 p){float w=part(p).b*wind,x=p.x*7.-p.y*5.;return w*vec2(sin(t*1.25+x)*5.+sin(t*2.3+x*1.9)*1.7,cos(t*1.05+x*1.15)*7.+sin(t*2.05+x*2.1)*2.4)*P;}
+void main(){
+ vec2 b0=zoom(V(.45),1.03),p=b0;vec2 bk=back(b0);
+ p=b0-cam*mix(2.,8.,bk.r)*vec2(1.,.45)*P;bk=back(p);
+ float a1=fract(t/30.),a2=fract(t/30.+.5),w0=abs(a1*2.-1.);vec2 fl=vec2(-30.,3.)*P*bk.g;
+ vec3 col=mix(textureLod(B,p+fl*(a1-.5),0.).rgb,textureLod(B,p+fl*(a2-.5),0.).rgb,w0);
+ col+=pow(textureLod(B,p,5.5).rgb,vec3(3.))*.13;
+ vec2 f0=zoom(V(1.),1.03)-cam*vec2(11.,4.)*P;p=f0;
+ for(int i=0;i<4;i++){float d=textureLod(N,clamp(p,0.,1.),4.).b;p=f0-cam*vec2(15.,5.)*(d-.45)*P-sway(clamp(p,0.,1.));}
+ vec2 pc=clamp(p,vec2(.0006),vec2(.9994));vec4 s=texture(F,pc,-.35);
+ // 인물 뒤를 떠다니는 빛 알갱이 (아주 옅게)
+ for(int i=0;i<9;i++){float f=float(i),r=2.+7.*hash(vec2(f,3.));vec2 c=vec2(fract(hash(vec2(f,1.))+t*(.006+.010*hash(vec2(f,5.)))),fract(hash(vec2(f,2.))-t*(.008+.012*hash(vec2(f,7.)))));c-=cam*vec2(26.,9.)*P*(r/9.);
+  float d=length((uv-c)*vec2(1280.,720.));col+=rim*vec3(1.,.82,.72)*(1.-smoothstep(r*.55,r,d))*.085*(.6+.4*sin(t*.8+f*2.))*smoothstep(0.,.08,c.y)*smoothstep(1.,.92,c.y);}
+ float gl=textureLod(F,clamp(p+L.xy*vec2(9.,12.)*P,0.,1.),4.8).a;col*=1.-gl*.16*min(sh,1.);
+ if(s.a>.004){
+  vec3 b=s.rgb/s.a;vec4 g=X(N,pc);vec3 k=part(pc);vec3 n=vec3(g.rg*2.-1.,0.);n.xy-=.004;n.z=sqrt(max(0.,1.-dot(n.xy,n.xy)));
+  float hair=k.g,face=k.r,nl=dot(n,L),occ=0.;vec2 st=normalize(L.xy)*4.5*P;
+  for(int i=1;i<=8;i++){vec2 e=pc+st*float(i);occ=max(occ,smoothstep(.055,.085,X(N,e).b-g.b-.007*float(i))*step(.5,A(e)));}
+  float e=.045,s1=smoothstep(.46-e,.46+e,nl)*(1.-occ*(.8-.7*hair)*(1.-face)),s2=smoothstep(.12-e,.12+e,nl),hi=smoothstep(.93-e,.93+e,nl),keep=1.-face*.92;
+  vec3 x=b;
+  x=mix(x,x*mix(vec3(.80,.735,.80),vec3(.83,.72,.76),hair),(1.-s1)*.72*min(sh,1.25)*keep);
+  x=mix(x,x*vec3(.80,.77,.88),(1.-s2)*.7*min(sh,1.3)*keep);
+  x=mix(x,1.-(1.-x)*(1.-rim*.16),hi*.5*sh*keep);
+  float w=1.-A(pc+normalize(L.xy)*2.6*P),w1=1.-A(pc-vec2(normalize(L.xy).x,-.4)*2.8*P);
+  x=mix(x,rim,smoothstep(.35,.75,w)*.42*min(sh,1.3)*(1.-hair*.35)*(1.-face*.5));
+  x=mix(x,textureLod(B,b0,5.).rgb*1.25,smoothstep(.4,.8,w1)*.20*sh);
+  col=mix(col,clamp(x,0.,1.),s.a);
+ }
+ col+=(hash(uv*911.+fract(t))-.5)/255.;o=vec4(col,1.);}`
+function init(){
+ gl=c.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false});if(!gl){off('WebGL2 없음');return false}
+ cv.style.position='relative';cv.parentElement.insertBefore(c,cv);c.addEventListener('webglcontextlost',e=>{e.preventDefault();off('그래픽 연결 끊김')})
+ const mk=(k,s)=>{const x=gl.createShader(k);gl.shaderSource(x,s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);return x},p=gl.createProgram()
+ gl.attachShader(p,mk(gl.VERTEX_SHADER,VS));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,FS));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw gl.getProgramInfoLog(p)
+ gl.useProgram(p);U={};for(const n of ['cam','vw','t','sh','wind','L','rim'])U[n]=gl.getUniformLocation(p,n);['F','B','N','M'].forEach((n,i)=>gl.uniform1i(gl.getUniformLocation(p,n),i))
+ gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);return true}
+function upload(s){s.tex=s.im.map((im,i)=>{let a=im;if(coarse&&i<2){a=document.createElement('canvas');a.width=im.naturalWidth*.6|0;a.height=im.naturalHeight*.6|0;const g=a.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(im,0,0,a.width,a.height)}
+  const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,a);gl.generateMipmap(gl.TEXTURE_2D)
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);if(a!==im)a.width=a.height=0;return t})
+ const e=gl.getError();if(e)throw 'GL '+e
+ const old=Object.entries(SET).filter(([,v])=>v.tex&&v!==s).sort((a,b)=>a[1].at-b[1].at);while(old.length>1){const v=old.shift()[1];v.tex.forEach(t=>gl.deleteTexture(t));v.tex=null}}
+// 이 컷을 2.5D 로 그렸으면 true (게임 캔버스는 투명하게 비워 둔다). cam = [x,y,확대] (camAt), old() = 원래 그림 그리기
+function draw(src,cam,old){const cut=CUTS[src];if(!cut||!usable())return false
+ try{const s=get(cut);if(!s.im||s.bad)return false
+  if(!gl&&!init())return false
+  const now=performance.now();if(!s.tex){upload(s);slow=[];s.t=s.at?s.t:now}
+  if(now-s.at>500)s.t0=now;else pace(now-last);if(!S.ok)return false;last=s.at=now
+  const w=max(480,min(cap,round((cv.clientWidth||1280)*min(devicePixelRatio||1,2))));if(c.width!==w){c.width=w;c.height=round(w*9/16)}
+  s.tex.forEach((t,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t)});gl.viewport(0,0,c.width,c.height)
+  const cx=sin(time*.46)*.8,cy=sin(time*.33+1)*.5,l=[cut.L[0]+cx*.22,cut.L[1]+cy*.12,cut.L[2]],n=hypot(...l)
+  gl.uniform2f(U.cam,cx,cy);gl.uniform4f(U.vw,cam[0]/1280,cam[1]/720,cam[2],0);gl.uniform1f(U.t,time%3000);gl.uniform1f(U.sh,q?+q[1]:SHADE);gl.uniform1f(U.wind,cut.wind??1);gl.uniform3f(U.L,l[0]/n,l[1]/n,l[2]/n);gl.uniform3f(U.rim,...cut.rim);gl.drawArrays(gl.TRIANGLES,0,3)
+  if(!S.on){S.on=true;c.style.visibility='visible'}
+  used=true;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);ctx.restore();return true
+ }catch(e){off('그리기 오류',e);return false}}
+// 느린 기기: 해상도를 낮춰 보고, 그래도 느리면 원래 그림으로
+function pace(ms){if(ms>250||document.hidden)return;slow.push(ms);if(slow.length<90)return;const m=slow.sort((a,b)=>a-b)[45];slow=[];if(m<26)return;if(cap>1280)cap=1280;else if(cap>800)cap=800;else if(m>40)off('기기가 느림 '+round(m)+'ms')}
+// 이야기가 끝나면 그림 메모리를 돌려준다
+function end(){hide();for(const k in SET)drop(k)}
+S.ready=k=>!!(SET[k]&&SET[k].im)
+S.wrap=draw0=>function(){used=false;draw0.apply(this,arguments);if(!used)hide();if(S.idle!==(mode==='opus'||mode==='story')){S.idle=mode==='opus'||mode==='story';if(!S.idle)end()}}
+return S})()
+draw=S25.wrap(draw)
