@@ -1084,7 +1084,7 @@ function hitEnemy(e,m,hb){
   if(inStr&&knock==='down'){knock='launch';m={...m,lv:7,lx:2}}
   if(e.hp<=0)knock=knock==='blast'?'blast':'down'
   // 오수진: 균형이 무너지기 전에는 넘어지지 않고, 기술 중에는 버틴다
-  if(mbA&&e.hp>0){e.shk=7;G.hstop=max(G.hstop||0,3);fxHit(key,hx,hy,dir,0,kind);countHit(key,dmg);koMark(e);if(G.tick-(e.armTag??-99)>40){fxTag(e,'버팀','#ffd35a');e.armTag=G.tick}return}
+  if(mbA&&e.hp>0){e.shk=7;G.hstop=max(G.hstop||0,3);fxHit(key,hx,hy,dir,0,kind);countHit(key,dmg);koMark(e);if(!e.type.w2&&G.tick-(e.armTag??-99)>40){fxTag(e,'버팀','#ffd35a');e.armTag=G.tick}return}
   if(e.type.opus&&e.st!=='fall'&&!p.wcJab){const o=opPoise(e,knock,dmg,key);if(o==='armor'){e.shk=7;G.hstop=max(G.hstop||0,3);fxHit(key,hx,hy,dir,0,kind);countHit(key,dmg);koMark(e);return}knock=o}
   // 펀치: 공격을 준비하는 적을 끊는다 (경직 더 길게)
   if(e.st==='atk'&&e.ph==='wind'&&!knock&&e.hp>0&&kind==='p'){fxTag(e,'끊기!','#ffd35a');e.intr=16}
@@ -1225,6 +1225,7 @@ function updEnemy(e,i){
   if(true&&eNeutral(e,dx,dz))break
   if(e.tok){
    if(!e.next)e.next=pickMove(e)
+   e.next=fullTurn(e,e.next)
    const F=(EMOVES[e.next]||{}).far;if(F&&!t.yo&&abs(dx)<F[0]-30){e.next=null;break}
    let r=eRange(e.next),side=e.flank||(sign(e.x-p.x)||e.slot)
    let R=F?min(r*.82,F[1]-32):r*.82,tx=p.x+side*R,tz=p.z;if(F)tx=abs(dx)>F[0]+(e.gGo?t.yo?20:45:0)&&abs(dx)<R?e.x:clamp(tx,G.cam+60,G.cam+W-60)   // 닿는 거리면 굳이 더 물러나지 않는다. 먼 쪽은 닿는 거리 안쪽(F[1]-32)까지 들어와야 그 자리에 서 버리지 않는다
@@ -1473,7 +1474,7 @@ function eNeutral(e,dx,dz){const p=G.p,t=e.type
  if(e.wakeRush>0)e.wakeRush--
  // 대시 견제: 솔이 대시로 곧장 들어오면 가장 빠른 기술로 끊는다 (대시 한 번에 한 명만)
  if(p.st==='dash'&&p.face===sign(e.x-p.x)&&abs(dx)<260&&abs(dz)<26&&e.cd<=14&&!e.dummy&&!t.opus&&p.dashPoke!==p.dashId){
-  p.dashPoke=p.dashId;if(random()<(t.boss?.6:.45)){const k=eQuick(e);if(k){e.face=sign(dx)||e.face;e.vx=e.vz=0;startEAtk(e,k);e.phLen=max(6,round(e.phLen*.6));fxTag(e,'견제!','#ffb0a0');return true}}}
+  p.dashPoke=p.dashId;if(random()<(t.boss?.6:.45)){const k=fullTurn(e,eQuick(e));if(k){e.face=sign(dx)||e.face;e.vx=e.vz=0;startEAtk(e,k);e.phLen=max(6,round(e.phLen*.6));fxTag(e,'견제!','#ffb0a0');return true}}}
  // 협공: 솔이 콤보 중이면 대기조도 등 뒤로 돌아 들어온다
  if(G.hits>=3&&(p.st==='atk'||p.st==='aatk')&&G.lastFoe&&G.lastFoe!==e&&!t.opus&&(!true||e.tok||!G.ents.some(o=>o!==e&&o!==G.lastFoe&&o.tok))){e.tok=true;e.flank=-sign(G.lastFoe.x-p.x)||e.flank;if(e.cd>0)e.cd--}
  return false}
@@ -1905,12 +1906,27 @@ function mpHit(e,key){if(e.st!=='mp'||!e.mp)return false
 // 모든 적의 공격 예고를 팩과 같은 바닥 가이드로 (사용자: 예시처럼 바닥에 패턴 가이드). 테스트판 전용
 // 범위 = 공격 판정 + 돌진 거리, 차오르는 정도 = 준비 동작 진행, 카운터 타이밍이면 금색
 function zoneGuide(e,gold){const m=EMOVES[e.mvKey];if(!m||!m.box)return
- const reach=m.box[1]+(m.run?runLeft(e,m):m.travel||0)+(m.lunge?m.lunge*seqLen(m.act)*.8:0),from=-31,ry=TUNE.zr+8,q=clamp(e.pt/max(1,e.phLen),0,1)
+ const reach=m.box[1]+(m.run?runLeft(e,m):m.travel||0)+(m.lunge?m.lunge*seqLen(m.act)*.8:0),from=-31,ry=TUNE.zr+8,q=fullQ(e)
  push();move(e.x-G.cam,GY+e.z);scale(e.face,1)
  ctx.strokeStyle=gold?'#ffe079':'#ffd1cb';ctx.fillStyle=gold?'#ffbd343d':'#ff2a493f';ctx.lineWidth=gold?4:2
- ctx.beginPath();ctx.rect(from,-ry,reach-from,ry*2);ctx.fill();ctx.stroke();ctx.clip();ctx.fillStyle=gold?'#ffd84a44':'#ff3c685c'
+ ctx.beginPath();ctx.rect(from,-ry,reach-from,ry*2);ctx.fill();ctx.stroke();ctx.clip();ctx.fillStyle=fullOn(e)?'#ffd84a99':gold?'#ffd84a44':'#ff3c685c'
  ctx.fillRect(from,-ry,(reach-from)*q,2*ry);for(let a=8;a<reach-12;a+=38){ctx.beginPath();ctx.moveTo(a,-8);ctx.lineTo(a+9,0);ctx.lineTo(a,8);ctx.stroke()}
  pop()}
+// ───────────────────────── 다 찬 강공격은 못 끊는다 (에피소드 2 잡몹) ─────────────────────────
+// 사용자 12-24: "노란색이 다 차기전에 공격하면 캔슬 할 수 있지만 다찬뒤에는 내가 피격당해야 하지 않을까"
+// 강공격(앞차기, 어퍼컷, 요요 크게 던지기, 돌진 박치기 …)만. 약공격은 언제든 끊긴다. 다 찬 뒤에도 위빙·백스텝 카운터·필살기는 통한다
+// 바닥 표시는 때리기 FULLT 틱 전에 끝까지 차고, 그 순간부터 버틴다 (눈에 다 차 보이는 때 = 못 끊는 때. 남은 틱은 피할 시간)
+const FULLT=10
+function fullMob(e){return !!(G.e2&&e.type.w2&&e.st==='atk'&&EMOVES[e.mvKey]&&EMOVES[e.mvKey].heavy)}
+function fullOn(e){return fullMob(e)&&!e.silent&&!e.evaded&&!e.hitDone&&(e.ph==='act'||e.ph==='wind'&&e.phLen-e.pt<=FULLT)}
+// 바닥 표시가 찬 정도 0~1. 달려오는 박치기는 웅크림이 끝나갈 때 다 차고, 달리는 내내 찬 채로 있다
+function fullQ(e){return fullMob(e)?(e.ph==='wind'?clamp(e.pt/max(1,e.phLen-FULLT),0,1):1):clamp(e.pt/max(1,e.phLen),0,1)}
+// 필살기와 백스텝 카운터는 뚫는다 (위빙 카운터 잽 p.wcJab 도)
+function fullArmor(e,key){const p=G.p;return e.hp>0&&fullOn(e)&&!p.wcJab&&!(p.ctr&&key==='rush')&&!supRun(p)&&!['super','spin','c_rain'].includes(key)}
+{const f=mbArmor;mbArmor=function(e,k){return fullArmor(e,k)||f(e,k)}}
+// 강공격은 한 번에 한 명만: 이미 누가 하는 중이면 약공격으로 바꾼다
+function fullTurn(e,k){if(!G.e2||!e.type.w2||!EMOVES[k]||!EMOVES[k].heavy)return k
+ return G.ents.some(o=>o!==e&&fullMob(o)&&(o.ph==='wind'||o.ph==='act'))?e.meta+'_l':k}
 // 보스 쉴드 + 광폭 (테스트판, 사용자: 쉴드 게이지를 다 까면 잠깐 풀콤보, 보스 HP 30% 이하 광폭모드)
 // 오수진부터. 다른 보스는 SHIELD 에 같은 칸만 넣으면 똑같이 붙는다.
 // 쉴드가 있는 동안: HP 피해 절반, 넘어지지 않음, 가드·패링·콤보 끊기·버팀 그대로 (예전 숨은 균형 수치 대신)
