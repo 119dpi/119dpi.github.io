@@ -35,6 +35,7 @@ hud=pracPanel=topIcons=pause=function(){}
 for(const e of ['keydown','keyup'])addEventListener(e,ev=>{if(!ev.target.closest?.('#fxd'))ev.stopImmediatePropagation()},true)
 const start=()=>{muted=true;try{volApply()}catch{}startPractice();mode='game';pracFold=true;G.zoom=1.5;on=true}
 const mash=()=>{const [k,c]=cur.k;if(down&&n-down[1]>=3){release(down[0]);down=null}if(cur.i<c&&n%13===0){cur.i++;down=[k,n];press(k)}return cur.i>=c&&!down}
+let bk=null,bn=0   // 각성 순간 연출도 9초마다 다시 보여 준다
 const {tick:t0,updCam:u0}={tick,updCam}
 updCam=function(){u0();if(!on||!G.p)return
  // 둘이 늘 화면 가운데에 크게 보이게 따라간다. 필살기는 위아래로 넓게 쓰므로 조금 물러난다
@@ -42,7 +43,7 @@ updCam=function(){u0();if(!on||!G.p)return
  cam??={x:mid,y:ty,z:Z};cam.x+=(mid-cam.x)*.1;cam.y+=(ty-cam.y)*.08;cam.z+=(Z-cam.z)*.05
  const z=cam.z,h=360/z,y=clamp(cam.y,h,720-h);G.zret=0;G.zoom=window.R25&&R25.on?1+(z-1)/Z25:z;G.zfx=(640-(cam.x-G.cam)*z)/(1-z);G.zfy=(360-y*z)/(1-z)}
 tick=function(){
- if(on&&mode==='game'&&G.p){const p=G.p,e=G.ents[0];n++;p.will=will?{t:0,T:1e9}:null;p.awk=will?100:0;p.sp=100;p.hp=p.max;if(e)e.hp=e.maxhp
+ if(on&&mode==='game'&&G.p){const p=G.p,e=G.ents[0];n++;p.will=will?{t:0,T:1e9}:null;if(will&&(bk!==FIT.fx||n-bn>540)&&!busy){bk=FIT.fx;bn=n;G.willBoom=G.tick}if(!will)bk=null;p.awk=will?100:0;p.sp=100;p.hp=p.max;if(e)e.hp=e.maxhp
   const idle=['idle','walk','run'].includes(p.st);calm=idle&&!G.kc&&!G.kf&&!G.hd&&e&&['idle','walk'].includes(e.st)&&abs(e.x-p.x)<190?calm+1:0;if(idle&&e&&['idle','walk'].includes(e.st)&&G.prac)G.prac.still=99
   // 쓰러진 상대는 바로 일어나 제자리로 온다 (기다리는 시간을 줄인다)
   if(idle&&e){if(e.st==='down')e.dhold=min(e.dhold??99,8);if(e.st==='getup')e.wFs=1.5;}
