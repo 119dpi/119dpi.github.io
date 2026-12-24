@@ -2221,6 +2221,10 @@ function cutIn(t){
  txt(burst?'노을 폭쇄권':'노을 연격',257,19,79,lemon,'center',2,lemon)
  pop()
 }
+// 가야 할 쪽: 1 오른쪽, -1 왼쪽. 지그재그 계단은 층마다 바뀐다 (src/zig.js 가 덮어쓴다)
+var goDir=()=>1
+// 왼쪽을 가리킬 때는 콤보 숫자와 겹치지 않게 조금 아래에 그린다
+function goArrow(){const d=goDir();push();move(d<0?160-sin(G.tick/6)*8:1120+sin(G.tick/6)*8,d<0?400:330);scale(d,1);for(let i=0;i<2;i++){path([i*34,-38,38+i*34,0,i*34,38],navy,20);path([i*34,-38,38+i*34,0,i*34,38],lemon,12)}pop()}
 function comboHud(){ // fight.js display(): 큰 분홍 숫자 + HIT(S) + 기술 이름, 7타부터 금색
  let n=G.hits,dt=110-G.comboT,sc=1+.28*Math.exp(-dt/4),c=n>=7?'#ffda8d':'#ffa9bf'
  push();move(100,236);scale(sc,sc);ctx.transform(1,0,-.13,1,0,0);ctx.globalAlpha=clamp(G.comboT/22,0,1)
@@ -2292,7 +2296,7 @@ function hud(){
   if(G.prac){let x=clamp(p.x-G.cam,100,1180),y=max(150,GY+p.z-p.y-280);txt(KDs((p.face>0?'←←':'→→')+' 카운터   A 위빙'),x,y,17,lemon,'center',4)}
  }
  if(G.training>0){box(337,147,606,71,'#0a162bf2',6,lemon,2);txt('지금!   '+(p.face>0?'←  ←':'→  →')+'   뒤로 두 번',640,172,25,lemon);prose(KDs('발밑 게이지가 끝(금색)에 닿을 때 백대쉬하면 카운터, A를 누르면 위빙으로 붙어서 잽.'),640,200,17,paper,'center')}
- if(G.go>0&&G.go%40<26){push();move(1120+sin(G.tick/6)*8,330);for(let i=0;i<2;i++){path([i*34,-38,38+i*34,0,i*34,38],navy,20);path([i*34,-38,38+i*34,0,i*34,38],lemon,12)}pop();txt('GO',1150,268,40,lemon,'center',8,navy,'Impact')}
+ if(G.go>0&&G.go%40<26){goArrow();txt('GO',goDir()<0?130:1150,goDir()<0?338:268,40,lemon,'center',8,navy,'Impact')}
  if((G.sayT>0||G.intro>0)&&!window.MOCKUI){
   let t=G.sayT>0?G.say:(STAGES[G.stage]?.ep2?'':stageLab(G.stage,1)+'  /  ')+(chapters[G.stage]??STAGES[G.stage]?.name??'')
   if(NEWUI)h2say(t);else{push();move(640,229);ctx.transform(1,0,-.13,1,0,0);box(-300,-36,600,72,gradient(-300,0,300,0,'#150e2c00',navy,navy,navy,'#150e2c00'));txt(t,0,1,40,lemon,'center',2,lemon);pop()}
@@ -4536,7 +4540,7 @@ function rcptGo(i){const p=G.p;G.rcpt=null;sound('ok')
 function rcptTick(){const p=G.p
  if(G.rcpt){G.rcpt.t++;rcptStep(G.rcpt);return}
  if(G.exitOK&&G.stage===3){G.exitOK=false;clearStage();return}  // 오수진: 걸어 나가지 않고 바로 엔딩
- if(G.exitOK){const s=stageDef();if(p.x>s.L+70){G.exitOK=false;G.exitF=1}return}
+ if(G.exitOK){const s=stageDef();if(goDir()<0?p.x<-70:p.x>s.L+70){G.exitOK=false;G.exitF=1}return}
  if(G.exitF){if(++G.exitF>=26){G.exitF=0;G.enterNext=true;G.replay=false;clearStage()}return}
  if(G.clearT===62)rcptOpen()}
 // 솔 조작 잠금: 영수증이 떠 있는 동안, 다음 스테이지에 걸어 들어오는 동안
@@ -4572,7 +4576,7 @@ function rcptHead(x,y,w,hd,title,sub,right){
  prose(sub,x+76+tw,y+hd/2+3,19,RCS.pink,'left',400,'Classic');prose(right,x+w-30,y+hd/2+1,15,RCS.muted,'right',500)}
 function rcptDraw(){
  if(G.exitF){ctx.fillStyle='rgba(10,8,20,'+min(1,G.exitF/24).toFixed(3)+')';ctx.fillRect(0,0,W,720)}
- if(G.exitOK&&(G.tick%40<26)){push();move(1120+sin(G.tick/6)*8,330);for(let i=0;i<2;i++){path([i*34,-38,38+i*34,0,i*34,38],navy,20);path([i*34,-38,38+i*34,0,i*34,38],lemon,12)}pop()}
+ if(G.exitOK&&(G.tick%40<26)){goArrow()}
  const R=G.rcpt;if(!R)return
  const p=G.p,T=rcptT(R),k=min(1,R.t/10),w=RC.W,h=RC.H,sh=R.shk>.5?sin(R.t*2.7)*R.shk:0,x=round((W-w)/2+sh),y=round((720-h)/2+(1-k)*24+(R.shk>.5?cos(R.t*3.1)*R.shk*.5:0)),hd=56,ft=60
  ctx.save();ctx.globalAlpha=k*(R.pop?max(0,1-R.pop.t/6):1)
@@ -6415,6 +6419,8 @@ const E2 = () => G.e2 && G.e2.zig ? G.e2 : { sec: 0, lane: 0, cd: 0 }
 const camAim = () => { const E = E2(), p = G.p, s = Math.max(0, Math.min(1, Math.min(prog(E.sec, p.x) + 260, RUN * N + 120 - prog(E.sec, p.x)) / 300)); return FH * E.sec + drop(E.sec, p.x) + 74 * s * (E.turn ? Math.max(0, 1 - E.turn / 20) : 1) }
 ep2Begin = (f => function (n) { f(n); if (STAGES[n] && STAGES[n].ep2 === 'zig') { const p = G.p; G.e2 = { t: 0, doors: {}, zig: true, sec: 0, lane: 0, cd: 0 }; p.x = 230; p.z = 100; p.face = 1; e2im('yard'); G.e2.cd = camAim() } })(ep2Begin)
 const TURN = 58
+// 진행 화살표와 마지막 퇴장도 지금 내려가는 쪽을 따른다 (1층은 왼쪽 바깥문으로 나간다)
+goDir = (f => () => stageDef().ep2 === 'zig' ? dir(E2().sec) : f())(goDir)
 ep2Tick = (f => function () {
   const E = G.e2; if (!E || !E.zig || G.prac) return f()
   const p = G.p, d = dir(E.sec)
@@ -6425,7 +6431,7 @@ ep2Tick = (f => function () {
     const u = E.turn / TURN; E.lane = E.sec + e2ease(u); p.vx = p.vz = 0; p.z += (E.z1 - p.z) * .08; p.x += d * 3.2 * Math.max(0, 1 - u * 3); if (u > .45) p.face = -d
     if (p.st !== 'walk') setSt(p, 'walk'); p.t++; if (E.turn % 15 === 6) sfx('step', .25)
     const t = clamp(p.x - 640 + p.face * 70, 0, L0 - W); G.cam += clamp((t - G.cam) * .08, -16, 16)
-    if (++E.turn > TURN) { E.turn = 0; E.sec++; E.lane = E.sec; p.face = -d; setSt(p, 'idle'); G.go = 0 }
+    if (++E.turn > TURN) { E.turn = 0; E.sec++; E.lane = E.sec; p.face = -d; setSt(p, 'idle'); G.go = 200 }
     return true
   }
   const w = STEPS[G.waveIdx]
