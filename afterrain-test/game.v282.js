@@ -4455,7 +4455,12 @@ function back(offset){
 }
 function rainlines(density=100){for(let i=0;i<density;i++){let x=(i*309-time*105%1360+1360)%1360,y=(i*113+time*(720+i%6*61))%792;path([x,y,x-3,y+17+i%15],'#cfe8ff30',1)}}
 function ui(x,y,w,h,fn){buttons.push([x,y,w,h,fn]);return over(x,y,w,h)}
-function over(x,y,w,h){return pointer.x>=x&&pointer.x<x+w&&pointer.y>=y&&pointer.y<y+h}
+// 마우스가 가만히 있으면 키보드·패드 선택을 붙잡지 않는다 (사용자 12-25: 포인터가 화면 위에 있으면 메뉴가 안 움직임)
+// 키나 패드를 누르면 포인터를 없는 셈 치고, 실제로 6px 넘게 움직이거나 누르면 다시 본다. ptMoved = 이번 화면에서 마우스가 움직였다
+let ptLive=true,ptMoved=false,ptAt=null
+function ptSleep(){ptLive=false;ptAt=null}
+addEventListener('keydown',ptSleep,true)
+function over(x,y,w,h){return ptLive&&pointer.x>=x&&pointer.x<x+w&&pointer.y>=y&&pointer.y<y+h}
 function btn(x,y,w,h,t,fn,primary=true,sz=24){
  let on=ui(x,y,w,h,fn)
  push();move(x,y-(on?4:0));ctx.transform(1,0,-.12,1,6,0)
@@ -4515,12 +4520,12 @@ function epSelKey(k){const L=EPSEL.fight?FSEL:EPSEL.items,n=L.length
 function epSelDraw(){const a=min(1,(time-EPSEL.t)/.2);push();ctx.globalAlpha=a;box(0,0,W,H,'rgba(8,9,26,.8)')
  if(EPSEL.fight){dtxt('전투 고르기',640,96,36,'#fff','center',14)
   FSEL.forEach(([a1,b1],i)=>{const st=min(30,520/FSEL.length),y=FSEL.length>10?136+i*st:168+i*54,cur=EPSEL.i===i
-   if(ui(340,y-st/2,600,st,()=>{EPSEL.i=i;epSelKey('Enter')})&&EPSEL.i!==i){EPSEL.i=i}
+   if(ui(340,y-st/2,600,st,()=>{EPSEL.i=i;epSelKey('Enter')})&&ptMoved&&EPSEL.i!==i){EPSEL.i=i}
    dtxt(a1,620,y,FSEL.length>10?22:28,cur?'#fff':'#cfc3d6','right',cur?18:0);if(b1)dtxt(b1,650,y,18,cur?'#ffd0e4':'#a99fb8','left',0)})
   prose('↑ ↓  선택     Enter  바로 시작     Esc  돌아가기     능력치는 그 지점까지 온 것과 비슷하게 맞춰요',640,672,15,'#e7ddea','center');pop();return}
  dtxt('에피소드 선택',640,150,40,'#fff','center',14)
  EPSEL.items.forEach(([a1,b1],i)=>{const y=260+i*120,cur=EPSEL.i===i
-  if(ui(390,y-44,500,100,()=>{EPSEL.i=i;epSelKey('Enter')})&&EPSEL.i!==i){EPSEL.i=i}
+  if(ui(390,y-44,500,100,()=>{EPSEL.i=i;epSelKey('Enter')})&&ptMoved&&EPSEL.i!==i){EPSEL.i=i}
   dtxt(a1,640,y,44,cur?'#fff':'#cfc3d6','center',cur?20:0);dtxt(b1,640,y+44,22,cur?'#ffd0e4':'#a99fb8','center',0)})
  prose('↑ ↓  선택     Enter  결정     Esc  돌아가기',640,640,15,'#e7ddea','center');pop()}
 let tSel=0,tPt={x:-1,y:-1}
@@ -4627,7 +4632,7 @@ function draw(){
 }
 
 // ── 키 입력 ──
-function press(k){unlock()
+function press(k){unlock();ptSleep()
  if(k==='KeyM'){mute();return}
  if(k==='KeyF'){full();return}
  if(retryOpen()){RETRY.key(k);return}
@@ -4681,7 +4686,8 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>kbMap(e.code).forEach(release))
 addEventListener('blur',()=>{for(let k in keys)delete keys[k];if(mode==='game')pause()})
 function point(e){let b=cv.getBoundingClientRect();pointer={x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height}}
-cv.onpointermove=point;cv.onpointerdown=e=>{unlock();cv.focus();point(e);let b=buttons.find(b=>over(...b));if(b)b[4]()}
+function pointMove(e){point(e);ptAt??={x:e.clientX,y:e.clientY};if(!ptLive&&Math.hypot(e.clientX-ptAt.x,e.clientY-ptAt.y)>6)ptLive=true;ptMoved=ptLive}
+cv.onpointermove=pointMove;cv.onpointerdown=e=>{unlock();cv.focus();ptLive=true;point(e);let b=buttons.find(b=>over(...b));if(b)b[4]()}
 
 // ── 루프: 고정 60틱 ──
 let prev=0,acc=0
@@ -4693,7 +4699,7 @@ function clock(ts){
   padPoll()
   let n=0;if(G.manual)acc=0;while(acc>=1/60&&n<6){tick();acc-=1/60;n++}
   if(n>=6)acc=0
-  draw()
+  draw();ptMoved=false
  }catch(e){console.error('[afterrain] frame error',e);for(let i=0;i<64;i++)ctx.restore();ctx.setTransform(1,0,0,1,0,0);clock.errs=(clock.errs||0)+1;try{recover()}catch(e2){console.error(e2)}}
  requestAnimationFrame(clock)
 }
