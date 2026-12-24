@@ -5704,18 +5704,14 @@ void main(){
  c=mix(c,vec3(.055,.063,.157),uC.z);
  o=vec4(c,1.);}`],
 sprite: [HEAD + `
-uniform vec4 uD,uF;uniform vec3 uMa,uMb;uniform vec4 uG;uniform int uK;uniform float uPad;uniform vec2 uTS;uniform vec2 uGr;uniform vec4 uW;uniform vec2 uWr;uniform int uN;out vec2 v;out vec2 sp;out float hh;
-// 경사(계단)에서는 몸통은 선 채로 두고, 몸 밖으로 뻗은 팔다리만 경사만큼 올리고 내린다. 그러면 주먹이 닿는 높이가 평지와 같다
-// uW: 발 x, 기울기, 경사가 시작하고 끝나는 x. uWr: 몸통 반폭, 몸통에 주는 몫
-float bend(float x,float core){float d=clamp(x,uW.z,uW.w)-clamp(uW.x,uW.z,uW.w);return uW.y*d*mix(1.,mix(uWr.y,1.,smoothstep(0.,1.,abs(x-uW.x)/uWr.x)),core);}
-void main(){vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1);if(uN>0){int q=gl_VertexID/6,t=gl_VertexID%6;ivec2 e=t==0?ivec2(0,0):(t==1||t==4)?ivec2(1,0):(t==2||t==3)?ivec2(0,1):ivec2(1,1);c=(vec2(q%uN,q/uN)+vec2(e))/float(uN);}vec2 k=c+(c-.5)*2.*uPad/uD.zw;
+uniform vec4 uD,uF;uniform vec3 uMa,uMb;uniform vec4 uG;uniform int uK;uniform float uPad;uniform vec2 uTS;uniform vec2 uGr;out vec2 v;out vec2 sp;out float hh;
+void main(){vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1);vec2 k=c+(c-.5)*2.*uPad/uD.zw;
  vec2 l=uD.xy+k*uD.zw;vec2 p=vec2(uMa.x*l.x+uMb.x*l.y+uMa.z,uMa.y*l.x+uMb.y*l.y+uMb.z);
  v=(uF.xy+k*uF.zw);hh=uG.x-p.y;
  // 두 발의 높이가 다른 그림은 땅을 수평선이 아니라 두 발을 잇는 선으로 본다 (그림자와 반사가 발마다 붙는다)
  float gr=uG.x-abs(uMb.y)*(uGr.x+uGr.y*l.x);
  if(uK==1){hh=gr-p.y;p.y=2.*gr-p.y;}
  if(uK==2){hh=gr-p.y;p=vec2(p.x+hh*uG.y,gr+hh*uG.z);}
- if(uW.y!=0.)p.y+=bend(p.x,uK==2||uK==1?0.:1.)*(uK==2||uK==1?1.:mix(.74,1.,smoothstep(.8,2.1,hh/uWr.x)));
  sp=p;gl_Position=vec4(p.x/640.-1.,1.-p.y/360.,0.,1.);}`, LIGHTS + `
 in vec2 v;in vec2 sp;in float hh;out vec4 o;uniform sampler2D uT;uniform vec4 uF;uniform vec2 uTS;uniform int uK;uniform vec4 uA;uniform vec4 uFl;uniform vec3 uGl;uniform vec2 uSun;uniform vec3 uMa,uMb;uniform vec4 uG;uniform sampler2D uSm;uniform vec2 uSh;uniform float uAn;uniform vec3 uTn;
 vec4 T(vec2 p){vec2 a=step(uF.xy,p)*step(p,uF.xy+uF.zw);return texture(uT,p/uTS)*a.x*a.y;}
@@ -5927,7 +5923,7 @@ function grab(L, a) {
   const m = x.getTransform(); if (m.d < 0 && Math.abs(Math.hypot(m.c, m.d) / Math.hypot(m.a, m.b) - .47) < .03) return true   // 원본의 납작한 반사 그림은 GPU 반사로 대신한다
   const f = x.filter; let fl = 0, fc = [1, 1, 1]
   if (f && f !== 'none') { const b = /brightness\(([\d.]+)\)/.exec(f); if (b) { const k = +b[1]; if (k >= 5) { fl = 1; fc = [1, .95, .82] } else if (k > 1) fl = Math.min(.85, (k - 1) * .5) } }
-  list.push({ im: a[0], f: [a[1], a[2], a[3], a[4]], d: [a[5], a[6], a[7], a[8]], m: [m.a, m.b, m.c, m.d, m.e, m.f], a: x.globalAlpha, add: x.globalCompositeOperation === 'lighter' ? 1 : 0, fl, fc, glow: blur > 10 ? x.shadowColor : null, gy: actor.gy, gr: actor.gr, ct: actor.ct, tn: actor.tn, door: R.door || 0, w: R.bend !== 0 ? R.warp : null, ghost: x.globalCompositeOperation === 'lighter' || fl === 1 })
+  list.push({ im: a[0], f: [a[1], a[2], a[3], a[4]], d: [a[5], a[6], a[7], a[8]], m: [m.a, m.b, m.c, m.d, m.e, m.f], a: x.globalAlpha, add: x.globalCompositeOperation === 'lighter' ? 1 : 0, fl, fc, glow: blur > 10 ? x.shadowColor : null, gy: actor.gy, gr: actor.gr, ct: actor.ct, tn: actor.tn, door: R.door || 0, ghost: x.globalCompositeOperation === 'lighter' || fl === 1 })
   return true
 }
 
@@ -5943,9 +5939,7 @@ R.even = v => view.even = v ?? !view.even; R.isEven = () => view.even
 const er = z => view.even ? (1 - (z - ZR) * view.kap) / (1 - (z - ZR) * view.kap * EVEN) : 1
 const nearX = (x, k) => { const d = x - view.px, t = Math.max(0, Math.min(1, (Math.abs(d) - 150) / 200)); return x + d * (k - 1) * (1 - t * t * (3 - 2 * t)) }
 R.body = (c, x, z) => { R.pz(c, z); const k = er(z); if (k !== 1) { c.translate(nearX(x, k), GY + z); c.scale(k, k); c.translate(-x, -GY - z) } }
-R.mapBody = (x, y, z, ax = x) => { const k = er(z), q = R.map(nearX(ax, k) + (x - ax) * k, GY + z + (y - GY - z) * k, z); q[2] *= k; if (R.roll) { const f = R.map(nearX(ax, k), GY + z, z), d = R.rolled(f[0], f[1]); q[0] += d[0]; q[1] += d[1] } return q }
-// roll: 무대를 화면 가운데를 축으로 살짝 돌린 각도(라디안). 캐릭터는 돌아간 자리로 옮기기만 하고 세워 둔다
-R.roll = 0; R.rolled = (x, y) => { const c = Math.cos(R.roll), s = Math.sin(R.roll), a = x - 640, b = y - 430; return [c * a + s * b - a, c * b - s * a - b] }; R.rollK = k => { const c = Math.cos(R.roll), s = Math.sin(R.roll); return (k * c - s) / (c + k * s) }
+R.mapBody = (x, y, z, ax = x) => { const k = er(z), q = R.map(nearX(ax, k) + (x - ax) * k, GY + z + (y - GY - z) * k, z); q[2] *= k; return q }
 // 2D 문맥에 깊이 z 의 원근을 건다. 같은 깊이 안에서는 (VX,VY) 중심의 균일 확대라서 기존 그리기 코드가 그대로 맞는다
 R.pz = (c, z) => { const s = sc(z), vx = 640 + view.ox, vy = VY0 + view.oy; c.translate(vx, vy); c.scale(s, s); c.translate(-vx, -vy); if (R.lf) c.translate(0, R.lf) }   // lf: 계단처럼 바닥이 낮아진 만큼
 // gr: 두 발을 잇는 땅 기울기 [높이, 기울기], ct: 접지 그림자 세기 (0 = 공중)
@@ -6052,7 +6046,7 @@ function sprites(kind, sun, door = 0) {
     if (kind === 0 && s.sh) { bind(s.sh.t, 1); gl.uniform2f(u.uSh, s.sh.w, s.sh.h); gl.activeTexture(gl.TEXTURE0) }
     if (kind === 0) { gl.uniform4f(u.uFl, s.fc[0], s.fc[1], s.fc[2], s.fl); const q = s.tn; gl.uniform3f(u.uTn, q ? q[0] : 1, q ? q[1] : 1, q ? q[2] : 1) }
     if (kind === 3) { const h = /^#(\w\w)(\w\w)(\w\w)/.exec(s.glow); gl.uniform3f(u.uGl, h ? parseInt(h[1], 16) / 255 : 1, h ? parseInt(h[2], 16) / 255 : .8, h ? parseInt(h[3], 16) / 255 : .5) }
-    const q = s.w; if (q) { gl.uniform4f(u.uW, q[0], q[1], q[2], q[3]); gl.uniform2f(u.uWr, 42 * q[4], .2); gl.uniform1i(u.uN, 16); gl.drawArrays(gl.TRIANGLES, 0, 1536) } else { gl.uniform4f(u.uW, 0, 0, 0, 0); gl.uniform1i(u.uN, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4) } R.stats.draws++
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); R.stats.draws++
   }
 }
 function weather(name, n, z0, z1, a, S, cam = 0) { if (n < 1 || a <= 0) return; const u = use(name); gl.uniform4f(u.uC, cam, time, a, 0); gl.uniform3f(u.uS, S[0], S[1], S[2]); gl.uniform2f(u.uZ, z0, z1); gl.bindVertexArray(noVA); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); R.stats.draws++ }
@@ -6208,13 +6202,8 @@ kcCam = function () { const v = kcCam0(); if (!drawing || !can() || v.z <= 1.000
 // ───── 전투 ─────
 // at: 바닥 원근 그대로 (공격 범위 표시처럼 바닥에 그리는 것). near: x 에 선 캐릭터에 딸린 것. body: 캐릭터 그림
 const lifted = (x, fn) => { const L = scene(), k = R.lf; R.lf = L ? L.lift(x) : 0; try { return fn() } finally { R.lf = k || 0 } }
-const at = (z, fn, x) => lifted(x ?? G.p.x, () => { const c = ctx, L = scene(); c.save(); if (flat) c.translate(0, R.lf); else { if (R.roll) { const m = c.getTransform(), C = Math.cos(R.roll), S = Math.sin(R.roll); c.setTransform(C, -S, S, C, 640 - C * 640 - S * 430, 430 + S * 640 - C * 430); c.transform(m.a, m.b, m.c, m.d, m.e, m.f) } R.pz(c, z) } if (L && x != null) { const k = L.slope(x); if (k) c.transform(1, k, 0, 1, 0, -k * (x - G.cam)) } try { fn() } finally { c.restore() } })
-// 경사에 선 캐릭터 그림을 휘는 값: 발 자리, 기울기, 경사의 양 끝 (화면 좌표). 2D 화면은 그림 전체를 살짝 기울인다
-const warpAt = (c, x) => { const L = scene(), q = L && L.ramp && L.ramp(x); if (!q) return null; if (flat) { const k = R.bend === 0 || G.kc ? 0 : L.slope(x) * .85; if (k) c.transform(1, k, 0, 1, 0, -k * (x - G.cam)); return null } return warpAt.scr(c, x) }
-warpAt.scr = (c, x) => { const L = scene(), q = L && L.ramp(x); if (!q) return null; const m = c.getTransform(), X = v => m.a * (v - G.cam) + m.e; return [X(x), R.rollK(q[0]), X(q[1]), X(q[2]), m.a] }
-const toRoll = (c, x, z) => { if (!R.roll) return; const m = c.getTransform(), X = m.a * (x - G.cam) + m.e, Y = m.d * (GY + z) + m.f, d = R.rolled(X, Y); c.setTransform(m.a, m.b, m.c, m.d, m.e + d[0], m.f + d[1]) }
-const rs = x => { const L = scene(), k = L ? L.slope(x) : 0; return k && !flat ? R.rollK(k) : k }
-const near = (x, z, fn) => lifted(x, () => { const c = ctx; c.save(); if (flat) c.translate(0, R.lf); else { R.body(c, x - G.cam, z); toRoll(c, x, z) } const w0 = R.warp; R.warp = warpAt(c, x); try { fn() } finally { R.warp = w0; c.restore() } })
+const at = (z, fn, x) => lifted(x ?? G.p.x, () => { const c = ctx, L = scene(); c.save(); if (flat) c.translate(0, R.lf); else R.pz(c, z); if (L && x != null) { const k = L.slope(x); if (k) c.transform(1, k, 0, 1, 0, -k * (x - G.cam)) } try { fn() } finally { c.restore() } })
+const near = (x, z, fn) => lifted(x, () => { const c = ctx; c.save(); if (flat) c.translate(0, R.lf); else R.body(c, x - G.cam, z); try { fn() } finally { c.restore() } })
 const body = (x, z, fn, e) => near(x, z, () => { if (!flat) { const L = R.scenes[stageDef().ep2]; R.tone = L && L.tone ? L.tone(x, z) : null; R.actor(ctx, z, e && ground(e), e ? clamp(1 - (e.y || 0) / 16, 0, 1) : 0) } fn() })
 // 칸마다 두 발의 높이가 다르면 [앞발·뒷발을 잇는 선의 높이, 기울기]. 선 그림의 앞발은 뒷발보다 6px 위에 그려져 있어, 그림자가 뒷발 높이에만 붙으면 앞발이 떠 보인다
 const LINE = {"sol":{"e0":[3.0,0.115],"e15":[3.0,0.115],"j0":[2.6,0.115],"j1":[1.4,0.075],"j2":[0.9,0.075],"j13":[2.1,0.033],"j14":[1.2,0.043],"j15":[2.6,0.115],"h0":[2.5,0.117],"h1":[1.2,0.061],"h2":[2.1,0.062],"h3":[3.1,0.062],"h6":[0.9,0.056],"h7":[2.5,0.117],"h8":[2.5,0.117],"h12":[2.0,0.062],"h13":[2.0,0.061],"h14":[1.6,0.059],"h15":[2.5,0.117],"r1":[0.2,0.025],"r3":[1.1,0.031],"r11":[3.3,0.115],"g0":[2.6,0.115],"Q0":[5.4,0.097],"Q18":[0.0,0.045],"Q28":[0.6,0.034],"Q29":[2.0,0.073],"Q45":[1.1,0.102],"Q46":[1.8,0.052],"Q47":[2.0,0.073],"Q48":[2.7,0.097],"Q49":[5.4,0.097],"P0":[2.6,0.115],"P1":[1.5,0.075],"P2":[1.0,0.075],"K8":[1.0,0.041],"W7":[2.3,0.035],"H0":[2.6,0.115],"H1":[2.5,0.071],"H2":[3.1,0.08],"H3":[2.3,0.074],"H5":[2.0,0.042],"H12":[1.9,0.04],"H13":[2.5,0.054],"H14":[2.7,0.067],"H15":[2.6,0.115],"X0":[2.6,0.115],"X1":[-0.9,0.107],"X11":[2.6,0.115],"M0":[2.6,0.115],"M1":[0.6,0.055],"M10":[0.4,0.045],"M11":[2.6,0.115],"S0":[2.6,0.115],"S10":[1.0,0.034],"S11":[2.6,0.115],"A0":[2.6,0.115],"A1":[0.2,0.079],"A11":[2.6,0.115],"F11":[3.8,-0.11],"F12":[0.5,0.102],"F13":[1.3,0.051],"F14":[2.0,0.071],"F15":[2.6,0.115],"z0":[2.6,0.115],"z8":[2.6,0.115],"z11":[0.2,0.043],"z21":[1.5,0.028],"z24":[0.5,0.116],"z26":[2.6,0.115],"z34":[-0.3,0.064],"z35":[2.2,-0.113],"z37":[5.3,-0.048],"z47":[1.0,0.041],"z52":[7.5,-0.11],"z67":[0.5,0.102],"z68":[2.6,0.115],"z69":[0.8,0.043],"z78":[1.4,0.037],"z80":[0.8,0.033],"z93":[2.0,0.071],"z94":[1.7,0.031],"z122":[2.6,0.115],"z125":[0.2,0.043],"u40":[1.4,-0.059],"I2":[2.3,0.117],"I3":[2.3,0.117],"I4":[2.3,0.117],"I5":[2.3,0.117],"I6":[2.3,0.117],"I7":[2.3,0.117],"I8":[3.0,0.117],"I9":[3.0,0.115],"I10":[3.0,0.115],"I11":[3.0,0.115],"I12":[3.0,0.115],"I13":[3.0,0.115],"I14":[3.0,0.115],"I15":[3.0,0.115],"I16":[3.0,0.117],"I17":[3.0,0.117],"I18":[3.0,0.117],"I19":[3.0,0.117],"I20":[3.0,0.117],"I21":[3.0,0.117],"I22":[3.0,0.117],"I23":[3.0,0.117],"I24":[3.0,0.115],"I25":[3.0,0.115],"I26":[2.3,0.115],"I27":[2.3,0.115],"I28":[2.3,0.115],"I29":[2.3,0.115],"I30":[2.3,0.115],"I31":[2.3,0.115],"I32":[2.3,0.115],"I33":[2.3,0.115],"I0":[2.6,0.115],"I1":[2.6,0.117],"I34":[2.6,0.115],"I35":[2.6,0.115],"Nb0":[3.1,0.043],"Nw0":[4.5,0.055],"Nw1":[5.0,0.055],"Nw2":[4.3,0.056],"Nk0":[5.0,0.095],"Nd3":[-1.1,0.037],"Nd7":[3.9,0.033],"V0":[2.8,0.115],"V1":[3.0,0.067],"V22":[2.6,0.038],"V23":[2.8,0.115]},"son":{"N1":[1.1,-0.085],"x6":[6.4,0.128],"x12":[0.7,0.037],"x14":[2.4,0.049]},"luna":{"N8":[3.3,0.035],"L13":[-3.5,-0.13],"x8":[2.5,0.067],"x14":[2.3,0.043]},"heavy":{"x10":[1.0,0.035],"x11":[1.5,0.035]},"fox":{"x2":[2.0,0.075],"x6":[3.5,-0.07],"x8":[1.7,0.055],"x12":[2.4,0.027],"x13":[2.1,-0.049]},"gyaru":{"x2":[2.7,0.049],"x11":[1.2,-0.033],"x12":[-0.2,0.055],"x13":[6.4,-0.047],"x14":[2.6,0.076]},"street":{"x3":[1.1,0.071],"x8":[0.4,0.081]},"track":{"x8":[-0.2,0.027]},"kendo":{"x12":[0.3,-0.039]},"riot":{"x5":[3.5,-0.05],"x6":[3.5,-0.05]},"judo":{"x4":[1.4,-0.042],"x13":[2.3,-0.059],"x14":[2.3,-0.059],"x15":[2.3,-0.059]}}
@@ -6249,7 +6238,6 @@ function stage() {
   push(); move(0, cy * .45); const mb = ctx.getTransform(); pop(); move(0, cy); const mn = ctx.getTransform(); pop()
   if (!flat) R.camera({ near: [mn.a, mn.e, mn.f], back: [mb.a, mb.e, mb.f], px: p.x - G.cam, py: p.y, ticks: Math.max(0, Math.min(6, G.tick - lastTick)), kc: G.kc ? G.kc.f : 0, zoom: G.kc ? kcCam().z : Z, beat: G.flashC ? G.flashC.t / G.flashC.T : 0 })
   lastTick = G.tick; if (!flat) lights()
-  { const L = scene(); R.roll = !flat && L && L.roll ? L.roll() : 0 }
   const F = flat ? main : R.F, U = flat ? main : R.U; if (flat) { main.save(); main.setTransform(mn); scene().flat(main) } else { F.setTransform(mn); U.setTransform(mn) }
   try {
     // 바닥에 붙는 것들 (캐릭터 아래)
@@ -6284,13 +6272,12 @@ function stage() {
       if (!L) body(k.ax, k.az, kcDraw)
       else body(k.ax, k.az, () => {
         const c = ctx, l0 = L.lift(k.ax)
-        const W = x => { R.warp = warpAt.scr(c, x) }
-        k.hook = d => { const w = R.warp; c.save(); c.translate(0, L.lift(k.e.x) - L.lift(p.x)); if (!flat) { R.actor(c, k.az, null, 0); W(k.e.x) } try { d() } finally { c.restore(); R.warp = w; if (!flat) R.actor(c, k.az, null, 0) } }
-        c.translate(0, L.lift(p.x) - l0); if (!flat) { R.actor(c, k.az, null, 0); W(p.x) }
+        k.hook = d => { c.save(); c.translate(0, L.lift(k.e.x) - L.lift(p.x)); if (!flat) R.actor(c, k.az, null, 0); try { d() } finally { c.restore(); if (!flat) R.actor(c, k.az, null, 0) } }
+        c.translate(0, L.lift(p.x) - l0); if (!flat) R.actor(c, k.az, null, 0)
         try { kcDraw() } finally { k.hook = null }
       })
     }
-    near(p.x, p.z, () => { const k = !flat && R.bend !== 0 ? rs(p.x) : 0; if (k) ctx.transform(1, k, 0, 1, 0, -k * (p.x - G.cam)); drawArc() })
+    near(p.x, p.z, drawArc)
     const fx = G.fx, arc = G.arc, kw = kfWind, kd = kfDebris; near(p.x, p.z, kw); if (G.quake) near(G.quake.x, G.quake.z, kd); G.arc = null; kfWind = kfDebris = () => {}
     try { for (const f of fx) if (f.k !== 'trail') { G.fx = [f]; near(f.x ?? p.x, f.z ?? p.z, drawFx) } } finally { G.fx = fx; G.arc = arc; kfWind = kw; kfDebris = kd }
     if (G.items) { const all = G.items; G.items = null; try { near(p.x, p.z, heartDraw) } finally { G.items = all } }
@@ -6306,7 +6293,7 @@ const PLANT = {"sol":{"I0":-0.36,"I1":0.08,"I2":0.12,"I3":0.12,"I4":0.12,"I5":0.
 const plant = (who, fr) => PLANT[who] && PLANT[who][fr] || 0
 // 발밑 접지 그림자: 원본의 또렷한 타원 대신 가장자리가 번지는 그림자
 function foot(e) {
-  const h = clamp(1 - e.y / 300, .35, 1); const k = rs(e.x); ctx.translate(e.x - G.cam, GY + e.z); if (k) ctx.transform(1, k, 0, 1, 0, 0); ctx.scale(60 * h, 13 * h)
+  const h = clamp(1 - e.y / 300, .35, 1); const L = scene(), k = L ? L.slope(e.x) : 0; ctx.translate(e.x - G.cam, GY + e.z); if (k) ctx.transform(1, k, 0, 1, 0, 0); ctx.scale(60 * h, 13 * h)
   const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(12,8,30,${.44 * h})`); g.addColorStop(.55, `rgba(14,10,36,${.26 * h})`); g.addColorStop(1, 'rgba(14,10,36,0)'); ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2)
 }
 function solo(p) {
@@ -6400,8 +6387,6 @@ ep2Tick = (f => function () {
   // 아래쪽으로 날아가거나 서 있는 적이 화면 밑으로 빠지지 않게, 필요한 만큼만 시선을 내린다
   { let q = 0; if (!E.turn) for (const e of G.ents) if (!e.dr && Math.abs(e.x - p.x) < 640) q = Math.max(q, GY + e.z + FH * E.sec + drop(E.sec, e.x) - camAim() - 640); E.look = (E.look || 0) + (Math.min(110, q) - (E.look || 0)) * .07 }
   E.cd += (camAim() + E.look - E.cd) * .12
-  // 계단 위에서만 무대를 살짝 돌려 경사를 눕힌다. 계단참에 가까워지면 똑바로 돌아온다
-  { const g = prog(E.sec, p.x), s = E.turn ? 0 : Math.max(0, Math.min(1, Math.min(g + 60, RUN * N - 20 - g) / 320)); E.roll = (E.roll || 0) + ((R25.rollDeg || 0) * dir(E.sec) * s * s * (3 - 2 * s) - (E.roll || 0)) * .05 }
   if (E.turn) { // 계단참에서 앞으로 나오며 돌아선다
     const u = E.turn / TURN; E.lane = E.sec + e2ease(u); p.vx = p.vz = 0; p.z += (E.z1 - p.z) * .08; p.x += d * 3.2 * Math.max(0, 1 - u * 3); if (u > .45) p.face = -d
     if (p.st !== 'walk') setSt(p, 'walk'); p.t++; if (E.turn % 15 === 6) sfx('step', .25)
@@ -6425,10 +6410,7 @@ const smooth = (i, x) => RISE * Math.max(0, Math.min(N, prog(i, x) / RUN + .5))
 const lift = x => { const E = E2(), d = drop(E.sec, x); let k = 0; if (G.p) { if (G.p.x === x) k = G.p.y; for (const e of G.ents) if (e.x === x && e.y > k) k = e.y } return FH * E.sec + (k > 0 ? d + (smooth(E.sec, x) - d) * Math.min(1, k / 40) : d) - E.cd }
 const slope = x => { const E = E2(); return on(E.sec, x) ? SL * dir(E.sec) : 0 }
 const R = window.R25, flatCol = { t: '#ecc9c4', r: '#c5a0c6', f: '#a084b7', e: '#6d5a8c' }
-// 이 x 근처(팔다리가 닿는 거리)에 경사가 있으면 [기울기, 시작 x, 끝 x]
-const ramp = x => { const E = E2(), a = dir(E.sec) > 0 ? X0 - RUN * .5 : X0 + RUN * 1.5, b = a + RUN * (N - 1); return x > a - 260 && x < b + 260 ? [SL * dir(E.sec), a, b] : null }
-R.rollDeg = 0
-R.levels.zig = { roll: () => (E2().roll || 0) * Math.PI / 180, lift, slope, ramp, flat: paint2d }
+R.levels.zig = { lift, slope, flat: paint2d }
 // 2D 화면(2.5D 를 끄거나 못 쓰는 기기): 같은 높이의 계단을 납작하게
 function paint2d(c) {
   const E = E2(), X = x => x - G.cam, Y = (h, z) => GY + z - h - E.cd, bg = e2im('hall')
@@ -6482,9 +6464,8 @@ vec3 wallCol(vec2 p,float soft){
 float sunAt(vec3 P,float s){float t=(P.z+210.)/.80;return paneA(vec2(P.x-.70*t,P.y+.80*t),s+t*.012);}
 `
 K.add('zig', [K.HEAD + K.VIEW + `
-layout(location=0)in vec3 aP;layout(location=1)in vec4 aU;layout(location=2)in float aI;uniform vec3 uO;uniform float uRl;out vec3 P;out vec4 u;flat out int id;
-void main(){P=vec3(aP.xy,aP.z-uO.z);u=aU;id=int(aI+.5);gl_Position=proj(vec3(aP.x-uO.x,aP.y+uO.y,P.z));
- if(uRl!=0.){float w=gl_Position.w,c=cos(uRl),s=sin(uRl);vec2 q=vec2(gl_Position.x*640.,-gl_Position.y*360.-70.*w);q=vec2(c*q.x+s*q.y,c*q.y-s*q.x);gl_Position.xy=vec2(q.x/640.,-(q.y+70.*w)/360.);}}`, WALL + `
+layout(location=0)in vec3 aP;layout(location=1)in vec4 aU;layout(location=2)in float aI;uniform vec3 uO;out vec3 P;out vec4 u;flat out int id;
+void main(){P=vec3(aP.xy,aP.z-uO.z);u=aU;id=int(aI+.5);gl_Position=proj(vec3(aP.x-uO.x,aP.y+uO.y,P.z));}`, WALL + `
 in vec3 P;in vec4 u;flat in int id;out vec4 o;uniform sampler2D uRf;uniform vec2 uR;uniform vec4 uPrev;uniform float uGh;uniform vec4 uCh[8];uniform sampler2D uSg;
 float edge(float a,float n){float f=max(fwidth(a),1e-4);float d=min(a,n-a)/f;return 1.-smoothstep(.5,1.9,d);}
 void main(){
@@ -6554,7 +6535,7 @@ const sign = (() => { const c = document.createElement('canvas'); c.width = 384;
 let u = null
 function setup() {
   const E = E2(), v = K.view, s = v.s, RM = K.main(); u = K.use('zig')
-  gl.uniform3f(u.uV, 640 + v.ox, 576 + v.oy, v.kap); gl.uniform3f(u.uS, s[0], s[1], s[2]); gl.uniform2f(u.uR, RM.w, RM.h); gl.uniform1f(u.uGh, -1); gl.uniform1f(u.uRl, R.roll)
+  gl.uniform3f(u.uV, 640 + v.ox, 576 + v.oy, v.kap); gl.uniform3f(u.uS, s[0], s[1], s[2]); gl.uniform2f(u.uR, RM.w, RM.h); gl.uniform1f(u.uGh, -1)
   const pv = Math.floor(E.lane + .001) - 1; gl.uniform4f(u.uPrev, -FH * pv, 0, dir(pv + 2), G.dim ?? .06)
   K.bind(K.TEX.s_view || sign, 1); K.bind(K.TEX.s_door || sign, 2); K.bind(sign, 3); K.bind(K.refl().t, 0)
   gl.uniform1i(u.uRf, 0); gl.uniform1i(u.uV2, 1); gl.uniform1i(u.uDoor, 2); gl.uniform1i(u.uSg, 3); gl.bindVertexArray(va); return E
@@ -6923,9 +6904,6 @@ if (R.ok) {
   add(l, '입체 음영', () => { R.vol = !R.vol; R.volPin = true }, () => R.vol); add(l, '애니 채색', () => { R.anime = R.anime ? 0 : 1 }, () => R.anime > 0); let perf = false; add(l, '성능 표시', () => { perf = !perf; R.panel(perf) }, () => perf)
 }
 // 의상: 저장은 건드리지 않고 이번에만 갈아입는다. 한 바퀴 돌면 원래 고른 옷('내 옷')으로 돌아온다
-// 계단 스테이지에서만 보이는 것: 공격 방향이 경사를 따르는지, 맵을 돌려 경사를 눕히는지
-{ const b = add(l, '계단 공격 방향', () => { R.bend = R.bend === 0 ? 1 : 0 }, () => R.bend !== 0), u0 = b.upd; b.upd = () => { u0(); b.style.display = stageDef().ep2 === 'zig' ? '' : 'none' } }
-{ const V = [0, 3, 6], N = ['끔', '3도', '6도'], b = add(l, '', () => { R.rollDeg = V[(V.indexOf(R.rollDeg || 0) + 1) % 3] }, () => R.rollDeg > 0), u0 = b.upd; b.upd = () => { u0(); b.textContent = '계단 돌리기: ' + N[V.indexOf(R.rollDeg || 0)]; b.style.display = stageDef().ep2 === 'zig' ? '' : 'none' } }
 let own = null, at = 0, busy = 0
 if (BARE) add(l, '크기 맞춤', () => evenSet(!evenOn), () => evenOn)
 const ob = BARE && add(l, '의상: 내 옷', () => {
