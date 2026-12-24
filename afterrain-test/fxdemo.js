@@ -6,13 +6,13 @@ const Q=new URLSearchParams(location.search),MV=[['all','전부 이어서'],['pu
 const Z=['KeyZ',4],X=['KeyX',4]
 const RUN={punch:[{k:Z},{c:'upper'},{c:'over'},{c:'rush'},{c:'inside'},{m:'rush'}],kick:[{k:X},{m:'spin'},{c:'spin'},{m:'axe'},{c:'sweep'},{f:1}],sup:[{s:'gale'},{s:'storm'}],
  all:[{k:Z},{c:'upper'},{k:X},{m:'spin'},{c:'over'},{c:'spin'},{s:'gale'}]}
-let set=FITSETS.some(a=>a[0]===Q.get('set'))?Q.get('set'):'olive',mv=RUN[Q.get('mv')]?Q.get('mv'):'all',on=false,busy=0,dn=0,i=0,cur=null,calm=0,n=0,down=null,cam=null
+let set=FITSETS.some(a=>a[0]===Q.get('set'))?Q.get('set'):'olive',mv=RUN[Q.get('mv')]?Q.get('mv'):'all',will=Q.get('will')==='1',on=false,busy=0,dn=0,i=0,cur=null,calm=0,n=0,down=null,cam=null
 // 2.5D 화면은 확대를 이 비율로 줄여서 쓴다 (stage25.js ZOOM)
 const Z25=.4
 
 const css=document.createElement('style');css.textContent=`#testbadge,#cmp,.sol-hud,#tc{display:none!important}
 body{display:block!important;background:#1b1430!important;height:auto!important;min-height:100dvh;overflow:auto!important}
-main{width:min(100vw,calc((100dvh - 132px)*1.7778))!important;margin:0 auto;box-shadow:none!important}main canvas{pointer-events:none}
+main{width:min(100vw,calc((100dvh - 186px)*1.7778))!important;margin:0 auto;box-shadow:none!important}main canvas{pointer-events:none}
 #fxd{position:relative;z-index:200;box-sizing:border-box;max-width:980px;margin:0 auto;padding:10px 12px 14px;font-family:Diph,Petal,serif;color:#fff6fb}
 #fxd div{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 6px;padding:5px 0}#fxd div+div{border-top:1px solid #ffffff22}
 #fxd button{font:inherit;font-size:19px;line-height:1;min-height:44px;padding:0 14px;color:#d9cfe6;background:none;border:0;border-radius:8px;cursor:pointer;touch-action:manipulation}#fxd button.busy{opacity:.55}@media(max-width:480px){#fxd button{font-size:17px;padding:0 9px}}
@@ -23,8 +23,9 @@ const box=document.createElement('div');box.id='fxd';document.querySelector('mai
 // 게임은 화면 터치를 막아 두므로 버튼 쪽 터치는 게임에 넘기지 않는다
 for(const e of ['touchstart','touchmove','touchend'])box.addEventListener(e,ev=>ev.stopPropagation(),{passive:true})
 const row=(items,get,go)=>{const d=document.createElement('div');for(const [id,t] of items){const b=document.createElement('button');b.type='button';b.upd=()=>{const o=get()===id;b.setAttribute('aria-pressed',String(o));b.textContent=t;b.classList.toggle('busy',o&&busy>0&&!!FITSETS.find(a=>a[0]===id))};b.onclick=()=>{go(id);upd()};d.append(b)}box.append(d);return d}
-const upd=()=>box.querySelectorAll('button').forEach(b=>b.upd()),url=()=>history.replaceState(null,'',`fx.html?set=${set}&mv=${mv}`)
+const upd=()=>box.querySelectorAll('button').forEach(b=>b.upd()),url=()=>history.replaceState(null,'',`fx.html?set=${set}&mv=${mv}${will?'&will=1':''}`)
 row(FITSETS.map(a=>[a[0],a[1]]),()=>set,v=>{set=v;url();dress()})
+row([[false,'평소'],[true,'각성']],()=>will,v=>{will=v;url()})
 row(MV,()=>mv,v=>{mv=v;url();i=0;if(cur&&!cur.s)cur=null})
 upd()
 const dress=async()=>{const me=++dn;busy=1;upd();Object.assign(FIT,FITSETS.find(a=>a[0]===set)[3]);fitSave();try{await fitApply()}catch(e){console.warn('[의상]',e)}if(me===dn){busy=0;upd()}}
@@ -41,7 +42,7 @@ updCam=function(){u0();if(!on||!G.p)return
  cam??={x:mid,y:ty,z:Z};cam.x+=(mid-cam.x)*.1;cam.y+=(ty-cam.y)*.08;cam.z+=(Z-cam.z)*.05
  const z=cam.z,h=360/z,y=clamp(cam.y,h,720-h);G.zret=0;G.zoom=window.R25&&R25.on?1+(z-1)/Z25:z;G.zfx=(640-(cam.x-G.cam)*z)/(1-z);G.zfy=(360-y*z)/(1-z)}
 tick=function(){
- if(on&&mode==='game'&&G.p){const p=G.p,e=G.ents[0];n++;p.sp=100;p.hp=p.max;if(e)e.hp=e.maxhp
+ if(on&&mode==='game'&&G.p){const p=G.p,e=G.ents[0];n++;p.will=will?{t:0,T:1e9}:null;p.awk=will?100:0;p.sp=100;p.hp=p.max;if(e)e.hp=e.maxhp
   const idle=['idle','walk','run'].includes(p.st);calm=idle&&!G.kc&&!G.kf&&!G.hd&&e&&['idle','walk'].includes(e.st)&&abs(e.x-p.x)<190?calm+1:0;if(idle&&e&&['idle','walk'].includes(e.st)&&G.prac)G.prac.still=99
   // 쓰러진 상대는 바로 일어나 제자리로 온다 (기다리는 시간을 줄인다)
   if(idle&&e){if(e.st==='down')e.dhold=min(e.dhold??99,8);if(e.st==='getup')e.wFs=1.5;}
