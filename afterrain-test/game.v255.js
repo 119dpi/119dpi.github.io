@@ -5872,7 +5872,7 @@ function grab(L, a) {
   const m = x.getTransform(); if (m.d < 0 && Math.abs(Math.hypot(m.c, m.d) / Math.hypot(m.a, m.b) - .47) < .03) return true   // 원본의 납작한 반사 그림은 GPU 반사로 대신한다
   const f = x.filter; let fl = 0, fc = [1, 1, 1]
   if (f && f !== 'none') { const b = /brightness\(([\d.]+)\)/.exec(f); if (b) { const k = +b[1]; if (k >= 5) { fl = 1; fc = [1, .95, .82] } else if (k > 1) fl = Math.min(.85, (k - 1) * .5) } }
-  list.push({ im: a[0], f: [a[1], a[2], a[3], a[4]], d: [a[5], a[6], a[7], a[8]], m: [m.a, m.b, m.c, m.d, m.e, m.f], a: x.globalAlpha, add: x.globalCompositeOperation === 'lighter' ? 1 : 0, fl, fc, glow: blur > 10 ? x.shadowColor : null, gy: actor.gy, gr: actor.gr, ct: actor.ct, tn: actor.tn, ghost: x.globalCompositeOperation === 'lighter' || fl === 1 })
+  list.push({ im: a[0], f: [a[1], a[2], a[3], a[4]], d: [a[5], a[6], a[7], a[8]], m: [m.a, m.b, m.c, m.d, m.e, m.f], a: x.globalAlpha, add: x.globalCompositeOperation === 'lighter' ? 1 : 0, fl, fc, glow: blur > 10 ? x.shadowColor : null, gy: actor.gy, gr: actor.gr, ct: actor.ct, tn: actor.tn, door: R.door || 0, ghost: x.globalCompositeOperation === 'lighter' || fl === 1 })
   return true
 }
 
@@ -5981,9 +5981,12 @@ function drawDecals(S, sun) {
   for (const x of [452, 1223, 1946]) quad([[X(x - 22), 0, -4], [X(x + 118), 0, -4], [X(x - 22), 0, 24], [X(x + 118), 0, 24]], [0, 0, 1, 1], one); flushAs(TEX.drain)
   gl.bindBuffer(gl.ARRAY_BUFFER, cardVB); gl.bufferSubData(gl.ARRAY_BUFFER, 0, CB, 0, cn); drawCards(S, sun, 1)
 }
-function sprites(kind, sun) {
+// 문간 안쪽에 있는 적(door = 문 x)은 벽보다 먼저, 따로 그린다
+R.hasBack = () => list.some(s => s.door); R.backSprites = x => sprites(0, [-160, -240], x)
+function sprites(kind, sun, door = 0) {
   const u = use('sprite'); gl.bindVertexArray(noVA); gl.uniform1i(u.uT, 0); gl.uniform1i(u.uK, kind); gl.uniform2f(u.uSun, sun[0], sun[1]); if (kind === 0) setLights(u); gl.uniform1i(u.uSm, 1); gl.uniform1f(u.uAn, kind === 0 ? R.anime ? .3 : 0 : 0)
   for (const s of list) {
+    if ((s.door || 0) !== door) continue
     if (kind === 3 ? !s.glow : (kind === 1 || kind === 2 || kind === 4) && s.ghost || kind === 4 && !(s.ct > 0)) continue
     const t = sheet(s.im); bind(t); gl.uniform4fv(u.uD, s.d); gl.uniform4fv(u.uF, s.f); gl.uniform2f(u.uTS, t.w, t.h); const m = s.m
     gl.uniform3f(u.uMa, m[0], m[1], m[4]); gl.uniform3f(u.uMb, m[2], m[3], m[5]); gl.uniform1f(u.uPad, kind === 3 ? 20 : kind === 2 ? 8 : kind === 4 ? 11 : 0); gl.uniform2f(u.uGr, s.gr ? s.gr[0] : 0, s.gr ? s.gr[1] : 0)
@@ -6049,7 +6052,7 @@ function sceneWorld(L) {
   R.cap = false; frameStart(); R.stats.sprites = list.length; const sun = L.sun
   if (R.vol) for (const s of list) if (!s.add) s.sh = shadeOf(sheet(s.im), s.f)
   into(RT.refl); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); sprites(1, sun); bind(RT.refl.t); gl.generateMipmap(gl.TEXTURE_2D)
-  into(RT.main); L.back()
+  into(RT.main); L.back(1)
   sprites(2, sun); overlay(U, .25); if (R.contact !== 0) sprites(4, sun)
   sprites(3, sun); sprites(0, sun); L.front(); overlay(F, 1)
   post({ sun, ca: hitK * .010, ...L.post }); frameEnd()
@@ -6206,6 +6209,10 @@ function stage() {
     // 캐릭터: 그림은 GPU 스프라이트로, 효과는 F 층으로
     ctx = F
     for (const f of G.fx) if (f.k === 'trail') body(f.x, f.z, () => { ctx.globalCompositeOperation = 'lighter'; drawSprite(f.sheet, f.meta, f.frame, f.x, f.z, f.y, f.face, { alpha: .3 * f.t / .2 }) })
+    if (!flat && s.ep2 === 'hall') {
+      for (const e of G.ents) if (e.dr && !e.dr.hide && e.z < -5) { R.door = E2DOORS[e.dr.id]; try { body(e.x, e.z, () => foe(e), e) } finally { R.door = 0 } }
+      const E = G.e2; if (E && E.ready) { const gx = 324 + 490 * E.t / 60; if (gx < 1396) body(gx, 86, () => e2cell('bread', e2phase(E2GIRL, E.t, true), 4, gx - G.cam, GY + 86, 1)) }   // 빵을 안고 뛰어가는 소녀
+    }
     for (const e of list) body(e.x, e.z, () => e === p ? solo(p) : foe(e), e)
     if (p.hp > 0) near(p.x, p.z, () => spFoot(p))
     if (G.kc) body(G.kc.ax, G.kc.az, kcDraw)
@@ -6229,6 +6236,7 @@ function foot(e) {
   const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, `rgba(12,8,30,${.44 * h})`); g.addColorStop(.55, `rgba(14,10,36,${.26 * h})`); g.addColorStop(1, 'rgba(14,10,36,0)'); ctx.fillStyle = g; ctx.fillRect(-1, -1, 2, 2)
 }
 function solo(p) {
+  if (ep2SolDraw(p)) return
   const fr = playerFrame(p), opt = {}
   if (p.inv > 0 && ['idle', 'walk', 'getup'].includes(p.st) && G.tick % 6 < 3) opt.alpha = .55
   if (p.st === 'idle' && !RM) opt.sy = 1 + sin(G.tick / 14) * .008
@@ -6486,6 +6494,155 @@ R.scenes.zig = {
     L.forEach((e, i) => { R.lf = lift(e.x); const q = R.mapBody(e.x - G.cam, GY + e.z - e.y - 70, e.z); f.set([q[0], q[1], 150 * q[2], 1], i * 4) }); R.lf = 0
     gl.uniform4fv(u.uCh, f); gl.uniform1f(u.uGh, .5 * (1 - (E.lane - c))); run(part.front[c], z); gl.activeTexture(gl.TEXTURE0)
   }
+}
+}
+})()
+'use strict'
+// 에피소드 2 '2-1 복도'와 '2-3 소각장' 의 2.5D 무대. 벽·문·교실 안·구조물은 원본 그림을 층으로 나눠 깊이마다 세우고, 바닥과 빛은 셰이더로 그린다
+;(() => {
+// ───── 소각장: 한 화면이던 마당을 옆으로 넓힌다 (싸움은 두 번으로 나눔) ─────
+const YL = 1800, yard = STAGES[6]; yard.L = YL
+yard.waves = [
+  { at: 0, px: 382, spawns: [['kendo', 'R', 77, 0], ['taekwon', 'L', 168, 15], ['bag', 'R', 130, 70]] },
+  { at: 520, px: 930, spawns: [['kendo', 'L', 90, 0], ['taekwon', 'R', 190, 30], ['bag', 'L', 120, 80], ['kendo', 'R', 100, 130]] }]
+ep2BG = (f => function (s) {
+  if (s.ep2 !== 'yard') return f(s)
+  const g = e2im('yard'); if (!e2ok(g)) return f(s)
+  const c = G.cam, put = (a, b, x) => ctx.drawImage(g, a, 0, b - a, 720, x - c, 0, b - a + .5, 720)
+  put(0, 885, 0); ctx.save(); ctx.translate(1145 - c, 0); ctx.scale(-1, 1); ctx.drawImage(g, 625, 0, 260, 720, 0, 0, 260.5, 720); ctx.restore(); put(625, 1280, 1145); ctx.drawImage(g, 0, 0, 2, 720, -BGM - c, 0, BGM + 1, 720); ctx.drawImage(g, 1278, 0, 2, 720, YL - c - 1, 0, BGM + 1, 720)
+})(ep2BG)
+if (R25.ok) try { build() } catch (e) { console.error('[ep2] 2.5D 그림 준비 실패, 2D 로', e) }
+
+function build() {
+const R = R25, K = R.kit, gl = K.gl, ZW = -8, ZF = 14
+for (const n of ['s_hall', 's_hin']) K.load(n, { mip: 1, repeat: 1 })
+for (const n of ['s_hdoor', 's_ysky', 's_ybld', 's_yshed', 's_yinc']) K.load(n, { mip: 1 })
+K.add('e2st', [K.HEAD + K.VIEW + `
+uniform vec3 uP[4];uniform vec3 uO;out vec3 P;out vec2 u;
+void main(){P=uP[gl_VertexID];u=vec2(gl_VertexID&1,gl_VertexID>>1);gl_Position=proj(vec3(P.x-uO.x,P.y,P.z));}`, K.NOISE + `
+in vec3 P;in vec2 u;out vec4 o;uniform vec3 uO;uniform int uI;uniform sampler2D uT,uN,uRf;uniform vec2 uR;uniform vec4 uC;uniform vec3 uB;
+float bx(float v,float a,float b,float s){return smoothstep(a-s,a+s,v)*(1.-smoothstep(b-s,b+s,v));}
+float ln(float d,float w){return 1.-smoothstep(w-.5,w+.8,d/max(fwidth(d),1e-4));}
+// 복도 바닥에 드는 햇살: 앞쪽(화면 밖) 창에서 비스듬히
+float hallSun(vec2 p,float s){float q=mod(p.x-1.25*p.y,640.);
+ return (bx(q,30.,150.,s)+bx(q,164.,284.,s)+bx(q,350.,470.,s)+bx(q,484.,604.,s))*(bx(p.y,40.,98.,s*.6)+bx(p.y,106.,176.,s*.6));}
+// 교실 쪽 유리와 문구멍
+float hole(vec2 a,float s,out float door){
+ float t=bx(a.x,87.,199.,s)+bx(a.x,212.,325.,s)+bx(a.x,956.,1069.,s)+bx(a.x,1083.,1196.,s),m=bx(a.x,368.,486.,s)+bx(a.x,500.,626.,s)+bx(a.x,657.,782.,s)+bx(a.x,795.,916.,s);
+ door=(bx(a.x,190.5,334.5,s)+bx(a.x,948.5,1091.5,s))*bx(a.y,162.5,480.,s);
+ return clamp((t+m)*bx(a.y,61.,130.,s)+m*bx(a.y,167.,314.,s)+door,0.,1.);}
+void main(){
+ vec3 c;float A=1.;vec2 sc=gl_FragCoord.xy/uR;float vx=uO.x+640.+uO.y;
+ if(uI==0){ // 복도 벽
+  vec2 a=vec2(mod(P.x,1280.),462.-P.y);c=texture(uT,vec2(P.x/1280.,max(.02,(a.y+100.)/570.))).rgb;float dr,h=hole(a,.8,dr);
+  if(h>0.){float sh=(P.x-vx)*.075;vec3 n=textureLod(uN,vec2((P.x+sh)/1280.,clamp(a.y,56.,458.)/462.),.0).rgb;
+   float g=mod(P.x*.93+a.y*.9-uO.x*.25,310.);n+=(1.-step(.01,dr))*vec3(1.,.93,.88)*(.05*bx(g,30.,92.,10.)+.035*bx(g,108.,128.,8.));
+   float wl=bx(a.x,366.,488.,.1)+bx(a.x,498.,628.,.1)+bx(a.x,655.,784.,.1)+bx(a.x,793.,918.,.1);
+   if(dr>.01){float l=min(abs(a.x-190.),abs(a.x-948.));n*=mix(.70,1.,smoothstep(0.,26.,l)*smoothstep(162.,196.,a.y));}   // 문틀 안쪽 그늘
+   else n*=mix(.84,1.,smoothstep(0.,9.,a.y<140.?a.y-61.:a.y-167.));
+   c=mix(c,n,h);}
+  float bm=smoothstep(531.,532.,P.y);c=mix(c,vec3(.60,.525,.755),bm);c=mix(c,vec3(.45,.38,.62),ln(abs(P.y-531.5),1.1)*.7);
+ }else if(uI==1){ // 문짝
+  if(u.x<uC.x)discard;vec2 q=vec2(u.x-uC.x,u.y);c=texture(uT,vec2(mix(.002,.498,q.x)+.5*uC.y,q.y)).rgb;c*=mix(.72,1.,smoothstep(0.,.035,u.y));
+ }else if(uI==2){ // 기둥 앞면 (원본 그림의 기둥 두 조각을 잇는다)
+  c=texture(uT,vec2(P.x/1280.,max(.02,(562.-P.y)/570.))).rgb;float e=min(u.x,1.-u.x)*136.;c=mix(c,vec3(.45,.38,.62),ln(e,1.1)*.7);
+ }else if(uI==3){ // 기둥 옆면
+  c=mix(vec3(.60,.52,.76),vec3(.70,.61,.83),clamp(P.y/460.,0.,1.));if(P.y<14.)c=vec3(.38,.38,.58);
+ }else if(uI==4){ // 복도 바닥
+  float L=hallSun(P.xz,3.);c=mix(vec3(.665,.565,.80),vec3(1.,.855,.775),L*.86);
+  vec2 T=vec2(P.x/128.,(P.z-ZW)/62.),f=fract(T),w=max(fwidth(T),vec2(1e-4));vec2 e=min(f,1.-f)/w;c*=1.-.13*(1.-smoothstep(.4,1.5,min(e.x,e.y)));
+  c*=.985+.03*h2(floor(T));
+  float m=P.z-ZW;vec3 r=textureLod(uT,vec2(P.x/1280.,(562.-m*1.02)/570.),1.6+m*.011).rgb;c=mix(c,r,.44-.0009*min(m,300.));
+  vec4 q=textureLod(uRf,sc,2.);c=c*(1.-q.a*.32)+q.rgb*.32;
+  c*=mix(.74,1.,smoothstep(0.,26.,m));
+  // 열린 문에서 새어 나오는 교실 빛
+  c+=vec3(.30,.20,.08)*uB.x*bx(P.x-m*.55,uB.y-70.,uB.y+70.,6.+m*.3)*(1.-smoothstep(10.,110.,m));
+  c*=1.-.20*smoothstep(190.,330.,P.z);
+ }else if(uI==6){ // 소각장 먼 하늘
+  vec2 p=vec2(sc.x*1280.,(1.-sc.y)*720.);p=(p-uB.yz)/uB.x;vec2 q=vec2(640.+(p.x-640.)/1.17+(uO.x-260.)*.15+uO.y*.5,300.+(p.y-338.-uO.z*.6)/1.17);
+  c=texture(uT,q/vec2(1280.,720.)).rgb;c=mix(c,c*vec3(.90,.88,.96),smoothstep(300.,330.,q.y));
+ }else if(uI==7){ // 오려 낸 구조물
+  vec4 t=texture(uT,u);if(t.a<.004)discard;A=t.a;c=t.rgb;c*=mix(.80,1.,smoothstep(-8.,34.,P.y));
+ }else if(uI==8){ // 철조망
+  float f=0.;vec2 d=vec2(P.x+P.y,P.x-P.y)/13.5,w=max(fwidth(d),vec2(1e-4));vec2 e=abs(fract(d)-.5)/w;float wire=max(1.-smoothstep(.3,1.15,e.x),1.-smoothstep(.3,1.15,e.y));
+  wire*=min(1.,.26/max(w.x,w.y));wire*=step(20.,P.y)*step(P.y,176.);c=mix(vec3(.62,.58,.68),vec3(.93,.80,.74),.5+.5*sin(P.x*.004+P.y*.01));A=wire*.62;
+  float px=abs(mod(P.x+82.,164.)-82.),pk=1.-smoothstep(4.2,5.2,px),rl=max(bx(P.y,172.,182.,.6),bx(P.y,29.,34.,.6));
+  vec3 pc=mix(vec3(.47,.42,.58),vec3(.96,.82,.78),exp(-pow((mod(P.x+82.,164.)-82.+1.4)/1.9,2.)));vec3 rc=mix(vec3(.47,.42,.58),vec3(.96,.82,.78),P.y>100.?exp(-pow((P.y-178.5)/2.2,2.)):exp(-pow((P.y-32.2)/1.3,2.)));
+  float K1=max(pk,rl);c=mix(c,rl>pk?rc:pc,K1);A=max(A,K1);
+  c=mix(c,vec3(.34,.29,.47),max(ln(abs(px-4.9),.7)*step(P.y,182.),0.)*.7);if(A<.01)discard;
+ }else if(uI==9){ // 담장 밑단
+  c=mix(vec3(.60,.51,.65),vec3(.80,.68,.75),u.y<.0?0.:1.-u.y);c*=.94+.10*fbm(P.xy*.05);float j=abs(mod(P.x,240.)-120.);c=mix(c,vec3(.38,.31,.48),max(ln(j,.6),ln(min(u.y,1.-u.y)*uC.x,.9))*.55);
+ }else{ // 소각장 바닥: 거친 콘크리트, 낮은 해가 길게 끄는 빛과 그늘
+  vec2 g=P.xz;float n=fbm(g*vec2(.012,.028)),n2=fbm(g*vec2(.10,.22)+9.);c=mix(vec3(.57,.475,.655),vec3(.70,.595,.735),n);c*=.95+.10*n2;
+  float s=g.y-g.x*.085+16.*(fbm(vec2(g.x*.006,3.))-.5),k=mod(s,138.),L=bx(k,18.,58.,11.)+.75*bx(k,84.,106.,9.);L*=.55+.6*fbm(vec2(g.x*.0045+floor(s/138.)*3.7,g.y*.01));
+  c=mix(c,vec3(1.,.745,.655),clamp(L,0.,1.)*.74);
+  vec2 T=vec2(g.x/300.,(g.y+30.)/118.),f=fract(T),w=max(fwidth(T),vec2(1e-4));vec2 e=min(f,1.-f)/w;c*=1.-.17*(1.-smoothstep(.5,1.9,min(e.x,e.y)));
+  float cr=abs(fbm(g*vec2(.017,.034)+31.)-.5);c*=1.-.16*(1.-smoothstep(0.,.0045,cr))*smoothstep(.52,.6,n);
+  c+=vec3(.20,.10,.06)*bx(g.x,1360.,1640.,60.)*(1.-smoothstep(20.,150.,g.y))*(.3+.7*fbm(vec2(g.x*.05,g.y*.008)));   // 벽돌 색이 비친다
+  // 떨어진 은행잎
+  vec2 lc=floor(g/vec2(74.,46.)),lf=(fract(g/vec2(74.,46.))-.5)*vec2(74.,46.);float lh=h2(lc+3.);if(lh>.80){vec2 of=(vec2(h1(lc.x*7.+lc.y),h1(lc.y*13.+lc.x))-.5)*vec2(46.,26.);float an=lh*90.;vec2 q=lf-of;q=vec2(q.x*cos(an)+q.y*sin(an)*1.6,-q.x*sin(an)+q.y*cos(an)*1.6);float lv=1.-smoothstep(.8,1.15,length(q/vec2(6.,3.2)));c=mix(c,mix(vec3(.86,.56,.30),vec3(.98,.78,.38),h1(lh*50.)),lv*.85);}
+  vec4 q=textureLod(uRf,sc,3.);c=c*(1.-q.a*.12)+q.rgb*.12;
+  c*=mix(.66,1.,smoothstep(16.,46.,g.y));c*=1.-.22*smoothstep(200.,330.,g.y);
+ }
+ c=mix(c,vec3(.055,.045,.14),uC.w);o=vec4(c*A,A);}`.replaceAll('ZW', '(' + ZW + '.)')])
+
+const va = gl.createVertexArray(); let u = null, tex0 = null
+const blank = (() => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([176, 156, 206, 255])); return t })()
+const T = n => K.TEX[n] || blank
+function begin() {
+  const v = K.view, s = v.s, M = K.main(); u = K.use('e2st'); gl.bindVertexArray(va); tex0 = null
+  gl.uniform3f(u.uV, 640 + v.ox, 576 + v.oy, v.kap); gl.uniform3f(u.uS, s[0], s[1], s[2]); gl.uniform2f(u.uR, M.w, M.h); gl.uniform3f(u.uO, G.cam, v.ox, v.oy)
+  gl.uniform1i(u.uT, 0); gl.uniform1i(u.uN, 1); gl.uniform1i(u.uRf, 2); K.bind(T('s_hin'), 1); K.bind(K.refl().t, 2); gl.uniform3f(u.uB, 0, 0, 0)
+}
+// 네 귀퉁이: 왼위, 오른위, 왼아래, 오른아래
+function quad(id, p, t, a = 0, b = 0) {
+  if (t && t !== tex0) { K.bind(t, 0); tex0 = t }
+  gl.uniform1i(u.uI, id); gl.uniform4f(u.uC, a, b, 0, G.dim ?? .06); gl.uniform3fv(u['uP[0]'] ?? u.uP, new Float32Array(p.flat())); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); R.stats.draws++
+}
+const wall = (id, x0, x1, y0, y1, z, t, a, b) => quad(id, [[x0, y1, z], [x1, y1, z], [x0, y0, z], [x1, y0, z]], t, a, b)
+const deck = (id, x0, x1, y, z0, z1, t) => quad(id, [[x0, y, z0], [x1, y, z0], [x0, y, z1], [x1, y, z1]], t)
+const seen = (x0, x1) => x1 > G.cam - 240 && x0 < G.cam + 1520
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
+const box1 = (v, a, b, s) => smooth(a - s, a + s, v) * (1 - smooth(b - s, b + s, v)), mod = (a, b) => ((a % b) + b) % b
+
+// 교실 표지판 (2 – 1 … 2 – 3). 글씨는 원본 그대로
+const signs = [1, 2, 3].map(n => { const c = document.createElement('canvas'); c.width = 320; c.height = 136; const x = c.getContext('2d'); x.scale(4, 4); x.fillStyle = '#47426350'; x.fillRect(4, 5, 74, 29); x.fillStyle = '#f1dfde'; x.fillRect(1, 1, 74, 29); x.fillStyle = '#555875'; x.fillRect(3, 3, 70, 25); x.fillStyle = '#fff3e7'; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.font = 'bold 17px sans-serif'; x.fillText('2 – ' + n, 38, 22)
+  const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); return t })
+R.scenes.hall = {
+  tone(x, z) { const q = mod(x - 1.25 * z, 640), m = (box1(q, 30, 284, 34) + box1(q, 350, 604, 34)) * box1(z, 40, 176, 18); return [.93 + .11 * m, .905 + .095 * m, .98 + .01 * m] },
+  sun: [-160, -240], post: { rays: 0, bloom: .32, th: .92, vig: .36, con: 1.03, sat: 1.05, tint: [1, 1, 1] },
+  back(sprites) {
+    begin(); const x0 = G.cam - 260, x1 = G.cam + 1540; let ox = 0, oa = 0
+    for (const id in E2DOORS) { const a = ep2DoorAmt(id); if (a > oa) { oa = a; ox = E2DOORS[id] } }
+    gl.uniform3f(u.uB, oa, ox, 0); deck(4, x0, x1, 0, ZW, 420, T('s_hall'))
+    wall(0, x0, x1, 0, 900, ZW, T('s_hall'))
+    // 문간에서 나오는 적은 문틀 안으로 잘라 그리고, 그 위에 문짝을 덮는다
+    if (sprites && R.hasBack()) {
+      const v = K.view, M = K.main(), s = v.s, w = 1 - (ZW - 106) * v.kap, X = x => (((x - G.cam - 640 - v.ox) / w + 640 + v.ox) * s[0] + s[1]) / 1280 * M.w, Y = h => (1 - (((470 + ZW - h - 576 - v.oy) / w + 576 + v.oy) * s[0] + s[2]) / 720) * M.h
+      gl.enable(gl.SCISSOR_TEST)
+      for (const id in E2DOORS) { if (ep2DoorAmt(id) <= 0) continue; const a = X(E2DOORS[id] - 72), b = X(E2DOORS[id] + 72), c = Y(0), d = Y(300); gl.scissor(Math.round(a), Math.round(c) - 4, Math.max(0, Math.round(b - a)), Math.max(0, Math.round(d - c) + 4)); R.backSprites(E2DOORS[id]) }
+      gl.disable(gl.SCISSOR_TEST); begin()
+    }
+    for (const id in E2DOORS) { const x = E2DOORS[id]; if (seen(x - 80, x + 80)) wall(1, x - 74.5, x + 74.5, 0, 304, ZW, T('s_hdoor'), ep2DoorAmt(id), id[3] === 'A' ? 0 : 1) }
+    signs.forEach((t, j) => { for (const k of [123, 1150]) { const x = j * 1280 + k; if (seen(x - 40, x + 40)) wall(7, x - 38, x + 42, 270, 304, ZW + 3, t) } })
+    for (let j = 0; j <= 3; j++) { const c = j * 1280, zf = ZW + 24; if (!seen(c - 70, c + 70)) continue
+      const eye = G.cam + 640 + K.view.ox; if (eye > c + 68) quad(3, [[c + 68, 900, ZW], [c + 68, 900, zf], [c + 68, 0, ZW], [c + 68, 0, zf]]); if (eye < c - 68) quad(3, [[c - 68, 900, zf], [c - 68, 900, ZW], [c - 68, 0, zf], [c - 68, 0, ZW]])
+      wall(2, c - 68, c + 68, 0, 900, zf, T('s_hall')) }
+    gl.activeTexture(gl.TEXTURE0)
+  }, front() {}
+}
+const card = (t, x, z, w, h, base, k = 1) => { if (seen(x, x + w * k)) wall(7, x, x + w * k, base * k, (base + h) * k, z, t) }
+R.scenes.yard = {
+  tone(x, z) { return [1.0, .955, .965] },
+  sun: [230, 170], post: { rays: 0, bloom: .30, th: .90, vig: .36, con: 1.03, sat: 1.05, tint: [1, 1, 1] },
+  back() {
+    begin(); const x0 = G.cam - 260, x1 = G.cam + 1540, b = K.view.b
+    gl.uniform3f(u.uB, b[0], b[1], b[2]); quad(6, [[x0 - 900, 1600, ZF], [x1 + 900, 1600, ZF], [x0 - 900, -400, ZF], [x1 + 900, -400, ZF]], T('s_ysky'))
+    deck(10, x0, x1, 0, ZF, 420)
+    wall(8, x0, x1, 0, 183, ZF); quad(9, [[x0, 22, ZF - 4], [x1, 22, ZF - 4], [x0, 22, ZF + 7], [x1, 22, ZF + 7]], null, 11); wall(9, x0, x1, 0, 22, ZF + 7, null, 22)
+    card(T('s_yshed'), 150, 24, 254, 210, -13); card(T('s_ybld'), -125, 27, 262, 700, -13, 1.1); card(T('s_yinc'), 1330, 27, 380, 700, -13)
+    gl.activeTexture(gl.TEXTURE0)
+  }, front() {}
 }
 }
 })()
