@@ -11,7 +11,7 @@ const RM=true  // v115: 본 베타에도 적용 (사용자)
 const BARE=true,solArtV=(a,b)=>BARE?b:a
 const art=src=>{let im=new Image;im.src=src;return im}
 const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
- sol:art(solArtV('img/sol.v9.webp','img/sol.v11.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v2.webp'),wave2:art('img/wave2.v2.webp'),silver:art('img/silver.v1.webp'),violet:art('img/violet.v1.webp'),yoyo:art('img/yoyo.v1.webp'),teal:art('img/teal.v1.webp'),wine:art('img/wine.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
+ sol:art(solArtV('img/sol.v9.webp','img/sol.v11.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v2.webp'),wave2:art('img/wave2.v2.webp'),silver:art('img/silver.v1.webp'),violet:art('img/violet.v1.webp'),yoyo:art('img/yoyo.v1.webp'),teal:art('img/teal.v1.webp'),wine:art('img/wine.v1.webp'),indigo:art('img/indigo.v1.webp'),champ:art('img/champ.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
 function fill(c,l,w=2){if(c){ctx.fillStyle=c;ctx.fill()}if(l){ctx.strokeStyle=l;ctx.lineWidth=w;ctx.stroke()}}
@@ -270,12 +270,14 @@ function w2Pick(e){const p=G.p,k=e.meta,[near]=e.type.w2,d=abs(p.x-e.x)/W2S,clos
  let heavy=k==='kendo'?close:k==='riot'||k==='violet'?(p.st==='atk'&&close):!close
  if(k==='silver')heavy=random()<.4   // 은발: 뺨치기 위주, 가끔 앞차기
  if(k==='wine')heavy=random()<(d*W2S>165?.65:.3)   // 와인: 멀면 긴 앞차기, 붙으면 밀어내기
+ if(k==='indigo')heavy=random()<.4   // 남색: 손등치기 위주, 가끔 내려찍기
+ if(k==='champ')heavy=random()<(d*W2S>150?.55:.3)   // 샴페인: 멀면 뛰어 돌려차기, 가까우면 팔꿈치
  if(k==='teal')heavy=d*W2S>200&&random()<.7   // 후드: 떨어져 있으면 돌진 박치기
  if(k==='violet'&&d*W2S>130&&random()<.5)return k+'_r'   // 보라: 떨어져 있으면 물러났다가 돌진 펀치
  if(k==='yoyo')heavy=d*W2S>150&&random()<.45
  if(k==='violet'&&!heavy)heavy=random()<.3   // 보라: 솔이 공격 중이면 어퍼컷, 아니면 2연타 위주
  // 멀리서 걸어 들어올 때는 큰 기술만 쓰지 않게 가끔 작은 기술로 붙는다
- if(!['riot','silver','violet','yoyo','teal','wine'].includes(k)&&random()<.35)heavy=!heavy
+ if(!['riot','silver','violet','yoyo','teal','wine','indigo','champ'].includes(k)&&random()<.35)heavy=!heavy
  return k+(heavy?'_h':'_l')}
 // ───────────────────────── 에피소드 2 잡몹1 은발 (사용자 시트 enemy-01-silver, 12-24) ─────────────────────────
 // 그림 img/silver.v1.webp (tools/mobpack.py: 번진 자국 지우기 + 동작마다 다르던 머리 크기 고르기). 동작 구성은 wave2 와 같다
@@ -388,6 +390,18 @@ updEnemy=(f=>function(e,i){const h=e.hitDone;f(e,i);if(e.typeKey!=='wine')return
  const p=G.p;if(e.st==='atk'&&e.mvKey==='wine_l'&&e.hitDone&&!h&&p.st==='hurt'){e.shv=14;e.shd=e.face}
  if(e.shv>0){e.shv--;if(p.st!=='hurt'){e.shv=0;return}
   const x=clamp(p.x+e.shd*e.shv*1.2,max(40,G.cam+40),min(stageDef().L-40,G.cam+W-40)),d=x-p.x;if(d*e.shd>0){p.rx0+=d;p.x=x}if(e.shv%5===4)fxDashLines(p,.18,8)}})(updEnemy)
+// ───────────────────────── 에피소드 2 잡몹7 남색 긴 머리, 롱코트와 검은 장갑 (사용자 시트 enemy-07-indigo, 12-25) ─────────────────────────
+// 그림 img/indigo.v1.webp (tools/mobpack.py indigo). 여유 있게 천천히 걷는다
+// 장갑 손등치기 = 약(한 발 크게 들어온다), 내려찍기 = 강(발을 머리 위로 들고 멈춘 자세가 신호). 다 내려찍고 나면 웅크린 채 빈틈이 길다
+W2META.indigo=META.indigo={"a0":[0,0,89,230,44.7,230.0,0],"a1":[91,0,119,228,46.0,228.0,0],"a2":[212,0,115,221,52.0,220.7,0],"a3":[329,0,151,223,64.7,222.7,0],"a4":[482,0,215,213,53.3,213.3,0],"a5":[699,0,171,217,52.0,216.7,0],"a6":[872,0,124,225,46.0,224.7,0],"a7":[0,0,89,230,44.7,230.0,0],"a8":[0,0,89,230,44.7,230.0,0],"a9":[998,0,169,191,77.3,190.7,0],"a10":[1169,0,136,224,111.3,224.0,0],"a11":[1307,0,165,230,114.7,230.0,0],"a12":[1474,0,202,229,101.3,229.3,0],"a13":[1678,0,189,217,87.3,217.3,0],"a14":[1869,0,179,185,74.0,184.7,0],"a15":[0,0,89,230,44.7,230.0,0],"m0":[0,232,147,227,64.7,227.3,0],"m1":[149,232,96,227,57.3,227.3,0],"m2":[247,232,88,229,57.3,229.3,0],"m3":[337,232,107,229,58.0,229.3,0],"m4":[446,232,155,227,71.3,227.3,0],"m5":[603,232,92,225,57.3,225.3,0],"m6":[697,232,91,229,56.7,228.7,0],"m7":[790,232,107,229,58.7,229.3,0],"m8":[899,232,104,226,45.3,226.0,0],"m9":[1005,232,147,235,85.3,234.0,0],"m10":[1154,232,113,194,68.7,194.0,0],"m11":[1269,232,176,217,92.0,217.3,0],"m12":[1447,232,199,143,100.0,142.7,0],"m13":[1648,232,243,115,125.3,115.3,0],"m14":[0,469,237,132,121.3,132.0,0],"m15":[239,469,271,55,134.7,54.7,0],"m16":[512,469,254,109,125.3,108.7,0],"m17":[768,469,192,163,75.3,163.3,0],"m18":[962,469,167,175,92.7,174.7,0],"m19":[1131,469,123,207,68.0,206.7,0],"x0":[899,232,104,226,45.3,226.0,0],"x1":[1005,232,147,235,85.3,234.0,0],"x2":[1269,232,176,217,92.0,217.3,0],"x3":[1154,232,113,194,68.7,194.0,0],"x4":[1447,232,199,143,100.0,142.7,0],"x5":[1648,232,243,115,125.3,115.3,0],"x6":[1648,232,243,115,125.3,115.3,0],"x7":[0,469,237,132,121.3,132.0,0],"x8":[239,469,271,55,134.7,54.7,0],"x9":[239,469,271,55,134.7,54.7,0],"x10":[512,469,254,109,125.3,108.7,0],"x11":[768,469,192,163,75.3,163.3,0],"x12":[962,469,167,175,92.7,174.7,0],"x13":[1131,469,123,207,68.0,206.7,0],"x14":[1131,469,123,207,68.0,206.7,0],"x15":[1131,469,123,207,68.0,206.7,0]}
+W2PACK.indigo={"name":"남색 롱코트","sheet":"indigo","hp":105,"speed":4.599,"range":[150,200],"clips":{"guard":{"frames":[[8,24,0,0]],"hits":[],"sheet":"motion"},"head":{"frames":[[9,12,0,0]],"hits":[],"sheet":"motion"},"body":{"frames":[[10,15,0,0]],"hits":[],"sheet":"motion"},"stagger":{"frames":[[11,14,0,0],[10,11,-27,0]],"hits":[],"sheet":"motion"},"fall":{"frames":[[11,5,0,0],[12,6,-21,24],[13,9,-53,51],[14,5,-95,0],[15,9,-106,0]],"hits":[],"sheet":"motion"},"down":{"frames":[[15,36,0,0]],"hits":[],"sheet":"motion"},"rise":{"frames":[[16,9,0,0],[17,9,0,0],[18,8,0,0],[19,7,0,0]],"hits":[],"sheet":"motion"},"idle":{"frames":[[0,30,0,0]],"hits":[],"sheet":"attack"},"walk":{"frames":[[0,7.78,0,0],[1,8.57,0,0],[2,7.14,0,0],[3,9.84,0,0],[4,12.7,0,0],[5,9.68,0,0],[6,8.41,0,0],[7,7.94,0,0]],"hits":[],"sheet":"motion"},"light":{"frames":[[0,3,0.0,0.0,0.0,0.0],[1,8,0.0,0.0,0.0,0.0],[2,18,0.0,0.0,0.0,0.0],[2,1,0.0,0.0,7.3,2.9],[3,2,7.3,2.9,26.3,4.4],[4,1,32.1,4.4,49.6,0.0],[4,7,49.6,0.0,49.6,0.0],[5,4,49.6,0.0,49.6,0.0],[6,5,49.6,0.0,49.6,0.0],[7,9,49.6,0.0,49.6,0.0]],"hits":[{"start":32,"end":40,"damage":12,"reach":222,"effect":"push"}],"sheet":"attack","low":95},"heavy":{"frames":[[8,3,0.0,0.0,0.0,0.0],[9,8,0.0,0.0,0.0,0.0],[10,7,0.0,0.0,0.0,0.0],[11,15,0.0,0.0,0.0,0.0],[11,2,0.0,0.0,11.7,5.8],[12,3,11.7,5.8,35.0,2.9],[13,5,35.0,2.9,38.0,0.0],[14,13,40.9,0.0,40.9,0.0],[15,10,38.0,0.0,38.0,0.0]],"hits":[{"start":35,"end":43,"damage":21,"reach":181,"effect":"down"}],"sheet":"attack"}}}
+w2Build()
+// ───────────────────────── 에피소드 2 잡몹8 샴페인색 포니테일 (사용자 시트 enemy-08-champagne, 12-25) ─────────────────────────
+// 그림 img/champ.v1.webp (tools/mobpack.py champ). 가볍고 빠르게 걷는다
+// 파고드는 팔꿈치 = 약(거리를 한 번에 좁힌다), 뛰어 돌며 높이 차기 = 강(팔을 벌린 자세가 신호). 뒷모습에서 앞모습으로 넘어가는 그림이 없어 짧게 뛰며 빠르게 넘긴다
+W2META.champ=META.champ={"a0":[0,0,105,227,66.0,226.0,0],"a1":[107,0,113,223,69.3,223.3,0],"a2":[222,0,126,221,67.3,221.3,0],"a3":[350,0,147,216,50.7,216.0,0],"a4":[499,0,184,214,66.7,214.0,0],"a5":[685,0,154,213,64.0,213.3,0],"a6":[841,0,117,225,68.7,224.0,0],"a7":[0,0,105,227,66.0,226.0,0],"a8":[0,0,105,227,66.0,226.0,0],"a9":[960,0,183,203,80.7,202.0,0],"a10":[1145,0,161,224,125.3,224.0,0],"a11":[1308,0,154,223,66.7,222.7,0],"a12":[1464,0,245,221,90.0,221.3,0],"a13":[1711,0,177,225,56.0,224.7,0],"a14":[1890,0,133,205,57.3,204.7,0],"a15":[0,0,105,227,66.0,226.0,0],"m0":[0,229,156,224,84.7,224.0,0],"m1":[158,229,111,222,84.0,222.0,0],"m2":[271,229,103,225,84.0,224.7,0],"m3":[376,229,120,226,83.3,226.0,0],"m4":[498,229,161,223,86.0,223.3,0],"m5":[661,229,103,222,82.0,222.0,0],"m6":[766,229,101,225,81.3,225.3,0],"m7":[869,229,118,226,82.0,226.0,0],"m8":[989,229,106,211,56.0,210.7,0],"m9":[1097,229,158,214,98.0,213.3,0],"m10":[1257,229,111,195,62.0,194.7,0],"m11":[1370,229,204,211,119.3,210.7,0],"m12":[1576,229,208,147,115.3,147.3,0],"m13":[1786,229,233,119,124.7,119.3,0],"m14":[0,457,218,133,131.3,132.7,0],"m15":[220,457,263,74,144.0,74.0,0],"m16":[485,457,184,101,94.0,100.0,0],"m17":[671,457,151,146,57.3,145.3,0],"m18":[824,457,167,175,52.0,174.7,0],"m19":[993,457,115,205,74.7,204.7,0],"x0":[989,229,106,211,56.0,210.7,0],"x1":[1097,229,158,214,98.0,213.3,0],"x2":[1370,229,204,211,119.3,210.7,0],"x3":[1257,229,111,195,62.0,194.7,0],"x4":[1576,229,208,147,115.3,147.3,0],"x5":[1786,229,233,119,124.7,119.3,0],"x6":[1786,229,233,119,124.7,119.3,0],"x7":[0,457,218,133,131.3,132.7,0],"x8":[220,457,263,74,144.0,74.0,0],"x9":[220,457,263,74,144.0,74.0,0],"x10":[485,457,184,101,94.0,100.0,0],"x11":[671,457,151,146,57.3,145.3,0],"x12":[824,457,167,175,52.0,174.7,0],"x13":[993,457,115,205,74.7,204.7,0],"x14":[993,457,115,205,74.7,204.7,0],"x15":[993,457,115,205,74.7,204.7,0]}
+W2PACK.champ={"name":"샴페인 포니테일","sheet":"champ","hp":85,"speed":5.255,"range":[150,200],"clips":{"guard":{"frames":[[8,24,0,0]],"hits":[],"sheet":"motion"},"head":{"frames":[[9,12,0,0]],"hits":[],"sheet":"motion"},"body":{"frames":[[10,15,0,0]],"hits":[],"sheet":"motion"},"stagger":{"frames":[[11,14,0,0],[10,11,-27,0]],"hits":[],"sheet":"motion"},"fall":{"frames":[[11,5,0,0],[12,6,-21,24],[13,9,-53,51],[14,5,-95,0],[15,9,-106,0]],"hits":[],"sheet":"motion"},"down":{"frames":[[15,36,0,0]],"hits":[],"sheet":"motion"},"rise":{"frames":[[16,9,0,0],[17,9,0,0],[18,8,0,0],[19,7,0,0]],"hits":[],"sheet":"motion"},"idle":{"frames":[[0,30,0,0]],"hits":[],"sheet":"attack"},"walk":{"frames":[[0,6.81,0,0],[1,7.08,0,0],[2,6.39,0,0],[3,8.68,0,0],[4,10.69,0,0],[5,7.71,0,0],[6,7.64,0,0],[7,8.06,0,0]],"hits":[],"sheet":"motion"},"light":{"frames":[[0,3,0.0,0.0,0.0,0.0],[1,8,5.8,0.0,5.8,0.0],[2,18,5.8,0.0,5.8,0.0],[2,1,5.8,0.0,14.6,2.9],[3,3,20.4,2.9,64.2,5.8],[4,1,84.7,4.4,96.4,0.0],[4,7,96.4,0.0,96.4,0.0],[5,4,90.5,0.0,90.5,0.0],[6,6,74.5,0.0,74.5,0.0],[7,8,62.8,0.0,62.8,0.0]],"hits":[{"start":33,"end":41,"damage":11,"reach":181,"effect":"push"}],"sheet":"attack","low":95},"heavy":{"frames":[[8,3,0.0,0.0,0.0,0.0],[9,26,8.8,0.0,8.8,0.0],[9,2,8.8,0.0,17.5,4.4],[10,3,75.9,4.4,110.9,13.1],[11,2,49.6,14.6,67.2,14.6],[12,2,70.1,14.6,87.6,5.8],[12,1,87.6,5.8,93.4,0.0],[12,7,93.4,0.0,93.4,0.0],[13,6,93.4,0.0,93.4,0.0],[14,3,102.2,4.4,113.9,0.0],[14,10,113.9,0.0,113.9,0.0],[15,9,93.4,0.0,93.4,0.0]],"hits":[{"start":36,"end":45,"damage":18,"reach":220,"effect":"down"}],"sheet":"attack"}}}
+w2Build()
 // ───────────────────────── 새 잡몹 걸음 (사용자 12-24: "영상으로는 뭔가 어색한 움직임들이 있는데") ─────────────────────────
 // 디딘 발이 바닥에서 미끄러지지 않게: 걷는 그림은 늘 움직인 거리로 넘기고(달리기 그림으로 바꿔 끼우지 않는다),
 // 멈출 때는 두 발이 모이는 칸에서 멈추고, 조금 어긋났다고 제자리에서 종종거리지 않는다
@@ -2051,7 +2065,7 @@ function recolor(img,hue,tint){
 function prepareSheets(){
  // 원경은 화면 배율(1700x680)로 한 번만 줄여 둔다 (매 프레임 축소 그리기 방지)
  {const c=document.createElement('canvas');c.width=RF.cw;c.height=RF.ch;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(IMG.rcity,0,0,RF.cw,RF.ch);IMG.rcityS=c}
- SHEETS.sol=IMG.sol;SHEETS.solk=IMG.solk;SHEETS.solc=IMG.solc;SHEETS.solr=IMG.solr;SHEETS.solj=IMG.solj;SHEETS.solf=IMG.solf;SHEETS.solu=IMG.solu;SHEETS.soln=IMG.soln;SHEETS.solv=IMG.solv;SHEETS.crew=IMG.crew;SHEETS.son=IMG.son;SHEETS.luna=IMG.luna;SHEETS.react=IMG.react;SHEETS.wave2=IMG.wave2;SHEETS.silver=IMG.silver;SHEETS.violet=IMG.violet;SHEETS.yoyo=IMG.yoyo;SHEETS.teal=IMG.teal;SHEETS.wine=IMG.wine;SHEETS.opusb=IMG.opusb
+ SHEETS.sol=IMG.sol;SHEETS.solk=IMG.solk;SHEETS.solc=IMG.solc;SHEETS.solr=IMG.solr;SHEETS.solj=IMG.solj;SHEETS.solf=IMG.solf;SHEETS.solu=IMG.solu;SHEETS.soln=IMG.soln;SHEETS.solv=IMG.solv;SHEETS.crew=IMG.crew;SHEETS.son=IMG.son;SHEETS.luna=IMG.luna;SHEETS.react=IMG.react;SHEETS.wave2=IMG.wave2;SHEETS.silver=IMG.silver;SHEETS.violet=IMG.violet;SHEETS.yoyo=IMG.yoyo;SHEETS.teal=IMG.teal;SHEETS.wine=IMG.wine;SHEETS.indigo=IMG.indigo;SHEETS.champ=IMG.champ;SHEETS.opusb=IMG.opusb
 }
 frameInfo.miss={}
 function frameInfo(metaKey,frame){
@@ -2061,7 +2075,7 @@ function frameInfo(metaKey,frame){
  return {sx:m[0],sy:m[1],w:m[2],h:m[3],ax:m[4]-(f.dx||0),fy:(f.air?m[3]-4:m[5])+(f.dy||0)}
 }
 function drawSprite(sheet,metaKey,frame,x,z,y,face,o={}){
- let f=frameInfo(metaKey,frame),_sk,img=SHEETS[_sk=sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':frame[0]==='u'?'solu':frame[0]==='N'?'soln':frame[0]==='V'?'solv':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&!['wave2','silver','violet','yoyo','teal','wine','opusb'].includes(sheet)?'react':sheet]
+ let f=frameInfo(metaKey,frame),_sk,img=SHEETS[_sk=sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':frame[0]==='u'?'solu':frame[0]==='N'?'soln':frame[0]==='V'?'solv':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&!['wave2','silver','violet','yoyo','teal','wine','indigo','champ','opusb'].includes(sheet)?'react':sheet]
  let sx=x-G.cam,sy=o.reflect?GY+z+y*.47:GY+z-y
  push();move(sx,sy)
  if(o.alpha!==undefined)ctx.globalAlpha=o.alpha
@@ -2215,7 +2229,7 @@ function drawBG(){
 }
 // 큰 캐릭터 시트를 스테이지 시작 직후 한 장씩 미리 그려 GPU에 올려 둔다 (처음 쓰는 순간 끊김 방지).
 // 배경에 덮이는 왼쪽 위 2x2 픽셀에 축소해 그린다
-const WARM=['sol','solk','solc','solr','solj','solf','solu','soln','solv','react','crew','son','luna','wave2','silver','violet','yoyo','teal','wine','opusb']
+const WARM=['sol','solk','solc','solr','solj','solf','solu','soln','solv','react','crew','son','luna','wave2','silver','violet','yoyo','teal','wine','indigo','champ','opusb']
 function gpuWarm(){const i=G.warmI|0;if(i>=WARM.length+6)return;G.warmI=i+1
  const im=i<WARM.length?IMG[WARM[i]]:KART[Object.keys(KART)[i-WARM.length]];if(im&&(im.width||im.naturalWidth))try{ctx.drawImage(im,0,0,2,2)}catch{}}
 function world(){
@@ -4706,7 +4720,7 @@ function clock(ts){
 // 멈춤 복구: 연출·상태가 꼬인 채 남지 않게 기본 상태로 되돌린다
 function recover(){const p=G.p;G.kc=null;if(p&&!['idle','walk','run'].includes(p.st)){p.mv=null;p.y=0;p.vy=0;setSt(p,'idle')}for(const e of G.ents){if(e.st==='kc'){e.y=0;setSt(e,'idle')}if(!isFinite(e.x)||!isFinite(e.y)){e.x=G.cam+640;e.y=0;e.vx=e.vy=0}}if(p&&(!isFinite(p.x)||!isFinite(p.y))){p.x=G.cam+300;p.y=0}G.fx=[]}
 // 전투용 시트는 디코딩된 ImageBitmap 으로 바꿔 둔다: 큰 webp 를 브라우저가 메모리에서 내렸다가 전투 중 다시 풀면서 끊기는 것을 막는다
-const BITMAP=['sol','solk','solc','solr','solj','solf','solu','soln','solv','crew','son','luna','react','wave2','silver','violet','yoyo','teal','wine','rcity','rfield','opusb','sofa']
+const BITMAP=['sol','solk','solc','solr','solj','solf','solu','soln','solv','crew','son','luna','react','wave2','silver','violet','yoyo','teal','wine','indigo','champ','rcity','rfield','opusb','sofa']
 const toBitmap=(o,k)=>window.createImageBitmap?createImageBitmap(o[k]).then(b=>{o[k]=b}).catch(()=>{}):null
 Promise.all([...Object.values(IMG),...Object.values(KART)].map(im=>im.decode()).concat(document.fonts?[document.fonts.load('30px Petal').catch(()=>{}),document.fonts.load('30px Diph','일시 정지').catch(()=>{}),document.fonts.load('30px Diph','PAUSE').catch(()=>{})]:[])).then(()=>Promise.all([...BITMAP.map(k=>toBitmap(IMG,k)),...Object.keys(KART).map(k=>toBitmap(KART,k))])).then(fitBoot).then(()=>window.R25&&R25.ok?R25.preload().catch(e=>console.warn('[r25]',e)):0).then(()=>{prepareSheets();$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{$('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
 // 자동 테스트용
@@ -6713,9 +6727,9 @@ const STEPS = [
   { sec: 0, pg: 900, spawns: [['silver', 'R', 90, 0], ['teal', 'R', 140, 45], ['yoyo', 'L', 60, 110]] },
   { sec: 1, pg: 620, spawns: [['violet', 'L', 70, 0], ['teal', 'L', 130, 30], ['yoyo', 'R', 100, 90]] },
   { sec: 1, pg: 1750, spawns: [['wine', 'L', 60, 0], ['silver', 'R', 140, 40], ['yoyo', 'L', 110, 110]] },
-  { sec: 2, pg: 800, spawns: [['violet', 'R', 60, 0], ['teal', 'R', 150, 25], ['silver', 'L', 100, 80], ['yoyo', 'R', 90, 170]] },
-  { sec: 3, pg: 700, spawns: [['teal', 'L', 80, 0], ['yoyo', 'R', 130, 40], ['violet', 'R', 60, 130]] },
-  { sec: 3, pg: 1980, spawns: [['teal', 'L', 90, 0], ['violet', 'L', 150, 20], ['silver', 'R', 60, 60], ['yoyo', 'R', 130, 150], ['wine', 'L', 110, 230]] }]
+  { sec: 2, pg: 800, spawns: [['violet', 'R', 60, 0], ['indigo', 'R', 150, 25], ['silver', 'L', 100, 80], ['yoyo', 'R', 90, 170]] },
+  { sec: 3, pg: 700, spawns: [['champ', 'L', 80, 0], ['yoyo', 'R', 130, 40], ['teal', 'R', 60, 130]] },
+  { sec: 3, pg: 1980, spawns: [['teal', 'L', 90, 0], ['violet', 'L', 150, 20], ['champ', 'R', 60, 60], ['indigo', 'R', 130, 150], ['wine', 'L', 110, 230]] }]
 const waves = STEPS.map(w => ({ at: 0, ...w, get px() { const E = G.e2; return E && E.sec === w.sec && !E.turn && far(w.sec, G.p.x) >= w.pg ? -1e9 : 1e9 } }))
 const ST = STAGES[5]; Object.assign(ST, { name: '2-2  계단', ep2: 'zig', L: L0, depth: [34, 166], waves }); chapters[5] = ST.name
 const E2 = () => G.e2 && G.e2.zig ? G.e2 : { sec: 0, lane: 0, cd: 0 }
@@ -7068,15 +7082,15 @@ const LOB = STAGES.length, BAK = LOB + 1
 // 체력: 계단(1.15배)과 소각장(1.24배) 사이. hpMul 을 주면 스테이지 번호로 붙는 가산은 빠진다 (sim.js spawn)
 STAGES.push(
   { name: '2-3  1층 현관', lab: '3', ep2: 'lobby', L: 3200, depth: [36, 188], hpMul: 1.17, waves: [
-    { at: 0, px: 382, spawns: [['violet', 'R', 80, 0], ['yoyo', 'R', 150, 40], ['wine', 'L', 110, 110]] },
-    { at: 690, px: 1200, spawns: [['teal', 'R', 70, 0], ['silver', 'R', 150, 30], ['yoyo', 'L', 110, 90]] },
-    { at: 1310, px: 1820, spawns: [['wine', 'L', 80, 0], ['yoyo', 'R', 160, 20], ['teal', 'R', 60, 80], ['silver', 'R', 120, 150]] },
-    { at: 1920, px: 2430, spawns: [['wine', 'R', 70, 0], ['violet', 'R', 160, 25], ['yoyo', 'L', 120, 80], ['teal', 'R', 100, 160]] }] },
+    { at: 0, px: 382, spawns: [['indigo', 'R', 80, 0], ['champ', 'R', 150, 40], ['wine', 'L', 110, 110]] },
+    { at: 690, px: 1200, spawns: [['teal', 'R', 70, 0], ['silver', 'R', 150, 30], ['champ', 'L', 110, 90]] },
+    { at: 1310, px: 1820, spawns: [['wine', 'L', 80, 0], ['yoyo', 'R', 160, 20], ['indigo', 'R', 60, 80], ['silver', 'R', 120, 150]] },
+    { at: 1920, px: 2430, spawns: [['wine', 'R', 70, 0], ['violet', 'R', 160, 25], ['champ', 'L', 120, 80], ['teal', 'R', 100, 160]] }] },
   { name: '2-4  건물 뒤편', lab: '4', ep2: 'back', L: 3600, depth: [68, 196], hpMul: 1.21, waves: [
-    { at: 0, px: 382, spawns: [['wine', 'R', 90, 0], ['yoyo', 'R', 170, 35], ['teal', 'L', 130, 100]] },
-    { at: 760, px: 1270, spawns: [['wine', 'R', 80, 0], ['yoyo', 'L', 160, 25], ['silver', 'R', 130, 80], ['teal', 'R', 100, 150]] },
-    { at: 1540, px: 2050, spawns: [['yoyo', 'L', 90, 0], ['violet', 'R', 170, 20], ['teal', 'R', 110, 80], ['silver', 'L', 140, 160]] },
-    { at: 2320, px: 2830, spawns: [['violet', 'R', 90, 0], ['silver', 'L', 170, 20], ['teal', 'R', 130, 70], ['yoyo', 'R', 100, 150], ['wine', 'L', 150, 220]] }] })
+    { at: 0, px: 382, spawns: [['champ', 'R', 90, 0], ['yoyo', 'R', 170, 35], ['indigo', 'L', 130, 100]] },
+    { at: 760, px: 1270, spawns: [['wine', 'R', 80, 0], ['yoyo', 'L', 160, 25], ['champ', 'R', 130, 80], ['teal', 'R', 100, 150]] },
+    { at: 1540, px: 2050, spawns: [['yoyo', 'L', 90, 0], ['violet', 'R', 170, 20], ['indigo', 'R', 110, 80], ['silver', 'L', 140, 160]] },
+    { at: 2320, px: 2830, spawns: [['violet', 'R', 90, 0], ['champ', 'L', 170, 20], ['teal', 'R', 130, 70], ['indigo', 'R', 100, 150], ['wine', 'L', 150, 220]] }] })
 STAGES[6].name = '2-5  소각장'; STAGES[6].lab = '5'
 for (const n of [LOB, BAK, 6]) chapters[n] = STAGES[n].name
 EP2SEQ.splice(2, 0, LOB, BAK)
