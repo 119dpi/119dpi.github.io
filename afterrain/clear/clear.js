@@ -72,7 +72,7 @@ function create(host,events={}){
  })
  function open(d={}){
   const n=d.chapter??1
-  const values={stage:two(n),title:d.title??"잘못된 옥상의 진실",score:num(d.score),record:num(Math.max(d.score||0,d.record||0)),rank:d.rank??'D',combo:num(d.combo),counter:num(d.counter),clock:duration(d.seconds||0),quote:d.quote??"“선생님, 그날 옥상에서 뭘 보셨어요?”"}
+  const values={stage:two(n),title:d.title??"잘못된 옥상의 진실",score:num(d.score),record:num(Math.max(d.score||0,d.record||0)),rank:d.rank??'D',combo:num(d.combo),counter:num(d.counter),clock:duration(d.seconds||0),quote:d.quote??"“날 굴복시킬 자신 있을 때 다시 도전해 봐.”"}
   Object.entries(values).forEach(([k,v])=>{fields[k].textContent=v})
   root.hidden=false;size();choose(0,true)
   keys[0].focus({preventScroll:true})

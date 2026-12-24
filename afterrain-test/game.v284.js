@@ -4574,7 +4574,7 @@ function result(win){
   box(0,0,W,H,gradient(0,0,W,0,'#0a1124f2','#0b1730f7','#0b1730e6','#0b173000','#0b173000','#0b173000'))}
  spaced(win?'CHAPTER   01   /   CLEAR':'RETRY   /   0'+(G.stage+1),78,83,17,rose)
  txt(win?'잘못된 옥상의 진실':'다시 일어설 시간',75,156,48,paper,'left')
- if(win)prose(narrative?'“선생님, 그날 옥상에서 뭘 보셨어요?”':'세 구역을 모두 통과했어.',79,224,21,ice)
+ if(win)prose(narrative?'“날 굴복시킬 자신 있을 때 다시 도전해 봐.”':'세 구역을 모두 통과했어.',79,224,21,ice)
  else{prose(KDs('적 발밑 원이 줄어들어 금색이 되는 순간, ←← 백대시나 A 위빙으로 카운터.'),79,216,20,ice);prose(KDs('둘러싸이면 Z+X 회오리 차기.'),79,248,20,ice)}
  let data=[['점수',round(G.score)],['최고 기록',record],['최대 콤보',G.best+' HIT'],['퍼펙트 카운터',G.perfect+' 회'],['최고 등급',ranks[G.peak]],['전투 시간',floor(G.elapsed)+' 초']]
  data.forEach(([k,v],i)=>{let x=81+(i%2)*335,y=313+floor(i/2)*76;prose(k,x,y,19,'#c9daea');txt(v,x+285,y,26,paper,'right');path([x,y+32,x+285,y+32],'#577a9277',1)})
