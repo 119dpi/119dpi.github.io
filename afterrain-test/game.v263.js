@@ -3728,7 +3728,7 @@ const LVGATE=TESTB,LVEXP=120
 // Lv10 연결 +1·위빙 어퍼·내려찍기(강하). 대시(빠른 한 걸음)는 문서에 없어 백스텝과 같이 Lv2 (Claude 판단). 초필살기 두 개는 정해지기 전까지 Lv10
 const ULV={dash:2,back:2,side:2,ukemi:3,bob:4,upper:5,link1:5,link2:10,spin:6,aknee:6,axe:10,cmd:10}
 const ULVC={bob:4,upper:5,jabstep:7,rush:7,sweep:7,knee:8,spin:8,wake:8,inside:9,over:9,pull:9,weave:10,dive:10,rain:10,storm:10}  // 커맨드 이름별
-function gateOn(){return LVGATE&&!G.prac&&!!G.p&&!G.p.lvAll}
+function gateOn(){return LVGATE&&!TSITE&&!G.prac&&!!G.p&&!G.p.lvAll}  // 테스트판은 Lv.1부터 모든 기술·연결이 열려 있다 (사용자 12-24: "테스트판은 모든기술 다 열어놔"). 본판은 레벨대로
 function unl(k){return !gateOn()||G.p.lv>=(ULV[k]??1)}
 function cmdUnl(k){if(k==='storm'&&sk('sup'))return true;return !gateOn()||G.p.lv>=(ULVC[k]??ULV.cmd)}
 // 기술 연결 수: Lv5부터 1개, Lv10부터 제한 없음 (같은 기술은 한 콤보에 한 번, 예전 본판과 같다)
@@ -4631,7 +4631,7 @@ const SKILL={
 // 필살기 이름 (사용자 12-23: 일반 = 폭우 연타, 불굴 중 = '극 폭우연타' 또는 '진 폭우연타', 아직 하나로 안 정함 → 임시 '진 폭우연타')
 const SUPNM='진 폭우연타',STORMN=.6  // STORMN: 테스트판 일반 폭우 연타 위력 (진 폭우연타보다 약하게)
 const SHOP=[['will','불굴의 의지','액티브'],['sup','폭우연타','액티브'],['tough','맷집단련','패시브'],['weak','약점공격','패시브'],['eye','동체시력','패시브'],['shut','셔틀의유산','패시브']]
-function sk(k){const p=G.p;return LVGATE&&!G.prac&&p&&p.shop?max(p.shop[k]||0,TSITE&&k==='will'?1:0):0}  // 테스트판은 Lv.1부터 불굴 1단계 (사용자 12-24: "테스트 판은 매화도 다 나오게해"). 저장에는 안 쓴다
+function sk(k){const p=G.p;return LVGATE&&!G.prac&&p&&p.shop?max(p.shop[k]||0,TSITE?({will:1,sup:2}[k]||0):0):0}  // 테스트판은 Lv.1부터 불굴 1단계 (사용자 12-24: "테스트 판은 매화도 다 나오게해"), 폭우연타·진 폭우연타도 처음부터 ("모든기술 다 열어놔"). 저장에는 안 쓴다
 function skDesc(k,t){if(!t)return '배우지 않음';const i=t-1,P=x=>round(x*100)+'%'
  return {will:()=>{const w=SKILL.will[i];return w[0]+'초 · 넘어지지 않음 · 공이속 +'+P(w[2])+' · 치명타 +'+P(w[3])+' · 받는 피해 +'+P(w[1])},
   sup:()=>t<2?'10초마다 · 남은 기력만큼 · 피해 증가':SUPNM+' · 불굴 중 · 피해 '+SKILL.sup[i],
