@@ -37,7 +37,7 @@ const mash=()=>{const [k,c]=cur.k;if(down&&n-down[1]>=3){release(down[0]);down=n
 const {tick:t0,updCam:u0}={tick,updCam}
 updCam=function(){u0();if(!on||!G.p)return
  // 둘이 늘 화면 가운데에 크게 보이게 따라간다. 필살기는 위아래로 넓게 쓰므로 조금 물러난다
- const p=G.p,e=G.ents[0],sup=G.kf||cur&&cur.s,Z=sup?1.25:1.7,mid=e?clamp((p.x+e.x)/2,p.x-130,p.x+130):p.x,ty=GY+p.z-(sup?200:135)-min(120,p.y*.35)
+ const p=G.p,e=G.ents[0],sup=G.kf||cur&&cur.s,Z=sup?1.15:1.7,mid=e?clamp((p.x+e.x)/2,p.x-130,p.x+130):p.x,ty=GY+p.z-(sup?225:135+min(120,p.y*.35))
  cam??={x:mid,y:ty,z:Z};cam.x+=(mid-cam.x)*.1;cam.y+=(ty-cam.y)*.08;cam.z+=(Z-cam.z)*.05
  const z=cam.z,h=360/z,y=clamp(cam.y,h,720-h);G.zret=0;G.zoom=window.R25&&R25.on?1+(z-1)/Z25:z;G.zfx=(640-(cam.x-G.cam)*z)/(1-z);G.zfy=(360-y*z)/(1-z)}
 tick=function(){

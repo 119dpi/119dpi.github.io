@@ -4,7 +4,7 @@
 // 테스트판 게임을 그대로 불러와 정해진 동작만 계속 돌린다. index.html을 읽어 쓰므로 게임 버전이 바뀌어도 따로 고칠 것이 없다
 fetch('index.html',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{
  // 게임 저장과 섞이지 않게 저장 칸을 따로 쓴다
- t=t.replace("P='T:'","P='FX:'").replace(/<title>[^<]*<\/title>/,'<title>이펙트 계속 보기 · 비가 그친 뒤</title>').replace(/<\/html>\s*$/,'')+'<script src="fxdemo.js?v=2"><\/script></html>'
+ t=t.replace("P='T:'","P='FX:'").replace(/<title>[^<]*<\/title>/,'<title>이펙트 계속 보기 · 비가 그친 뒤</title>').replace(/<\/html>\s*$/,'')+'<script src="fxdemo.js?v=3"><\/script></html>'
  document.open();document.write(t);document.close()
 }).catch(()=>{document.getElementById('m').textContent='불러오지 못했습니다. 새로고침해 주세요.'})
 </script></body></html>
