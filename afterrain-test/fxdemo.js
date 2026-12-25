@@ -6,13 +6,13 @@ const Q=new URLSearchParams(location.search),MV=[['all','전부 이어서'],['pu
 const Z=['KeyZ',4],X=['KeyX',4]
 const RUN={punch:[{k:Z},{c:'upper'},{c:'over'},{c:'rush'},{c:'inside'},{m:'rush'}],kick:[{k:X},{m:'spin'},{c:'spin'},{m:'axe'},{c:'sweep'},{f:1}],sup:[{s:'gale'},{s:'storm'}],
  all:[{k:Z},{c:'upper'},{k:X},{m:'spin'},{c:'over'},{c:'spin'},{s:'gale'}]}
-let set=FITSETS.some(a=>a[0]===Q.get('set'))?Q.get('set'):'olive',mv=RUN[Q.get('mv')]?Q.get('mv'):'all',will=Q.get('will')==='1',on=false,busy=0,dn=0,i=0,cur=null,calm=0,n=0,down=null,cam=null
+let set=FITSETS.some(a=>a[0]===Q.get('set'))?Q.get('set'):'olive',mv=RUN[Q.get('mv')]?Q.get('mv'):'all',will=Q.get('will')==='1',old=Q.get('hit')==='old',on=false,busy=0,dn=0,i=0,cur=null,calm=0,n=0,down=null,cam=null
 // 2.5D 화면은 확대를 이 비율로 줄여서 쓴다 (stage25.js ZOOM)
 const Z25=.4
 
 const css=document.createElement('style');css.textContent=`#testbadge,#cmp,.sol-hud,#tc{display:none!important}
 body{display:block!important;background:#1b1430!important;height:auto!important;min-height:100dvh;overflow:auto!important}
-main{width:min(100vw,calc((100dvh - 186px)*1.7778))!important;margin:0 auto;box-shadow:none!important}main canvas{pointer-events:none}
+main{width:min(100vw,calc((100dvh - 241px)*1.7778))!important;margin:0 auto;box-shadow:none!important}main canvas{pointer-events:none}
 #fxd{position:relative;z-index:200;box-sizing:border-box;max-width:980px;margin:0 auto;padding:10px 12px 14px;font-family:Diph,Petal,serif;color:#fff6fb}
 #fxd div{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 6px;padding:5px 0}#fxd div+div{border-top:1px solid #ffffff22}
 #fxd button{font:inherit;font-size:19px;line-height:1;min-height:44px;padding:0 14px;color:#d9cfe6;background:none;border:0;border-radius:8px;cursor:pointer;touch-action:manipulation}#fxd button.busy{opacity:.55}@media(max-width:480px){#fxd button{font-size:17px;padding:0 9px}}
@@ -23,9 +23,10 @@ const box=document.createElement('div');box.id='fxd';document.querySelector('mai
 // 게임은 화면 터치를 막아 두므로 버튼 쪽 터치는 게임에 넘기지 않는다
 for(const e of ['touchstart','touchmove','touchend'])box.addEventListener(e,ev=>ev.stopPropagation(),{passive:true})
 const row=(items,get,go)=>{const d=document.createElement('div');for(const [id,t] of items){const b=document.createElement('button');b.type='button';b.upd=()=>{const o=get()===id;b.setAttribute('aria-pressed',String(o));b.textContent=t;b.classList.toggle('busy',o&&busy>0&&!!FITSETS.find(a=>a[0]===id))};b.onclick=()=>{go(id);upd()};d.append(b)}box.append(d);return d}
-const upd=()=>box.querySelectorAll('button').forEach(b=>b.upd()),url=()=>history.replaceState(null,'',`fx.html?set=${set}&mv=${mv}${will?'&will=1':''}`)
+const upd=()=>box.querySelectorAll('button').forEach(b=>b.upd()),url=()=>history.replaceState(null,'',`fx.html?set=${set}&mv=${mv}${will?'&will=1':''}${old?'&hit=old':''}`)
 row(FITSETS.map(a=>[a[0],a[1]]),()=>set,v=>{set=v;url();dress()})
 row([[false,'평소'],[true,'각성']],()=>will,v=>{will=v;url()})
+row([[false,'새 타격 반동'],[true,'예전 흔들림']],()=>old,v=>{old=v;HITPUSH=!v;url()});HITPUSH=!old
 row(MV,()=>mv,v=>{mv=v;url();i=0;if(cur&&!cur.s)cur=null})
 upd()
 const dress=async()=>{const me=++dn;busy=1;upd();Object.assign(FIT,FITSETS.find(a=>a[0]===set)[3]);fitSave();try{await fitApply()}catch(e){console.warn('[의상]',e)}if(me===dn){busy=0;upd()}}

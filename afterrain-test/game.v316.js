@@ -233,7 +233,7 @@ const STAGES=[
    {at:150,spawns:[['fox','R',60,0],['track','L',170,0],['fox','R',180,30],['street','R',120,60],['gyaru','L',60,100],['track','R',150,140],['riot','R',90,80],['bag','L',140,120]]},
    {at:650,spawns:[['heavy','R',40,0],['street','R',180,0],['fox','L',100,30],['gyaru','L',40,70],['track','R',120,100],['street','R',70,140],['fox','L',160,180],['gyaru','R',110,220],['judo','R',90,60],['kendo','L',150,150],['taekwon','R',60,200]]},
    {at:1300,boss:true,spawns:[['luna','R',110,0],['street','L',60,30],['gyaru','R',170,70],['fox','L',60,'half'],['track','R',170,'half'],['street','R',100,'half'],['riot','L',120,'half']]}]},
- {name:'옥상 출입문',dark:1,bg:{x:1300,tint:'#0b123a30'},L:1280,waves:[
+ {name:'옥상 출입문',bg:{x:1300,tint:'#0b123a30'},L:1280,waves:[
    {at:0,boss:true,spawns:[['luna','R',60,0],['sonnet','L',170,0]]}]},
  {name:'오수진',bg:{x:1100,sofa:true},L:1280,waves:[
    {at:0,boss:true,spawns:[['opus','R',102,0]]}]}
@@ -2327,7 +2327,7 @@ function world(){
    const win=inWindow(e)
    if(e.st==='idle'&&e.type.guard&&e.open<=0)opt.sy=1
    if(e.type.fl&&e.st==='idle')opt.sy=gaitBreath(e)
-   const sx2=e.shk>0?((e.shk%2)*2-1)*(2+e.shk*.45):0
+   const sx2=shkX(e)
    drawSprite(e.sheet,e.meta,fr,e.x+sx2,e.z,e.y+(e.oy||0)+(e.st==='atk'&&e.lift||0),e.face,opt);if(e.yo)yoDraw(e,opt.alpha)
    // 카운터 타이밍 표시: 발밑 금색 고리 + 머리 위 '!' (깜빡임 없이 확실하게)
    // 카운터 게이지: 공격 준비 동안 발밑에 옅게 차오른다. 끝의 금색 구간에 백대쉬(←←) 또는 위빙(A)
@@ -2349,8 +2349,6 @@ function world(){
  ep2Over()
  drawVignette()
  koDraw()
- if(cf.light>.002)box(0,0,W,H,`rgba(255,239,208,${min(.5,cf.light).toFixed(3)})`)
- if(G.flashC){const k=G.flashC.t/G.flashC.T;box(0,0,W,H,`rgba(${G.flashC.c},${(flashCK()*k).toFixed(3)})`)}
 }
 function drawFx(){
  drawArc()
@@ -2680,7 +2678,7 @@ function fxHit(key,hx,hy,dir,big,kind){
  // 주먹 효과는 한 번 휘두를 때 한 번, 주먹 끝에서 (여럿이 겹쳐 맞아도 하나)
  if((kind||atkKind(key))==='p'&&G.fistT!==G.tick){G.fistT=G.tick;const q=fistAt(G.p)||[hx,hy];(FIT.fx==='zap'?fxZap:fxFlame)(q[0],q[1],r,dir)}
  sfx(HITSND[key]||(big?'kick2':'kick0'),.95)
- fxBeat(r)
+ hitBeat(key,r,dir,big)
  if(SPEEDK[key])fxSpeed(SPEEDK[key])
 }
 // 전격 (커스터마이징 '주먹 → 전격'): 주먹이 나가는 동안 번개가 팔을 감고 주먹 길을 따라온다. 그림뿐이고 판정과 무관
@@ -2759,18 +2757,28 @@ function emberTick(){
  G.fx.push({k:'ember',x:p.x-p.face*rand(12,62),y:GY+p.z-p.y-rand(110,190)+low,vx:-p.face*rand(10,50),vy:-rand(30,80),s:rand(3,5.6),a:rand(0,6),t:T,T})
 }
 function drawEmber(f){const u=1-f.t/f.T;emberShape(ctx,f.x-G.cam+sin(u*7+f.a)*4,f.y,f.s*(1-u*.4),u,f.a+u*5)}
-// 카메라: 영상의 흔들림(감쇠 진동)·섬광
-function camFx(){
- let sx=0,sy=0,light=0,now=G.tick
- if(G.beats){G.beats=G.beats.filter(b=>now-b.t<=19)
-  for(const b of G.beats){const d=now-b.t,amp=6*b.r*b.r*Math.exp(-d*.225);sx+=cos(d*2.44)*amp;sy+=sin(d*1.84+.6)*amp*.64;light+=.075*b.r*Math.exp(-d*.44)}}
- if(G.kc){const c=KC.camera(G.kc.f);sx+=c.shakeX;sy+=c.shakeY;light+=c.light}
- return {sx,sy,light:light*(darkStage()?0:1)}
+// ── 타격 반동 (사용자 12-25: 번쩍이는 건 눈에 좋지 않으니 빼고 다른 걸로) ── 화면 전체를 밝히는 효과는 쓰지 않는다
+// 모든 타격: 맞은 적만 부르르 떤다(shkX). 강한 타격: 화면이 때린 방향으로 밀렸다가 튕기듯 돌아온다(hitPush). 약한 타격에는 화면을 흔들지 않는다
+let HITPUSH=true   // false = 예전의 둥근 흔들림 (비교용)
+const HEAVYK=1.4,PUSHT=30
+function heavyHit(key,r,big){return big>=2||r>=HEAVYK||key==='rush'&&!!G.p?.ctr}
+function hitBeat(key,r,dir,big){
+ const now=G.tick,b={t:now,r,hit:1,A:0}
+ if(heavyHit(key,r,big)){ // 연달아 터지면 처음만 크게
+  const last=G.pushT??-99,a=HITA[key]??-.1,k=now-last<12?0:now-last<45?.6:1;if(k)G.pushT=now
+  b.A=clamp(9+(r-1)*8,9,15)*k;b.x=dir*cos(a);b.y=sin(a)*.7}
+ (G.beats||(G.beats=[])).push(b);G.lastBeat=now;G.beatR=r
 }
-// 어두운 맵(STAGES 의 dark:1)에서는 때릴 때마다 화면 전체가 밝아지는 번쩍임을 뺀다. 맞은 자리의 효과는 그대로 (사용자 12-25: 밤 맵에서 눈이 아프다)
-// 카운터·완벽 회피·광폭처럼 뜻이 있는 색 신호(flashC)는 약하게 남긴다
-function darkStage(){return !G.prac&&!!stageDef().dark}
-function flashCK(){return darkStage()?.07:.32}
+function hitPush(d){return d<3?(d+1)/3:d>=PUSHT?0:Math.exp(-(d-2)*.17)*cos((d-2)*.3)*(1-d/PUSHT)}
+function shkX(e){if(!(e.shk>0))return 0;return HITPUSH?((e.shk>>1)%2?1:-1)*(e.shk>9?3+e.shk*.7:2.2+e.shk*.6):((e.shk%2)*2-1)*(2+e.shk*.45)}
+// 카메라: 영상의 흔들림(감쇠 진동)
+function camFx(){
+ let sx=0,sy=0,now=G.tick
+ if(G.beats){G.beats=G.beats.filter(b=>now-b.t<=PUSHT)
+  for(const b of G.beats){const d=now-b.t;if(b.hit&&HITPUSH){if(b.A){const k=hitPush(d)*b.A;sx+=b.x*k;sy+=b.y*k}continue}if(d>19)continue;const amp=6*b.r*b.r*Math.exp(-d*.225);sx+=cos(d*2.44)*amp;sy+=sin(d*1.84+.6)*amp*.64}}
+ if(G.kc){const c=KC.camera(G.kc.f);sx+=c.shakeX;sy+=c.shakeY}
+ return {sx,sy}
+}
 function updCam(){
  emberTick();fistTick()
  const p=G.p;if(!p)return
@@ -6745,8 +6753,6 @@ function stage() {
   if (!flat) R.world({ scene: s.ep2 ? R.scenes[s.ep2] : null, cam: G.cam, bgx: s.prac || s.ep2 ? 0 : s.bg.x, prac: !!s.prac, dim: G.dim ?? .06, night: G.stage >= 2 && !s.prac, city: IMG.rcity })
   if (G.debug) { push(); ctx.setTransform(mn); debugDraw(list); pop() }
   drawSpeed(); if (G.kc) KC.speedLines(ctx, G.kc.f); koDraw()
-  if (cf.light > .002) box(0, 0, W, H, `rgba(255,239,208,${min(.5, cf.light).toFixed(3)})`)
-  if (G.flashC) box(0, 0, W, H, `rgba(${G.flashC.c},${(flashCK() * G.flashC.t / G.flashC.T).toFixed(3)})`)
 }
 // 서 있는 그림은 칸마다 발 위치가 0.3~1.8px 씩 어긋나 있어 몸이 앞뒤로 떨려 보인다. 잰 값만큼 되밀어 발을 한곳에 둔다
 const PLANT = {"sol":{"I0":-0.36,"I1":0.08,"I2":0.12,"I3":0.12,"I4":0.12,"I5":0.12,"I6":0.12,"I7":0.12,"I8":0.29,"I9":0.07,"I10":0.07,"I11":0.07,"I12":0.07,"I13":0.07,"I14":0.07,"I15":0.07,"I16":0.29,"I17":0.29,"I18":0.29,"I19":0.29,"I20":0.29,"I21":0.29,"I22":0.29,"I23":0.29,"I24":-0.14,"I25":-0.14,"I26":-0.3,"I27":-0.3,"I28":-0.3,"I29":-0.3,"I30":-0.3,"I31":-0.3,"I32":-0.3,"I33":-0.3,"I34":-0.36,"I35":-0.36},"fox":{"C0":0.18,"C1":0.37,"C2":-0.54},"track":{"C0":-0.92,"C1":0.92}}
@@ -6780,7 +6786,7 @@ function foe(e) {
   if (e.inv > 0 && e.st !== 'atk' && G.tick % 6 < 3) opt.alpha = .5
   const win = inWindow(e); if (e.st === 'idle' && e.type.guard && e.open <= 0) opt.sy = 1
   if (e.type.fl && e.st === 'idle') opt.sy = gaitBreath(e)
-  const sx = e.shk > 0 ? ((e.shk % 2) * 2 - 1) * (2 + e.shk * .45) : 0
+  const sx = shkX(e)
   drawSprite(e.sheet, e.meta, fr, e.x + sx + (e.st === 'idle' ? plant(e.meta, fr) * e.face : 0), e.z, e.y + (e.oy || 0) + (e.st === 'atk' && e.lift || 0), e.face, opt); if (e.yo) flat ? yoDraw(e, opt.alpha) : R.cut(ctx, yoRect(e), c => { const o = ctx; ctx = c; try { yoDraw(e, opt.alpha) } finally { ctx = o } })
   if (!MB2 && e.st === 'atk' && e.ph === 'wind' && !e.evaded && e.phLen > 0 && danger(e)) ctrGauge(e, win)
   if (e.type.guard && e.open > 0 && e.hp > 0 && e.st !== 'down' && G.tick % 20 < 12 && !tagOn(e)) txt('빈틈!', e.x - G.cam, GY + e.z - 262, 20, lemon, 'center', 5)
@@ -7343,7 +7349,7 @@ R.scenes.back = {
 // 적은 임시로 에피소드 2 잡몹. 저장 번호가 밀리지 않게 STAGES 맨 뒤에 붙인다
 ;(() => {
 const TRL = STAGES.length, L = 3600, LX0 = 300, LGAP = 720, Z = 1.1   // 가로등 첫 자리와 간격, 먼 그림 확대
-STAGES.push({ name: '3-2  뒷산 등산길', lab: '2', ep2: 'trail', dark: 1, L, depth: [40, 196], hpMul: 1.24, waves: [
+STAGES.push({ name: '3-2  뒷산 등산길', lab: '2', ep2: 'trail', L, depth: [40, 196], hpMul: 1.24, waves: [
   { at: 0, px: 382, spawns: [['champ', 'R', 90, 0], ['wine', 'R', 160, 35], ['indigo', 'L', 130, 100]] },
   { at: 760, px: 1270, spawns: [['teal', 'R', 80, 0], ['silver', 'L', 160, 25], ['yoyo', 'R', 130, 80], ['champ', 'R', 100, 150]] },
   { at: 1540, px: 2050, spawns: [['violet', 'L', 90, 0], ['wine', 'R', 170, 20], ['indigo', 'R', 110, 80], ['teal', 'L', 140, 160]] },
@@ -8295,6 +8301,7 @@ if (R.ok) {
   add(l, '2.5D', () => R.toggle(), () => R.on); add(l, '원근 강하게', () => R.persp(), () => R.isStrong()); add(l, '크기 고르게', () => R.even(), () => R.isEven())
   add(l, '입체 음영', () => { R.vol = !R.vol; R.volPin = true }, () => R.vol); add(l, '애니 채색', () => { R.anime = R.anime ? 0 : 1 }, () => R.anime > 0); let perf = false; add(l, '성능 표시', () => { perf = !perf; R.panel(perf) }, () => perf)
 }
+add(l, '새 타격 반동', () => { HITPUSH = !HITPUSH }, () => HITPUSH)
 // 의상: 저장은 건드리지 않고 이번에만 갈아입는다. 한 바퀴 돌면 원래 고른 옷('내 옷')으로 돌아온다
 let own = null, at = 0, busy = 0
 if (BARE) add(l, '크기 맞춤', () => evenSet(!evenOn), () => evenOn)
