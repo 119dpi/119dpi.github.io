@@ -11,8 +11,10 @@ const RM=true  // v115: 본 베타에도 적용 (사용자)
 const BARE=true,solArtV=(a,b)=>BARE?b:a
 const art=src=>{if(window.BOOT&&BOOT.on)return BOOT.img(src);let im=new Image;im.src=src;return im}  // 처음 켤 때는 load/load.js 가 받으면서 게이지를 채운다
 const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
- sol:art(solArtV('img/sol.v9.webp','img/sol.v11.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v2.webp'),wave2:art('img/wave2.v2.webp'),kendo:art('img/kendo.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp'),
- ...(/afterrain-test|[?&]input2/.test(location.pathname+location.search)?{solm:art('img/solm.v1.webp'),rarm:art('img/rarm.v1.webp'),larm:art('img/larm.v1.webp'),silver:art('img/silver.v1.webp'),violet:art('img/violet.v1.webp'),yoyo:art('img/yoyo.v1.webp'),teal:art('img/teal.v1.webp'),wine:art('img/wine.v1.webp'),indigo:art('img/indigo.v2.webp'),champ:art('img/champ.v2.webp')}:{})}  // 에피소드 2 적 그림은 테스트판에서만 받는다 (본판은 에피소드 2가 준비중). 에피소드 2를 본판에 열 때 이 조건을 뺀다
+ sol:art(solArtV('img/sol.v9.webp','img/sol.v11.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v2.webp'),wave2:art('img/wave2.v2.webp'),kendo:art('img/kendo.v1.webp'),
+ ...(/afterrain-test|[?&]input2/.test(location.pathname+location.search)?{solm:art('img/solm.v1.webp')}:{})}
+// 로비가 뜬 뒤에 조용히 받는 그림 (later.js). 다 받으면 IMG 와 SHEETS 에 들어간다
+const LATE={opusb:'img/opus-boss.v1.webp',sofa:'img/opus/sofa.v2.webp',...(/afterrain-test|[?&]input2/.test(location.pathname+location.search)?{rarm:'img/rarm.v1.webp',larm:'img/larm.v1.webp',silver:'img/silver.v1.webp',violet:'img/violet.v1.webp',yoyo:'img/yoyo.v1.webp',teal:'img/teal.v1.webp',wine:'img/wine.v1.webp',indigo:'img/indigo.v2.webp',champ:'img/champ.v2.webp'}:{})}  // 에피소드 2 적 그림은 테스트판에서만 받는다 (본판은 에피소드 2가 준비중). 에피소드 2를 본판에 열 때 이 조건을 뺀다
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
 function fill(c,l,w=2){if(c){ctx.fillStyle=c;ctx.fill()}if(l){ctx.strokeStyle=l;ctx.lineWidth=w;ctx.stroke()}}
@@ -1892,7 +1894,7 @@ const MP={S:.71875,cw:322,ch:276,px:161,py:253,dmg:.75,
  approach:1.15,   // 인식 범위: 팩 접근 거리 × 1.15 (사용자: 인식범위 증가)
  cool:[.8,8],     // 공격 뒤 쉬는 틱 = 팩 빈틈 × .8 + 8 (팩: 빈틈 + 13) → 더 호전적
  c1:.22,          // 가까울 때 소지현이 대신 아머 3연타를 쓸 확률
- art:Object.fromEntries(Object.keys(Midboss.defs).map(id=>[id,art('img/mb/'+id+'.v1.webp')]))}
+ art:{},late:Object.fromEntries(Object.keys(Midboss.defs).map(id=>[id,'img/mb/'+id+'.v1.webp']))}  // 그림은 later.js 가 받아 art 에 넣는다
 const mpSkin=e=>e.typeKey==='sonnet'?2:0
 function mpStart(e,id){const p=G.p
  e.face=sign(p.x-e.x)||e.face
@@ -1933,7 +1935,7 @@ function mpStep(e){const p=G.p,m=e.mp;m.t++
 // 바닥 경고(팩 warning) + 기술 이름, 그리고 셀 그리기
 function mpDraw(e){const m=e.mp;if(!m)return;const v=Midboss.pose(m),img=MP.art[m.id]
  push();move(e.x-G.cam,GY+e.z-v.z);scale(e.face,1);if(e.flash>0)ctx.filter='brightness(1.6)'
- if(img.complete)ctx.drawImage(img,(v.frame%4)*MP.cw,(v.frame>>2)*MP.ch,MP.cw,MP.ch,-MP.px,-MP.py,MP.cw,MP.ch);pop()
+ if(img&&img.complete)ctx.drawImage(img,(v.frame%4)*MP.cw,(v.frame>>2)*MP.ch,MP.cw,MP.ch,-MP.px,-MP.py,MP.cw,MP.ch);pop()
  if(Midboss.zone(m))txt(m.d.name,e.x-G.cam,GY+e.z-v.z-262,18,lemon,'center',5)}
 // 피격: 팩처럼 맞으면 기술이 끊긴다. 소지현 위빙(10~23틱)은 펀치를 흘린다
 // 사용자 2026-12-22 (테스트판): 중간보스부터는 노란색(카운터 타이밍)이 뜨면 위빙·백스텝으로 피해야 하는데, 공격 버튼만 누르고 있으면 기술이 끊겨 그냥 팰 수 있다.
@@ -4865,7 +4867,7 @@ const BITMAP=['sol','solm','solk','solc','solr','solj','solf','solu','soln','sol
 const toBitmap=(o,k)=>window.createImageBitmap?createImageBitmap(o[k]).then(b=>{o[k]=b}).catch(()=>{}):null
 // 첫 실행 게이지(load/load.js)에 같이 셀 파일: 글꼴, 로비 그림, 저장된 차림의 옷 그림
 if(window.BOOT){BOOT.add(['fonts/GowunBatang-Bold.woff2',UIH,...LOBBY25.files]);if(fitLayers().length)BOOT.add([...[...FITSH,...FITK].flatMap(k=>fitNames(k).map(n=>fitFile(k,n))),...fitNames().filter(n=>/^(hair|ac|eye)/.test(n)).map(n=>fitFile('face',n))])}
-Promise.all([...(window.BOOT?[BOOT.all()]:[]),...[...Object.values(IMG),...Object.values(KART)].map(im=>im.decode())].concat(document.fonts?[document.fonts.load('30px Petal').catch(()=>{}),document.fonts.load('30px Diph','일시 정지').catch(()=>{}),document.fonts.load('30px Diph','PAUSE').catch(()=>{})]:[])).then(()=>Promise.all([...BITMAP.map(k=>toBitmap(IMG,k)),...Object.keys(KART).map(k=>toBitmap(KART,k))])).then(fitBoot).then(()=>window.R25&&R25.ok?R25.preload().catch(e=>console.warn('[r25]',e)):0).then(()=>{prepareSheets();window.BOOT?BOOT.done(()=>LOBBY25.on||!LOBBY25.ok||mode!=='title'||window.R25&&R25.ok&&!R25.on):$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{if(window.BOOT)BOOT.fail();else $('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
+Promise.all([...(window.BOOT?[BOOT.all()]:[]),...[...Object.values(IMG),...Object.values(KART)].map(im=>im.decode())].concat(document.fonts?[document.fonts.load('30px Petal').catch(()=>{}),document.fonts.load('30px Diph','일시 정지').catch(()=>{}),document.fonts.load('30px Diph','PAUSE').catch(()=>{})]:[])).then(()=>Promise.all([...BITMAP.map(k=>toBitmap(IMG,k)),...Object.keys(KART).map(k=>toBitmap(KART,k))])).then(fitBoot).then(()=>window.R25&&R25.ok?R25.preload().catch(e=>console.warn('[r25]',e)):0).then(()=>{prepareSheets();setTimeout(()=>LATER.start(),1500);window.BOOT?BOOT.done(()=>LOBBY25.on||!LOBBY25.ok||mode!=='title'||window.R25&&R25.ok&&!R25.on):$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{if(window.BOOT)BOOT.fail();else $('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
 // 자동 테스트용
 window.__G=G
 window.__T={manual(v){G.manual=v},down(k){press(k)},up(k){release(k)},step(n=1){for(let i=0;i<n;i++)tick();draw()},real(dt){let a=(this.acc||0)+dt*koRate();while(a>=1/60){tick();a-=1/60}this.acc=a;draw()},spawn(t,side,z){spawn(t,side,z)},set(o){Object.assign(G.p,o)}}
@@ -9439,7 +9441,7 @@ draw=(f=>function(){const on=mode!=='title'&&G&&G.duel?1:0;if(on!==duHudOn){duHu
 // 크게 잡아도 흐리지 않게: 배치가 같은 1.5배 그림을 맞대결에 처음 들어갈 때 받아 끼운다 (못 받으면 원래 그림 그대로)
 if(TSITE)IMG.duelFace=art('img/duelface.v1.webp')
 const duBig={}
-function duSharp(k){if(duBig[k]||!window.R25||!R25.ok||R25.maxTex<4096)return;duBig[k]=1;const m=new Image;m.src='img/'+k+'.x15.v1.webp';m.decode().then(()=>R25.setSharp(IMG[k],m)).catch(()=>{})}
+function duSharp(k){if(!IMG[k]||duBig[k]||!window.R25||!R25.ok||R25.maxTex<4096)return;duBig[k]=1;const m=new Image;m.src='img/'+k+'.x15.v1.webp';m.decode().then(()=>R25.setSharp(IMG[k],m)).catch(()=>{})}
 updCam=(f=>function(){const e=duE();f();G.zTrue=0;if(e&&e.st==='dead'&&e.t>124)e.t=124   // 쓰러진 상대는 결과 창까지 그 자리에 남는다
  if(!e||G.kc)return
  const p=G.p,mx=(p.x+e.x)/2-G.cam,z0=G.duZ||1;let z=z0+clamp((duCamZ(abs(p.x-e.x))-z0)*.06,-.02,.02);G.duZ=z
@@ -9577,7 +9579,7 @@ zoneGuide=(f=>function(e,g){if(!isLee(e))return f(e,g);const b=e.duB;if(!b)retur
 // 도희지·이진의 칸과 칸 사이를 잇는 그림. 만든 곳: enemy-art/맞대결-중간그림 (img/{rarm,larm}.tw*.webp + .tw.json, 배치는 1.5배 크기)
 // 그리기만 바꾼다. 칸 순서, 길이, 맞는 틱, 판정은 원래 칸 그대로다: 칸 A 의 마지막 몇 틱 동안만 A→B 사이 그림을 보여 준다
 const DTW={on:TSITE&&!/[?&]tw=0/.test(location.search),P:{},rec:null}
-duSharp=(f=>function(k){f(k);if(!DTW.on||DTW.P[k]||!window.R25||!R25.ok||R25.maxTex<4096)return;const D=DTW.P[k]={ok:false}
+duSharp=(f=>function(k){f(k);if(!IMG[k]||!DTW.on||DTW.P[k]||!window.R25||!R25.ok||R25.maxTex<4096)return;const D=DTW.P[k]={ok:false}
  fetch('img/'+k+'.tw.json').then(r=>r.json()).then(async j=>{const key=[],s=j.scale
   for(let i=0;i<j.pages.length;i++){const m=new Image;m.src='img/'+j.pages[i];await m.decode();const o={width:m.naturalWidth/s,height:m.naturalHeight/s,r25sheet:1};await new Promise(r=>setTimeout(r,60));R25.setSharp(o,m);key[i]=k+'~'+i;SHEETS[key[i]]=o;META[key[i]]={};if(CASTCM[k])CASTCM[key[i]]=CASTCM[k]}
   D.pairs={};for(const ab in j.pairs)D.pairs[ab]=j.pairs[ab].map(([t,pg,x,y,w,h,ox,oy],i)=>{const id=ab+'#'+i;META[key[pg]][id]=[x/s,y/s,w/s,h/s,ox/s,oy/s,0];return [t,key[pg],id]})
@@ -9680,3 +9682,45 @@ function vsDraw(){const v=G&&G.vsx&&mode==='game'?G.vsx:null;if(!v){vsC.hidden=t
  if(b===0&&a>.9){q.beginPath();q.moveTo(1060,-10);q.lineTo(860,1090);q.strokeStyle=H2.ink;q.lineWidth=26;q.stroke();q.strokeStyle=H2.cr;q.lineWidth=10;q.stroke()}
  if(t>=PHZ.vs-5&&b<.6){const u=clamp((t-PHZ.vs+5)/5,0,1),k=2.4-1.4*u*u+(t>PHZ.vs&&t<PHZ.vs+5?.06:0);q.save();q.globalAlpha=u*(1-b/.6);q.translate(960,540);q.scale(k,k);q.transform(1,0,-.14,1,0,0);vsTxt('VS',0,0,230,H2.cr,'center',36);q.restore()}}
 draw=(f=>function(){f();vsDraw()})(draw)
+// ───────────────────────── 나중에 받는 그림 (사용자 12-26: "처음 실행하는 사람은 뭔가 오래걸리는 느낌을 받을 수 있어") ─────────────────────────
+// 로비에는 필요 없는 큰 그림(중간보스 기술, 오수진, 에피소드 2 적)은 로비가 뜬 뒤 조용히 받는다. 목록은 core.js 의 LATE, midpack.js 의 MP.late.
+// 아직 덜 받았는데 그 그림이 필요한 전투에 들어가면, 게임을 멈춰 두고 처음과 같은 게이지를 보여 준 뒤 이어서 시작한다.
+// 새 적 그림을 LATE 에 넣기만 하면 된다. 어느 스테이지에 필요한지는 스테이지의 적 목록(ETYPES 의 sheet)을 보고 스스로 안다
+const LATER=(()=>{
+ const st={},up=[],URL1={...LATE,...MP.late}   // st[k]: 1 받는 중, 2 다 받음, 3 GPU 까지 올림
+ let on=false,shown=false,next=0
+ const bytes=u=>window.BOOT&&BOOT.late?BOOT.late(u):Promise.resolve()
+ async function load(k){if(st[k])return;st[k]=1
+  for(;;)try{await bytes(URL1[k]);const im=new Image;im.src=URL1[k];await im.decode();put(k,window.createImageBitmap?await createImageBitmap(im).catch(()=>im):im);return}
+  catch(e){console.warn('[later]',k,e);await new Promise(r=>setTimeout(r,3000))}}
+ function put(k,b){if(MP.late[k]){b.complete=true;MP.art[k]=b}else{IMG[k]=b;SHEETS[k]=b;if(!WARM.includes(k))WARM.push(k)}
+  st[k]=2;up.push(k)}
+ // 큰 그림을 GPU 에 올리면 화면이 잠깐 걸린다: 싸우는 중에는 올리지 않고 메뉴에 있을 때 하나씩, 필요하면 전투 시작 전에
+ function gpu(k){if(st[k]===2){st[k]=3;if(!MP.late[k]&&window.R25&&R25.on)try{R25.upload(IMG[k])}catch(e){console.warn(e)}}}
+ const MB=Object.keys(MP.late),forSheet=t=>{const s=ETYPES[t]&&ETYPES[t].sheet;return t==='sonnet'||t==='luna'?MB:URL1[s]?s==='opusb'?['opusb','sofa']:[s]:[]}
+ const live=()=>!['title','story'].includes(mode)&&!(mode==='opus'&&OPUS.ph==='talk')&&!!G.p
+ function need(){const N=new Set,s=stageDef(),add=t=>forSheet(t).forEach(k=>N.add(k))
+  if(mode==='opus'||s.bg&&s.bg.sofa&&!s.prac)add('opus')
+  if(!s.prac)for(const w of s.waves||[])for(const a of w.spawns)add(a[0])
+  for(const e of G.ents||[])if(e.typeKey)add(e.typeKey)
+  if(G.duel||G.phase)N.add('rarm').add('larm')
+  return [...N].filter(k=>URL1[k]&&st[k]!==3)}
+ // 그림이 모자라면 true: 이 동안 게임은 멈춰 있고 게이지가 보인다
+ function wait(){
+  if(!on||!live())return hide()
+  const L=need();if(!L.length)return hide()
+  L.filter(k=>st[k]===2).forEach(gpu);const M=L.filter(k=>st[k]!==3);if(!M.length)return hide()
+  M.forEach(load);if(!shown){shown=true;for(const k in keys)delete keys[k]}if(window.BOOT&&BOOT.wait)BOOT.wait(M.map(k=>URL1[k]))
+  return true}
+ function hide(){if(shown){shown=false;if(window.BOOT&&BOOT.wait)BOOT.wait(null)}return false}
+ function idle(){if(on&&up.length&&mode!=='game'&&time>next){next=time+.4;gpu(up.shift())}}
+ // 맞대결의 선명한 그림과 중간 그림(약 20MB)은 없어도 싸울 수 있다. 에피소드 2 에 들어오면 파일만 미리 받아 둔다
+ let duel=false
+ function ahead(){if(duel||!TSITE||!on||!G.p||!stageDef().ep2||Object.keys(URL1).some(k=>!(st[k]>1)))return;duel=true
+  for(const k of ['rarm','larm']){const get=u=>bytes(u).catch(()=>{});get('img/vs/'+k+'.v1.webp');get('img/'+k+'.x15.v1.webp');fetch('img/'+k+'.tw.json').then(r=>r.json()).then(j=>j.pages.forEach(p=>get('img/'+p))).catch(()=>{})}}
+ return{wait,idle,ahead,st,start(){if(on)return;on=true;Object.keys(URL1).sort((a,b)=>rank(a)-rank(b)).forEach(load)}}
+ function rank(k){return MP.late[k]?0:k==='opusb'||k==='sofa'?1:2}   // 에피소드 1 에 나오는 것부터
+})()
+tick=(f=>function(){if(LATER.wait())return;f()})(tick)
+draw=(f=>function(){if(LATER.wait())return;LATER.idle();LATER.ahead();f.apply(this,arguments)})(draw)
+press=(f=>function(k){if(LATER.wait())return;f(k)})(press)
