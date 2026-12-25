@@ -8315,8 +8315,8 @@ const sync=()=>{lv={};for(const o of LIST)lv[o.id]=G.p.shop[o.id]||0;pts=G.p.pts
 const keep=()=>{if(coarse)for(const o of LIST)if(o!==LIST[cur])delete IM[o.id+'.webp']}
 // 게이지가 끝까지 찬 순간: 숫자가 찍히고 화면이 울리고 우산에서 빗물이 쏟아진다
 function land(){const m=fill.mx;talk(m?['거기까지가 끝이다.','배웠다고 까불지는 마.']:['좋아. 방금 그 느낌이야.','몸에 붙을 때까지 써 봐.'],4.5);stamp={t:T,mx:m};fill=null;freeze=m?.16:.07;shake=m?20:9;flash=m?1:.35;bump=m?1:.5;snd(m?'r-hit-ground':'c-hit-heavy',m?.9:.6);if(m){snd('kick3',.7);snd('levelup',.6)}
- const gx=586+322,gy=545
- for(let i=0;i<(m?46:12);i++){const a=Math.random()*6.28,v=120+Math.random()*(m?620:260);bits.push({x:m?586+Math.random()*322:gx-(4.5-(lv[LIST[cur].id]-.5))*64,y:gy,vx:cos(a)*v,vy:sin(a)*v-160,t:T,l:.5+Math.random()*(m?.9:.3),z:3+Math.random()*(m?8:4),p:m})}
+ const gx=566+290,gy=545
+ for(let i=0;i<(m?46:12);i++){const a=Math.random()*6.28,v=120+Math.random()*(m?620:260);bits.push({x:m?566+Math.random()*290:gx-(4.5-(lv[LIST[cur].id]-.5))*58,y:gy,vx:cos(a)*v,vy:sin(a)*v-160,t:T,l:.5+Math.random()*(m?.9:.3),z:3+Math.random()*(m?8:4),p:m})}
  for(let i=0;i<(m?60:20);i++)bits.push({x:Math.random()*760,y:215+Math.random()*60,vx:(Math.random()-.5)*60,vy:60+Math.random()*120,t:T,l:.9,z:2,w:1})}
 
 function stage(s){
@@ -8357,7 +8357,7 @@ function bubble(){if(!say)talk(SAY[LIST[cur].id]);const e=T-say.t,n=say.L[0].len
  q.lineJoin='round';q.strokeStyle=INK;q.lineWidth=5;q.stroke();q.fillStyle='#fffaf4';q.fill()
  let k=Math.floor(e*38);say.L.forEach((l,i)=>{text(l.slice(0,max(0,k)),x+30,y+48+i*38,27,INK);k-=l.length});q.restore()}
 function gauge(s){
- const k=lv[s.id],x=566,y=528,w=322,h=34,g=w/5,mx=k===5&&!fill
+ const k=lv[s.id],x=566,y=528,w=290,h=34,g=w/5,mx=k===5&&!fill
  const u=fill?cl((T-fill.t)/fill.d):1,lead=fill?fill.k+(fill.mx?u*u*(3-2*u):out(u)):k
  q.fillStyle='#362b48';slab(x,y,w,h);q.fill()
  q.save();slab(x,y,w,h);q.clip()
@@ -8370,8 +8370,8 @@ function gauge(s){
  else{q.fillStyle=INK;for(let i=1;i<5;i++){slab(x+i*g-2,y,4,h);q.fill()}}
  q.restore()
  const d=stamp?T-stamp.t:9,z=1+(stamp?(1-out(d/.16))*(stamp.mx?2.4:1.3):0),bx=x+w+20
- q.save();q.translate(bx+(mx?50:40),y+h/2);q.rotate(mx?-.09:-.04);q.scale(z,z);q.globalAlpha=stamp?cl(d/.06):1
- if(fill)text('LV '+fill.k,0,14,38,MUTE,'center','Bhs');else if(mx)text('MAX',4,17,50,'#ffd23f','center','Bhs');else text('LV '+k,0,14,38,k?CREAM:MUTE,'center','Bhs')
+ q.save();q.translate(bx+(mx?42:40),y+h/2);q.rotate(mx?-.09:-.04);q.scale(z,z);q.globalAlpha=stamp?cl(d/.06):1
+ if(fill)text('LV '+fill.k,0,14,38,MUTE,'center','Bhs');else if(mx)text('MAX',4,15,42,'#ffd23f','center','Bhs');else text('LV '+k,0,14,38,k?CREAM:MUTE,'center','Bhs')
  q.restore()}
 
 function panel(s){
@@ -8381,8 +8381,8 @@ function panel(s){
  // 고른 기술: 띠 위로 튀어나오는 큰 이름
  const nm=s.id==='sup'&&k>=2?'진 폭우연타':s.name
  q.save();q.translate(622-(1-on)*46,500);q.globalAlpha=on;q.rotate(-.022);q.lineJoin='round'
- q.font='66px '+FN.Bhs;q.strokeStyle=INK;q.lineWidth=16;q.textAlign='left';q.textBaseline='alphabetic';q.strokeText(nm,0,0);const nw=text(nm,0,0,66,CREAM,'left','Bhs');q.restore()
- text(s.key?KDs(s.key):'늘 적용',622+nw+18,488,20,s.key?CREAM:MUTE)
+ const ns=nm.length>5&&s.id==='sup'?56:66;q.font=ns+'px '+FN.Bhs;q.strokeStyle=INK;q.lineWidth=16;q.textAlign='left';q.textBaseline='alphabetic';q.strokeText(nm,0,0);const nw=text(nm,0,0,ns,CREAM,'left','Bhs');q.restore()
+ text(s.key?KDs(s.key):'늘 적용',622+nw+12,488,20,s.key?CREAM:MUTE)
  gauge(s)
  // 값: 지금 → 다음. 색은 값에만
  const now=s.val(max(0,k-1)),nx=k&&k<5&&!fill?s.val(k):null,d=stamp?T-stamp.t:9,pop=1+(1-out(d/.22))*.35,big=now.length<3
@@ -8393,14 +8393,16 @@ function panel(s){
  // 배우기
  const c=COST[k],why=shopCan(s.id),can=!why,bx=530,by=664,sh=T-no<.25?sin(T*70)*6:0,bh=hover==='learn'
  q.save();q.translate(sh,down==='learn'&&T-downT<.12?3:0);q.fillStyle=can?(bh?'#e25a67':RED):'#362b48';slab(bx,by,250,42);q.fill()
- text(k>=5?'다 배웠다':'배우기',bx+34,by+30,25,can?CREAM:MUTE,'left','Bhs');if(k<5)text(/^Lv/.test(why)?why:/불굴/.test(why)?'불굴의 의지 먼저':'포인트 '+c,bx+236,by+28,20,can?CREAM:C.bad,'right');q.restore();hot(bx,by-4,262,50,learn,'learn')
+ text(k>=5?'다 배웠다':'배우기',bx+34,by+30,25,can?CREAM:MUTE,'left','Bhs');if(k<5)text(/^Lv/.test(why)?why.replace('Lv.','LV'):/불굴/.test(why)?'불굴의 의지 먼저':'포인트 '+c,bx+236,by+28,20,can?CREAM:C.bad,'right');q.restore();hot(bx,by-4,262,50,learn,'learn')
  if(k)text('되돌리기',bx+286,by+28,19,hover==='undo'?CREAM:MUTE);if(k)hot(bx+272,by-4,110,50,undo,'undo')
  // 목록: 우산대를 따라 기울어 내려간다
- LIST.forEach((o,i)=>{const y=480+i*34,x=1068-i*8,a=i===cur&&sel<N,L=lv[o.id],hv=hover==='l'+i
-  if(i===cur&&sel===N){q.strokeStyle=CREAM;q.lineWidth=2;slab(x-14,y-26,226,35);q.stroke()}
-  if(a){q.fillStyle=CREAM;slab(x-14-out((T-selT)/.12)*8,y-26,226,35);q.fill()}
-  text(o.id==='sup'&&L>=2?'진 폭우연타':o.name,x+4,y,a?24:20,a?INK:hv?CREAM:MUTE,'left',a?'Bhs':'Body')
-  if(L)text(L===5?'MAX':'LV '+L,x+190,y,a?20:18,a?RED:L===5?'#ffd23f':CREAM,'right','Bhs');hot(x-24,y-26,240,34,()=>pick(i),'l'+i)})
+ LIST.forEach((o,i)=>{const y=480+i*34,x=1032-i*8,a=i===cur&&sel<N,L=lv[o.id],hv=hover==='l'+i
+  if(i===cur&&sel===N){q.strokeStyle=CREAM;q.lineWidth=2;slab(x-14,y-26,258,35);q.stroke()}
+  if(a){q.fillStyle=CREAM;slab(x-14-out((T-selT)/.12)*8,y-26,258,35);q.fill()}
+  text(o.id==='sup'&&L>=2?'진 폭우연타':o.name,x+4,y,a?22:20,a?INK:hv?CREAM:MUTE,'left',a?'Bhs':'Body')
+  // 레벨이 모자라 다음 단계를 못 배우면 필요한 레벨을 흐린 붉은 글씨로
+  const nd=L<5?(SKILL.needBy[o.id]||SKILL.need)[L]:0
+  if(L)text(L===5?'MAX':'LV '+L,x+149,y,18,a?RED:L===5?'#ffd23f':CREAM,'right','Bhs');if(G.p.lv<nd)text('LV'+nd+' 필요',x+229,y-1,16,a?'rgba(190,48,62,.85)':'rgba(240,100,112,.8)','right');hot(x-24,y-26,270,34,()=>pick(i),'l'+i)})
  {const a=sel===N,hv=hover==='go';q.fillStyle=a?RED:'#362b48';slab(1014,676,226,38);q.fill();text('계속',1136,704,25,a||hv?CREAM:MUTE,'center','Bhs');text('↓',1212,703,20,a?CREAM:MUTE,'center');hot(1004,674,250,44,leave,'go')}
 }
 
@@ -8418,8 +8420,9 @@ function frame(){const ms=time*1000,dt=cl(time-last,0,.05);last=time
  const F=img('front.webp');if(F){q.save();q.translate(0,-bump*9*cos(T*22)+sin(T*1.3)*1.6);q.drawImage(F,0,0,1280,720);q.restore();mentor(sin(T*1.3)*1.2)}
  // 우산 끝에서 떨어지는 물방울
  q.fillStyle='rgba(226,234,250,.85)';[[67,280,.0],[180,226,.4],[402,232,.7],[515,280,.25],[690,276,.55]].forEach(([x,y,o])=>{const u=(T*.62+o)%1,v=max(0,u-.45)/.55;q.beginPath();q.ellipse(x,y+v*v*330,2.2,3+v*7,0,0,7);if(u>.12)q.fill()})
- // 남은 포인트는 우산 위에
- text('남은 포인트',44,66,24,'#ffe1d6');q.save();q.translate(182,80);const pz=1+(fill?.18:0);q.scale(pz,pz);text(pts+'',0,0,68,CREAM,'left','Bhs');q.restore()
+ // 내 레벨과 남은 포인트는 우산 위에
+ text('내 레벨',44,66,24,'#ffe1d6');text(G.p.lv+'',182,80,68,CREAM,'left','Bhs')
+ text('남은 포인트',44,138,24,'#ffe1d6');q.save();q.translate(182,152);const pz=1+(fill?.18:0);q.scale(pz,pz);text(pts+'',0,0,68,CREAM,'left','Bhs');q.restore()
  panel(s);bubble()
  for(const b of bits){const u=(T-b.t)/b.l;if(u>1||u<0)continue;const e=T-b.t,x=b.x+b.vx*e*(b.p?.8:1),y=b.y+b.vy*e+(b.w?700:520)*e*e*.5
   if(b.w){q.fillStyle=`rgba(226,234,250,${.9*(1-u)})`;q.fillRect(x,y,1.8,10)}
