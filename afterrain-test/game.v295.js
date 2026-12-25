@@ -346,6 +346,9 @@ eNeutral=(f=>function(e,dx,dz){if(f(e,dx,dz))return true
  e.vx=-(sign(dx)||1)*e.type.walk*ESPD;e.vz=0;if(e.st!=='walk')setSt(e,'walk');return true})(eNeutral)
 // 감아올리는 순간 손목을 든다
 enemyFrame=(f=>function(e){return e.yo&&e.st==='idle'&&!e.dr&&e.yo.ph>=50&&e.yo.ph<68?'a1':f(e)})(enemyFrame)
+// 요요, 줄, 지나간 자리가 모두 들어가는 화면 네모 (2.5D 에서 앞사람 뒤로 가리려고 오려 그릴 때, src/stage25.js)
+function yoRect(e){const s=e.yo,X=[s.x,s.fx,(s.x+s.fx)/2+s.bx],Y=[s.y,s.fy,(s.y+s.fy)/2-s.by],f=YOF[enemyFrame(e)]||YOF.a0;X.push(e.x+e.face*f[0]);Y.push(e.y+(e.oy||0)+f[1]);for(const [x,y] of s.h){X.push(x);Y.push(y)}
+ return [min(...X)-G.cam-24,GY+e.z-max(...Y)-24,max(...X)-G.cam+24,GY+e.z-min(...Y)+24]}
 function yoDraw(e,al){const s=e.yo;if(!s||e.st==='kc'||e.dr&&e.dr.hide)return
  const X=v=>v-G.cam,Y=v=>GY+e.z-v,x=X(s.x),y=Y(s.y),f=YOF[enemyFrame(e)]||YOF.a0,fx=X(e.x+e.face*f[0]),fy=Y(e.y+(e.oy||0)+f[1]),out='#2a1c28'
  push();if(al!=null)ctx.globalAlpha*=al;ctx.lineCap='butt';ctx.lineJoin='round'
@@ -6324,6 +6327,21 @@ function layer2d() {
 const F = layer2d(), U = layer2d(); R.F = F.x; R.U = U.x
 function reset2d(L) { const x = L.x; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.filter = 'none'; x.shadowBlur = 0; x.shadowColor = 'transparent'; x.lineJoin = x.lineCap = 'round'; if (L.dirty) { x.clearRect(0, 0, W, H) } L.dirty = false }
 
+// 캐릭터에 딸려 움직이는 선 그림(요요와 줄): F 층은 모든 캐릭터 위에 덮이므로, 따로 그려 두었다가 그 캐릭터 바로 다음 차례에 자리(box)만 오려 얹는다.
+// 서로 겹치지 않으면 한 장에 같이 그려서 GPU 로 올리는 횟수를 줄인다
+const cuts = []
+R.cut = (c, box, fn) => {
+  const m = c.getTransform(), X = [], Y = []; for (const x of [box[0], box[2]]) for (const y of [box[1], box[3]]) { X.push(m.a * x + m.c * y + m.e); Y.push(m.b * x + m.d * y + m.f) }
+  const x0 = Math.max(0, Math.floor(Math.min(...X))), y0 = Math.max(0, Math.floor(Math.min(...Y))), x1 = Math.min(W, Math.ceil(Math.max(...X))), y1 = Math.min(H, Math.ceil(Math.max(...Y))); if (x1 <= x0 || y1 <= y0) return
+  const r = [x0, y0, x1, y1]; let L = cuts.find(l => l.boxes.every(b => b[0] >= x1 || b[2] <= x0 || b[1] >= y1 || b[3] <= y0)); if (!L) { L = layer2d(); L.boxes = []; cuts.push(L) }
+  L.boxes.push(r); L.sent = false; const x = L.x; x.save(); x.beginPath(); x.rect(x0, y0, x1 - x0, y1 - y0); x.clip(); x.setTransform(m); try { fn(x) } finally { x.restore() }
+  list.push({ cut: L, r, door: R.door || 0 })
+}
+function drawCut({ cut: L, r }) {
+  bind(L.t); if (!L.sent) { L.sent = true; gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, L.c) }
+  const k = RT.main.w / W, u = use('tex'); gl.uniform1i(u.uT, 0); gl.uniform1f(u.uAdd, 1); gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.round(r[0] * k), RT.main.h - Math.round(r[3] * k), Math.round(r[2] * k) - Math.round(r[0] * k), Math.round(r[3] * k) - Math.round(r[1] * k)); tri(); gl.disable(gl.SCISSOR_TEST); use('sprite')
+}
+
 // drawImage 가로채기: 캐릭터 시트는 2D 로 그리지 않고 GPU 스프라이트로 보낸다 (변환 행렬은 그 순간의 2D 상태 그대로)
 let list = [], actor = { gy: 600 }
 const isSheet = im => !!im && im.width >= 1000 && !im.r25skip && (im instanceof ImageBitmap || im instanceof HTMLImageElement || im.r25sheet)
@@ -6358,7 +6376,7 @@ R.tone = null
 R.map = (x, y, z) => { const s = sc(z), vx = 640 + view.ox, vy = VY0 + view.oy, S = view.s; return [(vx + (x - vx) * s) * S[0] + S[1], (vy + (y + R.lf - vy) * s) * S[0] + S[2], s * S[0]] }
 
 let T0 = performance.now(), last = 0, time = 0, lights = [], hitK = 0
-R.begin = () => { list = []; lights = []; reset2d(F); reset2d(U); R.cap = true }
+R.begin = () => { list = []; lights = []; reset2d(F); reset2d(U); for (const L of cuts) { reset2d(L); L.boxes = [] } R.cap = true }
 R.anime = /[?&]anime=1/.test(location.search) ? 1 : 0   // 애니 채색 0 끔 1 켬(세기 .3). 사용자가 비교해 보고 끈 채로 시작하도록 골랐다
 R.lastCpu = 0; R.busy = ''
 R.camera = o => {  view.s = o.near; view.b = o.back; view.px = o.px
@@ -6448,6 +6466,7 @@ function sprites(kind, sun, door = 0) {
   const u = use('sprite'); gl.bindVertexArray(noVA); gl.uniform1i(u.uT, 0); gl.uniform1i(u.uK, kind); gl.uniform2f(u.uSun, sun[0], sun[1]); if (kind === 0) setLights(u); gl.uniform1i(u.uSm, 1); gl.uniform1f(u.uAn, kind === 0 ? R.anime ? .3 : 0 : 0)
   for (const s of list) {
     if ((s.door || 0) !== door) continue
+    if (s.cut) { if (kind === 0) drawCut(s); continue }
     if (kind === 3 ? !s.glow : (kind === 1 || kind === 2 || kind === 4) && s.ghost || kind === 4 && !(s.ct > 0)) continue
     const t = sheet(s.im); bind(t); gl.uniform4fv(u.uD, s.d); gl.uniform4fv(u.uF, s.f); gl.uniform2f(u.uTS, t.w, t.h); const m = s.m
     gl.uniform3f(u.uMa, m[0], m[1], m[4]); gl.uniform3f(u.uMb, m[2], m[3], m[5]); gl.uniform1f(u.uPad, kind === 3 ? 20 : kind === 2 ? 8 : kind === 4 ? 11 : 0); gl.uniform2f(u.uGr, s.gr ? s.gr[0] : 0, s.gr ? s.gr[1] : 0)
@@ -6511,7 +6530,7 @@ R.still = (g, w, h, { zoom, foot, cam, dim = .02, under, over }) => {
 // 무대(scene): back() 배경과 바닥, front() 캐릭터 앞 구조물, sun 그림자 방향, post 후처리
 function sceneWorld(L) {
   R.cap = false; frameStart(); R.stats.sprites = list.length; const sun = L.sun
-  if (R.vol) for (const s of list) if (!s.add) s.sh = shadeOf(sheet(s.im), s.f)
+  if (R.vol) for (const s of list) if (!s.add && !s.cut) s.sh = shadeOf(sheet(s.im), s.f)
   into(RT.refl); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); sprites(1, sun); bind(RT.refl.t); gl.generateMipmap(gl.TEXTURE_2D)
   into(RT.main); L.back(1)
   sprites(2, sun); overlay(U, .25); if (R.contact !== 0) sprites(4, sun)
@@ -6527,7 +6546,7 @@ R.world = S => { if (S.scene) return sceneWorld(S.scene) // S: {cam,bgx,prac,dim
   if (!S.prac && lights.length < 6) { const X = 2358 - S.bgx - S.cam; if (X < 1700) { const [lx, ly, ls] = R.map(X, GY + 70, 70); lights.push([lx, ly, -260 * ls, .55 + .03 * Math.sin(time * 9), [1, .62, .30]]) } }
   buildWorld(S)
   const y0 = R.map(640, GY - 12, -12)[1]
-  if (R.vol) for (const s of list) if (!s.add) s.sh = shadeOf(sheet(s.im), s.f)
+  if (R.vol) for (const s of list) if (!s.add && !s.cut) s.sh = shadeOf(sheet(s.im), s.f)
   // 1) 반사: 하늘·펜스·캐릭터를 뒤집어 그린다
   into(RT.refl); drawSky(S, [sun[0], sun[1]], y0); drawCards(S, sun, -1); sprites(1, sun)
   bind(RT.refl.t); gl.generateMipmap(gl.TEXTURE_2D)
@@ -6732,7 +6751,7 @@ function foe(e) {
   const win = inWindow(e); if (e.st === 'idle' && e.type.guard && e.open <= 0) opt.sy = 1
   if (e.type.fl && e.st === 'idle') opt.sy = gaitBreath(e)
   const sx = e.shk > 0 ? ((e.shk % 2) * 2 - 1) * (2 + e.shk * .45) : 0
-  drawSprite(e.sheet, e.meta, fr, e.x + sx + (e.st === 'idle' ? plant(e.meta, fr) * e.face : 0), e.z, e.y + (e.oy || 0) + (e.st === 'atk' && e.lift || 0), e.face, opt); if (e.yo) yoDraw(e, opt.alpha)
+  drawSprite(e.sheet, e.meta, fr, e.x + sx + (e.st === 'idle' ? plant(e.meta, fr) * e.face : 0), e.z, e.y + (e.oy || 0) + (e.st === 'atk' && e.lift || 0), e.face, opt); if (e.yo) flat ? yoDraw(e, opt.alpha) : R.cut(ctx, yoRect(e), c => { const o = ctx; ctx = c; try { yoDraw(e, opt.alpha) } finally { ctx = o } })
   if (!MB2 && e.st === 'atk' && e.ph === 'wind' && !e.evaded && e.phLen > 0 && danger(e)) ctrGauge(e, win)
   if (e.type.guard && e.open > 0 && e.hp > 0 && e.st !== 'down' && G.tick % 20 < 12 && !tagOn(e)) txt('빈틈!', e.x - G.cam, GY + e.z - 262, 20, lemon, 'center', 5)
   if (e.st === 'guard') { push(); move(e.x - G.cam + e.face * 38, GY + e.z - 130); ctx.globalAlpha = .55; oval(0, 0, 18, 64, null, ice, 4); pop() }
