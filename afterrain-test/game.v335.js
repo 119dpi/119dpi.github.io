@@ -3858,7 +3858,7 @@ function ep2End(c,t){const u=clamp(t/1,0,1)*(1-clamp((t-3.4)/.8,0,1));c.save();c
  c.font='42px Diph,Petal,serif';c.fillStyle='#fff5e8';c.fillText('다음 편에 계속',640,392);c.restore()}
 
 // 에피소드 2 시작 (로비의 '에피소드 2 (테스트)')
-function startEp2(){narrative=true;newRun();ep2Pre();storyPlay(EP2_OPEN,()=>beginStage(4))}
+function startEp2(){narrative=true;newRun();ep2Fit(4);ep2Pre();storyPlay(EP2_OPEN,()=>beginStage(4))}
 
 // ── 스테이지 ──
 // 복도: 교실 세 칸 (Open 그림 1280 간격), 미닫이문 6개. 등장 시점 at = 솔의 x (팩 Hall.json) → 웨이브 px
@@ -4050,7 +4050,7 @@ if(LVGATE){
 const ELV={1:[.8,.7,1.15,1.4],2:[.85,.73,1.15,1.3],3:[.9,.76,1.05,1.2],4:[.95,.79,1.05,1.1],5:[1,.82,1,1],6:[1.05,.85,1,1],7:[1.1,.88,.95,.95],8:[1.15,.91,.95,.95],9:[1.2,.94,.95,.95],10:[1.25,.97,.95,.95],11:[1.3,1,.95,.95]}
 const ELVHP={fox:65,bag:100,taekwon:85,judo:160,riot:110}   // 문서의 바꾸자는 기본 체력
 const ELVWIND={shove:.5/.42,riot_l:1.5}                    // 일진 밀치기 0.42→0.50초, 난투꾼 원투 0.18→0.27초
-function elvRow(lv){return ELV[clamp(lv|0,1,11)]}
+function elvRow(lv){lv=clamp(lv|0,1,99);return ELV[lv]||[.75+.05*lv,.67+.03*lv,.95,.9]}   // 12부터 (에피소드 2) 는 같은 식을 이어 쓴다
 // 레벨 차이 색: 5 이상 높음 빨강, 3~4 주황, ±2 흰색, 3 이상 낮음 초록
 function lvGap(e){return (e.lv||0)-((G.p&&G.p.lv)||1)}
 function lvCol(e){const g=lvGap(e);return g>=5?'#ff7a7a':g>=3?'#ffb062':g<=-3?'#9be39a':'#fff3e6'}
@@ -4676,6 +4676,7 @@ const FSEL=[...(LVGATE?[['1-1 옥상','Lv1 · 기본 공격만',PRE,0],['1-2 옥
 const FPTS=[0,3,6,7]
 function fightGo([,,n,part,story]){narrative=true;newRun();const p=G.p
  if(LVGATE&&(n<4||STAGES[n]?.pre)){p.lv=stageLv(n);p.pts=0;growApply(p,true);for(let s=PRE;s<PRE+6;s++)if(stageLv(s)<p.lv)p.clr[s]=1;for(let s=0;s<n&&n<4;s++)p.clr[s]=1}
+ else if(EP2SEQ.includes(n)&&!G.phase&&!G.duel)ep2Fit(n)   // 맞대결·페이즈 시험은 Lv.1 기준 그대로
  else if(n<4){const k=FPTS[n],o=['str','vit','agi'];for(let i=0;i<k;i++)p.tr[o[i%3]]++;p.lv=1+k;p.pts=0;growApply(p,true)}
  const go=()=>{beginStage(n);G.lesson=false
  if(part==='boss'){const s=stageDef(),bi=s.waves.findIndex(w=>w.boss);if(bi>0){G.waveIdx=bi;G.wave=null;const at=s.waves[bi].at;G.cam=at;G.p.x=at+640}}}
@@ -9774,6 +9775,25 @@ function vsDraw(){const v=G&&G.vsx&&mode==='game'?G.vsx:null;if(!v){vsC.hidden=t
  if(b===0&&a>.9){q.beginPath();q.moveTo(1060,-10);q.lineTo(860,1090);q.strokeStyle=H2.ink;q.lineWidth=26;q.stroke();q.strokeStyle=H2.cr;q.lineWidth=10;q.stroke()}
  if(t>=PHZ.vs-5&&b<.6){const u=clamp((t-PHZ.vs+5)/5,0,1),k=2.4-1.4*u*u+(t>PHZ.vs&&t<PHZ.vs+5?.06:0);q.save();q.globalAlpha=u*(1-b/.6);q.translate(960,540);q.scale(k,k);q.transform(1,0,-.14,1,0,0);vsTxt('VS',0,0,230,H2.cr,'center',36);q.restore()}}
 draw=(f=>function(){f();vsDraw()})(draw)
+'use strict'
+// ── 에피소드 2 적 레벨 (2026-12-26, 숫자는 Claude 제안): 에피소드 1 (Lv.1~10) 에 이어서 2-1 Lv.11 ~ 2-5 Lv.15 ──
+// 전에는 레벨이 없어서 솔만 세지고 뒤로 갈수록 쉬워졌다. 배율은 lvgate.js elvRow (12부터는 같은 식을 이어 쓴다)
+// 맞춘 기준 (자동 플레이, 솔 체력바 몇 줄을 잃는가): 보통 실력 1.0~1.7줄, 버튼만 두드리면 1.4~2.6줄 = 회피 없이는 못 깬다. 도구 tools/ep2-open/bot.mjs
+;(() => {
+const set = (n, o) => Object.assign(STAGES[n], o), W = n => STAGES[n].waves, [HALL, STAIR, LOB, BAK, YARD] = EP2SEQ
+set(HALL, { lv: 11, onScreen: 4, atk: 2 }); set(STAIR, { lv: 12, onScreen: 3, atk: 2 })
+set(LOB, { lv: 13, onScreen: 4, atk: 3 }); set(BAK, { lv: 14, onScreen: 4, atk: 3 }); set(YARD, { lv: 15, onScreen: 4, atk: 3, bossHp: { rarm: 700 } })
+// 계단은 제일 길고 좁아서 4번째와 마지막 묶음에서 한 명씩 뺀다
+W(STAIR)[3].spawns.pop(); W(STAIR)[5].spawns.pop()
+W(LOB)[0].spawns.push(['silver', 'R', 60, 170]); W(LOB)[1].spawns.push(['violet', 'L', 60, 150]); W(BAK)[0].spawns.push(['teal', 'L', 90, 170])
+// 정예 = 같은 그림, 레벨만 +3 (에피소드 1 과 같은 규칙)
+for (const [n, w, k] of [[LOB, 1, 0], [LOB, 3, 0], [BAK, 1, 0], [BAK, 2, 1], [BAK, 3, 3]]) W(n)[w].spawns[k][4] = STAGES[n].lv + 3
+// 격겜 페이즈·맞대결 시험은 Lv.1 솔에 맞춰져 있어서 예전 그대로 둔다
+const bare = { ...STAGES[YARD], lv: undefined, onScreen: undefined, atk: undefined, bossHp: undefined }
+stageDef = (f => () => { const s = f(); return s === STAGES[YARD] && (G.phase || G.duel) ? bare : s })(stageDef)
+})()
+// 전투 고르기로 들어갈 때: 거기까지 보통 진행했을 때의 레벨과 상점
+function ep2Fit(n){const p=G.p,A=[...HARDORD,...EP2SEQ];p.lv=stageLv(n);p.pts=p.lv-1+floor((p.lv-1)/2);for(const q of A.slice(0,A.indexOf(n)))p.clr[q]=1;hardAutoBuy(p);p.pts=0;growApply(p,true);p.hp=p.max}
 // ───────────────────────── 나중에 받는 그림 (사용자 12-26: "처음 실행하는 사람은 뭔가 오래걸리는 느낌을 받을 수 있어") ─────────────────────────
 // 로비에는 필요 없는 큰 그림(중간보스 기술, 오수진, 에피소드 2 적)은 로비가 뜬 뒤 조용히 받는다. 목록은 core.js 의 LATE, midpack.js 의 MP.late.
 // 아직 덜 받았는데 그 그림이 필요한 전투에 들어가면, 게임을 멈춰 두고 처음과 같은 게이지를 보여 준 뒤 이어서 시작한다.
