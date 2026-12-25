@@ -9249,7 +9249,7 @@ shAura=(f=>function(e){f(e);BTRAIL.draw(e,-1)})(shAura)
 //  - 내 차례: 초식이 끝나면 숨을 고른다. 잘 피한 만큼 길어진다(DUEL.open + perf·graze). 이 동안은 버티기도 막기도 없다
 //  - 확률로 막거나 흘리는 것, '읽혔다', 쉴드, 광폭은 여기 없다. 체력 1/3마다 포효하고 초식이 길어진다
 // 난이도는 아래 숫자를 조금씩: speed(예고 길이 배율), perfW·grazeW(판정 틱), open·perf·graze(내 차례 틱), dmg(받는 피해 배율), hp
-const DUEL={hp:600,speed:1,perfW:16,grazeW:30,late:0,open:84,graze:8,openMin:40,gStam:12,gFrom:26,grazeDmg:.35,dmg:.8,rest:[46,34,24],guardHits:3,lane:112,gap:150,lunge:190,reach:215,stam:8,zoom:1.8,zoomMin:1,side:380,floor:48,pop:1.25,cut:.5}
+const DUEL={hp:780,speed:1,perfW:16,grazeW:30,late:0,open:84,graze:8,openMin:40,fin:50,finR:200,finBeats:2,gStam:12,gFrom:26,grazeDmg:.35,dmg:.8,rest:[46,34,24],guardHits:3,lane:112,gap:150,lunge:190,reach:215,stam:8,zoom:1.8,zoomMin:1,side:380,floor:48,pop:1.25,cut:.5}
 // 한 동작 = pre(예고. '*' 칸이 남는 시간을 채운다) → 맞는 순간 → post. w = 예고 틱, a = 막는 법(w 위빙, b 백스텝), out = 다음 동작으로 넘어갈 때 몸이 나간 거리
 const DUB={
  S:{a:'w',w:42,dmg:15,pre:[['a0',5],['a1',3],['a2',4],['a3',4],['a4','*'],['a5',2]],post:[['a6',2],['a7',6],['a8',3],['a9',4],['a10',5]],rec:[['a11',12],['a12',6]],out:26,snd:'r-swing-spin'},
@@ -9284,14 +9284,16 @@ spawn=(f=>function(t,...a){f(t,...a);if(!G.duel||t!=='rarm')return
 // ── 상대: 초식 ──
 function duCells(q,n){const fix=q.reduce((a,c)=>a+(c[1]==='*'?0:c[1]),0),h=max(1,n-fix);return q.map(([f,d])=>[f,d==='*'?h:d])}
 function duSeqNext(e){if(!e.duBag.length)e.duBag=DU_SEQ[e.duP].map((s,i)=>[random(),s]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);return e.duBag.shift()}
-function duStart(e,seq){e.duS=seq.map(s=>{const m=s.match(/^(\w)(x?)(?:\+(\d+))?$/);return {k:m[1],fake:!!m[2],add:+(m[3]||0)}});e.duI=-1;e.duBonus=0;e.duHit=0;e.duG=0;setSt(e,'atk');e.mvKey='rarm_l';sound('warn');duBeat(e)}
+function duStart(e,seq){e.duS=seq.map(s=>{const m=s.match(/^(\w)(x?)(?:\+(\d+))?$/);return {k:m[1],fake:!!m[2],add:+(m[3]||0)}});e.duI=-1;e.duBonus=0;e.duFin=0;e.duPf=0;e.duN0=0;e.duHit=0;e.duG=0;setSt(e,'atk');e.mvKey='rarm_l';sound('warn');duBeat(e)}
 function duBeat(e){e.duI++;const b=e.duS[e.duI];if(!b){duRest(e);return}
  e.duT=0;e.pt=0;e.duX0=null;e.duM=b.k==='R'?'run':'beat'
  if(b.k!=='R'){const m=DUB[b.k],w=max(24,round((m.w+b.add)*DUEL.speed*(e.duI&&!b.add&&e.duS[e.duI-1].k!=='R'?.96:1)));e.duB={...m,k:b.k,W:w,q:[...duCells(m.pre,w),...m.post],L:w+seqLen(m.post)}
   if(b.fake)e.duB.stop=round(w*(m.stop||.62))}}
 // 초식이 끝나면 내 차례: 잘 피한 만큼 길다. 맞았으면 짧게 숨만 고른다
 function duRest(e,cut){const T=cut?(e.duBonus>0?round(DUEL.open*DUEL.cut+e.duBonus):0):max(DUEL.openMin,DUEL.open+e.duBonus);e.duM='rest';e.duT=0;e.duO=T?G.tick+T:0;e.opOpen=e.duO;e.duRT=T||30;e.ph='rec';e.duS=null;e.guardN=0
- if(T){fxTag(e,'틈!','#7fe9ff');sound('ok')}}
+ // 두 번 넘게 이어진 공격을 하나도 빠짐없이 제대로 넘겼으면 큰 한 방 기회 (금색 표시)
+ e.duFin=T&&!cut&&e.duPf>=DUEL.finBeats&&e.duPf===e.duN0?1:0
+ if(T){fxTag(e,'틈!',e.duFin?'#ffd95e':'#7fe9ff');sound('ok');if(e.duFin)sfx('c-evade',.8)}}
 // 멈추는 척: 신호를 거두고 숨 한 번 고른 뒤 다음 공격으로 넘어간다
 function duStop(e){e.duM='held';e.duT=0;e.ph='rec'}
 function duIdle(e){e.duM='walk';e.duT=0;e.duRest=DUEL.rest[e.duP];e.duO=e.opOpen=0;if(e.st!=='idle')setSt(e,'idle')}
@@ -9308,9 +9310,9 @@ function duImpact(e){const p=G.p,b=e.duB,d=abs(p.x-e.x),r=e.duRec;r.n++
  const an=hit(tw)&&!A.weave[0]?'weave':hit(tb)?'back':duGuard(e)?'guard':hit(tw)?'weave':near(tw)||near(tb)?'graze':null
  if(d>(b.round?240:DUEL.reach)+20&&(!an||an==='guard'||an==='graze')){r.out++;return}   // 닿지 않는 자리에 있었다: 안 맞지만 얻는 것도 없다
  if(an==='guard'&&A.guard!=='broken'&&stamUse(DUEL.gStam,1)){r.guard=(r.guard||0)+1;e.duBonus+=A.guard[1];p.hp=max(1,p.hp-toughAbsorb(p,b.dmg*DUEL.dmg*A.guard[0]));p.duG=14;p.inv=max(p.inv,8)
-  G.hstop=max(G.hstop||0,3);fxImpact(p.x-e.face*26,GY+p.z-135,0,.6,-e.face);sfx('r-step-38',.8);sfx('kick0',.6);rumble(.3,.4,80);return}
+  e.duN0++;G.hstop=max(G.hstop||0,3);fxImpact(p.x-e.face*26,GY+p.z-135,0,.6,-e.face);sfx('r-step-38',.8);sfx('kick0',.6);rumble(.3,.4,80);return}
  const g=an==='weave'||an==='back'?(A[an][0]?1:2):an==='graze'?1:0
- if(g===2){r.perf++;e.duBonus+=A[an][1];p.sp=min(spMax(p),p.sp+DUEL.stam+4);G.perfect++;awkAdd(AWK.ctr*.5);G.hstop=max(G.hstop||0,4);fxDashLines({...p,face:an==='back'?-p.face:p.face},.25,14,150);sfx('evade',.9);sound('ok');rumble(.3,.6,90);return}
+ e.duN0++;if(g===2){e.duPf++;r.perf++;e.duBonus+=A[an][1];p.sp=min(spMax(p),p.sp+DUEL.stam+4);G.perfect++;awkAdd(AWK.ctr*.5);G.hstop=max(G.hstop||0,4);fxDashLines({...p,face:an==='back'?-p.face:p.face},.25,14,150);sfx('c-evade',.9);sound('ok');rumble(.3,.6,90);return}
  if(an==='guard'){r.broke=(r.broke||0)+1;p.duG=0}
  const m={dmg:b.dmg*DUEL.dmg,knock:b.knock?'down':null,lv:6,lx:8,stun:18,box:[0,200,60,200]}
  if(g===1){r.graze++;e.duBonus+=DUEL.graze;p.hp=max(1,p.hp-toughAbsorb(p,m.dmg*DUEL.grazeDmg));G.waveHurt=G.stageHurt=true;p.guardT=0;fxImpact(p.x+p.face*18,GY+p.z-140,0,.5,-p.face);sfx('kick0',.5);rumble(.3,.3,70);return}
@@ -9384,6 +9386,10 @@ startDodge=(f=>function(r){const e=duE();if(!e)return f(r);if(r.z)return
 updPlayer=(f=>function(){const e=duE(),p=G.p;if(!e||e.hp<=0){f();return}
  p.z+=clamp(DUEL.lane-p.z,-3,3)
  const s=sign(e.x-p.x)||p.face,busy=p.st==='atk'&&MOVES[p.mv]?.cmd==='bob'
+ // 큰 한 방: 금색 틈에서 가까이 붙어 처음 누른 공격이 날아 차기가 된다
+ if(e.duFin&&duOpen(e)&&G.tick<e.duO&&abs(e.x-p.x)<DUEL.finR&&p.y<=0&&['idle','walk','run','brake','land'].includes(p.st)&&(peek('KeyZ')||peek('KeyX'))){
+  took('KeyZ');took('KeyX');e.duFin=0;p.face=s;p.str=null;p.x=e.x-s*clamp(abs(e.x-p.x),96,132);startMove('k7')
+  if(p.mv==='k7'){G.duFX={t:0,e};e.duO=e.opOpen=max(e.duO,G.tick+40);e.duRT=max(e.duRT,e.duT+40);p.inv=max(p.inv,40);fxSpeed(.8,14);sfx('r-dash',.7)}}
  // 위빙은 공격 중에도 언제나 나간다 (연속 공격을 하나씩 피해야 하니까)
  if(peek('KeyA')&&p.y<=0&&['idle','walk','run','brake','land','atk','back'].includes(p.st)&&!(busy&&p.t<12)&&!supRun(p)&&!(p.st==='back'&&p.t<8)&&stamUse(DUEL.stam)){took('KeyA');dodgeReq=null;p.mv=null;p.str=null;setSt(p,'idle');p.face=s;G.cmdFace=null;cStart('bob',false);p.duA=G.tick;p.evT=null}
  // 백스텝도 언제나
@@ -9414,7 +9420,7 @@ updCam=(f=>function(){const e=duE();f();G.zTrue=0;if(e&&e.st==='dead'&&e.t>124)e
  G.zoom=z;G.zTrue=1;G.zfx=z>1.01?clamp(mx+(mx-640)/(z-1),0,1280):640;G.zfy=GY+DUEL.lane-DUEL.floor})(updCam)
 tick=(f=>function(){const c=G.cam,e0=duE();f();const e=duE();if(!e||!e0||mode!=='game')return
  const mid=clamp((G.p.x+e.x)/2-640,0,max(0,stageDef().L-W));G.cam=c+clamp((mid-c)*.07,-9,9)})(tick)
-beginStage=(f=>function(n){G.duZ=1;f(n)})(beginStage)
+beginStage=(f=>function(n){G.duZ=1;G.duFX=null;f(n)})(beginStage)
 
 // ── 각목 궤적 (swoosh.js 의 duS·duU·duD·duF·duW). 초식이 이어지는 동안 앞 동작의 꼬리는 다음 동작이 시작되면 끝난다 ──
 BTRAIL.from.push(e=>isDu(e)?e.st==='atk'&&e.duM==='beat'?['du'+e.duB.k,e.duT-e.duB.W]:['',0]:null)
@@ -9426,13 +9432,20 @@ zoneGuide=(f=>function(e,g){if(!isDu(e))return f(e,g);const b=e.duB;if(!b)return
  if(b.round){const rx=240,el=k=>{ctx.beginPath();ctx.ellipse(0,0,rx*k,ry*k*1.4,0,0,PI*2)};ctx.fillStyle=bg;el(1);ctx.fill();ctx.stroke();ctx.fillStyle=fl;el(q);ctx.fill()}
  else{const R=DUEL.reach+(e.duT<b.W-11?clamp(abs(G.p.x-e.x)-DUEL.gap,0,DUEL.lunge):max(0,(e.duX1-e.x)*e.face));scale(e.face,1);ctx.fillStyle=bg;ctx.beginPath();ctx.rect(20,-ry,R-20,ry*2);ctx.fill();ctx.stroke();ctx.fillStyle=fl;ctx.fillRect(20,-ry,(R-20)*q,ry*2)}
  pop()})(zoneGuide)
+
+// ── 큰 한 방: 차기 직전에 느려지며 다가가고, 맞는 순간 풀린다 ──
+hitEnemy=(f=>function(e,m,hb){const x=G.duFX;if(!x||x.hit||!isDu(e)||G.p.mv!=='k7')return f(e,m,hb)
+ x.hit=x.t;const n=G.dnum.length;e.hp=max(1,e.hp-DUEL.fin);f(e,m,hb);const d=G.dnum[G.dnum.length-1];if(d&&G.dnum.length>n)for(const k of ['n','v','d','dmg'])if(typeof d[k]==='number'){d[k]+=DUEL.fin;break};G.hstop=max(G.hstop||0,12);fxBeat(1.2);sfx('c-hit-heavy',1);sfx('r-hit-spin',.8);rumble(1,1,320);fxSplash(e.x,e.z,1.6,G.p.face)})(hitEnemy)
+koRate=(f=>function(){const x=G&&mode==='game'&&G.duFX;return x&&!G.ko?(x.hit?min(1,.3+(x.t-x.hit)*.05):.5):f()})(koRate)
+tick=(f=>function(){const x=G&&G.duFX;if(x&&mode==='game'){x.t++;if(x.t>70||G.p.st!=='atk'&&x.t>3)G.duFX=null}f()})(tick)
+updCam=(f=>function(){f();if(G.duFX&&G.zTrue&&G.zoom){const x=G.duFX,k=1+.16*(x.hit?max(0,1-(x.t-x.hit)/24):min(1,x.t/8));G.zoom*=k}})(updCam)
 // ───────────────────────── 에피소드 2 두 번째 중간 보스 왼팔 이진 (사용자 12-25 "두번째 중간보스") ─────────────────────────
 // 그림 img/larm.v1.webp (tools/larm/packgame.py: 사용자 시트 152칸 그대로, 키 173cm = 243px). 싸움 틀은 맞대결(duel.js), 여기는 이진만의 동작·초식·숫자
 // 사용자 동작표: 대기 = 원화처럼 턱 괴기, 걷기 = 팔 내리고 긴 다리로 우아하게, 약 = 날카로운 미들 회전킥, 강 = 날아올라 내려찍기, 특수 = 넘어지며 차고 낙법, 가드 = 한 다리 접어 막기
 // 도희지와 다른 점: 묵직한 한 방 대신 빠르고 정확한 발차기. 다리를 든 채 멈췄다가 차는 엇박자(k+숫자), 발을 내리지 않고 한 번 더 차기(r)
 const LA={"meta":{"e0":[1854,496,119,239,59.5,238.2,0],"e1":[1536,249,115,243,61.5,242.2,0],"e2":[668,741,131,238,68.5,237.2,0],"e3":[1653,249,94,243,55.5,242.2,0],"e4":[212,249,88,244,49.5,243.2,0],"e5":[302,249,86,244,49.5,243.2,0],"e6":[390,249,86,244,47.5,243.2,0],"e7":[303,0,86,245,46.5,244.2,0],"e8":[391,0,85,245,45.5,244.2,0],"e9":[478,0,80,245,45.5,244.2,0],"e10":[560,0,75,245,44.5,244.2,0],"e11":[637,0,76,245,44.5,244.2,0],"e12":[715,0,74,245,42.5,244.2,0],"e13":[791,0,76,245,42.5,244.2,0],"e14":[869,0,82,245,45.5,244.2,0],"e15":[478,249,86,244,46.5,243.2,0],"i0":[566,249,80,244,39.5,243.2,0],"i1":[953,0,88,245,48.5,244.2,0],"i2":[0,0,96,247,57.5,246.2,0],"i3":[98,0,102,247,62.5,246.2,0],"i4":[202,0,99,247,60.5,246.2,0],"i5":[1043,0,91,245,52.5,244.2,0],"i6":[648,249,87,244,47.5,243.2,0],"i7":[737,249,81,244,40.5,243.2,0],"r0":[1136,0,76,245,38.5,244.2,0],"r1":[820,249,93,244,41.5,243.2,0],"r2":[915,249,92,244,39.5,243.2,0],"r3":[1214,0,89,245,39.5,244.2,0],"r4":[1305,0,80,245,36.5,244.2,0],"r5":[1387,0,78,245,36.5,244.2,0],"r6":[1009,249,85,244,42.5,243.2,0],"r7":[513,496,103,242,51.5,241.2,0],"w0":[1101,741,158,237,78.5,236.2,0],"w1":[0,741,129,239,68.5,238.2,0],"w2":[618,496,107,242,70.5,241.2,0],"w3":[1096,249,113,244,76.5,243.2,0],"w4":[1211,249,120,244,79.5,243.2,0],"w5":[1749,249,121,243,77.5,242.2,0],"w6":[1243,496,126,241,76.5,240.2,0],"w7":[801,741,151,238,86.5,237.2,0],"w8":[1261,741,153,237,76.5,236.2,0],"w9":[131,741,123,239,67.5,238.2,0],"w10":[727,496,109,242,72.5,241.2,0],"w11":[1333,249,115,244,78.5,243.2,0],"w12":[1467,0,113,245,75.5,244.2,0],"w13":[1872,249,112,243,71.5,242.2,0],"w14":[1371,496,113,241,71.5,240.2,0],"w15":[256,741,151,239,85.5,238.2,0],"l0":[1582,0,82,245,41.5,244.2,0],"l1":[1416,741,126,237,67.5,236.2,0],"l2":[583,1220,133,221,71.5,220.2,0],"l3":[1772,982,134,229,76.5,228.2,0],"l4":[1328,982,133,232,71.5,231.2,0],"l5":[110,982,153,234,76.5,233.2,0],"l6":[265,982,188,234,79.5,233.2,0],"l7":[455,982,249,234,91.5,233.2,0],"l8":[706,982,231,234,83.5,233.2,0],"l9":[939,982,157,234,71.5,233.2,0],"l10":[1544,741,143,237,71.5,236.2,0],"l11":[409,741,121,239,66.5,238.2,0],"l12":[1463,982,154,231,82.5,230.2,0],"l13":[532,741,134,239,70.5,238.2,0],"l14":[0,496,100,243,52.5,242.2,0],"l15":[1666,0,84,245,42.5,244.2,0],"h0":[1752,0,68,245,33.5,244.2,0],"h1":[1833,741,117,236,60.5,235.2,0],"h2":[718,1220,118,220,64.5,219.2,0],"h3":[958,1448,126,183,68.5,182.2,0],"h4":[1288,1220,168,213,85.5,212.2,0],"h5":[1619,982,151,231,70.5,230.2,0],"h6":[0,1647,150,167,73.5,166.2,0],"h7":[523,1647,154,157,83.5,156.2,0],"h8":[679,1647,207,154,144.5,153.2,0],"h9":[336,1647,185,158,133.5,157.2,0],"h10":[363,1448,152,194,101.5,193.2,0],"h11":[1458,1220,132,207,80.5,206.2,0],"h12":[1053,1220,133,214,79.5,213.2,0],"h13":[1731,1220,143,205,76.5,204.2,0],"h14":[671,1448,184,187,82.5,186.2,0],"h15":[1548,1448,209,171,71.5,170.2,0],"h16":[1086,1448,193,183,65.5,182.2,0],"h17":[282,1220,165,225,63.5,224.2,0],"h18":[0,1448,164,197,74.5,196.2,0],"h19":[1396,1448,150,174,74.5,173.2,0],"h20":[1339,1647,148,148,79.5,147.2,0],"h21":[1759,1448,143,171,76.5,170.2,0],"h22":[1876,1220,127,204,70.5,203.2,0],"h23":[838,496,114,242,62.5,241.2,0],"f0":[1450,249,84,244,40.5,243.2,0],"f1":[1729,496,123,240,70.5,239.2,0],"f2":[1592,1220,137,206,83.5,205.2,0],"f3":[152,1647,182,161,115.5,160.2,0],"f4":[1489,1647,180,146,106.5,145.2,0],"f5":[1671,1647,176,145,102.5,144.2,0],"f6":[395,1816,229,137,119.5,136.2,0],"f7":[129,1816,264,139,130.5,138.2,0],"f8":[1849,1647,197,145,98.5,144.2,0],"f9":[871,1960,219,107,108.5,106.2,0],"f10":[209,1960,177,113,92.5,112.2,0],"f11":[517,1448,152,190,83.5,189.2,0],"f12":[1660,1816,162,120,83.5,119.2,0],"f13":[1824,1816,151,117,74.5,116.2,0],"f14":[1506,1816,152,131,76.5,130.2,0],"f15":[831,1816,149,136,77.5,135.2,0],"f16":[982,1816,136,136,70.5,135.2,0],"f17":[0,1816,127,142,66.5,141.2,0],"f18":[1012,1647,147,152,74.5,151.2,0],"f19":[1904,1448,133,169,66.5,168.2,0],"f20":[449,1220,132,222,66.5,221.2,0],"f21":[102,496,97,243,55.5,242.2,0],"f22":[1822,0,89,245,45.5,244.2,0],"f23":[1913,0,88,245,45.5,244.2,0],"g0":[201,496,92,243,45.5,242.2,0],"g1":[1486,496,111,241,61.5,240.2,0],"g2":[295,496,118,243,62.5,242.2,0],"g3":[0,249,117,245,65.5,244.2,0],"g4":[954,496,122,242,71.5,241.2,0],"g5":[954,741,145,238,79.5,237.2,0],"g6":[1599,496,128,241,68.5,240.2,0],"g7":[415,496,96,243,48.5,242.2,0],"u0":[1689,741,142,237,81.5,236.2,0],"u1":[1078,496,163,242,99.5,241.2,0],"u2":[0,1220,147,226,83.5,225.2,0],"u3":[0,982,108,236,57.5,235.2,0],"u4":[1098,982,106,234,52.5,233.2,0],"u5":[1188,1220,98,214,48.5,213.2,0],"u6":[857,1448,99,187,49.5,186.2,0],"u7":[838,1220,102,220,54.5,219.2,0],"xd0":[1206,982,120,234,65.5,233.2,0],"xd1":[149,1220,131,226,71.5,225.2,0],"xd2":[166,1448,195,195,97.5,194.2,0],"xd3":[1262,1816,242,132,114.5,131.2,0],"xd4":[1092,1960,214,106,103.5,105.2,0],"xd5":[1161,1647,176,150,87.5,149.2,0],"xd6":[241,2076,244,86,122.5,85.2,0],"xd7":[723,2076,240,78,119.5,77.2,0],"xs0":[1782,1960,233,87,116.5,86.2,0],"xs1":[0,1960,207,114,105.5,113.2,0],"xs2":[626,1816,203,137,108.5,136.2,0],"xs3":[1120,1816,140,136,87.5,135.2,0],"xs4":[888,1647,122,154,69.5,153.2,0],"xs5":[1281,1448,113,177,60.5,176.2,0],"xs6":[942,1220,109,220,58.5,219.2,0],"xs7":[119,249,91,245,45.5,244.2,0],"xo0":[487,2076,234,83,117.5,82.2,0],"xo1":[1545,1960,235,88,117.5,87.2,0],"xo2":[1308,1960,235,101,117.5,100.2,0],"xo3":[630,1960,239,108,119.5,107.2,0],"xo4":[388,1960,240,110,119.5,109.2,0],"xo5":[0,2076,239,87,119.5,86.2,0],"xo6":[965,2076,241,61,120.5,60.2,0],"xo7":[1208,2076,249,57,124.5,56.2,0]},"dur":{"e":[5,5,5,6,5,5,5,7,5,5,5,5,5,5,8,6],"i":[13,10,9,10,12,10,9,10],"r":[6,5,5,4,4,4,4,5],"w":[4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4],"l":[5,4,4,4,4,2,2,5,3,3,4,4,4,4,4,5],"h":[5,4,5,7,4,3,2,2,2,2,3,3,4,3,2,2,2,2,4,5,5,5,5,6],"f":[4,4,3,3,3,2,2,5,2,2,2,3,2,2,3,3,4,4,3,3,4,4,5,7],"g":[4,4,3,8,3,5,4,5],"u":[4,6,5,5,4,6,5,5],"xd":[4,4,4,4,4,5,6,19],"xs":[7,6,5,5,6,5,5,7],"xo":[8,6,6,9,6,5,8,48]}}
 META.larm=LA.meta;CASTCM.larm=[173,1,243.3];SHEETS.larm=IMG.larm
-const LEE={hp:520,walk:2.7,gap:150,guardHits:3,rest:[40,30,20]}
+const LEE={hp:670,walk:2.7,gap:150,guardHits:3,rest:[40,30,20]}
 const laC=(k,a,b,m=1)=>LA.dur[k].slice(a,b+1).map((d,i)=>[k+(a+i),max(1,round(d*m))])
 // 걷기: 칸마다 디딘 발이 나간 만큼만 보여 준다 (발이 미끄러지지 않게). 14번 칸은 다리 순서가 어긋나 6번으로 바꿨다
 const LAWK=[[0,14],[1,16],[2,11],[3,6],[4,6],[5,7],[6,12],[7,11],[8,16],[9,12],[10,13],[11,8],[12,3],[13,11],[6,12],[15,11]].map(([i,a])=>['w'+i,a*1.492])
