@@ -12,7 +12,7 @@ const BARE=true,solArtV=(a,b)=>BARE?b:a
 const art=src=>{let im=new Image;im.src=src;return im}
 const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
  sol:art(solArtV('img/sol.v9.webp','img/sol.v11.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v2.webp'),wave2:art('img/wave2.v2.webp'),kendo:art('img/kendo.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp'),
- ...(/afterrain-test|[?&]input2/.test(location.pathname+location.search)?{rarm:art('img/rarm.v1.webp'),larm:art('img/larm.v1.webp'),silver:art('img/silver.v1.webp'),violet:art('img/violet.v1.webp'),yoyo:art('img/yoyo.v1.webp'),teal:art('img/teal.v1.webp'),wine:art('img/wine.v1.webp'),indigo:art('img/indigo.v2.webp'),champ:art('img/champ.v2.webp')}:{})}  // 에피소드 2 적 그림은 테스트판에서만 받는다 (본판은 에피소드 2가 준비중). 에피소드 2를 본판에 열 때 이 조건을 뺀다
+ ...(/afterrain-test|[?&]input2/.test(location.pathname+location.search)?{solm:art('img/solm.v1.webp'),rarm:art('img/rarm.v1.webp'),larm:art('img/larm.v1.webp'),silver:art('img/silver.v1.webp'),violet:art('img/violet.v1.webp'),yoyo:art('img/yoyo.v1.webp'),teal:art('img/teal.v1.webp'),wine:art('img/wine.v1.webp'),indigo:art('img/indigo.v2.webp'),champ:art('img/champ.v2.webp')}:{})}  // 에피소드 2 적 그림은 테스트판에서만 받는다 (본판은 에피소드 2가 준비중). 에피소드 2를 본판에 열 때 이 조건을 뺀다
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
 function fill(c,l,w=2){if(c){ctx.fillStyle=c;ctx.fill()}if(l){ctx.strokeStyle=l;ctx.lineWidth=w;ctx.stroke()}}
@@ -2099,7 +2099,7 @@ function recolor(img,hue,tint){
 function prepareSheets(){
  // 원경은 화면 배율(1700x680)로 한 번만 줄여 둔다 (매 프레임 축소 그리기 방지)
  {const c=document.createElement('canvas');c.width=RF.cw;c.height=RF.ch;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(IMG.rcity,0,0,RF.cw,RF.ch);IMG.rcityS=c}
- SHEETS.sol=IMG.sol;SHEETS.solk=IMG.solk;SHEETS.solc=IMG.solc;SHEETS.solr=IMG.solr;SHEETS.solj=IMG.solj;SHEETS.solf=IMG.solf;SHEETS.solu=IMG.solu;SHEETS.soln=IMG.soln;SHEETS.solv=IMG.solv;SHEETS.crew=IMG.crew;SHEETS.son=IMG.son;SHEETS.luna=IMG.luna;SHEETS.react=IMG.react;SHEETS.wave2=IMG.wave2;SHEETS.kendo=IMG.kendo;SHEETS.rarm=IMG.rarm;SHEETS.larm=IMG.larm;SHEETS.silver=IMG.silver;SHEETS.violet=IMG.violet;SHEETS.yoyo=IMG.yoyo;SHEETS.teal=IMG.teal;SHEETS.wine=IMG.wine;SHEETS.indigo=IMG.indigo;SHEETS.champ=IMG.champ;SHEETS.opusb=IMG.opusb
+ SHEETS.sol=IMG.sol;SHEETS.solk=IMG.solk;SHEETS.solc=IMG.solc;SHEETS.solr=IMG.solr;SHEETS.solj=IMG.solj;SHEETS.solf=IMG.solf;SHEETS.solu=IMG.solu;SHEETS.soln=IMG.soln;SHEETS.solv=IMG.solv;if(IMG.solm)SHEETS.solm=IMG.solm;SHEETS.crew=IMG.crew;SHEETS.son=IMG.son;SHEETS.luna=IMG.luna;SHEETS.react=IMG.react;SHEETS.wave2=IMG.wave2;SHEETS.kendo=IMG.kendo;SHEETS.rarm=IMG.rarm;SHEETS.larm=IMG.larm;SHEETS.silver=IMG.silver;SHEETS.violet=IMG.violet;SHEETS.yoyo=IMG.yoyo;SHEETS.teal=IMG.teal;SHEETS.wine=IMG.wine;SHEETS.indigo=IMG.indigo;SHEETS.champ=IMG.champ;SHEETS.opusb=IMG.opusb
 }
 frameInfo.miss={}
 function frameInfo(metaKey,frame){
@@ -2109,7 +2109,7 @@ function frameInfo(metaKey,frame){
  return {sx:m[0],sy:m[1],w:m[2],h:m[3],ax:m[4]-(f.dx||0),fy:(f.air?m[3]-4:m[5])+(f.dy||0)}
 }
 function drawSprite(sheet,metaKey,frame,x,z,y,face,o={}){
- let f=frameInfo(metaKey,frame),_sk,img=SHEETS[_sk=sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':frame[0]==='u'?'solu':frame[0]==='N'?'soln':frame[0]==='V'?'solv':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&!['wave2','kendo','rarm','larm','silver','violet','yoyo','teal','wine','indigo','champ','opusb'].includes(sheet)?'react':sheet]
+ let f=frameInfo(metaKey,frame),_sk,img=SHEETS[_sk=sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':frame[0]==='u'?'solu':frame[0]==='N'?'soln':frame[0]==='V'?'solv':frame[0]==='y'?'solm':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&!['wave2','kendo','rarm','larm','silver','violet','yoyo','teal','wine','indigo','champ','opusb'].includes(sheet)?'react':sheet]
  let sx=x-G.cam,sy=o.reflect?GY+z+y*.47:GY+z-y
  push();move(sx,sy)
  if(o.alpha!==undefined)ctx.globalAlpha=o.alpha
@@ -2263,7 +2263,7 @@ function drawBG(){
 }
 // 큰 캐릭터 시트를 스테이지 시작 직후 한 장씩 미리 그려 GPU에 올려 둔다 (처음 쓰는 순간 끊김 방지).
 // 배경에 덮이는 왼쪽 위 2x2 픽셀에 축소해 그린다
-const WARM=['sol','solk','solc','solr','solj','solf','solu','soln','solv','react','crew','son','luna','wave2','silver','violet','yoyo','teal','wine','indigo','champ','opusb','rarm','larm'].filter(k=>IMG[k])
+const WARM=['sol','solm','solk','solc','solr','solj','solf','solu','soln','solv','react','crew','son','luna','wave2','silver','violet','yoyo','teal','wine','indigo','champ','opusb','rarm','larm'].filter(k=>IMG[k])
 function gpuWarm(){const i=G.warmI|0;if(i>=WARM.length+6)return;G.warmI=i+1
  const im=i<WARM.length?IMG[WARM[i]]:KART[Object.keys(KART)[i-WARM.length]];if(im&&(im.width||im.naturalWidth))try{ctx.drawImage(im,0,0,2,2)}catch{}}
 function world(){
@@ -4060,7 +4060,7 @@ const EVENT={j1:[0.962,0.99,64.5,21.5,63.6,39.5,21.7],j2:[0.962,0.971,70.5,22,69
 // 그림이 칸 안에서 옆으로 밀려 있어 한 장만 뒤로(앞으로) 튀는 칸: 앞으로 미는 양 (달리기 U9 는 앞뒤 칸보다 11px 뒤에 그려져 있었다)
 const EVENX={U9:11,U5:-3}
 // 여러 시트가 쓰는 칸 이름 → 시트 이름 (drawSprite 와 같은 규칙)
-const solSheet=f=>({Q:'solk',z:'solc',j:'solj',e:'solf',u:'solu',N:'soln',V:'solv',h:'solr',f:'solr',r:'solr',g:'solr'})[f[0]]||'sol'
+const solSheet=f=>({Q:'solk',z:'solc',j:'solj',e:'solf',u:'solu',N:'soln',V:'solv',y:'solm',h:'solr',f:'solr',r:'solr',g:'solr'})[f[0]]||'sol'
 let evenOn=!/[?&]even=off/.test(location.search)
 // 적도 같은 방법으로 (사용자 12-23 "시트들중 중간중간 살짝 크기가 달라서 튀는 프레임"): 맞기·일어나기·걷기에서 커지던 머리는 img/react.v2, wave2.v2 에 구워 두었다 (tools: head-size/bake.py, 원본은 v1).
 // 여기는 그릴 때 곱하는 몸 배율이다. r = 맞기~일어나기, w = 걷기, dx = 걷기 m0-m7 이 좌우로 흔들리던 것을 바로잡는 양. 공격 칸, 판정, 시간은 그대로다
@@ -4093,6 +4093,26 @@ function evenHeads(g,jobs){
   g.putImageData(im,sx+x0,sy+y0)
  }
 }
+// ───────────────────────── 솔 부드러운 동작 (사용자 12-26: "솔캐릭도 해볼 수 있는거 아니야?" → "오 좋네") ─────────────────────────
+// 걷기·달리기·옆차기(k2)·하이킥(k3)에서 원래 그림과 그림 사이에 중간 그림(img/solm, 이름이 y로 시작)을 끼운다.
+// 바꾸는 것은 화면에 그리는 그림뿐이다. 원래 그림은 원래 틱에 그대로 나오고, 맞는 순간(옆차기·하이킥 7틱)도 원래 그림이다. 이동·판정·시간은 baseFrame 쪽 그대로다.
+// 중간 그림은 크기 맞춤(even.js)을 끝낸 그림으로 만들었으므로, 크기 맞춤을 끄면 쓰지 않는다. 만드는 법: afterrain-belt/sol-smooth
+// 2틱째 그림이 좋지 않은 달리기 세 곳(yu10, yu38, yu40)은 일부러 비워 두었고, 그때는 바로 앞 그림을 한 번 더 보여 준다
+const SMMETA={"yw1":[2878,0,123,217,61,217,0],"yw2":[3425,0,113,216,57,216,0],"yw3":[3858,0,108,215,57,216,0],"yw5":[3968,0,106,215,56,215,0],"yw6":[0,228,105,215,56,216,0],"yw7":[107,228,103,215,55,216,0],"yw9":[3540,0,101,216,55,217,0],"yw10":[3003,0,99,217,55,218,0],"yw11":[3104,0,97,217,55,218,0],"yw13":[2427,0,95,219,55,220,0],"yw14":[1919,0,95,220,55,221,0],"yw15":[1564,0,95,221,55,222,0],"yw17":[1130,0,95,222,56,223,0],"yw18":[400,0,97,224,57,224,0],"yw19":[100,0,97,225,57,225,0],"yw21":[0,0,98,226,58,225,0],"yw22":[199,0,98,225,58,224,0],"yw23":[299,0,99,225,58,224,0],"yw25":[703,0,103,223,58,223,0],"yw26":[1227,0,113,222,58,222,0],"yw27":[1342,0,121,222,58,222,0],"yw29":[2016,0,126,220,58,220,0],"yw30":[2657,0,127,218,60,219,0],"yw31":[3203,0,128,217,62,218,0],"yw33":[3643,0,120,216,60,216,0],"yw34":[212,228,110,215,56,216,0],"yw35":[621,228,103,213,55,215,0],"yw37":[421,228,99,214,55,215,0],"yw38":[522,228,97,214,55,215,0],"yw39":[324,228,95,215,55,216,0],"yw41":[3765,0,91,216,55,217,0],"yw42":[3333,0,90,217,55,218,0],"yw43":[2786,0,90,218,55,219,0],"yw45":[2144,0,91,220,55,220,0],"yw46":[2237,0,92,220,56,220,0],"yw47":[2331,0,94,220,57,220,0],"yw49":[1465,0,97,222,58,221,0],"yw50":[808,0,99,223,58,222,0],"yw51":[499,0,99,224,59,223,0],"yw53":[600,0,101,224,59,223,0],"yw54":[909,0,102,223,60,223,0],"yw55":[1013,0,115,223,60,223,0],"yw57":[1661,0,127,221,60,222,0],"yw58":[1790,0,127,221,60,221,0],"yw59":[2524,0,131,219,64,219,0],"yu1":[2596,445,172,181,72,203,0],"yu2":[2084,445,154,186,63,201,0],"yu4":[105,445,108,192,43,197,0],"yu5":[0,445,103,193,42,196,0],"yu7":[215,445,102,192,42,193,0],"yu8":[1056,445,102,190,42,191,0],"yu11":[1160,445,100,190,43,191,0],"yu13":[319,445,101,192,42,193,0],"yu14":[3590,228,109,194,47,195,0],"yu16":[3207,228,122,195,57,197,0],"yu17":[3331,228,125,195,60,198,0],"yu19":[422,445,135,192,68,200,0],"yu20":[1262,445,148,190,73,202,0],"yu22":[2770,445,171,179,77,203,0],"yu23":[3128,445,172,178,75,204,0],"yu25":[1412,445,153,190,63,204,0],"yu26":[559,445,133,192,53,202,0],"yu28":[3701,228,111,194,51,199,0],"yu29":[3814,228,111,194,49,197,0],"yu31":[694,445,106,192,46,193,0],"yu32":[1567,445,106,190,46,191,0],"yu34":[1783,445,105,189,47,190,0],"yu35":[1675,445,106,190,49,191,0],"yu37":[802,445,107,192,49,193,0],"yu41":[3458,228,130,195,64,198,0],"yu43":[911,445,143,191,75,201,0],"yu44":[2240,445,148,185,79,202,0],"yu46":[2943,445,183,179,84,204,0],"yu47":[3302,445,186,177,82,204,0],"ys0":[726,228,118,205,61,204,0],"ys1":[846,228,133,204,64,203,0],"ys2":[981,228,165,202,70,201,0],"ys3":[1148,228,191,200,80,199,0],"ys4":[1730,228,203,199,85,198,0],"ys5":[1935,228,200,199,84,198,0],"ys6":[1341,228,189,200,79,199,0],"yh0":[2862,228,143,197,85,196,0],"yh1":[2137,228,155,198,86,197,0],"yh2":[2294,228,185,198,89,198,0],"yh3":[2481,228,186,198,91,197,0],"yh4":[2669,228,191,198,91,197,0],"yh5":[1532,228,196,200,92,199,0],"yh6":[3007,228,198,196,93,195,0],"yh7":[2390,445,204,182,95,181,0],"yh8":[1890,445,192,187,93,186,0],"yh9":[3927,228,156,194,92,193,0]}
+Object.assign(META.sol,SMMETA)
+let SMOOTH=!/[?&]smooth=off/.test(location.search)
+const SMKICK={k2:['ys',{1:0,2:1,3:2,5:3,6:4,10:5,11:6}],k3:['yh',{1:0,2:1,3:2,5:3,6:4,9:5,10:6,13:7,14:8,15:9}]}
+const baseFrame=playerFrame
+playerFrame=function(p){
+ const f=baseFrame(p);if(!SMOOTH||!evenOn||!SHEETS.solm)return f
+ let n=null
+ if(p.st==='walk'&&f[0]==='W')n='yw'+smTick('walk',f,floor(p.t*(abs(p.vx)>0?1:.8)))
+ else if(p.st==='run'&&f[0]==='U'){const t=smTick('run',f,floor(p.t));n='yu'+t;if(t===38)n='yu37'}
+ else if(p.st==='atk'&&f[0]==='Q'&&SMKICK[p.mv]){const k=SMKICK[p.mv];n=k[0]+k[1][floor(p.t)]}
+ return n&&SMMETA[n]?n:f
+}
+// 걷기·달리기 한 바퀴에서 몇 번째 틱인가. 표의 칸 순서나 길이를 편집기로 바꿔 두었으면 -1 (원래 그림만 쓴다)
+function smTick(name,f,t){const q=ANIMS.sol[name],L=seqLen(q),d=name==='walk'?4:3,u=f[0];t%=L;return q.every((a,i)=>a[1]===d&&a[0]===u+i)?t:-1}
 // ───────────────────────── 솔 차림 (캐릭터 커스터마이징 BETA) ─────────────────────────
 // 맨다리 + 운동화 시트 위에 다리·신발 레이어(img/fit/<시트>.<이름>.v1.webp)를 겹쳐 시트를 다시 만든다
 const FIT={hair:'pink',eye:'blue',skirt:'gray',leg:'bare',shoe:'sneak',jacket:'none',fx:'none'}
@@ -4112,7 +4132,7 @@ const FITSHOE=[['sneak','흰 운동화','#f1eef2'],['loaferb','검정 구두','l
 // 주먹 (사용자 12-24): 옷과 상관없이 고른다. 타격 이펙트와 각성 아우라가 함께 바뀐다
 const FITFX=[['none','오리지날','radial-gradient(#fff 22%,#ffa3b9 54%,#d8485e)'],['fire','염화','radial-gradient(#fff2c0 22%,#f8b04a 52%,#d8503a)'],['zap','천둥','radial-gradient(#fff 24%,#7fc4ff 62%,#3a6ad0)'],['moon','어둠','radial-gradient(#f3c8ff 20%,#8a3df0 52%,#1d0a5c)'],['sky','빛','radial-gradient(#fff 24%,#c8eeff 52%,#8fd6ff)']]
 try{const o=JSON.parse(localStorage.getItem('afterrain-fit')||'{}');if(!o.v&&o.fx==='none')o.fx=o.jacket==='jkw'?'moon':o.skirt==='skirtp'?'sky':'none';if(FITHAIR.some(a=>a[0]===o.hair))FIT.hair=o.hair;if(!o.eye){const q=FITSETS.find(a=>Object.keys(a[3]).every(k=>k==='eye'||o[k]===a[3][k]));if(q)o.eye=q[3].eye}if(FITEYE.some(a=>a[0]===o.eye))FIT.eye=o.eye;if(FITSKIRT.some(a=>a[0]===o.skirt))FIT.skirt=o.skirt;if(FITLEG.some(a=>a[0]===o.leg))FIT.leg=o.leg;if(FITSHOE.some(a=>a[0]===o.shoe))FIT.shoe=o.shoe;if(FITFX.some(a=>a[0]===o.fx))FIT.fx=o.fx;if(FITJK[o.jacket])FIT.jacket=o.jacket}catch{}
-const FITSH=['sol','solk','solc','solr','solj','solf','solu','soln','solv'],FITK=['side','chain','spin','sky','air']
+const FITSH=['sol','solk','solc','solr','solj','solf','solu','soln','solv',...(IMG.solm?['solm']:[])],FITK=['side','chain','spin','sky','air']
 const FITURL={}
 if(BARE){FITSH.forEach(k=>FITURL[k]=IMG[k].src);FITK.forEach(k=>FITURL[k]=KART[k].src);FITURL.hudFace=IMG.hudFace.src;for(const k of ['ready','down'])FITURL[k]='img/ep2/'+k+'.v2.webp'}
 const fitAcc=f=>f.jacket!=='jkb'&&FITJK[f.jacket]||FITACC[f.skirt]
@@ -4121,12 +4141,14 @@ const fitLayers=(f=FIT)=>[f.skirt!=='gray'&&f.skirt,FITJK[f.jacket]&&f.jacket,fi
 const fitImg=(src,n=0)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>n<2?setTimeout(()=>fitImg(src,n+1).then(ok,no),500*(n+1)):no(new Error('fit '+src));i.src=src+(n?'?r='+n:'')})
 // 스타킹은 cut(원래 다리 자리를 지우는 틀)으로 다리를 비운 뒤 그린다. 대기 자세(I0~I35)는 다리 바깥 선을 양쪽 1px씩 줄였다 (사용자 12-24: 되돌려 봤다가 줄인 쪽이 더 예쁘다고 확정)
 // sol 시트는 걷기 종아리를 서 있는 그림 굵기에 맞춘 sol11 레이어를 쓴다 (sol.v11 과 짝)
-const fitFile=(k,n)=>k==='ready'&&n.startsWith('hair')?'img/fit/ready.'+n+'.v3.webp':k==='sol'?'img/fit/sol11.'+n+(FITTIGHT.includes(n)?'.v2':'.v1')+'.webp':'img/fit/'+k+'.'+n+(n==='black'?'.v4':n==='kneet'||n==='jkw'?'.v3':n==='knee'||n==='jkg'||n==='hairc'||n==='hairp'||n==='loafer'||n==='loaferd'||n.startsWith('skirt')&&n!=='skirto'?'.v2':FITTIGHT.includes(n)?'.v3':'.v1')+'.webp'
+const fitFile=(k,n)=>k==='solm'?'img/fit/solm.'+n+'.v1.webp':k==='ready'&&n.startsWith('hair')?'img/fit/ready.'+n+'.v3.webp':k==='sol'?'img/fit/sol11.'+n+(FITTIGHT.includes(n)?'.v2':'.v1')+'.webp':'img/fit/'+k+'.'+n+(n==='black'?'.v4':n==='kneet'||n==='jkw'?'.v3':n==='knee'||n==='jkg'||n==='hairc'||n==='hairp'||n==='loafer'||n==='loaferd'||n.startsWith('skirt')&&n!=='skirto'?'.v2':FITTIGHT.includes(n)?'.v3':'.v1')+'.webp'
 // 치마 색은 맨 먼저 입힌다 (치마 자리만 칠하고 속바지는 원래 색 그대로)
 // 스타킹은 다리 자리를 지우고 새로 그린다. 니삭스는 다리 위에, 토시양말은 신발까지 그린 뒤 맨 위에 겹친다
 const FITTIGHT=['mid','dark','black']
-const fitNames=()=>{const A=fitLayers(),L=A.filter(n=>n!=='loose');if(A.length>L.length)L.push('loose');return L.some(n=>FITTIGHT.includes(n))?['cut',...L]:L}
+const fitNames=k=>{const A=fitLayers(),L=A.filter(n=>n!=='loose');if(A.length>L.length)L.push('loose');return k!=='solm'&&L.some(n=>FITTIGHT.includes(n))?['cut',...L]:L}
 function fitPut(g,n,...a){g.globalCompositeOperation=fitOp(n);g.drawImage(...a)}
+// 중간 그림(solm)의 스타킹은 다리 모양이 이미 같아서 지우지 않고 색만 입힌다
+const fitOps=(k,L)=>L.map(n=>k==='solm'&&n!=='loose'?'source-atop':fitOp(n))
 const fitOp=n=>n==='cut'?'destination-out':n==='loose'||FITTIGHT.includes(n)?'source-over':'source-atop'
 // 그림을 받아 풀고 겹치는 일은 일꾼(Worker)이 한다. 화면을 그리는 쪽에서 하면 옷을 고를 때마다 최대 1초씩 멈췄다
 const fitWk=(()=>{try{
@@ -4145,16 +4167,16 @@ let fitRun=0
 // 시트 하나를 지금 차림으로 다시 그린다. PC는 새 캔버스에 그려 swap에 모아 두고, 터치 기기는 메모리를 아끼려고 쓰던 캔버스에 바로 그린다
 const FITINPLACE='ontouchstart' in window
 async function fitSheet(k,run,swap){
- const face=k==='hudFace',L=face?fitNames().filter(n=>/^(hair|ac|eye)/.test(n)):fitNames(),old=face||FITSH.includes(k)?IMG[k]:FITK.includes(k)?KART[k]:E2IMG[k]
+ const face=k==='hudFace',L=face?fitNames().filter(n=>/^(hair|ac|eye)/.test(n)):fitNames(k),old=face||FITSH.includes(k)?IMG[k]:FITK.includes(k)?KART[k]:E2IMG[k]
  const urls=[FITURL[k],...L.map(n=>fitFile(face?'face':k,n))]
  const J=face?[]:evenJobs(k) // 옷까지 다 입힌 뒤 머리 크기를 맞춘다 (src/even.js)
- if(fitWk){const c=await fitWk(urls,L.map(fitOp),J);if(run!==fitRun)return c.close();c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;fitSwap(k,c,old,swap);return}
+ if(fitWk){const c=await fitWk(urls,fitOps(k,L),J);if(run!==fitRun)return c.close();c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;fitSwap(k,c,old,swap);return}
  const im=await Promise.all(urls.map(u=>fitImg(u)))
  if(run!==fitRun)return
  const c=FITINPLACE&&old&&old.fit?old:document.createElement('canvas'),w=im[0].naturalWidth,h=im[0].naturalHeight
  if(!c.fit){c.width=w;c.height=h;c.fit=1}
  const g=c.getContext('2d');g.globalCompositeOperation='copy';g.drawImage(im[0],0,0)
- L.forEach((n,i)=>fitPut(g,n,im[i+1],0,0));g.globalCompositeOperation='source-over';evenHeads(g,J)
+ {const O=fitOps(k,L);L.forEach((n,i)=>{g.globalCompositeOperation=O[i];g.drawImage(im[i+1],0,0)})};g.globalCompositeOperation='source-over';evenHeads(g,J)
  c.complete=true;c.naturalWidth=w;c.naturalHeight=h;c.r25sheet=1;if(old===c&&window.R25&&R25.ok)R25.drop(c) // 2.5D: 같은 캔버스에 다시 그렸으니 GPU 그림도 새로 올린다
  fitSwap(k,c,old,swap)
 }
@@ -4174,7 +4196,7 @@ async function fitApply(par=fitWk?1:3,only){ // par = 동시에 입히는 장수
  const run=++fitRun,todo=['sol','solj','hudFace',...FITSH.filter(k=>k!=='sol'&&k!=='solj'),...FITK,...['ready','down'].filter(k=>E2IMG[k])].filter(k=>!only||only(k))
  // 옷을 다 그린 뒤 모든 동작을 한꺼번에 바꾼다: 받는 중에 싸우면 동작마다 다른 옷이 섞여 보였다
  const swap=[],N=fitNames(),F=N.filter(n=>/^(hair|ac|eye)/.test(n))
- if(FITINPLACE&&!fitWk)await Promise.all(todo.flatMap(k=>k==='hudFace'?F.map(n=>fitFile('face',n)):N.map(n=>fitFile(k,n))).map(u=>fetch(u).then(r=>r.blob()).catch(()=>{})))
+ if(FITINPLACE&&!fitWk)await Promise.all(todo.flatMap(k=>k==='hudFace'?F.map(n=>fitFile('face',n)):fitNames(k).map(n=>fitFile(k,n))).map(u=>fetch(u).then(r=>r.blob()).catch(()=>{})))
  const work=async()=>{while(todo.length&&run===fitRun)await fitSheet(todo.shift(),run,swap)}
  await Promise.all(Array.from({length:par},work))
  if(run===fitRun){swap.forEach(f=>f());if(window.R25&&R25.on)R25.preload().catch(()=>{})}else swap.forEach(f=>f.drop&&f.drop())
@@ -4839,7 +4861,7 @@ function clock(ts){
 // 멈춤 복구: 연출·상태가 꼬인 채 남지 않게 기본 상태로 되돌린다
 function recover(){const p=G.p;G.kc=null;if(p&&!['idle','walk','run'].includes(p.st)){p.mv=null;p.y=0;p.vy=0;setSt(p,'idle')}for(const e of G.ents){if(e.st==='kc'){e.y=0;setSt(e,'idle')}if(!isFinite(e.x)||!isFinite(e.y)){e.x=G.cam+640;e.y=0;e.vx=e.vy=0}}if(p&&(!isFinite(p.x)||!isFinite(p.y))){p.x=G.cam+300;p.y=0}G.fx=[]}
 // 전투용 시트는 디코딩된 ImageBitmap 으로 바꿔 둔다: 큰 webp 를 브라우저가 메모리에서 내렸다가 전투 중 다시 풀면서 끊기는 것을 막는다
-const BITMAP=['sol','solk','solc','solr','solj','solf','solu','soln','solv','crew','son','luna','react','wave2','kendo','rarm','larm','silver','violet','yoyo','teal','wine','indigo','champ','rcity','rfield','opusb','sofa']
+const BITMAP=['sol','solm','solk','solc','solr','solj','solf','solu','soln','solv','crew','son','luna','react','wave2','kendo','rarm','larm','silver','violet','yoyo','teal','wine','indigo','champ','rcity','rfield','opusb','sofa']
 const toBitmap=(o,k)=>window.createImageBitmap?createImageBitmap(o[k]).then(b=>{o[k]=b}).catch(()=>{}):null
 Promise.all([...Object.values(IMG),...Object.values(KART)].map(im=>im.decode()).concat(document.fonts?[document.fonts.load('30px Petal').catch(()=>{}),document.fonts.load('30px Diph','일시 정지').catch(()=>{}),document.fonts.load('30px Diph','PAUSE').catch(()=>{})]:[])).then(()=>Promise.all([...BITMAP.map(k=>toBitmap(IMG,k)),...Object.keys(KART).map(k=>toBitmap(KART,k))])).then(fitBoot).then(()=>window.R25&&R25.ok?R25.preload().catch(e=>console.warn('[r25]',e)):0).then(()=>{prepareSheets();$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{$('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
 // 자동 테스트용
@@ -6679,7 +6701,7 @@ const near = (x, z, fn) => lifted(x, () => { const c = ctx; c.save(); if (flat) 
 const body = (x, z, fn, e) => near(x, z, () => { if (!flat) { const L = R.scenes[stageDef().ep2]; R.tone = L && L.tone ? L.tone(x, z) : null; R.actor(ctx, z, e && ground(e), e ? clamp(1 - (e.y || 0) / 16, 0, 1) : 0) } fn() })
 // 칸마다 두 발의 높이가 다르면 [앞발·뒷발을 잇는 선의 높이, 기울기]. 선 그림의 앞발은 뒷발보다 6px 위에 그려져 있어, 그림자가 뒷발 높이에만 붙으면 앞발이 떠 보인다
 const LINE = {"sol":{"e0":[3.0,0.115],"e15":[3.0,0.115],"j0":[2.6,0.115],"j1":[1.4,0.075],"j2":[0.9,0.075],"j13":[2.1,0.033],"j14":[1.2,0.043],"j15":[2.6,0.115],"h0":[2.5,0.117],"h1":[1.2,0.061],"h2":[2.1,0.062],"h3":[3.1,0.062],"h6":[0.9,0.056],"h7":[2.5,0.117],"h8":[2.5,0.117],"h12":[2.0,0.062],"h13":[2.0,0.061],"h14":[1.6,0.059],"h15":[2.5,0.117],"r1":[0.2,0.025],"r3":[1.1,0.031],"r11":[3.3,0.115],"g0":[2.6,0.115],"Q0":[5.4,0.097],"Q18":[0.0,0.045],"Q28":[0.6,0.034],"Q29":[2.0,0.073],"Q45":[1.1,0.102],"Q46":[1.8,0.052],"Q47":[2.0,0.073],"Q48":[2.7,0.097],"Q49":[5.4,0.097],"P0":[2.6,0.115],"P1":[1.5,0.075],"P2":[1.0,0.075],"K8":[1.0,0.041],"W7":[2.3,0.035],"H0":[2.6,0.115],"H1":[2.5,0.071],"H2":[3.1,0.08],"H3":[2.3,0.074],"H5":[2.0,0.042],"H12":[1.9,0.04],"H13":[2.5,0.054],"H14":[2.7,0.067],"H15":[2.6,0.115],"X0":[2.6,0.115],"X1":[-0.9,0.107],"X11":[2.6,0.115],"M0":[2.6,0.115],"M1":[0.6,0.055],"M10":[0.4,0.045],"M11":[2.6,0.115],"S0":[2.6,0.115],"S10":[1.0,0.034],"S11":[2.6,0.115],"A0":[2.6,0.115],"A1":[0.2,0.079],"A11":[2.6,0.115],"F11":[3.8,-0.11],"F12":[0.5,0.102],"F13":[1.3,0.051],"F14":[2.0,0.071],"F15":[2.6,0.115],"z0":[2.6,0.115],"z8":[2.6,0.115],"z11":[0.2,0.043],"z21":[1.5,0.028],"z24":[0.5,0.116],"z26":[2.6,0.115],"z34":[-0.3,0.064],"z35":[2.2,-0.113],"z37":[5.3,-0.048],"z47":[1.0,0.041],"z52":[7.5,-0.11],"z67":[0.5,0.102],"z68":[2.6,0.115],"z69":[0.8,0.043],"z78":[1.4,0.037],"z80":[0.8,0.033],"z93":[2.0,0.071],"z94":[1.7,0.031],"z122":[2.6,0.115],"z125":[0.2,0.043],"u40":[1.4,-0.059],"I2":[2.3,0.117],"I3":[2.3,0.117],"I4":[2.3,0.117],"I5":[2.3,0.117],"I6":[2.3,0.117],"I7":[2.3,0.117],"I8":[3.0,0.117],"I9":[3.0,0.115],"I10":[3.0,0.115],"I11":[3.0,0.115],"I12":[3.0,0.115],"I13":[3.0,0.115],"I14":[3.0,0.115],"I15":[3.0,0.115],"I16":[3.0,0.117],"I17":[3.0,0.117],"I18":[3.0,0.117],"I19":[3.0,0.117],"I20":[3.0,0.117],"I21":[3.0,0.117],"I22":[3.0,0.117],"I23":[3.0,0.117],"I24":[3.0,0.115],"I25":[3.0,0.115],"I26":[2.3,0.115],"I27":[2.3,0.115],"I28":[2.3,0.115],"I29":[2.3,0.115],"I30":[2.3,0.115],"I31":[2.3,0.115],"I32":[2.3,0.115],"I33":[2.3,0.115],"I0":[2.6,0.115],"I1":[2.6,0.117],"I34":[2.6,0.115],"I35":[2.6,0.115],"Nb0":[3.1,0.043],"Nw0":[4.5,0.055],"Nw1":[5.0,0.055],"Nw2":[4.3,0.056],"Nk0":[5.0,0.095],"Nd3":[-1.1,0.037],"Nd7":[3.9,0.033],"V0":[2.8,0.115],"V1":[3.0,0.067],"V22":[2.6,0.038],"V23":[2.8,0.115]},"son":{"N1":[1.1,-0.085],"x6":[6.4,0.128],"x12":[0.7,0.037],"x14":[2.4,0.049]},"luna":{"N8":[3.3,0.035],"L13":[-3.5,-0.13],"x8":[2.5,0.067],"x14":[2.3,0.043]},"heavy":{"x10":[1.0,0.035],"x11":[1.5,0.035]},"fox":{"x2":[2.0,0.075],"x6":[3.5,-0.07],"x8":[1.7,0.055],"x12":[2.4,0.027],"x13":[2.1,-0.049]},"gyaru":{"x2":[2.7,0.049],"x11":[1.2,-0.033],"x12":[-0.2,0.055],"x13":[6.4,-0.047],"x14":[2.6,0.076]},"street":{"x3":[1.1,0.071],"x8":[0.4,0.081]},"track":{"x8":[-0.2,0.027]},"kendo":{"x12":[0.3,-0.039]},"riot":{"x5":[3.5,-0.05],"x6":[3.5,-0.05]},"judo":{"x4":[1.4,-0.042],"x13":[2.3,-0.059],"x14":[2.3,-0.059],"x15":[2.3,-0.059]}}
-const ground = e => { if (e.y > 1 || ['fall', 'down', 'dead'].includes(e.st)) return null; const me = e === G.p, L = LINE[me ? 'sol' : e.meta]; return L && L[me ? playerFrame(e) : enemyFrame(e)] || null }
+const ground = e => { if (e.y > 1 || ['fall', 'down', 'dead'].includes(e.st)) return null; const me = e === G.p, L = LINE[me ? 'sol' : e.meta]; return L && L[me ? baseFrame(e) : enemyFrame(e)] || null }
 function lights() {
   const p = G.p, c = G.cam, light = (x, ...a) => lifted(x + c, () => R.light(x, ...a))
   for (const f of G.fx) {
@@ -8318,6 +8340,7 @@ if (R.ok) {
 add(l, '새 타격 반동', () => { HITPUSH = !HITPUSH }, () => HITPUSH)
 // 의상: 저장은 건드리지 않고 이번에만 갈아입는다. 한 바퀴 돌면 원래 고른 옷('내 옷')으로 돌아온다
 let own = null, at = 0, busy = 0
+if (IMG.solm) add(l, '솔 부드럽게', () => { SMOOTH = !SMOOTH }, () => SMOOTH)
 if (BARE) add(l, '크기 맞춤', () => evenSet(!evenOn), () => evenOn)
 const ob = BARE && add(l, '의상: 내 옷', () => {
   if (at === 0) own = { ...FIT }; at = (at + 1) % (FITSETS.length + 1); Object.assign(FIT, at ? FITSETS[at - 1][3] : own); const n = ++busy
