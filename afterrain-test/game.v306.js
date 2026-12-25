@@ -595,7 +595,7 @@ const GY=470 // 깊이 z=0 일 때 발이 놓이는 화면 y
 let pracBoot=false,mode='title',returnMode='title',narrative=true,record=0
 try{record=+localStorage.afterRain_belt_01||0}catch{}
 const G={tick:0,stage:0,cam:0,waveIdx:0,wave:null,waveT:0,spawnQ:[],ents:[],p:null,fx:[],stop:0,shake:0,slow:0,cutin:0,clearT:0,go:0,
- score:0,hits:0,best:0,style:0,rank:0,peak:0,comboT:0,rankPop:0,perfect:0,elapsed:0,say:'',sayT:0,lastFoe:null,lastFoeT:0,debug:false,dslow:false,intro:0,retry:null,training:0,lesson:true}
+ score:0,hits:0,best:0,style:0,rank:0,peak:0,comboT:0,rankPop:0,perfect:0,elapsed:0,say:'',sayT:0,lastFoe:null,lastFoeT:0,debug:false,dslow:false,intro:0,retry:null,lesson:true,show:null}
 const ranks=['D','C','B','A','S','SS','SSS'],rankColors=['#fff','#91d9ff',mint,'#adff55',lemon,'#ff9742','#ff477b'],rankNeed=[0,8,18,30,46,66,90]
 
 // ── 입력 ──
@@ -796,7 +796,7 @@ function startDodge(r){
  if(kind==='dash'){fxDashLines(p,.35,28);fxSpeed(.4,12)}
  if(kind==='back')fxDashLines({...p,face:-p.face},.28,16,150)
  if(threats.length){awkAdd(AWK.ctr)
-  G.training=0;G.lesson=false
+  G.lesson=false
   for(let e of threats){e.evaded=true;opOpen(e,OPOPEN.ctr)}
   threats.forEach(ctrNote)
   G.slow=TUNE.slowPerfect;p.sp=min(spMax(p),p.sp+(true&&kind!=='back'?DASHHEAT.refund:TUNE.spPerfect));if(p.sk.vamp)p.hp=min(p.max,p.hp+p.sk.vamp)
@@ -1435,13 +1435,13 @@ lobbyMusic(mode==='title'||mode==='help'&&returnMode==='title')
  if(G.flashC&&--G.flashC.t<=0)G.flashC=null
  let slowStep=G.slow>0?(G.tick%4===0):true
  if(G.slow>0)G.slow--
- if(G.training>0){G.training--;slowStep=G.tick%8===0}
+ if(G.show&&!G.show.ph)slowStep=false  // 백스텝 시범: 솔이 움직이기 전까지 적은 멈춰 있다 (lesson.js)
  if(slowStep){for(const e of G.ents){e.px0=e.x;e.pz0=e.z}directTokens();G.ents.forEach(updEnemy);separate();for(const e of G.ents)walkAdv(e)}
  for(let e of G.ents)if(e.st==='dead'&&e.t>46)e.gone=true
  if(G.lastFoe?.gone)G.lastFoe=null
  G.ents=G.ents.filter(e=>!e.gone)
- // 처음 한 번은 카운터 타이밍을 알려 주려고 시간을 늦춘다
- if(G.lesson&&unl('back')&&!G.training&&G.p.cd<=0&&G.ents.some(e=>inWindow(e)&&sign(e.x-G.p.x)===G.p.face)){G.training=50;G.lesson=false}
+ // 처음 한 번은 솔이 직접 카운터를 보여 준다 (lesson.js)
+ if(G.lesson&&unl('back')&&G.ents.some(lessonCan))lessonStart()
  // 카메라
  // 맵 중간의 보이지 않는 벽 없이, 카메라는 솔을 부드럽게 따라간다 (맵 양끝에서만 멈춤)
  let p=G.p,target=clamp(p.x-640+p.face*70,0,max(0,stageDef().L-W))
@@ -2280,6 +2280,7 @@ function world(){
  box(-BGM,-H,W+BGM*2,H*3,`rgba(14,16,40,${(G.dim??.06).toFixed(3)})`)
  drawRipples()
  let p=G.p,list=[p,...G.ents].filter(o=>o.st!=='kc'&&!(o.dr&&(o.dr.hide||o.z<-5))).sort((a,b)=>a.z-b.z||(a===p?1:-1))
+ if(G.show)lessonFloor()
  for(let o of list)if(!(o.st==='dead'&&o.t%6<3))shadow(o)
  // 바닥 가이드는 그림자와 같이 먼저 깐다 (캐릭터 발을 덮지 않게)
  for(const e of G.ents)shAura(e)
@@ -2484,7 +2485,6 @@ function hud(){
  if(p.cd<=0&&['idle','walk','run','atk','brake'].includes(p.st)&&G.ents.some(e=>inWindow(e)&&sign(e.x-p.x)===p.face)){
   if(G.prac){let x=clamp(p.x-G.cam,100,1180),y=max(150,GY+p.z-p.y-280);txt(KDs((p.face>0?'←←':'→→')+' 카운터   A 위빙'),x,y,17,lemon,'center',4)}
  }
- if(G.training>0){box(337,147,606,71,'#0a162bf2',6,lemon,2);txt('지금!   '+(p.face>0?'←  ←':'→  →')+'   뒤로 두 번',640,172,25,lemon);prose(KDs('발밑 게이지가 끝(금색)에 닿을 때 백대쉬하면 카운터, A를 누르면 위빙으로 붙어서 잽.'),640,200,17,paper,'center')}
  if(G.go>0&&G.go%40<26){goArrow();txt('GO',goDir()<0?130:1150,goDir()<0?338:268,40,lemon,'center',8,navy,'Impact')}
  if((G.sayT>0||G.intro>0)&&!window.MOCKUI&&!clrOn()){
   let t=G.sayT>0?G.say:(STAGES[G.stage]?.ep2?'':stageLab(G.stage,1)+'  /  ')+(chapters[G.stage]??STAGES[G.stage]?.name??'')
@@ -6671,6 +6671,7 @@ function stage() {
     for (const e of G.ents) near(e.x, e.z, () => shAura(e))
     if (G.items && G.items.length) { const all = G.items, h = G.heartT, kf = kfFloor; G.heartT = -999; kfFloor = () => {}; try { for (const it of all) { G.items = [it]; near(it.x, it.z, itemDraw) } } finally { G.items = all; G.heartT = h; kfFloor = kf } }
     if (G.quake) at(G.quake.z, kfFloor)
+    if (G.show) near(G.show.x, G.show.z, lessonFloor)
     if (MB2) for (const e of G.ents) {
       if (e.st === 'atk' && (e.ph === 'wind' || runOn(e)) && !e.evaded && !e.silent && e.phLen > 0 && danger(e)) at(e.z, () => zoneGuide(e, inWindow(e)), e.x)
       if (e.st === 'mp' && e.mp && !e.evaded && Midboss.zone(e.mp)) at(e.z, () => { move(-G.cam, GY); Midboss.warning(ctx, e.mp, inWindow(e)) })
@@ -8967,6 +8968,40 @@ function htMoves(){for(const t in HTK){const k=HTK[t],T=ETYPES[t];if(!T||k===1)c
    if(Array.isArray(m.pos)&&!m.run){m.pos=m.pos.map(v=>v*k);if(m.travel)m.travel*=k}}}}
 htMoves()
 rebindData=(f=>function(){f();htMoves()})(rebindData)
+// ── 백스텝 카운터 시범 (사용자 2026-12-25: "안내를 뭔가를 띄우지말고 / 순간 인게임 맵안에 캐릭터를 통제권을 뺏고 / 바닥에 << << 해놓고 / 보여주고 시작") ──
+// 처음으로 때가 온 순간(적 발밑 원이 금색) 적을 멈춰 세우고, 솔 뒤쪽 바닥에 << << 를 하나씩 켠 뒤 솔이 직접 백스텝 카운터를 한 번 보여 준다.
+// 끝나면 그 자리에서 조작을 돌려준다. 글씨도 창도 없다
+const SHOWT={one:10,two:24,go:42,slow:12,max:150}
+// 뒤쪽 바닥에 표시가 들어갈 자리가 있을 때만
+function lessonCan(e){const p=G.p,bx=p.x-G.cam-p.face*295;return bx>20&&bx<1260&&!G.show&&!G.prac&&!G.kc&&!G.ko&&!G.clearT&&!p.will&&!p.wc&&p.y<=0&&['idle','walk','run','brake','land','atk'].includes(p.st)&&e.st==='atk'&&!e.wakeAtk&&!ctrRead(e)&&inWindow(e)&&sign(e.x-p.x)===p.face}
+function lessonStart(){const p=G.p;G.lesson=false;G.show={t:0,ph:0,x:p.x,z:p.z,d:-p.face,face:p.face}
+ p.mv=null;p.hitList=new Set();p.vx=p.vz=0;p.cd=0;p.sp=spMax(p);setSt(p,'idle');lessonClear()}
+function lessonClear(){for(const k in pressAt)delete pressAt[k];dodgeReq=null;tapInfo=null;G.sidePend=null;G.dh=[]}
+function lessonTick(){const s=G.show,p=G.p;s.t++
+ if(s.ph===0){p.vx=p.vz=0
+  if(s.t===SHOWT.one||s.t===SHOWT.two)sfx('j-step-19',.8)
+  if(s.t>=SHOWT.go){s.ph=1;s.t=0;p.face=s.face;p.cd=0;startDodge({x:s.d,z:0,face:s.face})}
+  return}
+ // 맞았거나 동작이 끝나면 돌려준다
+ if(s.t>SHOWT.max||p.hp<=0||s.t>2&&!(['back','counter'].includes(p.st)||p.st==='atk'&&p.mv==='rush')){G.show=null;lessonClear()}}
+// 시범 동안: 누르고 있는 키는 기억만 하고 솔에게 전하지 않는다. 멈춰 있는 동안 적도 멈춘다
+updPlayer=(f=>function(){const s=G.show;if(!s)return f()
+ if(s.ph===0){G.p.t++;lessonTick();return}
+ const held=Object.keys(keys).filter(k=>keys[k]);held.forEach(k=>delete keys[k]);try{f()}finally{held.forEach(k=>keys[k]=true)}
+ lessonTick()})(updPlayer)
+gameKey=(f=>function(k){if(!G.show)f(k)})(gameKey)
+willStart=(f=>function(){if(!G.show)f()})(willStart)
+// 물러나는 순간은 천천히 보여 준다
+koRate=(f=>function(){const s=G.show;return s&&mode==='game'&&s.ph===1&&s.t<SHOWT.slow?.4:f()})(koRate)
+beginStage=(f=>function(){G.show=null;return f.apply(this,arguments)})(beginStage)
+// 바닥의 << << (솔 뒤쪽으로 눕혀 그린다)
+function lessonFloor(){const s=G.show;if(!s)return;const y=GY+s.z,x0=s.x-G.cam,a=s.ph?1-clamp((s.t-6)/14,0,1):clamp(s.t/7,0,1);if(a<=0)return
+ push();ctx.lineJoin='round'
+ for(let g=0;g<2;g++){const on=s.ph?99:s.t-(g?SHOWT.two:SHOWT.one),k=on>=0?1+.3*Math.exp(-on*.22):1
+  for(let i=0;i<2;i++){const x=x0+s.d*(124+g*104+i*38),w=k,h=19*k;ctx.beginPath()
+   for(const [u,v] of [[24,0],[-6,-1],[-27,-1],[3,0],[-27,1],[-6,1]])ctx.lineTo(x+s.d*u*w,y+v*h);ctx.closePath()
+   ctx.globalAlpha=a*(on>=0?1:.5);ctx.strokeStyle='#15101f';ctx.lineWidth=6;ctx.stroke();ctx.fillStyle=on>=0?'#fff3e4':'#6b5a7c';ctx.fill()}}
+ pop()}
 // ───────────────────────── 장면 넘김 (사용자 2026-12-25: 뭔가 매끄럽지가 못해, 흐름이 끊긴다) ─────────────────────────
 // 큰 장면이 바뀔 때는 모두 같은 방식: 0.2초 어두워지고 → 어둠 속에서 바꾸고(그림이 올 때까지 잠깐 기다린다) → 0.3초 밝아진다.
 // 이야기 안에서 그림이 바뀔 때는 앞 그림이 0.28초 동안 겹쳐서 사라진다.
