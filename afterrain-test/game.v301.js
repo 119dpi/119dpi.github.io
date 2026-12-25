@@ -11,7 +11,7 @@ const RM=true  // v115: 본 베타에도 적용 (사용자)
 const BARE=true,solArtV=(a,b)=>BARE?b:a
 const art=src=>{let im=new Image;im.src=src;return im}
 const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
- sol:art(solArtV('img/sol.v9.webp','img/sol.v11.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v2.webp'),wave2:art('img/wave2.v2.webp'),silver:art('img/silver.v1.webp'),violet:art('img/violet.v1.webp'),yoyo:art('img/yoyo.v1.webp'),teal:art('img/teal.v1.webp'),wine:art('img/wine.v1.webp'),indigo:art('img/indigo.v2.webp'),champ:art('img/champ.v2.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
+ sol:art(solArtV('img/sol.v9.webp','img/sol.v11.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v2.webp'),wave2:art('img/wave2.v2.webp'),kendo:art('img/kendo.v1.webp'),silver:art('img/silver.v1.webp'),violet:art('img/violet.v1.webp'),yoyo:art('img/yoyo.v1.webp'),teal:art('img/teal.v1.webp'),wine:art('img/wine.v1.webp'),indigo:art('img/indigo.v2.webp'),champ:art('img/champ.v2.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
 function fill(c,l,w=2){if(c){ctx.fillStyle=c;ctx.fill()}if(l){ctx.strokeStyle=l;ctx.lineWidth=w;ctx.stroke()}}
@@ -293,6 +293,13 @@ function w2Pick(e){const p=G.p,k=e.meta,[near]=e.type.w2,d=abs(p.x-e.x)/W2S,clos
  // 멀리서 걸어 들어올 때는 큰 기술만 쓰지 않게 가끔 작은 기술로 붙는다
  if(!['riot','silver','violet','yoyo','teal','wine','indigo','champ'].includes(k)&&random()<.35)heavy=!heavy
  return k+(heavy?'_h':'_l')}
+// ───────────────────────── 검도부 긴 목도 (사용자 12-25 "검도부의 짧은 목도는 좀 길게 코들 그려주길") ─────────────────────────
+// 그림 img/kendo.v1.webp (tools/kendo-sword: 36칸에서 목도 축을 찾아 날을 48 → 98px 로 늘렸다. 몸은 원래 그림 그대로). 늘어난 만큼 발 기준점도 옮겼다
+META.kendo={"a0":[160,293,171,225,45.2,224.0,0],"a1":[1042,293,177,218,41.1,217.1,0],"a2":[1417,293,175,209,35.6,207.6,0],"a3":[1829,293,197,200,52.1,198.7,0],"a4":[601,521,264,190,69.9,189.1,0],"a5":[867,521,278,190,75.4,189.7,0],"a6":[0,521,235,200,67.1,199.3,0],"a7":[1221,293,194,210,59.6,209.6,0],"a8":[516,293,170,223,45.9,221.3,0],"a9":[0,0,101,291,47.3,290.0,0],"a10":[599,0,176,239,121.2,237.7,0],"a11":[989,0,194,237,127.3,235.6,0],"a12":[1594,293,233,208,77.4,206.9,0],"a13":[1147,521,219,179,71.9,177.4,0],"a14":[237,521,192,198,53.4,196.6,0],"a15":[688,293,171,223,46.6,221.9,0],"m0":[1345,0,182,229,74.7,228.8,0],"m1":[1529,0,162,229,63.7,228.8,0],"m2":[1185,0,158,230,56.2,228.8,0],"m3":[1693,0,179,227,75.4,226.1,0],"m4":[333,293,181,224,78.1,223.3,0],"m5":[1874,0,168,226,65.8,225.4,0],"m6":[0,293,158,226,55.5,225.4,0],"m7":[861,293,179,223,78.8,222.6,0],"m8":[103,0,151,282,75.4,280.9,0],"m9":[436,0,161,251,83.6,250.1,0],"m10":[431,521,168,195,53.4,194.5,0],"m11":[256,0,178,269,98.0,267.9,0],"m12":[777,0,210,238,108.2,237.1,0],"m13":[1368,521,234,178,116.5,175.7,0],"m14":[448,723,226,153,112.3,152.1,0],"m15":[676,723,253,109,126.0,107.3,0],"m16":[221,723,225,157,111.7,156.5,0],"m17":[1790,521,169,173,84.3,172.4,0],"m18":[0,723,219,158,84.9,156.9,0],"m19":[1604,521,184,177,68.5,176.7,0],"x0":[103,0,151,282,75.4,280.9,0],"x1":[436,0,161,251,83.6,250.1,0],"x2":[256,0,178,269,98.0,267.9,0],"x3":[431,521,168,195,53.4,194.5,0],"x4":[777,0,210,238,108.2,237.1,0],"x5":[1368,521,234,178,116.5,175.7,0],"x6":[1368,521,234,178,116.5,175.7,0],"x7":[448,723,226,153,112.3,152.1,0],"x8":[676,723,253,109,126.0,107.3,0],"x9":[676,723,253,109,126.0,107.3,0],"x10":[221,723,225,157,111.7,156.5,0],"x11":[1790,521,169,173,84.3,172.4,0],"x12":[0,723,219,158,84.9,156.9,0],"x13":[1604,521,184,177,68.5,176.7,0],"x14":[1604,521,184,177,68.5,176.7,0],"x15":[1604,521,184,177,68.5,176.7,0]}
+// 닿는 거리도 늘어난 끝에 맞춘다: 찌르기 202 → 274, 내려베기 151 → 204 (배율 .685). 가까이서 맞는 범위는 그대로 두고 먼 쪽만 늘어난다
+{const P=W2PACK.kendo,L=P.clips.light.hits[0],H=P.clips.heavy.hits[0];L.x0=L.reach;H.x0=H.reach;L.reach=274;H.reach=204;P.range=[P.range[0]+53,P.range[1]+72]
+ const f=w2Build;w2Build=function(){f();ETYPES.kendo.sheet='kendo';for(const D of [DATA,DATA_DEFAULT])for(const [c,k] of [[L,'kendo_l'],[H,'kendo_h']])D.EMOVES[k].box[0]=max(10,c.x0*W2S-85)}
+ w2Build()}
 // ───────────────────────── 에피소드 2 잡몹1 은발 (사용자 시트 enemy-01-silver, 12-24) ─────────────────────────
 // 그림 img/silver.v1.webp (tools/mobpack.py: 번진 자국 지우기 + 동작마다 다르던 머리 크기 고르기). 동작 구성은 wave2 와 같다
 // 뺨치기 = 약(든 손을 한 박자 멈췄다가 2틱 만에 휘두른다), 앞차기 = 강(다운). 준비는 노란 신호 24틱이 다 보이는 길이
@@ -2089,7 +2096,7 @@ function recolor(img,hue,tint){
 function prepareSheets(){
  // 원경은 화면 배율(1700x680)로 한 번만 줄여 둔다 (매 프레임 축소 그리기 방지)
  {const c=document.createElement('canvas');c.width=RF.cw;c.height=RF.ch;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(IMG.rcity,0,0,RF.cw,RF.ch);IMG.rcityS=c}
- SHEETS.sol=IMG.sol;SHEETS.solk=IMG.solk;SHEETS.solc=IMG.solc;SHEETS.solr=IMG.solr;SHEETS.solj=IMG.solj;SHEETS.solf=IMG.solf;SHEETS.solu=IMG.solu;SHEETS.soln=IMG.soln;SHEETS.solv=IMG.solv;SHEETS.crew=IMG.crew;SHEETS.son=IMG.son;SHEETS.luna=IMG.luna;SHEETS.react=IMG.react;SHEETS.wave2=IMG.wave2;SHEETS.silver=IMG.silver;SHEETS.violet=IMG.violet;SHEETS.yoyo=IMG.yoyo;SHEETS.teal=IMG.teal;SHEETS.wine=IMG.wine;SHEETS.indigo=IMG.indigo;SHEETS.champ=IMG.champ;SHEETS.opusb=IMG.opusb
+ SHEETS.sol=IMG.sol;SHEETS.solk=IMG.solk;SHEETS.solc=IMG.solc;SHEETS.solr=IMG.solr;SHEETS.solj=IMG.solj;SHEETS.solf=IMG.solf;SHEETS.solu=IMG.solu;SHEETS.soln=IMG.soln;SHEETS.solv=IMG.solv;SHEETS.crew=IMG.crew;SHEETS.son=IMG.son;SHEETS.luna=IMG.luna;SHEETS.react=IMG.react;SHEETS.wave2=IMG.wave2;SHEETS.kendo=IMG.kendo;SHEETS.silver=IMG.silver;SHEETS.violet=IMG.violet;SHEETS.yoyo=IMG.yoyo;SHEETS.teal=IMG.teal;SHEETS.wine=IMG.wine;SHEETS.indigo=IMG.indigo;SHEETS.champ=IMG.champ;SHEETS.opusb=IMG.opusb
 }
 frameInfo.miss={}
 function frameInfo(metaKey,frame){
@@ -2099,7 +2106,7 @@ function frameInfo(metaKey,frame){
  return {sx:m[0],sy:m[1],w:m[2],h:m[3],ax:m[4]-(f.dx||0),fy:(f.air?m[3]-4:m[5])+(f.dy||0)}
 }
 function drawSprite(sheet,metaKey,frame,x,z,y,face,o={}){
- let f=frameInfo(metaKey,frame),_sk,img=SHEETS[_sk=sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':frame[0]==='u'?'solu':frame[0]==='N'?'soln':frame[0]==='V'?'solv':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&!['wave2','silver','violet','yoyo','teal','wine','indigo','champ','opusb'].includes(sheet)?'react':sheet]
+ let f=frameInfo(metaKey,frame),_sk,img=SHEETS[_sk=sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':frame[0]==='u'?'solu':frame[0]==='N'?'soln':frame[0]==='V'?'solv':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&!['wave2','kendo','silver','violet','yoyo','teal','wine','indigo','champ','opusb'].includes(sheet)?'react':sheet]
  let sx=x-G.cam,sy=o.reflect?GY+z+y*.47:GY+z-y
  push();move(sx,sy)
  if(o.alpha!==undefined)ctx.globalAlpha=o.alpha
@@ -4803,7 +4810,7 @@ function clock(ts){
 // 멈춤 복구: 연출·상태가 꼬인 채 남지 않게 기본 상태로 되돌린다
 function recover(){const p=G.p;G.kc=null;if(p&&!['idle','walk','run'].includes(p.st)){p.mv=null;p.y=0;p.vy=0;setSt(p,'idle')}for(const e of G.ents){if(e.st==='kc'){e.y=0;setSt(e,'idle')}if(!isFinite(e.x)||!isFinite(e.y)){e.x=G.cam+640;e.y=0;e.vx=e.vy=0}}if(p&&(!isFinite(p.x)||!isFinite(p.y))){p.x=G.cam+300;p.y=0}G.fx=[]}
 // 전투용 시트는 디코딩된 ImageBitmap 으로 바꿔 둔다: 큰 webp 를 브라우저가 메모리에서 내렸다가 전투 중 다시 풀면서 끊기는 것을 막는다
-const BITMAP=['sol','solk','solc','solr','solj','solf','solu','soln','solv','crew','son','luna','react','wave2','silver','violet','yoyo','teal','wine','indigo','champ','rcity','rfield','opusb','sofa']
+const BITMAP=['sol','solk','solc','solr','solj','solf','solu','soln','solv','crew','son','luna','react','wave2','kendo','silver','violet','yoyo','teal','wine','indigo','champ','rcity','rfield','opusb','sofa']
 const toBitmap=(o,k)=>window.createImageBitmap?createImageBitmap(o[k]).then(b=>{o[k]=b}).catch(()=>{}):null
 Promise.all([...Object.values(IMG),...Object.values(KART)].map(im=>im.decode()).concat(document.fonts?[document.fonts.load('30px Petal').catch(()=>{}),document.fonts.load('30px Diph','일시 정지').catch(()=>{}),document.fonts.load('30px Diph','PAUSE').catch(()=>{})]:[])).then(()=>Promise.all([...BITMAP.map(k=>toBitmap(IMG,k)),...Object.keys(KART).map(k=>toBitmap(KART,k))])).then(fitBoot).then(()=>window.R25&&R25.ok?R25.preload().catch(e=>console.warn('[r25]',e)):0).then(()=>{prepareSheets();$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{$('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
 // 자동 테스트용
