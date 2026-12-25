@@ -8506,11 +8506,14 @@ function panel(s){
  text(k>=5?'다 배웠다':'배우기',bx+34,by+30,25,can?CREAM:MUTE,'left','Bhs');if(k<5)text(/^Lv/.test(why)?why.replace('Lv.','LV'):/불굴/.test(why)?'불굴의 의지 먼저':'포인트 '+c,bx+236,by+28,20,can?CREAM:C.bad,'right');q.restore();hot(bx,by-4,262,50,learn,'learn')
  if(k)text('되돌리기',bx+286,by+28,19,hover==='undo'?CREAM:MUTE);if(k)hot(bx+272,by-4,110,50,undo,'undo')
  // 내 레벨과 포인트: 고르는 목록 바로 위에 붙은 꼬리표 (사용자 2026-12-25: 왼쪽 위에 있어서 직관적으로 보이지 않는다)
- {const y=372,h=74,x=1002;q.fillStyle=RED;slab(x-9,y-8,330,h+8);q.fill();q.fillStyle=INK;slab(x,y,330,h+14);q.fill()
-  text('레벨',x+40,y+48,21);text(G.p.lv+'',x+84,y+56,46,CREAM,'left','Bhs')
-  const d=T-ptT,z=1+(1-out(d/.25))*.5;text('포인트',x+148,y+48,21);q.save();q.translate(x+212,y+56);q.scale(z,z);text(pts+'',0,0,46,pts?'#ffd23f':MUTE,'left','Bhs');q.restore()}
+ {const y=364,h=82,x=1000;q.fillStyle=RED;slab(x-9,y-8,330,h+8);q.fill();q.fillStyle=INK;slab(x,y,330,h+14);q.fill()
+  text('레벨',x+44,y+32,20);text(G.p.lv+'',x+87,y+38,38,CREAM,'left','Bhs')
+  const d=T-ptT,z=1+(1-out(d/.25))*.5;text('포인트',x+148,y+32,20);q.save();q.translate(x+210,y+38);q.scale(z,z);text(pts+'',0,0,38,pts?'#ffd23f':MUTE,'left','Bhs');q.restore()}
  // 목록: 우산대를 따라 기울어 내려간다. 지금 올릴 수 있으면 흰 글씨와 초록 화살표, 아니면 회색 (사용자 2026-12-25)
- LIST.forEach((o,i)=>{const y=480+i*34,x=1032-i*8,a=i===cur&&sel<N,L=lv[o.id],hv=hover==='l'+i,up=!shopCan(o.id)
+ // 액티브(직접 쓰는 기술) / 패시브(늘 적용) 묶음 이름 (사용자 2026-12-25: 액티브 패시브 구분)
+ const LX=v=>1032-(v-480)*8/34
+ for(const [n,v,c] of [['액티브',432,'#ff8792'],['패시브',530,C.guard]]){const x=LX(v),w=text(n,x-14,v,20,c,'left','Bhs');q.fillStyle=c;q.globalAlpha=.4;q.fillRect(x-4+w,v-7,218-w,2);q.globalAlpha=1}
+ LIST.forEach((o,i)=>{const y=i<2?463+i*32:561+(i-2)*32,x=LX(y),a=i===cur&&sel<N,L=lv[o.id],hv=hover==='l'+i,up=!shopCan(o.id)
   if(i===cur&&sel===N){q.strokeStyle=CREAM;q.lineWidth=2;slab(x-14,y-26,258,35);q.stroke()}
   if(a){q.fillStyle=CREAM;slab(x-14-out((T-selT)/.12)*8,y-26,258,35);q.fill()}
   text(o.id==='sup'&&L>=2?'진 폭우연타':o.name,x+4,y,a?22:20,a?(up?INK:'#857a90'):up?'#ffffff':hv?'#a79bb5':OFF,'left',a?'Bhs':'Body')
