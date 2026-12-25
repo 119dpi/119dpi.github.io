@@ -8402,6 +8402,9 @@ const img=k=>{const m=IM[k];if(!m)load(k);return m instanceof Image?m:null}
 const snd=(n,v=.6)=>sfx(n,v)
 const FN={Body:'ShopB,sans-serif',Bhs:'"Black Han Sans",sans-serif'}
 const text=(s,x,y,z,col=CREAM,al='left',f='Body')=>{q.font=z+'px '+FN[f];q.textAlign=al;q.textBaseline='alphabetic';q.fillStyle=col;q.fillText(s,x,y);return q.measureText(s).width}
+const OFF='#7d7189'
+// 올릴 수 있다는 표시
+const arrow=(x,y,c)=>{q.fillStyle=c;q.beginPath();for(const [u,v] of [[0,-11],[11,1],[4.5,1],[4.5,10],[-4.5,10],[-4.5,1],[-11,1]])q.lineTo(x+u,y+v);q.closePath();q.fill()}
 const slab=(x,y,w,h,k=.285)=>{q.beginPath();q.moveTo(x+h*k,y);q.lineTo(x+w+h*k,y);q.lineTo(x+w,y+h);q.lineTo(x,y+h);q.closePath()}   // 우산대와 같은 기울기
 const hot=(x,y,w,h,f,id)=>{if(ui(x,y,w,h,()=>{down=id;downT=T;f()}))over1=id}
 const poleX=y=>290+(519-((y+20)/.8-20)*.285)*.8
@@ -8411,7 +8414,8 @@ function learn(){const s=LIST[cur],k=lv[s.id]||0;if(fill)return;const why=shopCa
  if(why){no=T;snd('c-evade',.35);talk(k>=5?['그건 다 배웠다.','이제 몸으로 익혀.']:/^Lv/.test(why)?['아직 네 레벨로는 이르다.',why.replace(' 필요','')+' 되면 다시 와.']:/불굴/.test(why)?['불굴의 의지부터 배워.','그다음이 이거다.']:['포인트가 모자라.','더 싸우고 와라.'],4);return}
  G.p.pts-=COST[k];G.p.shop[s.id]=k+1;sync();fill={k,t:T,d:k===4?.75:.42,mx:k===4};t0=T-s.cue/30;laps=0;e0=s.cue/30;snd('splash',.35)}
 function undo(){const s=LIST[cur],k=lv[s.id]||0;if(!k||fill)return;if(s.id==='will'&&k===1&&lv.sup){no=T;return}G.p.shop[s.id]=k-1;G.p.pts+=COST[k-1];sync();stamp=null;snd('c-evade',.4)}
-const sync=()=>{lv={};for(const o of LIST)lv[o.id]=G.p.shop[o.id]||0;pts=G.p.pts}
+let ptT=-9
+const sync=()=>{if(pts!==G.p.pts)ptT=T;lv={};for(const o of LIST)lv[o.id]=G.p.shop[o.id]||0;pts=G.p.pts}
 // 휴대폰은 큰 동작 그림을 고른 것만 들고 있는다
 const keep=()=>{if(coarse)for(const o of LIST)if(o!==LIST[cur])delete IM[o.id+'.webp']}
 // 게이지가 끝까지 찬 순간: 숫자가 찍히고 화면이 울리고 우산에서 빗물이 쏟아진다
@@ -8496,14 +8500,18 @@ function panel(s){
  q.save();q.translate(sh,down==='learn'&&T-downT<.12?3:0);q.fillStyle=can?(bh?'#e25a67':RED):'#362b48';slab(bx,by,250,42);q.fill()
  text(k>=5?'다 배웠다':'배우기',bx+34,by+30,25,can?CREAM:MUTE,'left','Bhs');if(k<5)text(/^Lv/.test(why)?why.replace('Lv.','LV'):/불굴/.test(why)?'불굴의 의지 먼저':'포인트 '+c,bx+236,by+28,20,can?CREAM:C.bad,'right');q.restore();hot(bx,by-4,262,50,learn,'learn')
  if(k)text('되돌리기',bx+286,by+28,19,hover==='undo'?CREAM:MUTE);if(k)hot(bx+272,by-4,110,50,undo,'undo')
- // 목록: 우산대를 따라 기울어 내려간다
- LIST.forEach((o,i)=>{const y=480+i*34,x=1032-i*8,a=i===cur&&sel<N,L=lv[o.id],hv=hover==='l'+i
+ // 내 레벨과 포인트: 고르는 목록 바로 위에 붙은 꼬리표 (사용자 2026-12-25: 왼쪽 위에 있어서 직관적으로 보이지 않는다)
+ {const y=372,h=74,x=1002;q.fillStyle=RED;slab(x-9,y-8,330,h+8);q.fill();q.fillStyle=INK;slab(x,y,330,h+14);q.fill()
+  text('레벨',x+40,y+48,21);text(G.p.lv+'',x+84,y+56,46,CREAM,'left','Bhs')
+  const d=T-ptT,z=1+(1-out(d/.25))*.5;text('포인트',x+148,y+48,21);q.save();q.translate(x+212,y+56);q.scale(z,z);text(pts+'',0,0,46,pts?'#ffd23f':MUTE,'left','Bhs');q.restore()}
+ // 목록: 우산대를 따라 기울어 내려간다. 지금 올릴 수 있으면 흰 글씨와 초록 화살표, 아니면 회색 (사용자 2026-12-25)
+ LIST.forEach((o,i)=>{const y=480+i*34,x=1032-i*8,a=i===cur&&sel<N,L=lv[o.id],hv=hover==='l'+i,up=!shopCan(o.id)
   if(i===cur&&sel===N){q.strokeStyle=CREAM;q.lineWidth=2;slab(x-14,y-26,258,35);q.stroke()}
   if(a){q.fillStyle=CREAM;slab(x-14-out((T-selT)/.12)*8,y-26,258,35);q.fill()}
-  text(o.id==='sup'&&L>=2?'진 폭우연타':o.name,x+4,y,a?22:20,a?INK:hv?CREAM:MUTE,'left',a?'Bhs':'Body')
+  text(o.id==='sup'&&L>=2?'진 폭우연타':o.name,x+4,y,a?22:20,a?(up?INK:'#857a90'):up?'#ffffff':hv?'#a79bb5':OFF,'left',a?'Bhs':'Body')
   // 레벨이 모자라 다음 단계를 못 배우면 필요한 레벨을 흐린 붉은 글씨로
   const nd=L<5?(SKILL.needBy[o.id]||SKILL.need)[L]:0
-  if(L)text(L===5?'MAX':'LV '+L,x+149,y,18,a?RED:L===5?'#ffd23f':CREAM,'right','Bhs');if(G.p.lv<nd)text('LV'+nd+' 필요',x+229,y-1,16,a?'rgba(190,48,62,.85)':'rgba(240,100,112,.8)','right');hot(x-24,y-26,270,34,()=>pick(i),'l'+i)})
+  if(L)text(L===5?'MAX':'LV '+L,x+149,y,18,L===5?(a?'#b98a00':'#ffd23f'):a?(up?RED:'#857a90'):up?'#ffffff':OFF,'right','Bhs');if(up)arrow(x+205,y-7+sin(T*4)*1.6,a?'#1f9d4d':'#5fe08a');if(G.p.lv<nd)text('LV'+nd+' 필요',x+229,y-1,16,a?'rgba(190,48,62,.85)':'rgba(240,100,112,.8)','right');hot(x-24,y-26,270,34,()=>pick(i),'l'+i)})
  {const a=sel===N,hv=hover==='go';q.fillStyle=a?RED:'#362b48';slab(1014,676,226,38);q.fill();text('계속',1136,704,25,a||hv?CREAM:MUTE,'center','Bhs');text('↓',1212,703,20,a?CREAM:MUTE,'center');hot(1004,674,250,44,leave,'go')}
 }
 
@@ -8521,9 +8529,6 @@ function frame(){const ms=time*1000,dt=cl(time-last,0,.05);last=time
  const F=img('front.webp');if(F){q.save();q.translate(0,-bump*9*cos(T*22)+sin(T*1.3)*1.6);q.drawImage(F,0,0,1280,720);q.restore();mentor(sin(T*1.3)*1.2)}
  // 우산 끝에서 떨어지는 물방울
  q.fillStyle='rgba(226,234,250,.85)';[[67,280,.0],[180,226,.4],[402,232,.7],[515,280,.25],[690,276,.55]].forEach(([x,y,o])=>{const u=(T*.62+o)%1,v=max(0,u-.45)/.55;q.beginPath();q.ellipse(x,y+v*v*330,2.2,3+v*7,0,0,7);if(u>.12)q.fill()})
- // 내 레벨과 남은 포인트는 우산 위에
- text('내 레벨',44,66,24,'#ffe1d6');text(G.p.lv+'',182,80,68,CREAM,'left','Bhs')
- text('남은 포인트',44,138,24,'#ffe1d6');q.save();q.translate(182,152);const pz=1+(fill?.18:0);q.scale(pz,pz);text(pts+'',0,0,68,CREAM,'left','Bhs');q.restore()
  panel(s);bubble()
  for(const b of bits){const u=(T-b.t)/b.l;if(u>1||u<0)continue;const e=T-b.t,x=b.x+b.vx*e*(b.p?.8:1),y=b.y+b.vy*e+(b.w?700:520)*e*e*.5
   if(b.w){q.fillStyle=`rgba(226,234,250,${.9*(1-u)})`;q.fillRect(x,y,1.8,10)}
