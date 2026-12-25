@@ -6778,8 +6778,14 @@ function solo(p) {
   const fl = lvFlash(); if (fl > 0) drawSprite('sol', 'sol', fr, p.x, p.z, p.y, p.face, { alpha: fl, tint: 'brightness(6) saturate(.25) sepia(.35)' })
   lvDraw('front'); lvDraw('label')
 }
+// 보스 공격 궤적 (swoosh.js): 요요처럼 그 캐릭터 바로 다음 차례에 얹어서, 같은 줄에 선 솔의 얼굴을 가리지 않는다
+function swoosh(e) {
+  const q = window.BTRAIL && BTRAIL.now(e); if (!q) return
+  if (flat) return BTRAIL.draw(e, 1, q)
+  const x = e.x - G.cam, y = GY + e.z - (e.y || 0); R.cut(ctx, [x - 340, y - 330, x + 340, y + 30], c => { const o = ctx; ctx = c; try { BTRAIL.draw(e, 1, q) } finally { ctx = o } })
+}
 function foe(e) {
-  if (e.st === 'mp') return mpDraw(e)
+  if (e.st === 'mp') { mpDraw(e); swoosh(e); return }
   const fr = enemyFrame(e), opt = {}, own = /^[Lx]/.test(fr)
   if (e.st === 'fall' && !own) opt.rot = -clamp(.25 + (6 - e.vy) * .05, .1, .95)
   if ((e.st === 'down' || e.st === 'dead') && !own) opt.down = true
@@ -6790,6 +6796,7 @@ function foe(e) {
   if (e.type.fl && e.st === 'idle') opt.sy = gaitBreath(e)
   const sx = shkX(e)
   drawSprite(e.sheet, e.meta, fr, e.x + sx + (e.st === 'idle' ? plant(e.meta, fr) * e.face : 0), e.z, e.y + (e.oy || 0) + (e.st === 'atk' && e.lift || 0), e.face, opt); if (e.yo) flat ? yoDraw(e, opt.alpha) : R.cut(ctx, yoRect(e), c => { const o = ctx; ctx = c; try { yoDraw(e, opt.alpha) } finally { ctx = o } })
+  swoosh(e)
   if (!MB2 && e.st === 'atk' && e.ph === 'wind' && !e.evaded && e.phLen > 0 && danger(e)) ctrGauge(e, win)
   if (e.type.guard && e.open > 0 && e.hp > 0 && e.st !== 'down' && G.tick % 20 < 12 && !tagOn(e)) txt('빈틈!', e.x - G.cam, GY + e.z - 262, 20, lemon, 'center', 5)
   if (e.st === 'guard') { push(); move(e.x - G.cam + e.face * 38, GY + e.z - 130); ctx.globalAlpha = .55; oval(0, 0, 18, 64, null, ice, 4); pop() }
@@ -9175,6 +9182,57 @@ wheelGo=(f=>()=>{if(wheelN())cutTo(f);else f()})(wheelGo)
 askGo=(f=>()=>{if(HS.ask===2&&HS.askN===2)cutTo(f);else f()})(askGo)
 fightGo=(f=>it=>{if(it[3]==='hard'){f(it);return}EPSEL.on=EPSEL.fight=true;cutTo(()=>{EPSEL.on=EPSEL.fight=false;f(it)})})(fightGo)
 for(const i of [1,2])TMENU[i][1]=(f=>()=>cutTo(f))(TMENU[i][1])
+// ───────────────────────── 보스 공격 궤적 (사용자 12-25 "중간보스 보스 들은 뭔가 괘적효과 같은게 시각적으로 보이긴 해야할듯") ─────────────────────────
+// 무기 끝이나 발끝이 지나간 길을 따라 바람 자국이 남는다. 중간보스와 보스가 함께 쓴다. 그림뿐이고 판정·피해와 무관하다
+// 새 공격에 붙이는 법
+//  1) BTRAIL.add('이름',{c:'beam',w:40,o:[x,y],keep:9,seg:[[[틱,x,y],[틱,x,y],...]]})
+//     틱 = 맞는 순간이 0 (앞은 음수). x = 발에서 앞쪽으로, y = 발에서 위로 (px, META 의 [ax,fy] 기준). 그 칸이 끝나는 틱에 그 칸의 발끝 자리를 적으면 그림을 앞지르지 않는다
+//     넷째 값 -1 = 몸 뒤로 지나가는 점 (캐릭터 아래에 그린다). o = 도는 축(어깨, 골반), w = 띠 굵기, keep = 지나간 뒤 사라지는 틱, k = 세기(기본 1), sk = 줄마다의 세기 [1,.4] (예비 동작이나 되돌아가는 길은 약하게: 때리는 순간으로 보이면 안 된다)
+//  2) 보통 공격(EMOVES)은 이름을 동작 이름과 같게 하면 저절로 나온다. 자기 방식으로 움직이는 보스는 BTRAIL.from.push(e=>['이름', 맞는 순간부터 센 틱] 또는 null)
+//  색은 BTRAIL.color 에 [속, 밝음, 가운데, 꼬리] 로 더한다. 노란·파란 바닥 신호와 헷갈리지 않는 색으로
+const BTRAIL=window.BTRAIL=(()=>{
+const T={},from=[],color={beam:['#fffaf0','#ffd9ae','#ee8a4c','#8c3322'],kick:['#ffffff','#e3dcff','#9f8ae6','#46357e']}
+const hex=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),mixC=(a,b,u)=>`rgb(${a.map((v,i)=>round(v+(b[i]-v)*u))})`
+// 점 사이를 매끄럽게 잇는다 (Catmull-Rom). u = 점 번호
+const cr=(a,b,c,d,u)=>.5*(2*b+(c-a)*u+(2*a-5*b+4*c-d)*u*u+(3*b-a-3*c+d)*u*u*u)
+function at(S,u){const n=S.length-1,i=clamp(floor(u),0,n-1),f=u-i,P=k=>S[clamp(k,0,n)];return [cr(P(i-1)[1],P(i)[1],P(i+1)[1],P(i+2)[1],f),cr(P(i-1)[2],P(i)[2],P(i+1)[2],P(i+2)[2],f),(P(f<.5?i:i+1)[3]||1)]}
+// 틱 → 점 번호
+function when(S,t){const n=S.length-1;if(t<=S[0][0])return 0;for(let i=1;i<=n;i++)if(t<=S[i][0])return i-1+(t-S[i-1][0])/(S[i][0]-S[i-1][0]);return n}
+function add(k,d){T[k]={w:40,keep:9,k:1,c:'beam',o:[60,120],...d}}
+// 띠. P = [x, y, 축 쪽 방향 x, y, 굵기비, 전체에서의 자리 0 꼬리..1 머리]. 몸 뒤·앞으로 갈라져도 한 줄로 이어지게 자리는 전체 기준이다
+function band(g,P,w,f0,inner){const Q=P.filter(v=>v[5]>=f0);if(Q.length<2)return;g.beginPath();Q.forEach((v,i)=>g[i?'lineTo':'moveTo'](v[0],v[1]))
+ for(let i=Q.length-1;i>=0;i--){const v=Q[i],u=(v[5]-f0)/(1-f0),W=w*v[4]*min(1,u*2)**.8*min(1,(1-v[5])*7+.25)*inner;g.lineTo(v[0]+v[2]*W,v[1]+v[3]*W)}g.closePath();g.fill()}
+// 지금 그릴 궤적: [모양, 맞는 순간부터 센 틱] 또는 null
+function now(e){if(e.hp<=0)return null;let q=null;for(const f of from)if(q=f(e))break
+ if(!q&&e.st==='atk'&&T[e.mvKey]){const m=EMOVES[e.mvKey];q=[e.mvKey,e.ph==='wind'?e.pt-(e.phLen||seqLen(m.wind)):e.ph==='act'?e.pt:seqLen(m.act)+e.pt]}
+ const D=q&&T[q[0]];return D&&D.seg.some(S=>q[1]>S[0][0]&&q[1]<=S[S.length-1][0]+D.keep)?[D,q[1]]:null}
+function draw(e,half,q=now(e)){if(!q)return;const [D,t]=q,C=color[D.c]||color.beam,c=C.map(hex),g=ctx
+ D.seg.forEach((S,si)=>{const K=D.sk?D.sk[si]??1:1,t0=S[0][0],t1=S[S.length-1][0];if(t<=t0||t>t1+D.keep)return
+  const n=S.length-1,v=clamp((t-t1)/D.keep,0,1),head=when(S,t),tail=max(0,when(S,t-(D.len||12)),n*(1-(1-v)**2)*.92),a=(1-v)**.85*D.k*K,N=40,all=[];let len=0
+  for(let i=0;i<=N;i++){const [x,y,s]=at(S,tail+(head-tail)*i/N),dx=D.o[0]-x,dy=D.o[1]-y,l=hypot(dx,dy)||1;if(i)len+=hypot(x-all[i-1][0],-y-all[i-1][1]);all.push([x,-y,dx/l,-dy/l,.2+.8*(i/N)**.8,i/N,s])}
+  const w=D.w*(1-v*.55)*min(1,len/110)*(.5+.5*K),runs=[];if(w<4)return   // 막 시작한 짧은 조각은 가늘게
+  all.forEach((q,i)=>{if(!i||q[6]!==all[i-1][6])runs.push(i?[all[i-1],q]:[q]);else runs[runs.length-1].push(q)})
+  push();move(e.x-G.cam,GY+e.z-(e.y||0)-(e.lift||0));scale(e.face,1);ctx.lineJoin='round'
+  for(const P of runs){if(P[P.length-1][6]!==half||P.length<2)continue
+   for(let j=0;j<7;j++){const u=j/6;g.fillStyle=u<.5?mixC(c[3],c[2],u*2):mixC(c[2],c[1],u*2-1);g.globalAlpha=(.13+.24*u)*a;band(g,P,w,u*.6,1-u*.5)}
+   for(const [f,W,al] of [[.3,.2,.45],[.55,.1,.9]]){g.fillStyle=C[0];g.globalAlpha=al*a;band(g,P,w,f,W)}
+   // 띠 안쪽을 따라가는 가는 바람 줄
+   g.strokeStyle=C[1];g.lineWidth=2;for(const [o,f] of [[.62,.35],[1.05,.55]]){const Q=P.filter(v=>v[5]>=f&&v[5]<.95);if(Q.length<2)continue;g.globalAlpha=.4*a;g.beginPath();Q.forEach((v,i)=>g[i?'lineTo':'moveTo'](v[0]+v[2]*w*o,v[1]+v[3]*w*o));g.stroke()}}
+  pop()})}
+return {add,draw,now,from,color,T}})()
+// 몸 뒤로 지나가는 쪽은 캐릭터보다 먼저 그린다 (앞쪽은 stage25.js foe 가 캐릭터 그림 바로 다음에 부른다)
+shAura=(f=>function(e){f(e);BTRAIL.draw(e,-1)})(shAura)
+
+// ── 도희지: 각목 끝. 칸마다 잰 자리 ──
+{const O=[70,135]
+ const S={o:O,w:46,sk:[1,.7],seg:[[[-2,-122,80],[-1.2,-60,42],[-.4,70,34],[.5,190,72],[1.6,268,128],[3,293,152]],[[3,293,152],[5,275,118],[8.5,205,72],[12,168,40],[16,150,24]]]}
+ BTRAIL.add('duS',S);BTRAIL.add('rarm_l',S)
+ BTRAIL.add('duU',{o:[60,130],w:44,seg:[[[-5,138,16],[-2,168,28],[0,205,58],[2,262,112],[4,286,172],[6,262,218],[8,215,238]]]})
+ BTRAIL.add('duD',{o:[60,120],w:58,k:1.1,keep:11,seg:[[[-4,-40,236],[-3,40,284],[-2,140,276],[-1,220,215],[0,240,140],[2,205,66],[4,158,18]]]})
+ const F={o:[80,140],w:60,k:1.15,keep:11,sk:[1,.5],seg:[[[-3,6,212],[-2.2,-22,150],[-1.4,20,92],[-.4,110,78],[.6,205,102],[2,258,142],[3,266,160]],[[8,266,152],[10,240,192],[12,195,214]]]}
+ BTRAIL.add('duF',F);BTRAIL.add('rarm_h',F)
+ // 한 바퀴 돌아서: 몸 뒤로 넘어갔다가 앞으로 내려오고, 이어서 풀스윙
+ BTRAIL.add('duW',{...F,sk:[.4,1,.5],seg:[[[-24,-20,190,-1],[-21,-24,168,-1],[-19,20,214,-1],[-17,120,222,-1],[-15,215,170],[-13,230,85],[-11,205,18]],...F.seg]})}
 // ───────────────────────── 맞대결 (시험판, 사용자 12-25 "보스전은 아예 다른 게임으로 본다") ─────────────────────────
 // 전투 고르기 '맞대결 시험 · 도희지' 에서만 켜진다 (G.duel). 지금 도희지 싸움, 다른 보스, 잡몹 구간은 그대로다.
 // 잡몹전 = 여럿을 몰아 때리는 싸움, 맞대결 = 상대 차례(연속 공격)를 넘기고 내 차례에 때리는 싸움.
@@ -9319,6 +9377,9 @@ tick=(f=>function(){const c=G.cam,e0=duE();f();const e=duE();if(!e||!e0||mode!==
  const mid=clamp((G.p.x+e.x)/2-640,0,max(0,stageDef().L-W));G.cam=c+clamp((mid-c)*.07,-9,9)})(tick)
 beginStage=(f=>function(n){G.duZ=1;f(n)})(beginStage)
 
+// ── 각목 궤적 (swoosh.js 의 duS·duU·duD·duF·duW). 초식이 이어지는 동안 앞 동작의 꼬리는 다음 동작이 시작되면 끝난다 ──
+BTRAIL.from.push(e=>isDu(e)?e.st==='atk'&&e.duM==='beat'?['du'+e.duB.k,e.duT-e.duB.W]:['',0]:null)
+
 // ── 바닥 신호: 노랑 = 위빙, 파랑 = 백스텝. 끝까지 차는 순간이 맞는 순간 ──
 zoneGuide=(f=>function(e,g){if(!isDu(e))return f(e,g);const b=e.duB;if(!b)return
  const q=clamp(e.pt/b.W,0,1),w=b.a==='w',ln=w?'#ffd95e':'#7cc4ff',bg=w?'#ffc83a2e':'#4aa0ff2e',fl=w?'#ffd84a8c':'#5ab0ff96',ry=TUNE.zr+8
@@ -9425,3 +9486,9 @@ zoneGuide=(f=>function(e,g){if(!isLee(e))return f(e,g);const b=e.duB;if(!b)retur
  if(b.air){const fly=T>=b.W-b.air,X=(fly?(e.leX1-e.x)*e.face:max(0,d-b.gap))+b.gap,el=k=>{ctx.beginPath();ctx.ellipse(X,0,105*k,ry*1.25*k,0,0,PI*2)};ctx.fillStyle=bg;el(1);ctx.fill();ctx.stroke();ctx.fillStyle=fl;el(q);ctx.fill()}
  else{let lf=0;for(const [a,,mx] of b.mv){if(T<(a<0?b.W+a:a))lf+=mx}const R=b.rch+15+clamp(d-b.gap,0,lf);ctx.fillStyle=bg;ctx.beginPath();ctx.rect(20,-ry,R-20,ry*2);ctx.fill();ctx.stroke();ctx.fillStyle=fl;ctx.fillRect(20,-ry,(R-20)*q,ry*2)}
  pop()})(zoneGuide)
+
+// ── 발차기 궤적 (swoosh.js): 구두 끝이 지나간 길. 칸마다 잰 자리(LAFOOT)를 이은 것 ──
+{const K={c:'kick',o:[14,146],w:50,keep:10,sk:[1,.45],seg:[[[-5,-58,152,-1],[-4,-60,116],[-2.6,0,84],[-1,78,86],[.4,136,118],[2,156,162]],[[7,154,160],[9,152,136],[11,140,114],[14,90,92]]]}
+ BTRAIL.add('duk',K);BTRAIL.add('duj',{...K,w:42});BTRAIL.add('dur',K)
+ BTRAIL.add('dud',{c:'kick',o:[10,75],w:52,k:1.1,keep:10,sk:[.4,1],seg:[[[-23,-142,67],[-20,-127,128],[-17,-80,184],[-13,-16,200]],[[-7,-5,208],[-4,58,202],[-2,104,158],[0,134,84],[1.5,134,36],[3,122,8]]]})
+ BTRAIL.add('duv',{c:'kick',o:[0,45],w:42,seg:[[[-4,44,10],[-2.6,88,24],[-1.2,124,62],[.4,138,106],[2,130,136]]]})}
