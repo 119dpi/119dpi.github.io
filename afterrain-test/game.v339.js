@@ -9632,8 +9632,9 @@ duSharp=(f=>function(k){f(k);if(!IMG[k]||!DTW.on||DTW.P[k]||!window.R25||!R25.ok
   D.pairs={};for(const ab in j.pairs)D.pairs[ab]=j.pairs[ab].map(([t,pg,x,y,w,h,ox,oy],i)=>{const id=ab+'#'+i;META[key[pg]][id]=[x/s,y/s,w/s,h/s,ox/s,oy/s,0];return [t,key[pg],id]})
   D.ok=true}).catch(()=>{})})(duSharp)
 // A 를 n 틱 보여 주는 중이고 지금 u 틱째, 다음 칸은 B
-function dtwPick(P,A,n,u,B){if(!B||A===B)return null;let L=P[A+'>'+B],rev=0;if(!L){L=P[B+'>'+A];rev=1}if(!L)return null
- const w=min(n,L.length+1),j=u-(n-w);if(j<=0)return null;let best=null,bd=9;for(const c of L){const d=abs((rev?1-c[0]:c[0])-j/w);if(d<bd){bd=d;best=c}}return best}
+// all: 걷기는 칸 전체에 고르게 펴서 다리가 멈췄다 움직이지 않게 한다
+function dtwPick(P,A,n,u,B,all){if(!B||A===B)return null;let L=P[A+'>'+B],rev=0;if(!L){L=P[B+'>'+A];rev=1}if(!L)return null
+ const w=all?n:min(n,L.length+1),j=u-(n-w);if(j<=0)return null;let best=null,bd=all?j/w:9;for(const c of L){const d=abs((rev?1-c[0]:c[0])-j/w);if(d<bd){bd=d;best=c}}return best}
 // 지금 보이는 칸이 어느 순서의 몇 틱째인지: frameOf 가 불린 그대로 적어 둔다
 frameOf=(f=>function(q,t){const r=f(q,t);if(DTW.rec)DTW.rec=[q,t,r];return r})(frameOf)
 duTick=(f=>function(e){DTW.rec=[];const m=e.duM,i=e.duI;f(e);const c=DTW.rec;DTW.rec=null;e.duTw=c.length&&c[2]===e.duF&&m===e.duM&&i===e.duI?c:null})(duTick)
@@ -9653,7 +9654,7 @@ function duTween(e,fr){const D=DTW.P[e.meta];if(!D||!D.ok||!isDu(e)||!R25.on||!R
  const b=e.duB
  if(e.duM==='held'&&!e.type.lee){const nx=e.duS&&e.duS[e.duI+1];return nx&&nx.k!=='R'?dtwPick(P,fr,b.hold||7,e.duT,DUB[nx.k].pre[0][0]):null}
  const c=e.duTw;if(!c)return null;const [q,t]=c;let s=0,i=0;while(i<q.length-1&&t>=s+q[i][1])s+=q[i++][1]
- return dtwPick(P,fr,q[i][1],t-s,i<q.length-1?q[i+1][0]:dtwNext(e))}
+ return dtwPick(P,fr,q[i][1],t-s,i<q.length-1?q[i+1][0]:dtwNext(e),e.duM==='walk'||e.duM==='run')}
 window.duTween=duTween
 // ───────────────────────── 에피소드 2 잡몹 중간 그림 (사용자 12-26: "최소한 에피소드2 적들과 중간보스 까지는", "휴대폰은 고려하지 않아") ─────────────────────────
 // 걷기, 공격, 맞기, 쓰러지기, 일어나기의 칸과 칸 사이를 잇는 그림. 만든 곳: enemy-art/잡몹-중간그림 (img/<이름>.tw.webp + .tw.json)
