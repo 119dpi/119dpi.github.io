@@ -2416,7 +2416,7 @@ function cutIn(t){
 // 가야 할 쪽: 1 오른쪽, -1 왼쪽. 지그재그 계단은 층마다 바뀐다 (src/zig.js 가 덮어쓴다)
 var goDir=()=>1
 // 왼쪽을 가리킬 때는 콤보 숫자와 겹치지 않게 조금 아래에 그린다
-function goArrow(){const d=goDir();push();move(d<0?160-sin(G.tick/6)*8:1120+sin(G.tick/6)*8,d<0?400:330);scale(d,1);for(let i=0;i<2;i++){path([i*34,-38,38+i*34,0,i*34,38],navy,20);path([i*34,-38,38+i*34,0,i*34,38],lemon,12)}pop()}
+function goArrow(){const d=goDir();push();move(d<0?160-sin(G.tick/6)*8:1120+sin(G.tick/6)*8,d<0?400:330);scale(d,1);for(let i=0;i<2;i++){path([i*34,-38,38+i*34,0,i*34,38],H2.ink,20);path([i*34,-38,38+i*34,0,i*34,38],H2.cr,11)}pop()}
 function comboHud(){ // fight.js display(): 큰 분홍 숫자 + HIT(S) + 기술 이름, 7타부터 금색
  let n=G.hits,dt=110-G.comboT,sc=1+.28*Math.exp(-dt/4),c=n>=7?'#ffda8d':'#ffa9bf'
  push();move(100,236);scale(sc,sc);ctx.transform(1,0,-.13,1,0,0);ctx.globalAlpha=clamp(G.comboT/22,0,1)
@@ -2459,7 +2459,7 @@ function hurtVignette(){
 function hud(){
  let p=G.p;G.keyR=null
  // 낙법 입력 때: 솔 머리 위에 '지금! C'
- if(INPUT2&&unl('ukemi')&&p.st==='fall'&&p.clip==='knockdown'&&p.hp>0&&(true?p.t>=1&&p.t<=AIRTECH.land+(true?UKX:0)&&!p.ukReq:p.t>=AIRTECH.from&&p.t<=AIRTECH.until)){const x=p.x-G.cam,y=GY+p.z-p.y-250;push();const kl=keyLabel(BIND.k.weave||'Space');ctx.font='1000 20px "Arial","Malgun Gothic",sans-serif';const bw=max(56,ctx.measureText(kl).width+30);G.keyR={x,y:y+22,w:bw/2+4,s:44};box(x-bw/2,y-20,bw,40,'#ffdd92',8,'#18182b',2);txt(kl,x,y,20,'#18182b');pop()}  // 사용자 2026-12-23: '지금! Space'가 잘린다 → 키 이름만, 상자는 글자 길이에 맞춘다
+ if(INPUT2&&unl('ukemi')&&p.st==='fall'&&p.clip==='knockdown'&&p.hp>0&&(true?p.t>=1&&p.t<=AIRTECH.land+(true?UKX:0)&&!p.ukReq:p.t>=AIRTECH.from&&p.t<=AIRTECH.until)){const x=p.x-G.cam,y=GY+p.z-p.y-250;push();const kl=keyLabel(BIND.k.weave||'Space');ctx.font='1000 20px "Arial","Malgun Gothic",sans-serif';const bw=max(56,ctx.measureText(kl).width+30);G.keyR={x,y:y+22,w:bw/2+4,s:44};glSlab(x-bw/2-6,y-20,bw,40);ctx.lineJoin='round';ctx.strokeStyle=GL.dark;ctx.lineWidth=7;ctx.stroke();ctx.fillStyle=GL.txt;ctx.fill();gtxt(kl,x,y+1,22,GL.dark,'center',1);pop()}  // 사용자 2026-12-23: '지금! Space'가 잘린다 → 키 이름만, 상자는 글자 길이에 맞춘다
  const dom=hudDom()
  hurtVignette()
  if(NEWUI)hud2()
@@ -2487,7 +2487,7 @@ function hud(){
  if(p.cd<=0&&['idle','walk','run','atk','brake'].includes(p.st)&&G.ents.some(e=>inWindow(e)&&sign(e.x-p.x)===p.face)){
   if(G.prac){let x=clamp(p.x-G.cam,100,1180),y=max(150,GY+p.z-p.y-280);txt(KDs((p.face>0?'←←':'→→')+' 카운터   A 위빙'),x,y,17,lemon,'center',4)}
  }
- if(G.go>0&&G.go%40<26){goArrow();txt('GO',goDir()<0?130:1150,goDir()<0?338:268,40,lemon,'center',8,navy,'Impact')}
+ if(G.go>0&&G.go%40<26){goArrow();h2txt(ctx,'GO',goDir()<0?130:1150,goDir()<0?352:282,46,H2.F,H2.cr,'center',10)}
  stageTag()
  if(G.sayT>0&&!window.MOCKUI&&!clrOn()){
   let t=G.say
@@ -2534,7 +2534,7 @@ function spinLook(p,opt,fr){const t=p.t,L=seqLen(MOVES.spin.seq),u=t/L
 // 보스: 위 가운데 한 줄, 쉴드 = 체력 위 투명 유리(금·빛 지나감, 위아래로 살짝 넘침), 중간 보스 둘이면 위아래 두 줄.
 // 잡몹: 한 번 맞은 적은 죽을 때까지 머리 위 작은 바. 모든 적: 콤보로 깎인 만큼 흰색, 끊기거나 넘어지면 쭉 꺼짐.
 const H2={lowHp:'bg',ink:'#1b1430',cr:'#fff3e6',hp:'#f2a7bf',hpLow:'#e78d9e',sp:'#98d4e0',lag:'#f4ece2',boss:'#f0ad86',rage:'#de7f90',mob:'#d65a5f',
- glass:'rgba(20,15,36,.46)',glassB:'rgba(15,26,38,.46)',F:'"Black Han Sans"',N:'PNum',tint:'#8a7090',top:230}
+ glass:'rgba(20,15,36,.46)',glassB:'rgba(15,26,38,.46)',F:'UIH,"Black Han Sans"',N:'PNum',tint:'#8a7090',top:230}
 IMG.hudFace=art('img/hudface.v1.webp')
 let H2C=null,H2X=null,H2G=null,H2F=false
 function h2init(){
@@ -4394,7 +4394,10 @@ return L})()
 // ── 먹색 판 (사용자 2026-12-25: "상점 ui를 기준으로 클리어 ui 같은것도 좀 맞추자") ── 일시정지·콤보 리스트·조작법이 함께 쓴다
 // 상점 장면(shopscene.js)과 같은 먹색 바탕, 위쪽 붉은 줄, 기운 모서리. 큰 글씨는 검은고딕, 나머지는 프리텐다드 (유리·얇은 선·둥근 모서리 없음)
 const GL={dim:'rgba(12,9,20,.5)',line:'#c94552',red:'#c94552',thin:'#362b48',txt:'#fff3e4',rose:'#ff9d9f',mute:'#b7abc4',dark:'#15101f',star:'#ff9dbc',ink:'#241b34',empty:'#3d2b52',k:.285}
-{const f=new FontFace('UIB','url(fonts/ui-bold.v1.woff2)');f.load().then(x=>document.fonts.add(x)).catch(()=>{});document.fonts.load('40px "Black Han Sans"','클리어CLEARPAUSEVSFIN새기술연습모드옥상복도계단현관건물뒤편소각장조작법계속다시하기확인돌아가기콤보리스트LV0123456789+%·').catch(()=>{})}
+// 창의 한글 글꼴은 여기 한 줄만 바꾸면 된다 (사용자 2026-12-25: 여섯 가지 중 여기어때 잘난체). 배포된 파일 그대로 쓰고 한글에만 적용, 숫자·영어는 Black Han Sans
+const UIH='fonts/jalnan/Jalnan.otf'
+{const h=new FontFace('UIH','url('+UIH+')',{unicodeRange:'U+1100-11FF,U+3130-318F,U+AC00-D7A3'});document.fonts.add(h);h.load().catch(()=>{})}
+{const f=new FontFace('UIB','url(fonts/ui-bold.v2.woff2)');f.load().then(x=>document.fonts.add(x)).catch(()=>{});document.fonts.load('40px "Black Han Sans"','클리어CLEARPAUSEVSFIN새기술연습모드옥상복도계단현관건물뒤편소각장조작법계속다시하기확인돌아가기콤보리스트LV0123456789+%·').catch(()=>{})}
 let glKey='',glT0=0,glPt={x:-1,y:-1},glMoved=false,glCur=null
 // 창이 바뀌면 처음부터 다시 열린다. 돌려주는 값 = 열린 뒤 지난 틱(1/60초)
 function glOpen(key){if(glKey!==key){glKey=key;glT0=time;glCur=null}
@@ -4407,7 +4410,7 @@ function glPanel(x,y,w,h,t,lean){ctx.save();ctx.globalAlpha*=clamp(t/8,0,1);ctx.
  const d=(1-glO(t/16))*(lean?760:1330),e=v=>(360-v)*GL.k,P=lean?[[x+e(y),y+9],[x+w+e(y),y-3],[x+w+e(y+h),y+h],[x+e(y+h),y+h]]:[[-30,y+14],[W+30,y-10],[W+30,y+h-10],[-30,y+h+14]]
  const go=L=>{ctx.beginPath();L.forEach(([a,b])=>ctx.lineTo(a+d,b));ctx.closePath();ctx.fill()}
  ctx.fillStyle=GL.red;go([[P[0][0]+3,P[0][1]-11],[P[1][0]+3,P[1][1]-11],P[1],P[0]]);ctx.fillStyle='#15101f';go(P)}
-const glFont=(s,b)=>s+'px '+(b||s>=26?'"Black Han Sans",UIB,sans-serif':'UIB,sans-serif')
+const glFont=(s,b)=>s+'px '+(b||s>=26?'UIH,"Black Han Sans",UIB,sans-serif':'UIH,UIB,sans-serif')
 // 판 모서리 위로 튀어나오는 큰 이름 (먹 테두리)
 function gbig(t,x,y,s){ctx.font=glFont(s,1);ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle='#15101f';ctx.lineWidth=s*.24;ctx.strokeText(t,x,y);ctx.fillStyle=GL.txt;ctx.fillText(t,x,y)}
 function gtxt(t,x,y,s,col=GL.txt,align='left',b){ctx.font=glFont(s,b);ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=col;ctx.fillText(t,x,y)}
@@ -4442,10 +4445,10 @@ const css=document.createElement('style')
 css.textContent=`.snd-pop{position:absolute;z-index:91;width:44px;height:146px;margin-left:-22px;transform-origin:50% 0;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}
 .snd-pop[hidden]{display:none}
 .snd-pop i{position:absolute;left:17px;top:12px;width:10px;height:100px;border-radius:5px;background:#5b4a6e;box-shadow:0 0 0 2.5px #1b1430;overflow:hidden}
-.snd-pop i b{position:absolute;left:0;right:0;bottom:0;background:#ffb2ca}
+.snd-pop i b{position:absolute;left:0;right:0;bottom:0;background:#c94552}
 .snd-pop.off i b{background:#a99bb3}
 .snd-pop u{position:absolute;left:14px;width:16px;height:16px;margin-top:-8px;background:#fff6fb;border:2.5px solid #1b1430;transform:rotate(45deg);border-radius:2px}
-.snd-pop s{position:absolute;left:-10px;right:-10px;top:120px;text-align:center;text-decoration:none;font:20px/1 Diph,serif;color:#fff6fb;-webkit-text-stroke:4px #1b1430;paint-order:stroke fill}
+.snd-pop s{position:absolute;left:-10px;right:-10px;top:120px;text-align:center;text-decoration:none;font:19px/1 UIB,sans-serif;color:#fff6fb;-webkit-text-stroke:4px #1b1430;paint-order:stroke fill}
 @media(hover:hover){.sol-hud.h2 .sh-tools button:hover{color:#ffb2ca}}`
 document.head.append(css)
 el.className='snd-pop';el.hidden=true;el.innerHTML='<i><b></b></i><u></u><s></s>'
@@ -4592,9 +4595,8 @@ function btn(x,y,w,h,t,fn,primary=true,sz=24){
 }
 function control(x,y,w,t,fn,accent=false){
  let hover=ui(x,y,w,54,fn)
- push();move(x,y);ctx.transform(1,0,-.09,1,3,0)
- box(0,0,w,54,hover?cream:accent?lemon:'#15242eec',3,accent?lemon:'#829497',1.4)
- txt(t,w/2,26,21,hover||accent?navy:cream,'center',.65,hover||accent?navy:cream);pop()
+ // 상점과 같은 기운 판 (사용자 2026-12-25: 전체 ui 통일)
+ push();ctx.globalAlpha*=.94;ctx.fillStyle=hover?GL.txt:accent?GL.red:GL.dark;glSlab(x-7,y+4,w,46);ctx.fill();pop();gtxt(t,x+w/2,y+28,24,hover?GL.dark:GL.txt,'center',1)
 }
 function topIcons(){
  if(SHUD&&!SHUD.root.hidden)return
@@ -5772,7 +5774,7 @@ if(TESTB){
     if(abs(d)>2.8){K.x*=.3;K.y*=.3}else{b+=d*.45;const q=r+(1-r)*.5;K.x=Math.cos(b)*q;K.y=Math.sin(b)*q}}}
  }
  // 키 이름표 (버튼 안에 작게)
- const cap=(k,x,y)=>{const w=k.length>1?30:18;box(x-w/2,y-9,w,18,'#0b0c1e',4,PR2.line,1);prose(k,x,y+1,11,'#c9c4de','center',700)}
+ const cap=(k,x,y)=>{const w=k.length>1?30:18;box(x-w/2,y-9,w,18,'#362b48',2);gtxt(k,x,y+1,11,'#d9cfe6','center')}
  const strip=()=>{
   const P=G.prac,c=COMBOS[pracSel],{ev,dir}=chips(c),D=G.demo,pre=D&&D.pre>0,tt=pre?D.T-D.pre:0
   const n=pre?min(ev.length,floor(tt/PR2.step)+1):lit(c,P),ok=!D&&P.ok>0
@@ -5794,30 +5796,33 @@ if(TESTB){
    x+=6})
   pop()}
  const wrap=(t,mw)=>{prose('',0,0,13);const o=[''];for(const q of t.split(/(?= )/)){if(o.at(-1)&&ctx.measureText(o.at(-1)+q).width>mw)o.push(q.trim());else o[o.length-1]+=q}return o}
- const flat=(t,x,y,sz,col)=>{ctx.font=sz+'px Diph,Petal,serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=col;ctx.fillText(t,x,y)}
+ const flat=(t,x,y,sz,col)=>gtxt(t,x,y,sz,col,'center',1)
+ // 상점과 같은 먹색 판과 붉은 줄 (사용자 2026-12-25: 전체 ui 통일)
+ const pane=(x,y,w,h)=>{const go=(c,P)=>{ctx.beginPath();P.forEach(([a,b])=>ctx.lineTo(a,b));ctx.closePath();ctx.fillStyle=c;ctx.fill()};go(GL.red,[[x+2,y-7],[x+w+2,y-13],[x+w,y+8],[x,y+8]]);go(GL.dark,[[x,y+1],[x+w,y-5],[x+w,y+h],[x,y+h]])}
+ const key=(x,y,w,h,c)=>{glSlab(x-4,y,w-2,h);ctx.fillStyle=c;ctx.fill()}
  pracPanel=function(){
   const P=G.prac;if(!P)return
   strip()
   const {x,y,w,row}=PR2,c=COMBOS[pracSel]
-  if(pracFold){const on=ui(x+w-190,y,190,40,()=>pracFold=false);box(x+w-190,y,190,40,on?'#232643e6':'#11132ad8',10,'#ffb5ce40',1.5);path([x+w-172,y+14,x+w-178,y+20,x+w-172,y+26],'#f3eefc',2.5);cap('V',x+w-154,y+20);dtxt(c.nm,x+w-14,y+20,18,'#fff','right');return}
+  if(pracFold){const on=ui(x+w-190,y,190,40,()=>pracFold=false);pane(x+w-200,y,200,40);path([x+w-172,y+14,x+w-178,y+20,x+w-172,y+26],'#f3eefc',2.5);cap('V',x+w-154,y+20);gtxt(c.nm,x+w-14,y+21,20,on?GL.rose:GL.txt,'right',1);return}
   const L=tabList(pracTab),nt=[/[가-힣]/.test(c.in)&&!/또는/.test(c.in)?c.in:'',c.note||''].filter(Boolean).flatMap(t=>wrap(KDs(t),w-40)),h=70+L.length*row+(nt.length?nt.length*20+8:0)+58
-  box(x,y,w,h,'#11132ad8',14,'#ffb5ce40',1.5)
-  PTABS.forEach((t,i)=>{const tx=x+18+[0,92,176][i],a=i===pracTab,on=ui(tx-6,y+8,86,42,()=>pracSetTab(i));dtxt(t,tx,y+30,18,a||on?'#fff':'#9a95b5');if(a)box(tx,y+46,t.length>3?72:34,3,PR2.pink,2)})
+  pane(x,y,w,h)
+  PTABS.forEach((t,i)=>{const tx=x+18+[0,92,176][i],a=i===pracTab,on=ui(tx-6,y+8,86,42,()=>pracSetTab(i));gtxt(t,tx,y+30,17,a||on?GL.txt:'#8d8199','left',1);if(a)box(tx,y+46,t.length>3?76:36,4,GL.red,0)})
   cap('Tab',x+w-28,y+30)
   L.forEach((i,j)=>{const e=COMBOS[i],yy=y+76+j*row,a=i===pracSel,lv=lvOf(e)
    const on=ui(x+8,yy-row/2,w-16,row,()=>{if(pracSel===i)pracDemo(true);else pracPick(i)})
-   if(a||on)box(x+8,yy-row/2+1,w-16,row-2,a?'#ff6fa638':'#ffffff10',6);if(a)box(x+8,yy-row/2+1,4,row-2,PR2.pink,2)
-   dtxt(e.nm,x+24,yy,a?20:19,a?'#fff':'#dcd7ee')
+   if(a)key(x+12,yy-row/2+1,w-22,row-2,GL.txt)
+   gtxt(e.nm,x+24,yy+1,a?21:19,a?GL.dark:on?'#fff':'#d9cfe6','left',a)
    if(a){cap('Q',x-12,yy-10);cap('E',x-12,yy+10)}
-   if(P.done[i])path([x+w-72,yy,x+w-67,yy+5,x+w-58,yy-6],PR2.mint,3)
-   if(lv>1)prose('Lv'+lv,x+w-18,yy,12,'#b9b3d4','right')})
+   if(P.done[i])path([x+w-72,yy,x+w-67,yy+5,x+w-58,yy-6],a?'#1f9d4d':PR2.mint,3)
+   if(lv>1)gtxt('Lv'+lv,x+w-20,yy+1,13,a?GL.dark:GL.mute,'right')})
   let by=y+70+L.length*row
-  nt.forEach((t,i)=>prose(t,x+20,by+8+i*20,13,'#c9c4de'))
+  nt.forEach((t,i)=>gtxt(t,x+20,by+8+i*20,14,GL.mute))
   // 예시 · 접기
   by=y+h-48
   const on=ui(x+14,by,w-88,36,()=>pracDemo(true)),f=ui(x+w-64,by,50,36,()=>pracFold=true)
-  box(x+14,by,w-88,36,on||G.demo?PR2.pink:PR2.cell,8,PR2.line,1.5);cap('R',x+34,by+18);flat('예시 보기',x+14+(w-88)/2+8,by+19,18,on||G.demo?PR2.ink:'#fff')
-  box(x+w-64,by,50,36,f?PR2.pink:PR2.cell,8,PR2.line,1.5);cap('V',x+w-47,by+18);path([x+w-30,by+12,x+w-24,by+18,x+w-30,by+24],f?PR2.ink:'#f3eefc',2.5)
+  key(x+14,by,w-88,36,on?GL.txt:GL.red);cap('R',x+34,by+18);flat('예시 보기',x+14+(w-88)/2+8,by+19,20,on?GL.dark:GL.txt)
+  key(x+w-64,by,50,36,f?GL.txt:'#362b48');cap('V',x+w-47,by+18);path([x+w-30,by+12,x+w-24,by+18,x+w-30,by+24],f?PR2.ink:'#f3eefc',2.5)
  }
 }
 // ── 에피소드 1 노말 · 하드 · 헬 (사용자 2026-12-23) ──
@@ -8363,7 +8368,7 @@ let cur=0,lv={},pts=0,S=null,sel=0,T=0,last=0,t0=0,selT=-9,hover=null,over1=null
 const load=k=>IM[k]||(IM[k]=new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(IM[k]=m);m.onerror=no;m.src=DIR+k}))
 const img=k=>{const m=IM[k];if(!m)load(k);return m instanceof Image?m:null}
 const snd=(n,v=.6)=>sfx(n,v)
-const FN={Body:'ShopB,sans-serif',Bhs:'"Black Han Sans",sans-serif'}
+const FN={Body:'UIH,ShopB,sans-serif',Bhs:'UIH,"Black Han Sans",sans-serif'}
 const text=(s,x,y,z,col=CREAM,al='left',f='Body')=>{q.font=z+'px '+FN[f];q.textAlign=al;q.textBaseline='alphabetic';q.fillStyle=col;q.fillText(s,x,y);return q.measureText(s).width}
 const OFF='#7d7189'
 // 올릴 수 있다는 표시
@@ -8449,14 +8454,14 @@ function panel(s){
  // 고른 기술: 띠 위로 튀어나오는 큰 이름
  const nm=s.id==='sup'&&k>=2?'진 폭우연타':s.name
  q.save();q.translate(622-(1-on)*46,500);q.globalAlpha=on;q.rotate(-.022);q.lineJoin='round'
- const ns=nm.length>5&&s.id==='sup'?56:66;q.font=ns+'px '+FN.Bhs;q.strokeStyle=INK;q.lineWidth=16;q.textAlign='left';q.textBaseline='alphabetic';q.strokeText(nm,0,0);const nw=text(nm,0,0,ns,CREAM,'left','Bhs');q.restore()
+ const ns=nm.length>5&&s.id==='sup'?54:60;q.font=ns+'px '+FN.Bhs;q.strokeStyle=INK;q.lineWidth=16;q.textAlign='left';q.textBaseline='alphabetic';q.strokeText(nm,0,0);const nw=text(nm,0,0,ns,CREAM,'left','Bhs');q.restore()
  text(s.key?KDs(s.key):'늘 적용',622+nw+12,488,20,s.key?CREAM:MUTE)
  gauge(s)
  // 값: 지금 → 다음. 색은 값에만
  const now=s.val(max(0,k-1)),nx=k&&k<5&&!fill?s.val(k):null,d=stamp?T-stamp.t:9,pop=1+(1-out(d/.22))*.35,big=now.length<3
  now.forEach(([l,v,c],i)=>{
   if(big){const x=580+i*200;text(l,x,594,19,CREAM);q.save();q.translate(x,641);q.scale(pop,pop);const w=text(v,0,0,now.length>1?40:50,c,'left','Bhs');q.restore();if(nx&&nx[i]&&nx[i][0]===l&&nx[i][1]!==v)text('→ '+nx[i][1],x+w+8,639,now.length>1?20:24,MUTE)}
-  else{const x=582-(i>>1)*11+i%2*228,y=596+(i>>1)*40,lw=text(l,x,y,19,CREAM);q.save();q.translate(x+lw+10,y+2);q.scale(pop,pop);const w=text(v,0,0,29,c,'left','Bhs');q.restore();if(l==='지속')text('넘어지지 않음',x+lw+w+22,y,17,MUTE)}})
+  else{const x=582-(i>>1)*11+i%2*228,y=596+(i>>1)*40,lw=text(l,x,y,17,CREAM);q.save();q.translate(x+lw+10,y+2);q.scale(pop,pop);const w=text(v,0,0,29,c,'left','Bhs');q.restore();if(l==='지속')text('넘어지지 않음',x+lw+w+20,y,15,MUTE)}})
  const note=s.note?s.note(max(0,k-1)):'';if(big&&note)now.length>1?text(note,896,692,17,MUTE):text(note,692,594,17,MUTE)
  // 배우기
  const c=COST[k],why=shopCan(s.id),can=!why,bx=530,by=664,sh=T-no<.25?sin(T*70)*6:0,bh=hover==='learn'
@@ -8465,8 +8470,8 @@ function panel(s){
  if(k)text('되돌리기',bx+286,by+28,19,hover==='undo'?CREAM:MUTE);if(k)hot(bx+272,by-4,110,50,undo,'undo')
  // 내 레벨과 포인트: 고르는 목록 바로 위에 붙은 꼬리표 (사용자 2026-12-25: 왼쪽 위에 있어서 직관적으로 보이지 않는다)
  {const y=364,h=82,x=1000;q.fillStyle=RED;slab(x-9,y-8,330,h+8);q.fill();q.fillStyle=INK;slab(x,y,330,h+14);q.fill()
-  text('레벨',x+44,y+32,20);text(G.p.lv+'',x+87,y+38,38,CREAM,'left','Bhs')
-  const d=T-ptT,z=1+(1-out(d/.25))*.5;text('포인트',x+148,y+32,20);q.save();q.translate(x+210,y+38);q.scale(z,z);text(pts+'',0,0,38,pts?'#ffd23f':MUTE,'left','Bhs');q.restore()}
+  text('레벨',x+44,y+32,18);text(G.p.lv+'',x+87,y+38,38,CREAM,'left','Bhs')
+  const d=T-ptT,z=1+(1-out(d/.25))*.5;text('포인트',x+146,y+32,18);q.save();q.translate(x+210,y+38);q.scale(z,z);text(pts+'',0,0,38,pts?'#ffd23f':MUTE,'left','Bhs');q.restore()}
  // 목록: 우산대를 따라 기울어 내려간다. 지금 올릴 수 있으면 흰 글씨와 초록 화살표, 아니면 회색 (사용자 2026-12-25)
  // 액티브(직접 쓰는 기술) / 패시브(늘 적용) 묶음 이름 (사용자 2026-12-25: 액티브 패시브 구분)
  const LX=v=>1032-(v-480)*8/34
@@ -8474,10 +8479,10 @@ function panel(s){
  LIST.forEach((o,i)=>{const y=i<2?463+i*32:561+(i-2)*32,x=LX(y),a=i===cur&&sel<N,L=lv[o.id],hv=hover==='l'+i,up=!shopCan(o.id)
   if(i===cur&&sel===N){q.strokeStyle=CREAM;q.lineWidth=2;slab(x-14,y-26,258,35);q.stroke()}
   if(a){q.fillStyle=CREAM;slab(x-14-out((T-selT)/.12)*8,y-26,258,35);q.fill()}
-  text(o.id==='sup'&&L>=2?'진 폭우연타':o.name,x+4,y,a?22:20,a?(up?INK:'#857a90'):up?'#ffffff':hv?'#a79bb5':OFF,'left',a?'Bhs':'Body')
+  text(o.id==='sup'&&L>=2?'진 폭우연타':o.name,x+4,y,19,a?(up?INK:'#857a90'):up?'#ffffff':hv?'#a79bb5':OFF,'left','Bhs')
   // 레벨이 모자라 다음 단계를 못 배우면 필요한 레벨을 흐린 붉은 글씨로
   const nd=L<5?(SKILL.needBy[o.id]||SKILL.need)[L]:0
-  if(L)text(L===5?'MAX':'LV '+L,x+149,y,18,L===5?(a?'#b98a00':'#ffd23f'):a?(up?RED:'#857a90'):up?'#ffffff':OFF,'right','Bhs');if(up)arrow(x+205,y-7+sin(T*4)*1.6,a?'#1f9d4d':'#5fe08a');if(G.p.lv<nd)text('LV'+nd+' 필요',x+229,y-1,16,a?'rgba(190,48,62,.85)':'rgba(240,100,112,.8)','right');hot(x-24,y-26,270,34,()=>pick(i),'l'+i)})
+  if(L)text(L===5?'MAX':'LV '+L,x+166,y,18,L===5?(a?'#b98a00':'#ffd23f'):a?(up?RED:'#857a90'):up?'#ffffff':OFF,'right','Bhs');if(up)arrow(x+205,y-7+sin(T*4)*1.6,a?'#1f9d4d':'#5fe08a');if(G.p.lv<nd)text('LV'+nd+' 필요',x+230,y-1,14,a?'rgba(190,48,62,.85)':'rgba(240,100,112,.8)','right');hot(x-24,y-26,270,34,()=>pick(i),'l'+i)})
  {const a=sel===N,hv=hover==='go';q.fillStyle=a?RED:'#362b48';slab(1014,676,226,38);q.fill();text('계속',1136,704,25,a||hv?CREAM:MUTE,'center','Bhs');text('↓',1212,703,20,a?CREAM:MUTE,'center');hot(1004,674,250,44,leave,'go')}
 }
 
@@ -8626,7 +8631,7 @@ const cs=document.createElement('canvas'),q=cs.getContext('2d');cs.id='clear25';
 cs.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden';cv.after(cs)
 const css=document.createElement('style');css.textContent='body.clear25 #tc,body.clear25 #cmp{display:none!important}';document.head.append(css)
 const INK='#15101f',CREAM='#fff3e4',MUTE='#b7abc4',RED='#c94552',DIM='#362b48',GOLD='#ffd23f',HEAL='#8fe07e',EXP='#c9a6ff',K=.285
-const BHS='"Black Han Sans",sans-serif',BODY='UIB,sans-serif'
+const BHS='UIH,"Black Han Sans",sans-serif',BODY='UIH,UIB,sans-serif'
 const cl=(v,a=0,b=1)=>max(a,min(b,v)),out=u=>1-(1-cl(u))**3,io=u=>{u=cl(u);return u*u*(3-2*u)},mix=(a,b,u)=>a+(b-a)*u
 let shown=false,over1=null,hover=null,view=0,vz=1,side=1,last=null,byeT=-9,bits=[],lvT=-9,lvSeen=-1,cur=null,mor=0,popK=null
 const show=v=>{if(v===shown)return;shown=v;cs.style.visibility=v?'visible':'hidden'}

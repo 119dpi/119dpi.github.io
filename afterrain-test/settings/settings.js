@@ -2,7 +2,7 @@
 'use strict'
 const root=new URL('.',document.currentScript.src).href
 // 창 모양 파일을 미리 받아 둔다 (누르면 바로 뜨게)
-const css=root+'settings.css?v=20'
+const css=root+'settings.css?v=21'
 fetch(css).catch(()=>{})
 const names=['위','왼쪽','아래','오른쪽','펀치','킥','점프','위빙','회오리','콤보 목록']
 const directions=['up','left','down','right']
@@ -13,7 +13,7 @@ const glyph={ArrowUp:'↑',ArrowLeft:'←',ArrowDown:'↓',ArrowRight:'→',Spac
 function defs(){const o=copy(original);if(window.AR_KEYDEF)o.keys=window.AR_KEYDEF.slice();return o}
 function code(k){return glyph[k]||k.replace(/^Key|^Digit/,'')}
 const copy=o=>JSON.parse(JSON.stringify(o))
-const img=(name,text='')=>'<img draggable="false" alt="'+text+'" src="'+root+'assets/svg/'+name+'.svg?v=2">'
+const img=(name,text='')=>'<img draggable="false" alt="'+text+'" src="'+root+'assets/svg/'+name+'.svg?v=3">'
 function keycap(k){return '<kbd class="'+(k.length>5?'long':'')+'">'+k+'</kbd>'}
 const btn=(text,big=false)=>'<span class="trig'+(big?' lg':'')+'">'+text+'</span>'
 const padlabels=['A / ×','B / ○','X / □','Y / △','LB / L1','RB / R1','LT / L2','RT / R2','SELECT','START','LS / L3','RS / R3']
@@ -89,9 +89,9 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
   levels.forEach(([n])=>level(n))
   $('.levels').classList.toggle('muted',draft.mute)
   for(let t of $$('[data-toggle]')){
-   const b=draft[t.dataset.toggle];t.setAttribute('aria-checked',String(b));t.querySelector('img').src=root+'assets/svg/switch-'+(b?'on':'off')+'.svg?v=2'
+   const b=draft[t.dataset.toggle];t.setAttribute('aria-checked',String(b));t.querySelector('img').src=root+'assets/svg/switch-'+(b?'on':'off')+'.svg?v=3'
   }
-  $('.padBody>img').src=root+'assets/svg/pad-'+(draft.vibration?'on':'off')+'.svg?v=2'
+  $('.padBody>img').src=root+'assets/svg/pad-'+(draft.vibration?'on':'off')+'.svg?v=3'
   $('.test').disabled=!draft.vibration
   for(let el of $$('[data-key]')){
    let i=+el.dataset.key,k=draft.keys[i],t=k?code(k):'Z + X'
