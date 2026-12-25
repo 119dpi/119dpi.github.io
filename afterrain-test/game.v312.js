@@ -2349,7 +2349,7 @@ function world(){
  drawVignette()
  koDraw()
  if(cf.light>.002)box(0,0,W,H,`rgba(255,239,208,${min(.5,cf.light).toFixed(3)})`)
- if(G.flashC){const k=G.flashC.t/G.flashC.T;box(0,0,W,H,`rgba(${G.flashC.c},${(.32*k).toFixed(3)})`)}
+ if(G.flashC){const k=G.flashC.t/G.flashC.T;box(0,0,W,H,`rgba(${G.flashC.c},${(flashCK()*k).toFixed(3)})`)}
 }
 function drawFx(){
  drawArc()
@@ -2764,8 +2764,12 @@ function camFx(){
  if(G.beats){G.beats=G.beats.filter(b=>now-b.t<=19)
   for(const b of G.beats){const d=now-b.t,amp=6*b.r*b.r*Math.exp(-d*.225);sx+=cos(d*2.44)*amp;sy+=sin(d*1.84+.6)*amp*.64;light+=.075*b.r*Math.exp(-d*.44)}}
  if(G.kc){const c=KC.camera(G.kc.f);sx+=c.shakeX;sy+=c.shakeY;light+=c.light}
- return {sx,sy,light}
+ return {sx,sy,light:light*(darkStage()?0:1)}
 }
+// 어두운 맵(STAGES 의 dark:1)에서는 때릴 때마다 화면 전체가 밝아지는 번쩍임을 뺀다. 맞은 자리의 효과는 그대로 (사용자 12-25: 밤 맵에서 눈이 아프다)
+// 카운터·완벽 회피·광폭처럼 뜻이 있는 색 신호(flashC)는 약하게 남긴다
+function darkStage(){return !G.prac&&!!stageDef().dark}
+function flashCK(){return darkStage()?.07:.32}
 function updCam(){
  emberTick();fistTick()
  const p=G.p;if(!p)return
@@ -6724,7 +6728,7 @@ function stage() {
   if (G.debug) { push(); ctx.setTransform(mn); debugDraw(list); pop() }
   drawSpeed(); if (G.kc) KC.speedLines(ctx, G.kc.f); koDraw()
   if (cf.light > .002) box(0, 0, W, H, `rgba(255,239,208,${min(.5, cf.light).toFixed(3)})`)
-  if (G.flashC) box(0, 0, W, H, `rgba(${G.flashC.c},${(.32 * G.flashC.t / G.flashC.T).toFixed(3)})`)
+  if (G.flashC) box(0, 0, W, H, `rgba(${G.flashC.c},${(flashCK() * G.flashC.t / G.flashC.T).toFixed(3)})`)
 }
 // 서 있는 그림은 칸마다 발 위치가 0.3~1.8px 씩 어긋나 있어 몸이 앞뒤로 떨려 보인다. 잰 값만큼 되밀어 발을 한곳에 둔다
 const PLANT = {"sol":{"I0":-0.36,"I1":0.08,"I2":0.12,"I3":0.12,"I4":0.12,"I5":0.12,"I6":0.12,"I7":0.12,"I8":0.29,"I9":0.07,"I10":0.07,"I11":0.07,"I12":0.07,"I13":0.07,"I14":0.07,"I15":0.07,"I16":0.29,"I17":0.29,"I18":0.29,"I19":0.29,"I20":0.29,"I21":0.29,"I22":0.29,"I23":0.29,"I24":-0.14,"I25":-0.14,"I26":-0.3,"I27":-0.3,"I28":-0.3,"I29":-0.3,"I30":-0.3,"I31":-0.3,"I32":-0.3,"I33":-0.3,"I34":-0.36,"I35":-0.36},"fox":{"C0":0.18,"C1":0.37,"C2":-0.54},"track":{"C0":-0.92,"C1":0.92}}
@@ -7321,7 +7325,7 @@ R.scenes.back = {
 // 적은 임시로 에피소드 2 잡몹. 저장 번호가 밀리지 않게 STAGES 맨 뒤에 붙인다
 ;(() => {
 const TRL = STAGES.length, L = 3600, LX0 = 300, LGAP = 720, Z = 1.1   // 가로등 첫 자리와 간격, 먼 그림 확대
-STAGES.push({ name: '3-2  뒷산 등산길', lab: '2', ep2: 'trail', L, depth: [40, 196], hpMul: 1.24, waves: [
+STAGES.push({ name: '3-2  뒷산 등산길', lab: '2', ep2: 'trail', dark: 1, L, depth: [40, 196], hpMul: 1.24, waves: [
   { at: 0, px: 382, spawns: [['champ', 'R', 90, 0], ['wine', 'R', 160, 35], ['indigo', 'L', 130, 100]] },
   { at: 760, px: 1270, spawns: [['teal', 'R', 80, 0], ['silver', 'L', 160, 25], ['yoyo', 'R', 130, 80], ['champ', 'R', 100, 150]] },
   { at: 1540, px: 2050, spawns: [['violet', 'L', 90, 0], ['wine', 'R', 170, 20], ['indigo', 'R', 110, 80], ['teal', 'L', 140, 160]] },
