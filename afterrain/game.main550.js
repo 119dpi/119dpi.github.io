@@ -28,12 +28,12 @@ function small(t,x,y,col=cream,size=15,align='left'){push();ctx.letterSpacing='2
 // ───────────────────────── 소리 (데모의 합성음 그대로) ─────────────────────────
 let ac,muted=false,beat=0,nextNote=0
 // 볼륨: 효과음·빗소리·음악 각각, 이 브라우저에 저장
-const VOL={sfx:.9,rain:.6,bgm:.6,mute:false}
+const VOL={sfx:.9,rain:.6,bgm:.6,all:1,mute:false}  // all = 전체 볼륨 (스피커 버튼, sndbtn.js)
 try{Object.assign(VOL,JSON.parse(localStorage.getItem('afterrain-volume')||'{}'))}catch{}
 muted=!!VOL.mute
 const BUS={};let beepBus='sfx'
-function bus(n){if(!ac)return null;if(!BUS[n]){BUS[n]=ac.createGain();BUS[n].connect(ac.destination)}BUS[n].gain.value=muted?0:VOL[n];return BUS[n]}
-function volApply(){for(const n of ['sfx','rain','bgm'])if(BUS[n])BUS[n].gain.value=muted?0:VOL[n];VOL.mute=muted;try{localStorage.setItem('afterrain-volume',JSON.stringify(VOL))}catch{}}
+function bus(n){if(!ac)return null;if(!BUS[n]){BUS[n]=ac.createGain();BUS[n].connect(ac.destination)}BUS[n].gain.value=muted?0:VOL[n]*VOL.all;return BUS[n]}
+function volApply(){for(const n of ['sfx','rain','bgm'])if(BUS[n])BUS[n].gain.value=muted?0:VOL[n]*VOL.all;VOL.mute=muted;try{localStorage.setItem('afterrain-volume',JSON.stringify(VOL))}catch{}}
 function unlock(){if(!ac&&window.AudioContext)ac=new AudioContext();if(ac?.state==='suspended')ac.resume();if(ac&&typeof sfxPreload==='function')sfxPreload()}
 function beep(a,b,d=.08,v=.07,type='triangle',delay=0){
  if(!ac||muted)return
@@ -2215,10 +2215,10 @@ let SHUD=null
 function hudDom(){
  if(!INPUT2||typeof AfterRainHUD==='undefined')return false
  if(mode!=='game'){if(SHUD)SHUD.hide();return true}
- if(!SHUD)SHUD=AfterRainHUD.create(document.querySelector('main'),{pause:()=>{unlock();pause()},sound:()=>{unlock();mute()},full},{spLabel:'기력',spPct:false,spReady:false,opacity:.52,demo:DEMO&&!G.prac})
+ if(!SHUD){SHUD=AfterRainHUD.create(document.querySelector('main'),{pause:()=>{unlock();pause()},sound:()=>SND.press(...SND.hudPos(SND.hudBtn)),gear:()=>{unlock();if(mode==='game')pause();volPanel()},full},{spLabel:'기력',spPct:false,spReady:false,opacity:.52,demo:DEMO&&!G.prac});SND.hud(SHUD.root)}
  const p=G.p,bs=G.ents.filter(e=>e.type.boss&&e.hp>0)
  SHUD.update({stage:stageLab(G.stage),area:chapters[G.stage],level:p.lv,exp:min(1,p.exp/expNeed(p.lv)),hp:max(0,p.hp),max:p.max,sp:p.sp,cd:p.cd/60,canDodge:p.sp>=12,
-  score:round(G.score),paused:mode==='pause',muted:!!muted,special:!LVGATE&&G.tick<(p.supCd||0)?'초필살 '+ceil((p.supCd-G.tick)/60)+'초':'',
+  score:round(G.score),paused:mode==='pause',muted:SND.silent(),special:!LVGATE&&G.tick<(p.supCd||0)?'초필살 '+ceil((p.supCd-G.tick)/60)+'초':'',
   boss:bs.length?{name:bs.map(e=>e.type.name).join(' · '),hp:bs.reduce((a,e)=>a+e.hp,0),max:bs.reduce((a,e)=>a+e.maxhp,0)}:null})
  {const d=H2DEMO||(H2DEMO=document.querySelector('.sh-flags span'));if(d){if(d.textContent!==BADGE)d.textContent=BADGE;d.style.visibility=!BADGE||LVGATE&&(G.rcpt||G.shop)?'hidden':''}}  // 정산·상점 창이 열려 있는 동안 DEMO ONLY 띠 숨김
  if(!NEWUI)shHud()
@@ -2383,7 +2383,7 @@ function h2sol(c){const p=G.p,r=clamp(p.hp/p.max,0,1),lag=clamp((G.h2lag??p.hp)/
  h2bar(c,[[L+2,Sy],[L+222,Sy],[L+219,Sy+10],[L+5,Sy+10]],3.5,H2.glassB,L+3.5,Sy,10,3,[[L+3.5+218*sp,sf?'#e78d9e':H2.sp]])
  h2txt(c,'솔',L+9,Sy+41,30,'Petal',H2.cr,'left',5);h2txt(c,'Lv.'+p.lv,L+50,Sy+39,17,H2.N,H2.cr,'left',4.5)  // 사용자 2026-12-23: '솔'이 '솜'처럼 보인다 (Black Han Sans는 ㄹ 틈이 메워짐) → 대화창 이름과 같은 글꼴
  if(!LVGATE&&G.tick<(p.supCd||0))h2txt(c,'초필살 '+ceil((p.supCd-G.tick)/60)+'초',L+316,Sy+38,14,H2.F,'#d9cfe6','right',4)
- if(!(TESTB&&G.prac)){h2txt(c,String(round(G.score)),1086,42,20,H2.N,H2.cr,'right',5);h2txt(c,'SCORE',1018,40,13,H2.N,'#d9cfe6','right',4)}}  // 연습 모드에서는 점수 숨김
+ if(!(TESTB&&G.prac)){h2txt(c,String(round(G.score)),1032,42,20,H2.N,H2.cr,'right',5);h2txt(c,'SCORE',964,40,13,H2.N,'#d9cfe6','right',4)}}  // 연습 모드에서는 점수 숨김
 function h2bossBar(c,e,X,Y,W,Hh,r){const hp=clamp(e.hp/e.maxhp,0,1),cw=clamp((e.cw||0)/e.maxhp,0,1-hp),x0=X+3,w=W-4
  const on=typeof shOn==='function'&&shOn(e),br=on&&shBroken(e),col=e.rage?H2.rage:H2.boss
  const path=h2bar(c,[[X+3,Y],[X+W-1,Y],[X+W-7,Y+Hh],[X-3,Y+Hh]],r,H2.glass,x0,Y,Hh,6,[[x0+w*(hp+cw),'#fbf6ee'],[x0+w*hp,col]])
@@ -3045,7 +3045,7 @@ function tecDesc(lv){
 
 // 데모 표시 배지
 // 사용자 12-23: 본판 배지는 'DEMO ONLY' 대신 'BETA V1' (본판을 올릴 때마다 V2, V3…). 테스트판은 TEST 배지만. DEMO 값(콤보 단계 등)은 그대로
-const BETAV='BETA V5.4.1',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
+const BETAV='BETA V5.5.0',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
 function demoBadge(x,y){if(!DEMO||!BADGE)return;push();move(x,y);box(0,0,132,30,'#c2185bdd',6,'#ffd6ec',1.5);txt(BADGE,66,15,16,'#fff','center',.6);pop()}
 
 // ── 성장 화면 (DOM, 재도전·설정 팩과 같은 스타일). 사용자 사양: 공격력 · 민첩성 · 체력 · 콤보, 각 Lv1~5 (5칸) ──
@@ -3976,6 +3976,68 @@ function fitPanel(){
   set:(id,v)=>{if(id==='set')Object.assign(FIT,FITSETS.find(a=>a[0]===v)[3]);else FIT[id]=v;fitSave();if(id==='fx')return Promise.resolve();clearTimeout(fitT);return new Promise((ok,no)=>{fitT=setTimeout(()=>fitApply().then(ok,no),fitWk?350:250)})},
   draw:fitDraw}
 }
+// ── 오른쪽 위 버튼 3개: 스피커 · 설정 · 전체 화면 (사용자 12-25) ──
+// 스피커는 누르면 바로 전체 음소거를 켜고 끈다. 마우스를 올리면(폰은 누르면) 아래로 전체 볼륨 막대가 나온다.
+// 전체 볼륨 = VOL.all (core.js bus 에서 효과음·빗소리·음악에 함께 곱한다). 설정 창의 세 볼륨은 그대로다
+const SND=(()=>{
+const host=document.querySelector('main'),el=document.createElement('div')
+const css=document.createElement('style')
+css.textContent=`.snd-pop{position:absolute;z-index:91;width:44px;height:146px;margin-left:-22px;transform-origin:50% 0;touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none}
+.snd-pop[hidden]{display:none}
+.snd-pop i{position:absolute;left:17px;top:12px;width:10px;height:100px;border-radius:5px;background:#5b4a6e;box-shadow:0 0 0 2.5px #1b1430;overflow:hidden}
+.snd-pop i b{position:absolute;left:0;right:0;bottom:0;background:#ffb2ca}
+.snd-pop.off i b{background:#a99bb3}
+.snd-pop u{position:absolute;left:14px;width:16px;height:16px;margin-top:-8px;background:#fff6fb;border:2.5px solid #1b1430;transform:rotate(45deg);border-radius:2px}
+.snd-pop s{position:absolute;left:-10px;right:-10px;top:120px;text-align:center;text-decoration:none;font:20px/1 Diph,serif;color:#fff6fb;-webkit-text-stroke:4px #1b1430;paint-order:stroke fill}
+@media(hover:hover){.sol-hud.h2 .sh-tools button:hover{color:#ffb2ca}}`
+document.head.append(css)
+el.className='snd-pop';el.hidden=true;el.innerHTML='<i><b></b></i><u></u><s></s>'
+el.setAttribute('role','slider');el.setAttribute('aria-label','전체 볼륨');el.setAttribute('aria-valuemin',0);el.setAttribute('aria-valuemax',100)
+host.append(el)
+const [bar,knob,num]=el.children,fillEl=bar.firstChild
+let until=0,inPop=false,inHud=false,drag=false,last=1,mouse=true,key=''
+const now=()=>performance.now(),silent=()=>muted||!VOL.all
+addEventListener('pointerdown',e=>{mouse=e.pointerType==='mouse'},true)
+addEventListener('pointermove',e=>{mouse=e.pointerType==='mouse'},true)
+function paint(){const v=round(VOL.all*100),k=v+'/'+muted;if(k===key)return;key=k
+ fillEl.style.height=v+'%';knob.style.top=112-v+'px';num.textContent=v;el.classList.toggle('off',silent());el.setAttribute('aria-valuenow',muted?0:v)}
+// 게임 화면 좌표(1280×720)로 스피커 아래에 연다
+function show(x,y,ms=350){const w=host.clientWidth
+ el.style.left=x/W*100+'%';el.style.top=y/H*100+'%';el.style.transform='scale('+w/W+')'
+ until=max(until,now()+ms);el.hidden=false;paint()}
+function set(v){v=clamp(round(v*100)/100,0,1);VOL.all=v;if(v)last=v;muted=false;volApply();paint()}
+function toggle(){if(silent()){muted=false;if(!VOL.all)VOL.all=last}else{last=VOL.all;muted=true}volApply();paint();beep(620,760)}
+// 스피커를 눌렀을 때: 폰은 올려 둘 마우스가 없으니 막대를 3초 보여 준다
+function press1(x,y){unlock();toggle();show(x,y,mouse?350:3000)}
+const at=e=>{const r=bar.getBoundingClientRect();set(1-(e.clientY-r.top)/r.height)}
+el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlock();drag=true;el.setPointerCapture(e.pointerId);at(e)})
+el.addEventListener('pointermove',e=>{if(drag)at(e)})
+const end=()=>{if(!drag)return;drag=false;until=now()+(mouse?350:2000);beep(620,760)}
+el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)
+el.addEventListener('pointerenter',e=>{inPop=e.pointerType==='mouse'});el.addEventListener('pointerleave',()=>{inPop=false;until=max(until,now()+250)})
+addEventListener('wheel',e=>{if(!el.hidden)set(VOL.all-Math.sign(e.deltaY)*.05)},{passive:true})
+// 전투 화면 버튼(hud.js)은 DOM 이라 따로 듣는다
+function hudPos(b){const r=b.getBoundingClientRect(),m=host.getBoundingClientRect(),k=W/m.width;return [(r.left+r.width/2-m.left)*k,(r.bottom-m.top)*k-4]}
+function hud1(root){const b=root.querySelector('.sh-sound');SND.hudBtn=b
+ b.addEventListener('pointerenter',e=>{inHud=e.pointerType==='mouse'});b.addEventListener('pointerleave',()=>{inHud=false})}
+function tick1(){
+ if(inHud){if(SHUD&&!SHUD.root.hidden)show(...hudPos(SND.hudBtn));else inHud=false}
+ if(settingsOpen()||el.hidden){if(!el.hidden&&!drag)el.hidden=true;if(el.hidden)inPop=false;return}
+ if(!drag&&!inPop&&now()>until)el.hidden=true;else paint()}
+// 로비와 성장 화면: 캔버스에 전투 화면과 같은 그림으로 그린다
+const I=AfterRainHUD.paths
+const P2=Object.fromEntries(['sound','mute','gear','full','exit'].map(k=>[k,I[k].map(([d,f])=>[new Path2D(d),f])]))
+function icon(k,cx,cy,on){push();move(cx-14.4,cy-14.4);ctx.scale(1.2,1.2);const c=on?'#ffb2ca':'#fff6fb'
+ for(const [col,w] of [['#1b1430',4.6],[c,2]])for(const [p,f] of P2[k]){ctx.strokeStyle=ctx.fillStyle=col;ctx.lineWidth=f?w-1:w;if(f)ctx.fill(p);ctx.stroke(p)}
+ pop()}
+function row(y,step,x1){ // 오른쪽 끝부터 전체 화면 · 설정 · 스피커. 스피커 x 를 돌려준다
+ const h=54,X=[x1-step*2,x1-step,x1],b=(x,f)=>ui(x-step/2,y-h/2,step,h,f)
+ const sp=b(X[0],()=>press1(X[0],y+22)),st=b(X[1],()=>{unlock();if(mode==='game')pause();volPanel()}),fu=b(X[2],full)
+ if(sp&&mouse)show(X[0],y+22)
+ icon(silent()?'mute':'sound',X[0],y,sp);icon('gear',X[1],y,st);icon(document.fullscreenElement||document.webkitFullscreenElement?'exit':'full',X[2],y,fu)
+ return X[0]}
+return {show,toggle,press:press1,hud:hud1,hudPos,tick:tick1,row,silent,set,el}
+})()
 const GAMEVER=(()=>{const m=[...document.scripts].map(e=>e.src).join(' ').match(/game\.(v\d+)\.js/);return m?m[1]:''})()
 // ───────────────────────── 이야기 · 메뉴 (데모의 장면을 그대로 옮김) ─────────────────────────
 let buttons=[],pointer={x:-1,y:-1},time=0,age=0,page=0,choices=[],sel=0
@@ -4029,15 +4091,15 @@ function fullTip(){
  if(!t){t=document.createElement('div');t.id='fulltip';t.textContent='이 브라우저는 전체화면이 안 돼요. 공유 → 홈 화면에 추가로 열면 전체화면으로 할 수 있어요.';t.style.cssText='position:fixed;left:50%;top:22%;transform:translateX(-50%);max-width:80vw;z-index:95;pointer-events:none;background:#1b1430e6;color:#fff6fb;font:600 15px/1.5 sans-serif;padding:10px 18px;border-radius:8px;text-align:center';document.body.appendChild(t)}
  t.hidden=false;clearTimeout(fullTip.h);fullTip.h=setTimeout(()=>{t.hidden=true},3500)
 }
-function mute(){muted=!muted;volApply();volSync();beep(620,760)}
+function mute(){SND.toggle();volSync()}
 // 볼륨 창: 스피커 아이콘을 누르면 열린다 (PC·폰 공용 DOM 슬라이더)
 // 설정 창: 사용자 팩 AfterRain-Settings (settings/settings.js, Shadow DOM). 열 때마다 지금 게임 값으로 채운다
 let SETUI=null
 const SKEYS=['up','left','down','right','punch','kick','jump','weave','spin','list'],SPAD=['punch','kick','jump','weave','spin','list']
 function setValue(){const dk={up:'ArrowUp',left:'ArrowLeft',down:'ArrowDown',right:'ArrowRight',punch:'KeyZ',kick:'KeyX',jump:'KeyC',weave:'Space',spin:null,list:'KeyL'},dp={punch:2,kick:3,jump:0,weave:1,spin:4,list:8}
- return {fx:round(VOL.sfx*100),rain:round(VOL.rain*100),music:round(VOL.bgm*100),mute:!!muted,vibration:!!RUMBLE,stage3d:window.R25&&R25.ok?R25.on:null,
+ return {fx:round(VOL.sfx*100),rain:round(VOL.rain*100),music:round(VOL.bgm*100),mute:SND.silent(),vibration:!!RUMBLE,stage3d:window.R25&&R25.ok?R25.on:null,
   keys:SKEYS.map(a=>BIND.k[a]||(a==='spin'?null:dk[a])),pad:SPAD.map(a=>Number.isInteger(BIND.p[a])?BIND.p[a]:dp[a])}}
-function setApply(v){if(window.R25&&R25.ok&&typeof v.stage3d==='boolean'&&v.stage3d!==R25.on)R25.set(v.stage3d);VOL.sfx=v.fx/100;VOL.rain=v.rain/100;VOL.bgm=v.music/100;muted=!!v.mute;volApply()
+function setApply(v){if(window.R25&&R25.ok&&typeof v.stage3d==='boolean'&&v.stage3d!==R25.on)R25.set(v.stage3d);VOL.sfx=v.fx/100;VOL.rain=v.rain/100;VOL.bgm=v.music/100;muted=!!v.mute;if(!muted&&!VOL.all)VOL.all=1;volApply()
  RUMBLE=!!v.vibration;try{localStorage['afterrain-rumble']=RUMBLE?'1':'0'}catch{}
  BIND={k:{},p:{}};SKEYS.forEach((a,i)=>BIND.k[a]=v.keys[i]||'');SPAD.forEach((a,i)=>BIND.p[a]=v.pad[i]);bindSave()}
 function settingsOpen(){return !!(SETUI&&!SETUI.element.hidden)}
@@ -4080,14 +4142,7 @@ function control(x,y,w,t,fn,accent=false){
 function topIcons(){
  if(SHUD&&!SHUD.root.hidden)return
  if(!G.prac)demoBadge(574,18)
- const icons=[['audio',()=>{unlock();if(mode==='game')pause();volPanel()}],['full',full]];if(mode==='game')icons.unshift(['pause',pause])
- icons.forEach(([name,fn],i)=>{
-  const x=1230-(icons.length-i-1)*58,y=48;let on=ui(x-23,y-23,46,46,fn)
-  push();move(x,y);box(-22,-22,44,44,on?hot:'#14232bdb',12,'#fffa',1.7)
-  if(name==='full')for(let a of [-1,1])for(let b of [-1,1])path([a*4,b*10,a*10,b*10,a*10,b*4],cream,3)
-  if(name==='pause')for(let a of [-1,1])box(a*5-2.5,-9,5,18,cream,1)
-  if(name==='audio'){poly([-12,-4,-7,-4,-1,-10,-1,10,-7,4,-12,4],cream);if(muted){path([4,-5,12,5],cream,2);path([4,5,12,-5],cream,2)}else for(let r of [6,11]){ctx.beginPath();ctx.arc(-1,0,r,-.77,.77);fill(null,cream,2.5)}}
-  pop()})
+ SND.row(48,58,1230)
 }
 let tPress=null
 function titlePress(k,fn){if(tPress)return;unlock();tPress={k,t:time,fn};sfx('j-swing-jab',.45)}
@@ -4306,9 +4361,7 @@ function title(){
   const on=!EPSEL.on&&ui(x+40,y+14,400,62,()=>titleGo(i));if(on&&moved&&tSel!==i){tSel=i;sfx('j-step-19',.4)}
   const pr=tPress&&tPress.k===k,cur=tSel===i
   push();if(pr)move(3,2);tm(k+(cur?'1':'0'),x,y,k==='cont'&&!hasSave?.42:1);pop()})
- tm('tools',1120,12)
- ui(1135,14,52,62,()=>volPanel());ui(1200,14,54,62,full)
- if(muted){path([1150,34,1172,56],'#ff6b8b',3);path([1150,56,1172,34],'#ff6b8b',3)}
+ SND.row(45,62,1227)  // 스피커 · 설정 · 전체 화면 (sndbtn.js)
  demoBadge(1112,86)
  prose('↑ ↓  선택     Enter  결정',72,690,15,'#e7ddea')
  // 사용자 12-23: 오른쪽 아래엔 점수 대신 버전 (본판/테스트판 헷갈리지 않게)
@@ -4376,6 +4429,7 @@ function pauseMenu(){
  prose('↑ ↓  선택     Enter  결정     Esc  계속하기',72,690,15,'#e7ddea')
 }
 function draw(){
+ SND.tick()
  if(SHUD&&mode!=='game')SHUD.hide()
  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.filter='none'
  buttons=[];ctx.lineJoin=ctx.lineCap='round'
@@ -5103,7 +5157,7 @@ function rumbleToggle(){RUMBLE=!RUMBLE;try{localStorage['afterrain-rumble']=RUMB
  addEventListener('touchstart',show,{passive:true})
  // 폰 브라우저의 두 번 탭 확대, 핀치 확대, 길게 눌러 메뉴, 스크롤을 게임 화면에서는 막는다 (편집 창은 제외)
  // 설정 창(.ar-settings)과 위쪽 일시정지·소리·전체화면 버튼(.sol-hud button)은 터치 기본 동작을 막지 않는다 (막으면 아이폰에서 버튼 클릭이 사라짐)
- const game=e=>!e.target.closest||!e.target.closest('#editor,#vol,.sol-hud button,.ar-settings,.rr-ui,.gr-ui,.rc-ui')
+ const game=e=>!e.target.closest||!e.target.closest('#editor,#vol,.sol-hud button,.snd-pop,.ar-settings,.rr-ui,.gr-ui,.rc-ui')
  for(const ev of ['touchstart','touchmove','touchend'])document.addEventListener(ev,e=>{if(game(e)&&e.cancelable)e.preventDefault()},{passive:false})
  for(const ev of ['gesturestart','gesturechange','gestureend','dblclick'])document.addEventListener(ev,e=>{if(game(e))e.preventDefault()},{passive:false})
  document.addEventListener('contextmenu',e=>{if(game(e))e.preventDefault()})
