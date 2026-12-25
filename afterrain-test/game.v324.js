@@ -9408,7 +9408,8 @@ draw=(f=>function(){const on=mode!=='title'&&G&&G.duel?1:0;if(on!==duHudOn){duHu
 if(TSITE)IMG.duelFace=art('img/duelface.v1.webp')
 const duBig={}
 function duSharp(k){if(duBig[k]||!window.R25||!R25.ok||R25.maxTex<4096)return;duBig[k]=1;const m=new Image;m.src='img/'+k+'.x15.v1.webp';m.decode().then(()=>R25.setSharp(IMG[k],m)).catch(()=>{})}
-updCam=(f=>function(){const e=duE();f();G.zTrue=0;if(!e||G.kc)return
+updCam=(f=>function(){const e=duE();f();G.zTrue=0;if(e&&e.st==='dead'&&e.t>124)e.t=124   // 쓰러진 상대는 결과 창까지 그 자리에 남는다
+ if(!e||G.kc)return
  const p=G.p,mx=(p.x+e.x)/2-G.cam,z0=G.duZ||1;let z=z0+clamp((duCamZ(abs(p.x-e.x))-z0)*.06,-.02,.02);G.duZ=z
  G.zoom=z;G.zTrue=1;G.zfx=z>1.01?clamp(mx+(mx-640)/(z-1),0,1280):640;G.zfy=GY+DUEL.lane-DUEL.floor})(updCam)
 tick=(f=>function(){const c=G.cam,e0=duE();f();const e=duE();if(!e||!e0||mode!=='game')return
@@ -9533,3 +9534,77 @@ zoneGuide=(f=>function(e,g){if(!isLee(e))return f(e,g);const b=e.duB;if(!b)retur
  BTRAIL.add('duk',K);BTRAIL.add('duj',{...K,w:42});BTRAIL.add('dur',K)
  BTRAIL.add('dud',{c:'kick',o:[10,75],w:52,k:1.1,keep:10,sk:[.4,1],seg:[[[-23,-142,67],[-20,-127,128],[-17,-80,184],[-13,-16,200]],[[-7,-5,208],[-4,58,202],[-2,104,158],[0,134,84],[1.5,134,36],[3,122,8]]]})
  BTRAIL.add('duv',{c:'kick',o:[0,45],w:42,seg:[[[-4,44,10],[-2.6,88,24],[-1.2,124,62],[.4,138,106],[2,130,136]]]})}
+// ───────────────────────── 격겜 페이즈 (사용자 12-26 "어쩌면 격겜 페이즈가 맞는듯 등장씬도 있고 하니", "캐릭원화 도 따놨고") ─────────────────────────
+// 잡몹 구간이 끝나면 게임이 바뀐다: 보스가 걸어 들어온다 → 원화로 만든 VS 화면 → 맞대결(duel.js) → 마지막 한 방
+// 전투 고르기 '격겜 페이즈' 에서만 켜진다 (G.phase: 1 도희지, 2 이진). 원래 2-5 와 '맞대결 시험' 은 그대로다.
+// 등장과 VS 는 공격 키로 넘길 수 있고, 지고 다시 할 때는 바로 맞대결부터 시작한다
+const PHZ={in:16,vs:15,hold:112,out:18,gap:330,walk:1.15,cam:2.05,skip:40}   // 틱: 들어오기, VS 글자가 박히는 때, 닫히기 시작하는 때, 닫히는 시간
+let phNext=0
+if(TSITE){const i=FSEL.findIndex(f=>f[3]==='duel');FSEL.splice(i,0,['격겜 페이즈 · 도희지','잡몹부터 이어서',6,'phase',1],['격겜 페이즈 · 이진','잡몹부터 이어서',6,'phase',2])}
+fightGo=(f=>it=>{const on=it[3]==='phase';phNext=on?it[4]:0;f(on?[it[0],it[1],it[2],0]:it)})(fightGo)
+newRun=(f=>function(){f();G.phase=phNext;phNext=0;G.cine=null;G.vsx=null})(newRun)
+beginStage=(f=>function(n){G.cine=null;G.vsx=null;if(n!==6)G.phase=0;f(n);if(!G.phase)return;phImg()
+ if(!G.duel){const w=STAGES[6].waves,i=w.findIndex(v=>v.boss)-1;G.waveIdx=i;G.cam=w[i].at;G.p.x=w[i].at+500}})(beginStage)   // 보스 바로 앞의 잡몹 구간부터
+bgm4Key=(f=>()=>G.phase&&G.duel&&!G.cine&&TSITE?'mid':f())(bgm4Key)
+
+// ── 등장: 잡몹을 다 치우고 앞으로 가면 시작 ──
+updWaves=(f=>function(){const w=stageDef().waves[G.waveIdx],go=G.phase&&!G.duel&&!G.wave&&w&&w.boss&&(w.px?G.p.x>=w.px:G.cam>=w.at-.5)
+ if(go){G.duel=G.phase;G.cine={t:0};G.retry.duel=G.phase;G.items=[];resetCombo();G.p.inv=0}
+ f()})(updWaves)
+spawn=(f=>function(t,...a){f(t,...a);if(!G.cine||t!=='rarm')return
+ const e=G.ents[G.ents.length-1];e.x=G.cam+W+90;e.duF=null;e.duM=e.type.lee?'in':'come';G.cine.e=e})(spawn)
+// 도희지는 각목을 어깨에 걸치고 걸어와 짚고 선다 (이진은 larm.js 의 등장이 이미 걸어 들어온다)
+duTick=(f=>function(e){if(e.duM!=='come')return f(e)
+ const p=G.p,dx=p.x-e.x,v=e.type.walk*PHZ.walk,Q=ANIMS.rarm.walk,L=seqLen(Q);e.t++;e.vx=e.vz=0;e.z+=clamp(DUEL.lane-e.z,-3,3);e.face=sign(dx)||e.face
+ if(abs(dx)<=PHZ.gap){e.duM='in';e.duT=0;return}
+ e.x+=e.face*v;e.duW=((e.duW||0)+v/e.type.walk)%L;e.duF=frameOf(Q,e.duW)})(duTick)
+function phFight(e){G.cine=null;G.duZ=duCamZ(abs(G.p.x-e.x));e.duM='up';e.duT=0;for(const k in pressAt)delete pressAt[k];dodgeReq=null}
+
+// ── 진행: 등장과 VS 동안에는 조작을 받지 않는다 ──
+tick=(f=>function(){
+ if(G&&G.vsx){const v=G.vsx,e=v.e;v.t++
+  if(v.t===3)sfx('r-swing-spin',.5);if(v.t===PHZ.vs){sfx('c-hit-heavy',.9);sfx('r-hit-ground',.7);rumble(.9,.7,180)}
+  if(v.t===PHZ.hold)sfx('r-swing-spin',.5)
+  if(v.t>=PHZ.hold+PHZ.out)G.vsx=null
+  if(v.t<=PHZ.hold)return   // 닫히기 시작하면 뒤에서 싸움이 이미 움직인다
+ }
+ const c=G&&G.cine;if(!c||mode!=='game')return f()
+ const kept={...keys};for(const k in keys)delete keys[k];for(const k in pressAt)delete pressAt[k];dodgeReq=null;f();Object.assign(keys,kept)
+ if(!G.cine)return
+ c.t++;const e=c.e;if(!e)return
+ if(c.skip&&e.duM!=='up'){e.x=G.p.x+PHZ.gap*(sign(e.x-G.p.x)||1);e.duIn=1;e.duM='up'}
+ if(e.duM==='up'){phFight(e);G.vsx={t:0,e}}})(tick)
+press=(f=>function(k){const hit=['KeyZ','KeyX','Enter','Space','Escape'].includes(k)
+ if(mode==='game'&&G&&G.vsx){if(hit&&G.vsx.t>PHZ.vs&&G.vsx.t<PHZ.hold)G.vsx.t=PHZ.hold-1;if(G.vsx.t<=PHZ.hold)return}
+ if(mode==='game'&&G&&G.cine){if(hit&&G.cine.t>PHZ.skip&&G.cine.e)G.cine.skip=1;return}
+ return f(k)})(press)
+// 등장 카메라: 걸어오는 동안 조금씩 다가가고, 멈춰 서면 보스를 크게 잡는다
+updCam=(f=>function(){f();const c=G.cine,e=c&&c.e;if(!e){if(c)G.duZ=1;return}
+ const p=G.p,near=e.duM!=='come'&&!(e.type.lee&&!e.duIn);c.f=(c.f||0)+((near?1:0)-(c.f||0))*.05
+ const z0=G.duZ||1,z=z0+clamp((((near?PHZ.cam:duCamZ(abs(p.x-e.x))))-z0)*.05,-.02,.02);G.duZ=z;const m=(p.x+e.x)/2,mx=clamp(m+(e.x-60*e.face-m)*c.f*.42-G.cam,200,1080)
+ G.zoom=z;G.zTrue=1;G.zfx=z>1.01?clamp(mx+(mx-640)/(z-1),0,1280):640;G.zfy=GY+DUEL.lane-DUEL.floor})(updCam)
+stageTag=(f=>function(){if(!G.cine&&!G.vsx)f()})(stageTag)
+hud2=(f=>function(){if(G.cine||G.vsx&&G.vsx.t<PHZ.hold)return;f()})(hud2)
+
+// ── VS 화면: 싸우던 자리를 흐리게 깔고, 원화 둘이 마주 본다. 글씨는 전투 화면과 같은 글꼴 ──
+const VSI={};function phImg(){if(VSI.sol)return;for(const k of ['sol','rarm','larm']){VSI[k]=art('img/vs/'+k+'.v1.webp')}duSharp(G.phase===2?'larm':'rarm')}
+const vsC=document.createElement('canvas'),vsQ=vsC.getContext('2d'),vsB=document.createElement('canvas');vsC.width=1920;vsC.height=1080;vsB.width=480;vsB.height=270;const vsS=document.createElement('canvas');vsS.width=80;vsS.height=45
+vsC.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:95;pointer-events:none';vsC.hidden=true;cv.after(vsC)
+function vsTxt(s,x,y,z,col,al,edge){const q=vsQ;q.font=z+'px '+H2.F;q.textAlign=al;q.textBaseline='middle';q.lineJoin='round';q.strokeStyle=H2.ink;q.lineWidth=edge;q.strokeText(s,x,y);q.fillStyle=col;q.fillText(s,x,y)}
+function vsDraw(){const v=G&&G.vsx&&mode==='game'?G.vsx:null;if(!v){vsC.hidden=true;return}
+ vsC.hidden=false;const q=vsQ,t=v.t,lee=v.e.type.lee,out3=u=>1-(1-clamp(u,0,1))**3,a=out3(t/PHZ.in),b=clamp((t-PHZ.hold)/PHZ.out,0,1)**2,off=(1-a+b)*1250,dr=t*.22
+ if(!v.bg){v.bg=1;// 아주 작게 줄였다가 조금씩 어긋나게 겹쳐 키우면 칸이 보이지 않는 부드러운 흐림이 된다
+  const g=vsS.getContext('2d'),o=vsB.getContext('2d');g.imageSmoothingQuality=o.imageSmoothingQuality='high';if(window.R25&&R25.canvas.style.visibility==='visible')g.drawImage(R25.canvas,0,0,80,45);g.drawImage(cv,0,0,80,45)
+  o.globalAlpha=1;for(let i=0;i<12;i++){const a=i*2.4,r=i*.9;o.globalAlpha=1/(i+1);o.drawImage(vsS,Math.cos(a)*r-14,Math.sin(a)*r-8,508,286)}}
+ q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,1920,1080);q.imageSmoothingQuality='high'
+ // 왼쪽 솔, 오른쪽 상대. 비스듬히 나뉜 두 판이 양쪽에서 들어와 맞닿는다
+ for(const s of [-1,1]){const im=s<0?VSI.sol:VSI[lee?'larm':'rarm'];q.save();q.translate(s*off,0);q.beginPath()
+  if(s<0){q.moveTo(-1300,0);q.lineTo(1060,0);q.lineTo(860,1080);q.lineTo(-1300,1080)}else{q.moveTo(1060,0);q.lineTo(3220,0);q.lineTo(3220,1080);q.lineTo(860,1080)}
+  q.closePath();q.clip();q.drawImage(vsB,0,0,1920,1080);q.fillStyle=s<0?'rgba(214,126,160,.62)':lee?'rgba(98,92,150,.70)':'rgba(214,132,84,.66)';q.fillRect(-1300,0,4520,1080)
+  if(im&&im.complete&&im.naturalWidth){const h=1240,w=h*im.naturalWidth/im.naturalHeight,X=(s<0?425:lee?1500:1470)+s*(1-a)*160-s*dr;q.translate(X,24);if(s<0)q.scale(-1,1);q.drawImage(im,-w/2,0,w,h)}
+  q.restore()
+  q.save();q.translate(s*off,0);q.transform(1,0,-.14,1,0,0);if(s<0)vsTxt('솔',215,940,150,H2.cr,'left',26);else vsTxt(v.e.type.name,1960,940,150,H2.cr,'right',26);q.restore()}
+ // 맞닿은 선
+ if(b===0&&a>.9){q.beginPath();q.moveTo(1060,-10);q.lineTo(860,1090);q.strokeStyle=H2.ink;q.lineWidth=26;q.stroke();q.strokeStyle=H2.cr;q.lineWidth=10;q.stroke()}
+ if(t>=PHZ.vs-5&&b<.6){const u=clamp((t-PHZ.vs+5)/5,0,1),k=2.4-1.4*u*u+(t>PHZ.vs&&t<PHZ.vs+5?.06:0);q.save();q.globalAlpha=u*(1-b/.6);q.translate(960,540);q.scale(k,k);q.transform(1,0,-.14,1,0,0);vsTxt('VS',0,0,230,H2.cr,'center',36);q.restore()}}
+draw=(f=>function(){f();vsDraw()})(draw)
