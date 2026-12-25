@@ -195,7 +195,7 @@ FIX:{
 let DATA=JSON.parse(JSON.stringify(DATA_DEFAULT))
 // 저장된 편집값은 같은 데이터 버전일 때만 쓴다. 새 동작이 들어가 버전이 바뀌면 예전 저장값은 무시한다
 const DATA_VERSION=36
-try{localStorage.removeItem('afterrain-belt-data-v1');let s=localStorage.getItem('afterrain-belt-data');if(s){let o=JSON.parse(s);if(o.v===DATA_VERSION)for(let k in o.data)if(DATA[k])DATA[k]=o.data[k]}}catch{}
+try{localStorage.removeItem('afterrain-belt-data-v1');let s=/afterrain-test|[?&]input2/.test(location.pathname+location.search)&&localStorage.getItem('afterrain-belt-data');if(s){let o=JSON.parse(s);if(o.v===DATA_VERSION)for(let k in o.data)if(DATA[k])DATA[k]=o.data[k]}}catch{}
 let TUNE=DATA.TUNE,MOVES=DATA.MOVES,EMOVES=DATA.EMOVES,ANIMS=DATA.ANIMS,FIX=DATA.FIX
 function rebindData(){TUNE=DATA.TUNE;MOVES=DATA.MOVES;EMOVES=DATA.EMOVES;ANIMS=DATA.ANIMS;FIX=DATA.FIX}
 
@@ -2171,7 +2171,7 @@ function debugDraw(list){
   else b=boxWorld(p,p.mv==='super'&&p.burst?[-700,700,0,300]:m.box)
   ctx.strokeStyle=on?'#ff3355':'#ff335555';ctx.lineWidth=on?3:2;ctx.strokeRect(b[0]-G.cam,GY+p.z-b[3],b[1]-b[0],b[3]-b[2])}
  for(let e of G.ents)if(e.st==='atk'){let m=EMOVES[e.mvKey],b=boxWorld(e,m.box);ctx.strokeStyle=e.ph==='act'?'#ff3355':'#ffaa3388';ctx.strokeRect(b[0]-G.cam,GY+e.z-b[3],b[1]-b[0],b[3]-b[2])}
- box(10,140,300,74,'#000a',6);txt('디버그 B: 판정  N: 슬로  T: 데이터 편집  G: SP',20,156,13,'#fff','left')
+ box(10,140,300,74,'#000a',6);txt('디버그 B: 판정  N: 슬로  '+(TSITE?'T: 데이터 편집  ':'')+'G: SP',20,156,13,'#fff','left')
  txt('cam '+round(G.cam)+'  wave '+G.waveIdx+'  적 '+G.ents.length+(G.dslow?'  SLOW':''),20,180,13,'#fff','left')
  txt('파랑 = 맞는 판정  빨강 = 때리는 판정  주황 = 준비 중',20,202,13,'#fff','left')
 }
@@ -3051,7 +3051,7 @@ function tecDesc(lv){
 
 // 데모 표시 배지
 // 사용자 12-23: 본판 배지는 'DEMO ONLY' 대신 'BETA V1' (본판을 올릴 때마다 V2, V3…). 테스트판은 TEST 배지만. DEMO 값(콤보 단계 등)은 그대로
-const BETAV='BETA V5.6.1',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
+const BETAV='BETA V5.6.2',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
 function demoBadge(x,y){if(!DEMO||!BADGE)return;push();move(x,y);box(0,0,132,30,'#c2185bdd',6,'#ffd6ec',1.5);txt(BADGE,66,15,16,'#fff','center',.6);pop()}
 
 // ── 성장 화면 (DOM, 재도전·설정 팩과 같은 스타일). 사용자 사양: 공격력 · 민첩성 · 체력 · 콤보, 각 Lv1~5 (5칸) ──
@@ -4457,7 +4457,7 @@ function press(k){unlock();ptSleep()
  if(k==='KeyF'){full();return}
  if(retryOpen()){RETRY.key(k);return}
  if(clearOpen()){CLEAR.key(k);return}
- if(k==='KeyT'&&(mode==='game'||mode==='pause'||mode==='title')){openEditor();return}
+ if(TSITE&&k==='KeyT'&&(mode==='game'||mode==='pause'||mode==='title')){openEditor();return}
  if(mode==='title'){titleKey(k);return}
  if(mode==='opus'){opusKey(k);return}
  if(mode==='story'){storyKey(k);return}
