@@ -7345,6 +7345,93 @@ R.scenes.back = {
 }
 }
 })()
+'use strict'
+// 에피소드 3 등산길 (사용자: 나무 펜스, 듬성듬성 가로등, 펜스 뒤 야경, "배경과 맵은 2.5D 잊지말고"). 테스트판 '전투 고르기' 에서만 들어간다
+// 그림 한 장(ep3-bg/src/trail.jpg)을 층으로 나눴다: 하늘·야경 / 나무 / 펜스 / 가로등 / 바닥. 만드는 스크립트 tools/ep3-trail-art.py, tools/ep3-trail-parts.py
+// 적은 임시로 에피소드 2 잡몹. 저장 번호가 밀리지 않게 STAGES 맨 뒤에 붙인다
+;(() => {
+const TRL = STAGES.length, L = 3600, LX0 = 300, LGAP = 720, Z = 1.1   // 가로등 첫 자리와 간격, 먼 그림 확대
+STAGES.push({ name: '3-2  뒷산 등산길', lab: '2', ep2: 'trail', L, depth: [40, 196], hpMul: 1.24, waves: [
+  { at: 0, px: 382, spawns: [['champ', 'R', 90, 0], ['wine', 'R', 160, 35], ['indigo', 'L', 130, 100]] },
+  { at: 760, px: 1270, spawns: [['teal', 'R', 80, 0], ['silver', 'L', 160, 25], ['yoyo', 'R', 130, 80], ['champ', 'R', 100, 150]] },
+  { at: 1540, px: 2050, spawns: [['violet', 'L', 90, 0], ['wine', 'R', 170, 20], ['indigo', 'R', 110, 80], ['teal', 'L', 140, 160]] },
+  { at: 2320, px: 2830, spawns: [['silver', 'R', 90, 0], ['champ', 'L', 170, 20], ['violet', 'R', 130, 70], ['yoyo', 'R', 100, 150], ['wine', 'L', 150, 220]] }] })
+chapters[TRL] = STAGES[TRL].name
+FSEL.push(['에피소드 3 · 3-2 등산길', '배경 시험 · 적은 임시', TRL, 0])
+bgm4Key = (f => () => TSITE && !G.prac && G.stage === TRL ? 'mid' : f())(bgm4Key)
+ep2Clear = (f => function () { if (G.stage === TRL) home(); else f() })(ep2Clear)   // 아직 다음 맵이 없다
+
+const R = window.R25, NAMES = ['t_far', 't_trees', 't_fence', 't_lamp', 't_floor'], IM = {}
+const im = n => IM[n] || ((IM[n] = new Image()).src = 'r25/' + n + '.webp', IM[n])
+ep2Begin = (f => function (n) {
+  f(n); if (n !== TRL) return
+  for (const k of NAMES) if (R.ok && R.scenes.trail) R.kit.load(k, { mip: 1, repeat: k === 't_fence' || k === 't_floor' ? 1 : 0 }); else im(k)
+  const p = G.p; p.x = 150; p.z = 118; p.face = 1; G.e2.fade = 14
+})(ep2Begin)
+
+// ───── 2D 화면 (2.5D 를 끄거나 못 쓰는 기기) ─────
+ep2BG = (f => function (s) {
+  if (s.ep2 !== 'trail') return f(s)
+  const c = G.cam, x0 = -BGM, w = W + BGM * 2, tile = (n, off, tw, y, h, same) => { const g = im(n); if (e2ok(g)) for (let k = Math.floor((off + x0) / tw), x; (x = k * tw - off) < x0 + w; k++) { ctx.save(); ctx.translate(x + (k & 1 && !same ? tw : 0), y); ctx.scale(k & 1 && !same ? -1 : 1, 1); ctx.drawImage(g, 0, 0, tw + .5, h); ctx.restore() } }
+  box(x0, 0, w, H, '#1c2150'); tile('t_far', c * .1, 1408, -34, 506); tile('t_trees', c * .72, 1408, -34, 494)
+  box(x0, 460, w, H - 460, '#4a3440'); tile('t_floor', c, 1210, 462, 268, 1)
+  const fe = im('t_fence'); if (e2ok(fe)) for (let x = -(c % 904) - 904; x < x0 + w; x += 904) ctx.drawImage(fe, x, 362, 904.5, 102)
+  const la = im('t_lamp'); if (e2ok(la)) for (let x = LX0; x < L + 700; x += LGAP) ctx.drawImage(la, x - c - 37, 82, 74, 386)
+})(ep2BG)
+
+if (R.ok) try { build() } catch (e) { console.error('[등산길] 2.5D 그림 준비 실패, 2D 로', e) }
+function build() {
+const K = R.kit, gl = K.gl, ZW = -8, HW = 449 * Z
+K.add('trail', [K.HEAD + K.VIEW + `
+uniform vec3 uP[4];uniform vec3 uO;out vec3 P;out vec2 u;
+void main(){P=uP[gl_VertexID];u=vec2(gl_VertexID&1,gl_VertexID>>1);gl_Position=proj(vec3(P.x-uO.x,P.y,P.z));}`, K.NOISE + `
+in vec3 P;in vec2 u;out vec4 o;uniform int uI;uniform sampler2D uT,uN;uniform vec3 uO;uniform vec4 uA;uniform float uDim;
+float tri(float x){return 1.-abs(mod(x,2.)-1.);}   // 끝에서 접어 이어 붙인다
+float lampX(float x){return mod(x-${LX0}.+${LGAP / 2}.,${LGAP}.)-${LGAP / 2}.;}
+void main(){vec3 c;float A=1.,B=1.;
+ if(uI==0){ // 하늘·야경 위에 나무. 멀수록 덜 움직인다
+  float v=1.-(P.y-2.)/${HW.toFixed(1)},cx=uO.x+640.,w=${(1280 * Z).toFixed(1)};
+  float fv=clamp(v*${(898 / 920).toFixed(4)},.002,.998);c=texture(uT,vec2(tri((P.x-uO.x*.90)/w),fv)).rgb;
+  vec2 q=vec2((P.x-uO.x*.28)/w,v);vec4 t=texture(uN,vec2(tri(q.x),min(abs(q.y),.998)));
+  float d=lampX(P.x),g=exp(-(d*d+pow(P.y-338.,2.))/19000.);
+  t.rgb+=t.rgb*vec3(1.6,1.05,.35)*g;c=c*(1.-t.a)+t.rgb;c*=mix(.62,1.,smoothstep(0.,70.,P.y));
+ }else if(uI==1||uI==2){ // 펜스, 가로등
+  vec4 t=texture(uT,uI==1?vec2(P.x/904.,u.y):u);if(t.a<.004)discard;A=t.a;c=t.rgb/A;float d=lampX(P.x);
+  if(uI==1)c*=mix(vec3(.80,.84,1.10),vec3(2.1,1.62,1.05),exp(-d*d/26000.));else{float h=1.-u.y;c*=mix(1.05,1.25,smoothstep(.70,.86,h));c+=vec3(.55,.40,.16)*smoothstep(.80,.84,h)*(1.-smoothstep(.90,.95,h))*step(abs(u.x-.5),.36);}
+ }else if(uI==3){ // 흙바닥. 불빛은 가로등 자리마다 고인다
+  float m=P.z+8.;c=texture(uT,vec2(P.x/1210.,clamp(tri(m/276.),.004,.996))).rgb;
+  float d=lampX(P.x),g=exp(-d*d/52000.-pow((m-34.)/120.,2.)),g2=exp(-d*d/9000.-pow((m-26.)/44.,2.));
+  c=c*(vec3(.50,.50,.86)*(1.-.45*smoothstep(150.,330.,m))+vec3(1.12,.84,.42)*g+vec3(.40,.32,.17)*g2);
+  c*=mix(.55,1.,smoothstep(0.,16.,m));
+ }else if(uI==4){c=vec3(.03,.02,.07);vec2 d=abs(u-.5)*2.;A=(1.-smoothstep(.3,1.,length(d)))*uA.x;   // 발치 그늘
+ }else{ // 등불 둘레의 빛무리 (더하기)
+  float r=length(u-.5)*2.;float k=pow(max(0.,1.-r),2.2);c=vec3(1.,.70,.32)*k*uA.x;B=0.;}
+ c=mix(c,vec3(.02,.02,.07),uDim*step(.5,B));o=vec4(c*A,A*B);}`])
+const va = gl.createVertexArray()
+let u = null
+const fire = (id, p) => { gl.uniform1i(u.uI, id); gl.uniform3fv(u.uP, new Float32Array(p.flat())); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); R.stats.draws++ }
+const wall = (x0, x1, y0, y1, z) => [[x0, y1, z], [x1, y1, z], [x0, y0, z], [x1, y0, z]]
+const flat = (x0, x1, z0, z1, y = 0) => [[x0, y, z0], [x1, y, z0], [x0, y, z1], [x1, y, z1]]
+const near = x => { const d = ((x - LX0 + LGAP / 2) % LGAP + LGAP) % LGAP - LGAP / 2; return d }
+R.scenes.trail = {
+  tone(x, z) { const d = near(x), g = Math.exp(-d * d / 60000 - ((z - 26) / 130) ** 2); return [.76 + .34 * g, .74 + .22 * g, .93 - .08 * g] },
+  sun: [640, -400], post: { rays: 0, bloom: .34, th: .86, vig: .42, con: 1.04, sat: 1.05, tint: [1, 1, 1] },
+  back() {
+    const T = n => K.TEX[n], v = K.view, s = v.s, a = G.cam - 300, b = G.cam + 1580
+    u = K.use('trail'); gl.bindVertexArray(va); gl.uniform3f(u.uV, 640 + v.ox, 576 + v.oy, v.kap); gl.uniform3f(u.uS, s[0], s[1], s[2]); gl.uniform3f(u.uO, G.cam, v.ox, v.oy); gl.uniform1i(u.uT, 0); gl.uniform1i(u.uN, 1); gl.uniform1f(u.uDim, G.dim ?? .06)
+    if (T('t_far') && T('t_trees')) { K.bind(T('t_trees'), 1); K.bind(T('t_far'), 0); fire(0, wall(a, b, 0, 760, ZW)) }
+    if (T('t_floor')) { K.bind(T('t_floor'), 0); fire(3, flat(a, b, ZW, 420)) }
+    if (T('t_fence')) { K.bind(T('t_fence'), 0); fire(1, wall(a, b, 0, 102, ZW + 2)) }
+    for (let x = LX0; x < b; x += LGAP) if (x > a && T('t_lamp')) {
+      gl.uniform4f(u.uA, .55, 0, 0, 0); fire(4, flat(x - 62, x + 62, -2, 26, .2))
+      K.bind(T('t_lamp'), 0); fire(2, wall(x - 37, x + 37, -3, 383, 10))
+      gl.uniform4f(u.uA, .42, 0, 0, 0); fire(5, wall(x - 230, x + 230, 338 - 230, 338 + 230, 11))
+    }
+    gl.activeTexture(gl.TEXTURE0)
+  }, front() {}
+}
+}
+})()
 ;// ── 각성하는 순간의 연출 (사용자 2026-12-24) ── 켜는 순간 한 번 나오고, 그 뒤는 aura.js 의 아우라가 이어 간다
 // 천둥 = 푸른 번개 기둥이 터진다, 빛 = 천사 날개가 쫙 펴졌다가 축복 깃털로 변해 살랑살랑 떨어진다, 어둠 = 낫을 든 사신 망령이 뒤에서 스윽 나와 한 번 벤다
 // 모두 솔 뒤에 그린다 (기둥의 앞쪽 번개 몇 줄기만 앞). b = 켠 뒤 지난 틱
