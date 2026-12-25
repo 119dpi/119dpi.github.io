@@ -233,7 +233,7 @@ const STAGES=[
    {at:150,spawns:[['fox','R',60,0],['track','L',170,0],['fox','R',180,30],['street','R',120,60],['gyaru','L',60,100],['track','R',150,140],['riot','R',90,80],['bag','L',140,120]]},
    {at:650,spawns:[['heavy','R',40,0],['street','R',180,0],['fox','L',100,30],['gyaru','L',40,70],['track','R',120,100],['street','R',70,140],['fox','L',160,180],['gyaru','R',110,220],['judo','R',90,60],['kendo','L',150,150],['taekwon','R',60,200]]},
    {at:1300,boss:true,spawns:[['luna','R',110,0],['street','L',60,30],['gyaru','R',170,70],['fox','L',60,'half'],['track','R',170,'half'],['street','R',100,'half'],['riot','L',120,'half']]}]},
- {name:'옥상 출입문',bg:{x:1300,tint:'#0b123a30'},L:1280,waves:[
+ {name:'옥상 출입문',dark:1,bg:{x:1300,tint:'#0b123a30'},L:1280,waves:[
    {at:0,boss:true,spawns:[['luna','R',60,0],['sonnet','L',170,0]]}]},
  {name:'오수진',bg:{x:1100,sofa:true},L:1280,waves:[
    {at:0,boss:true,spawns:[['opus','R',102,0]]}]}
