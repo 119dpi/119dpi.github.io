@@ -9241,11 +9241,15 @@ shAura=(f=>function(e){f(e);BTRAIL.draw(e,-1)})(shAura)
 // 전투 고르기 '맞대결 시험 · 도희지' 에서만 켜진다 (G.duel). 지금 도희지 싸움, 다른 보스, 잡몹 구간은 그대로다.
 // 잡몹전 = 여럿을 몰아 때리는 싸움, 맞대결 = 상대 차례(연속 공격)를 넘기고 내 차례에 때리는 싸움.
 //  - 상대 차례: 정해진 초식(DU_SEQ)을 끝까지 친다. 때려서 끊을 수 없고, 막힌다. 세 번 막히면 바로 받아친다
-//  - 가로로 휘두르면(노랑) 위빙, 위에서 내려찍거나 포효하면(파랑) 백스텝. 반대로 피하거나 조금 일찍 누르면 스쳐서 조금만 닳는다
+//  - 치고 빠지고 막고 피하기 (사용자 12-26). 공격마다 통하는 답과 얻는 것은 아래 DUANS 표
+//      노랑(가로 휘두르기·돌려차기) = 막기로 버틸 수 있다. 위빙이 가장 많이 얻는다
+//      파랑(내려찍기·포효) = 못 막는다. 뒤로 빠져야 한다
+//  - 막기 = 상대 반대쪽 방향키를 누르고 있기. 조금 닳고 기력을 쓰며, 막은 만큼 내 차례가 짧아진다. 그래서 막기만으로는 이기지 못한다
+//  - 멈추는 척('x'): 신호가 차다가 사라지고 다른 공격이 온다. 신호 끝을 보고 누르면 안 걸린다. 2단계부터 나온다
 //  - 내 차례: 초식이 끝나면 숨을 고른다. 잘 피한 만큼 길어진다(DUEL.open + perf·graze). 이 동안은 버티기도 막기도 없다
 //  - 확률로 막거나 흘리는 것, '읽혔다', 쉴드, 광폭은 여기 없다. 체력 1/3마다 포효하고 초식이 길어진다
 // 난이도는 아래 숫자를 조금씩: speed(예고 길이 배율), perfW·grazeW(판정 틱), open·perf·graze(내 차례 틱), dmg(받는 피해 배율), hp
-const DUEL={hp:600,speed:1,perfW:16,grazeW:30,late:0,open:84,perf:20,graze:8,grazeDmg:.35,dmg:.8,rest:[46,34,24],guardHits:3,lane:112,gap:150,lunge:190,reach:215,stam:8,zoom:1.8,zoomMin:1,side:380,floor:48,pop:1.25,cut:.5}
+const DUEL={hp:600,speed:1,perfW:16,grazeW:30,late:0,open:84,graze:8,openMin:40,gStam:12,gFrom:26,grazeDmg:.35,dmg:.8,rest:[46,34,24],guardHits:3,lane:112,gap:150,lunge:190,reach:215,stam:8,zoom:1.8,zoomMin:1,side:380,floor:48,pop:1.25,cut:.5}
 // 한 동작 = pre(예고. '*' 칸이 남는 시간을 채운다) → 맞는 순간 → post. w = 예고 틱, a = 막는 법(w 위빙, b 백스텝), out = 다음 동작으로 넘어갈 때 몸이 나간 거리
 const DUB={
  S:{a:'w',w:42,dmg:15,pre:[['a0',5],['a1',3],['a2',4],['a3',4],['a4','*'],['a5',2]],post:[['a6',2],['a7',6],['a8',3],['a9',4],['a10',5]],rec:[['a11',12],['a12',6]],out:26,snd:'r-swing-spin'},
@@ -9255,12 +9259,15 @@ const DUB={
  W:{a:'w',w:30,dmg:20,knock:1,pre:[['h9',4],['h10',5],['h11',5],['h12','*'],['h4',3],['h5',2]],post:[['h6',2],['h7',9],['h8',4]],rec:[['h13',18],['h14',6]],out:40,snd:'r-swing-spin'},
  G:{a:'b',w:58,dmg:12,knock:1,round:1,pre:[['c0',5],['c1',4],['c2',4],['c3',4],['c4',4],['c5',4],['c6','*'],['c7',4],['c8',3]],post:[['c9',3],['c10',6],['c11',6],['c10',6],['c11',6]],rec:[['c12',8],['c13',8]],out:0,roar:1,snd:'r-rumble'}}
 // R = 달려들기(때리지 않는다, 다음 동작으로 이어진다). '+숫자' = 그만큼 더 뜸 들인다 (엇박자)
+// 도희지의 초식 11개: 처음엔 하나씩 배우고, 단계가 오를 때마다 늦추기(+)와 멈추는 척(x)이 섞인다
 const DU_SEQ=[[['S'],['S','U'],['D'],['R','F']],
- [['S','U','D'],['R','F','W'],['D','S'],['S+16','U'],['R','D+10']],
- [['S','U','S','D'],['R','F','W','D'],['D+16','U','S'],['S','U+14','D'],['R','D','U','F']]]
+ [['S','U','D'],['R','F','W'],['Sx','D'],['S+16','U']],
+ [['S','U+14','S','D'],['R','F','W','D'],['Dx','S','U'],['Sx','S','U','D']]]
+// 공격 색 → 답 → [받는 피해 배율, 내 차례에 더해지는 틱]. 제대로 맞춘 백스텝은 노랑에서도 빠져나온다. 'broken' = 막기가 깨진다
+const DUANS={w:{weave:[0,20],back:[0,10],guard:[.15,-14]},b:{weave:[.35,0],back:[0,20],guard:'broken'}}
 const isDu=e=>!!(e&&e.type&&e.type.du),duE=()=>G.duel&&G.ents.find(isDu)||null
 const duOpen=e=>G.tick<(e.duO||0)||e.st==='fall'||e.st==='down'||e.hp<=0
-const DUNO={n:0,perf:0,graze:0,hit:0,out:0}
+const DUNO={n:0,perf:0,graze:0,hit:0,out:0,guard:0,broke:0}
 
 // ── 들어가기: 전투 고르기에서 고른 판만 ──
 if(TSITE){const i=FSEL.findIndex(f=>f[0]==='보스 · 도희지');FSEL.splice(i+1,0,['맞대결 시험 · 도희지','새 보스전 방식',6,'duel'])}
@@ -9277,23 +9284,34 @@ spawn=(f=>function(t,...a){f(t,...a);if(!G.duel||t!=='rarm')return
 // ── 상대: 초식 ──
 function duCells(q,n){const fix=q.reduce((a,c)=>a+(c[1]==='*'?0:c[1]),0),h=max(1,n-fix);return q.map(([f,d])=>[f,d==='*'?h:d])}
 function duSeqNext(e){if(!e.duBag.length)e.duBag=DU_SEQ[e.duP].map((s,i)=>[random(),s]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);return e.duBag.shift()}
-function duStart(e,seq){e.duS=seq.map(s=>{const m=s.match(/^(\w)(?:\+(\d+))?$/);return {k:m[1],add:+(m[2]||0)}});e.duI=-1;e.duBonus=0;e.duHit=0;e.duG=0;setSt(e,'atk');e.mvKey='rarm_l';sound('warn');duBeat(e)}
+function duStart(e,seq){e.duS=seq.map(s=>{const m=s.match(/^(\w)(x?)(?:\+(\d+))?$/);return {k:m[1],fake:!!m[2],add:+(m[3]||0)}});e.duI=-1;e.duBonus=0;e.duHit=0;e.duG=0;setSt(e,'atk');e.mvKey='rarm_l';sound('warn');duBeat(e)}
 function duBeat(e){e.duI++;const b=e.duS[e.duI];if(!b){duRest(e);return}
  e.duT=0;e.pt=0;e.duX0=null;e.duM=b.k==='R'?'run':'beat'
- if(b.k!=='R'){const m=DUB[b.k],w=max(24,round((m.w+b.add)*DUEL.speed*(e.duI&&!b.add&&e.duS[e.duI-1].k!=='R'?.96:1)));e.duB={...m,k:b.k,W:w,q:[...duCells(m.pre,w),...m.post],L:w+seqLen(m.post)}}}
+ if(b.k!=='R'){const m=DUB[b.k],w=max(24,round((m.w+b.add)*DUEL.speed*(e.duI&&!b.add&&e.duS[e.duI-1].k!=='R'?.96:1)));e.duB={...m,k:b.k,W:w,q:[...duCells(m.pre,w),...m.post],L:w+seqLen(m.post)}
+  if(b.fake)e.duB.stop=round(w*(m.stop||.62))}}
 // 초식이 끝나면 내 차례: 잘 피한 만큼 길다. 맞았으면 짧게 숨만 고른다
-function duRest(e,cut){const T=cut?(e.duBonus?round(DUEL.open*DUEL.cut+e.duBonus):0):DUEL.open+e.duBonus;e.duM='rest';e.duT=0;e.duO=T?G.tick+T:0;e.opOpen=e.duO;e.duRT=T||30;e.ph='rec';e.duS=null;e.guardN=0
+function duRest(e,cut){const T=cut?(e.duBonus>0?round(DUEL.open*DUEL.cut+e.duBonus):0):max(DUEL.openMin,DUEL.open+e.duBonus);e.duM='rest';e.duT=0;e.duO=T?G.tick+T:0;e.opOpen=e.duO;e.duRT=T||30;e.ph='rec';e.duS=null;e.guardN=0
  if(T){fxTag(e,'틈!','#7fe9ff');sound('ok')}}
+// 멈추는 척: 신호를 거두고 숨 한 번 고른 뒤 다음 공격으로 넘어간다
+function duStop(e){e.duM='held';e.duT=0;e.ph='rec'}
 function duIdle(e){e.duM='walk';e.duT=0;e.duRest=DUEL.rest[e.duP];e.duO=e.opOpen=0;if(e.st!=='idle')setSt(e,'idle')}
 // 맞는 순간: 언제 어떻게 피했나로 셋 중 하나 (제대로 피함 · 스침 · 맞음)
+// 막기: 상대 반대쪽을 누르고 서 있으면, 공격이 닿기 직전부터 멈춰 서서 막는 자세가 된다 (그 밖에는 그냥 뒤로 걷는다)
+const duAway=e=>{const s=sign(e.x-G.p.x)||G.p.face;return !!keys[s>0?'ArrowLeft':'ArrowRight']&&!keys[s>0?'ArrowRight':'ArrowLeft']}
+const duGuard=e=>{const p=G.p;return p.y<=0&&['idle','walk','brake','land'].includes(p.st)&&duAway(e)}
 function duImpact(e){const p=G.p,b=e.duB,d=abs(p.x-e.x),r=e.duRec;r.n++
  fxBeat(b.quake||b.roar?1.1:.35);if(b.quake){fxImpact(e.x+e.face*135,GY+e.z-8,1.56,1.1,1,{i:7,floor:true});fxSplash(e.x+e.face*135,e.z,1.5,0);sfx('kick7',.8);rumble(.7,.7,140)}
  if(b.roar){fxSpeed(.8,12);rumble(.9,.9,260);for(const s of [-1,1])fxSplash(e.x+s*70,e.z,1.5,s)}
  if(['down','fall','getup'].includes(p.st)||supRun(p)||p.st==='kc')return
- const tw=G.tick-(p.duA??-999),tb=G.tick-(p.duK??-999),right=b.a==='w'?tw:tb,wrong=b.a==='w'?tb:tw
- let g=right<=DUEL.perfW&&right>=0?2:right<=DUEL.grazeW||wrong<=DUEL.perfW+4?1:0
- if(d>(b.round?240:DUEL.reach)+20&&g<2){r.out++;return}   // 닿지 않는 자리에 있었다: 안 맞지만 얻는 것도 없다
- if(g===2){r.perf++;e.duBonus+=DUEL.perf;p.sp=min(spMax(p),p.sp+DUEL.stam+4);G.perfect++;awkAdd(AWK.ctr*.5);G.hstop=max(G.hstop||0,4);fxDashLines({...p,face:b.a==='b'?-p.face:p.face},.25,14,150);sfx('evade',.9);sound('ok');rumble(.3,.6,90);return}
+ // 어떤 답을 냈나: 제때 누른 위빙·백스텝이 먼저, 그다음 막기, 그다음 조금 이른 회피(스침)
+ const tw=G.tick-(p.duA??-999),tb=G.tick-(p.duK??-999),A=DUANS[b.a],hit=t=>t>=0&&t<=DUEL.perfW,near=t=>t>=0&&t<=DUEL.grazeW
+ const an=hit(tw)&&!A.weave[0]?'weave':hit(tb)?'back':duGuard(e)?'guard':hit(tw)?'weave':near(tw)||near(tb)?'graze':null
+ if(d>(b.round?240:DUEL.reach)+20&&(!an||an==='guard'||an==='graze')){r.out++;return}   // 닿지 않는 자리에 있었다: 안 맞지만 얻는 것도 없다
+ if(an==='guard'&&A.guard!=='broken'&&stamUse(DUEL.gStam,1)){r.guard=(r.guard||0)+1;e.duBonus+=A.guard[1];p.hp=max(1,p.hp-toughAbsorb(p,b.dmg*DUEL.dmg*A.guard[0]));p.duG=14;p.inv=max(p.inv,8)
+  G.hstop=max(G.hstop||0,3);fxImpact(p.x-e.face*26,GY+p.z-135,0,.6,-e.face);sfx('r-step-38',.8);sfx('kick0',.6);rumble(.3,.4,80);return}
+ const g=an==='weave'||an==='back'?(A[an][0]?1:2):an==='graze'?1:0
+ if(g===2){r.perf++;e.duBonus+=A[an][1];p.sp=min(spMax(p),p.sp+DUEL.stam+4);G.perfect++;awkAdd(AWK.ctr*.5);G.hstop=max(G.hstop||0,4);fxDashLines({...p,face:an==='back'?-p.face:p.face},.25,14,150);sfx('evade',.9);sound('ok');rumble(.3,.6,90);return}
+ if(an==='guard'){r.broke=(r.broke||0)+1;p.duG=0}
  const m={dmg:b.dmg*DUEL.dmg,knock:b.knock?'down':null,lv:6,lx:8,stun:18,box:[0,200,60,200]}
  if(g===1){r.graze++;e.duBonus+=DUEL.graze;p.hp=max(1,p.hp-toughAbsorb(p,m.dmg*DUEL.grazeDmg));G.waveHurt=G.stageHurt=true;p.guardT=0;fxImpact(p.x+p.face*18,GY+p.z-140,0,.5,-p.face);sfx('kick0',.5);rumble(.3,.3,70);return}
  r.hit++;p.inv=0;e.duHit=1;hurtPlayer(e,m);sfx('c-hit-heavy',.8);fxImpact(p.x,GY+p.z-130,0,1.2,e.face)}
@@ -9318,6 +9336,7 @@ function duTick(e){const p=G.p,dx=p.x-e.x,d=abs(dx),lim=[G.cam+70,min(stageDef()
   const t=e.duT-n;e.duF=RA.clip.hrun[floor(t/4)%9][0];if(d>DUEL.gap+130)e.x=clamp(e.x+e.face*RAC.v,...lim);if(t%8===1)sfx('r-step-19',.6)
   if(t>=14&&d<=DUEL.gap+130||t>60){sfx('r-step-314',.7);duBeat(e)}return}
  if(e.duM==='beat'){const b=e.duB,t=e.duT;e.duF=frameOf(b.q,t-1);e.ph=t<=b.W?'wind':'act';e.pt=min(t,b.W);e.phLen=b.W
+  if(b.stop&&t>=b.stop){duStop(e);return}
   if(t<b.W-12)e.face=sign(dx)||e.face
   if(t<18&&d<DUEL.gap)e.x=clamp(e.x-e.face*min(4,DUEL.gap-d),...lim)   // 너무 붙었으면 자세를 잡으며 조금 물러선다
   // 휘두르기 직전에 한 발 크게 내딛는다
@@ -9326,12 +9345,14 @@ function duTick(e){const p=G.p,dx=p.x-e.x,d=abs(dx),lim=[G.cam+70,min(stageDef()
   if(t===b.W-5)sfx(b.snd,b.roar?1:.8);if(t===b.W)duImpact(e)
   if(t>=b.L){const nx=e.duS[e.duI+1];if(e.duHit){e.duHit=0;e.x+=e.face*clamp(d-DUEL.gap,0,b.out);e.duRc=b.rec;duRest(e,1);return}
    if(!nx||!(b.k==='S'&&nx.k==='U'||b.k==='F'&&nx.k==='W'))e.x=clamp(e.x+e.face*clamp(d-DUEL.gap,0,b.out),...lim);e.duRc=b.rec;duBeat(e)}return}
+ if(e.duM==='held'){if(e.duT>=(e.duB.hold||7))duBeat(e);return}
  if(e.duM==='rest'){const n=e.duRc?seqLen(e.duRc):0;e.duF=e.duT<=n?frameOf(e.duRc,e.duT-1):['xs3','xs4'][floor((e.duT-n)/18)%2]
   if(e.duT>=e.duRT){duIdle(e);e.duM='up';e.duT=0}}}
 updEnemy=(f=>function(e,i){if(!isDu(e))return f(e,i)
  if(e.hp<=0||['hurt','fall','down','getup','dead','kc'].includes(e.st)){const s=e.st;e.duF=null;f(e,i)
   if(e.duNx&&!['fall','down','getup','dead'].includes(e.st)&&e.hp>0&&!G.kc)duPhase(e)
   else if(s!==e.st&&e.hp>0&&!['hurt','fall','down','getup','dead','kc'].includes(e.st)){if(s==='hurt'&&G.tick<e.duO){setSt(e,'atk');e.ph='rec';e.duM='rest';e.duRc=null;e.duRT=e.duO-G.tick;e.duT=0}else{e.inv=0;duIdle(e);if(s==='hurt'){e.duM='up';e.duT=0}}}
+  if(!e.duF&&['atk','idle','walk'].includes(e.st))e.duF=e.type.lee?'u3':'xs3'
   return}
  if(e.duNx){duPhase(e);return}
  duTick(e)})(updEnemy)
@@ -9367,7 +9388,10 @@ updPlayer=(f=>function(){const e=duE(),p=G.p;if(!e||e.hp<=0){f();return}
  if(peek('KeyA')&&p.y<=0&&['idle','walk','run','brake','land','atk','back'].includes(p.st)&&!(busy&&p.t<12)&&!supRun(p)&&!(p.st==='back'&&p.t<8)&&stamUse(DUEL.stam)){took('KeyA');dodgeReq=null;p.mv=null;p.str=null;setSt(p,'idle');p.face=s;G.cmdFace=null;cStart('bob',false);p.duA=G.tick;p.evT=null}
  // 백스텝도 언제나
  if(dodgeReq&&dodgeReq.x===-s&&p.st==='atk'&&p.y<=0&&!supRun(p)&&p.sp>=STAM.back){const r=dodgeReq;dodgeReq=null;p.mv=null;p.str=null;setSt(p,'idle');p.cd=0;startDodge(r)}
- const t0=p.t,st0=p.st;f()
+ const t0=p.t,st0=p.st,gx=p.x,gb=e.duB,gd=e.st==='atk'&&e.duM==='beat'&&e.duT>=gb.W-DUEL.gFrom&&e.duT<=gb.W+3&&abs(e.x-p.x)<DUEL.reach+DUEL.lunge&&duGuard(e)
+ f()
+ // 막는 자세 (그림 g0). 막은 순간에는 뒤로 조금 밀린다
+ if(['idle','walk'].includes(p.st)&&(gd||p.duG>0)){p.x=gx;p.vx=0;if(p.duG>0){p.duG--;p.x-=s*(p.duG*.55)}p.guardT=2;if(p.x0!==undefined)p.x0=p.x}else p.duG=0
  if(p.st==='walk'){if(p.vx*s<0){const L=seqLen(ANIMS.sol.walk);p.t=st0==='walk'?t0-1:L*8;if(p.t<=0)p.t=L*8}p.face=s}
  else if(p.st==='idle'||p.st==='atk'&&p.t<=1&&p.y<=0)p.face=s
  if(e.st!=='fall'&&e.st!=='down'&&e.st!=='getup'&&p.y<=0){const g=(duOpen(e)?84:122)-abs(e.x-p.x);if(g>0){p.x-=s*min(g,6);if(p.x0!==undefined)p.x0-=s*min(g,6)}}
@@ -9424,9 +9448,10 @@ Object.assign(DUB,{
  v:{a:'b',w:44,dmg:17,knock:1,gap:128,rch:170,xo:22,mv:[[1,10,70]],pre:[['f0',4],['f1',5],['f2',5],['f3',5],['f4','*'],['f5',3],['f6',3]],post:[['f7',8],['f8',4],['f9',4],['f10',3],['f11',4],['f12',4],['f13',4],['f14',5],['f15',5]],rec:[['f16',8],['f17',16],['f18',6],['f19',6],['f20',8],['f21',8]],roll:[[16,0],[19,8],[23,18],[27,48],[31,68],[36,88],[41,92]],snd:'c-swing-side'}})
 // 뛰어올라 내려찍기의 높이: [맞는 순간 기준 틱, 높이] (시트에 적힌 lift 그대로)
 const LALIFT=[[-34,0],[-31,14],[-28,60],[-25,96],[-22,118],[-19,131],[-16,135],[-13,128],[-9,118],[-6,108],[-3,92],[0,60],[3,36],[6,8],[8,0]]
-const LEE_SEQ=[[['k'],['k','r'],['d'],['R','v'],['j','k']],
- [['k','r','d'],['j','k+16'],['d','j'],['k','v'],['j','r','v'],['R','k+20','r']],
- [['j','r','k+18','d'],['d','j','r'],['k','r','r+14','v'],['d+10','d'],['j','k+22','r','v'],['R','v','d']]]
+// 이진의 초식 12개. x = 다리를 들었다가 그냥 내리는 척
+const LEE_SEQ=[[['k'],['k','r'],['d'],['R','v']],
+ [['k','r','d'],['j','k+16'],['kx','j'],['j','r','v']],
+ [['j','r','k+18','d'],['kx','j','r','v'],['k','r','r+14','v'],['jx','d+10','d']]]
 // 차는 발끝 [앞, 위] (그림 기준 px, 궤적 효과용)
 const LAFOOT=Object.fromEntries(Object.entries({l3:[4,34],l4:[20,57],l5:[25,69],l6:[70,92],l7:[103,107],l8:[95,77],l9:[38,60],l10:[20,34],h7:[-47,48],h8:[-95,45],h9:[-85,86],h10:[-54,123],h11:[-11,133],h12:[-3,138],h13:[40,131],h14:[65,103],h15:[88,54],h16:[82,5],h17:[65,5],
  f5:[32,5],f6:[70,85],f7:[87,87],f8:[62,92],f9:[68,20]}).map(([k,v])=>[k,[round(v[0]*1.492),round(v[1]*1.492)]]))
@@ -9478,6 +9503,7 @@ function leTick(e){const p=G.p,dx=p.x-e.x,d=abs(dx),lim=leLim();e.t++;e.duT++;e.
   if(e.duT>=16){if(e.duG>=LEE.guardHits){e.duG=0;duStart(e,['v'])}else{const k=e.duRest;duIdle(e);e.duRest=min(k,14)}}return}
  if(e.duM==='run'){e.ph='wind';leWalk(e,LEE.gap,LEE.walk*2.1);if(d<=LEE.gap+30||e.duT>70)duBeat(e);return}
  if(e.duM==='beat'){const b=e.duB,t=e.duT;e.duF=frameOf(b.q,t-1);e.ph=t<=b.W?'wind':'act';e.pt=min(t,b.W);e.phLen=b.W
+  if(b.stop&&t>=b.stop){duStop(e);return}
   if(t<b.W-12&&!(b.air&&t>=b.W-b.air))e.face=sign(dx)||e.face
   if(t<18&&d<b.gap-10)e.x=clamp(e.x-e.face*min(3,b.gap-d),...lim)
   if(b.air){const T=b.W-b.air                                     // 뛰어오를 때 솔이 있던 자리로 날아간다
@@ -9490,6 +9516,7 @@ function leTick(e){const p=G.p,dx=p.x-e.x,d=abs(dx),lim=leLim();e.t++;e.duT++;e.
   if(t===b.W-4)sfx(b.snd,.8);if(t===b.W)duImpact(e)
   if(t>=b.L){e.y=0;e.leR=0;e.duRc=b.rec;const nx=e.duS[e.duI+1];if(e.duHit){e.duHit=0;duRest(e,1);return}
    if(!nx&&b.xo)e.duBonus+=b.xo;duBeat(e)}return}
+ if(e.duM==='held'){e.duF=e.duT<5?'l3':'l2';if(e.duT>=9)duBeat(e);return}
  if(e.duM==='rest'){const n=e.duRc?seqLen(e.duRc):0;e.duF=e.duT<=n&&n?frameOf(e.duRc,e.duT-1):'u3';if(e.duT>=e.duRT){duIdle(e);up(LAC.up)}}}
 duTick=(f=>function(e){isLee(e)?leTick(e):f(e)})(duTick)
 enemyFrame=(f=>function(e){if(isLee(e)&&e.st==='dead'){const c=EREC.larm.clips.ko;return c[min(e.t,c.length-1)][0]}return f(e)})(enemyFrame)
