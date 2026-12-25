@@ -9658,7 +9658,8 @@ window.duTween=duTween
 // ───────────────────────── 에피소드 2 잡몹 중간 그림 (사용자 12-26: "최소한 에피소드2 적들과 중간보스 까지는", "휴대폰은 고려하지 않아") ─────────────────────────
 // 걷기, 공격, 맞기, 쓰러지기, 일어나기의 칸과 칸 사이를 잇는 그림. 만든 곳: enemy-art/잡몹-중간그림 (img/<이름>.tw.webp + .tw.json)
 // 그리기만 바꾼다. 칸 순서, 길이, 맞는 틱, 판정은 원래 칸 그대로다. 주소에 ?tw=0 을 붙이면 꺼진다 (맞대결의 tween.js 와 같다)
-const MTW={on:TSITE&&!/[?&]tw=0/.test(location.search),K:['silver','violet','yoyo','teal','wine','indigo','champ','kendo','taekwon'],P:{}}
+// 걷기는 원래 그림으로 되돌려 둠 (사용자 12-26: "부드럽게 바꾼 잡몹들도 다 걸음걸이가 찐빠났네"). 주소에 ?mw=1 을 붙이면 걷기 중간 그림도 켜진다
+const MTW={on:TSITE&&!/[?&]tw=0/.test(location.search),walk:/[?&]mw=1/.test(location.search),K:['silver','violet','yoyo','teal','wine','indigo','champ','kendo','taekwon'],P:{}}
 function mtwLoad(k){if(!MTW.on||MTW.P[k]||!MTW.K.includes(k))return;const D=MTW.P[k]={ok:false,pairs:{}},key=k+'~tw'
  return fetch('img/'+k+'.tw.json').then(r=>r.json()).then(async j=>{let m=art('img/'+j.page);await m.decode();if(window.createImageBitmap)m=await createImageBitmap(m).catch(()=>m)   // 미리 풀어 두어 GPU 에 올릴 때 화면이 걸리지 않게
   SHEETS[key]=m;HTK[key]=htk(k);META[key]={}   // 이름은 '~'로 시작한다: x1, w1 로 시작하면 그리기 쪽이 공용 피격 그림(react)으로 여긴다
@@ -9678,7 +9679,7 @@ function mtwTail(e,A,B,n,u){if(!B||A===B)return null;const P=MTW.P[e.meta].pairs
 function mtwScan(e,fr,at){let a=0,b=1;while(a<12&&at(-a-1)===fr)a++;while(b<8&&at(b)===fr)b++;const B=b<8?at(b):null;return B?mtwTail(e,fr,B,a+b,a):null}
 function mobTween(e,fr){const D=MTW.P[e.meta];if(!D||!D.ok||e.type.du)return null
  const S=ANIMS[e.meta],R=EREC[e.meta],id=v=>v&&v[0]||'a0'
- if(e.st==='walk'||e.st==='enter'){const run=!e.type.fl&&abs(e.vx)>e.type.walk*1.1&&S.run,q=S[run?'run':'walk'],L=seqLen(q);let t=(run?e.t:e.wt||0)%L,i=0;if(t<0)t+=L
+ if(e.st==='walk'||e.st==='enter'){if(!MTW.walk)return null;const run=!e.type.fl&&abs(e.vx)>e.type.walk*1.1&&S.run,q=S[run?'run':'walk'],L=seqLen(q);let t=(run?e.t:e.wt||0)%L,i=0;if(t<0)t+=L
   while(i<q.length-1&&t>=q[i][1])t-=q[i++][1];return q[i][0]===fr?mtwAt(e,fr,q[(i+1)%q.length][0],t/q[i][1]):null}
  if(e.st==='atk'){const m=EMOVES[e.mvKey];if(!m||!m.wind||!m.rec)return null
   const wl=seqLen(m.wind),al=seqLen(m.act),Q=m.tw||(m.tw=[...m.wind,...m.act,...m.rec]),T=e.ph==='wind'?min(wl-.01,e.pt*wl/max(1,e.phLen)):e.ph==='act'?wl+e.pt:wl+al+e.pt
