@@ -10,11 +10,14 @@ const RM=true  // v115: 본 베타에도 적용 (사용자)
 // v152: 솔 맨다리 그림. v156부터 본판에도 적용
 const BARE=true,solArtV=(a,b)=>BARE?b:a
 const art=src=>{if(window.BOOT&&BOOT.on)return BOOT.img(src);let im=new Image;im.src=src;return im}  // 처음 켤 때는 load/load.js 가 받으면서 게이지를 채운다
+// 에피소드 2 를 여는 스위치 (사용자 12-26: 본베타는 다음 업데이트 때 2-1 ~ 2-5 를 전편으로 먼저 연다). 본판에 열 때 이 줄만 EP2ON=true 로 바꾼다:
+// 로비의 '에피소드 2', 엔딩 뒤 '에피소드 2로' 버튼, 에피소드 2 적 그림 받기가 같이 켜진다
+const EP2ON=/afterrain-test|[?&]input2/.test(location.pathname+location.search)
 const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
  sol:art(solArtV('img/sol.v9.webp','img/sol.v11.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v2.webp'),wave2:art('img/wave2.v2.webp'),kendo:art('img/kendo.v1.webp'),
  ...(/afterrain-test|[?&]input2/.test(location.pathname+location.search)?{solm:art('img/solm.v2.webp')}:{})}
 // 로비가 뜬 뒤에 조용히 받는 그림 (later.js). 다 받으면 IMG 와 SHEETS 에 들어간다
-const LATE={opusb:'img/opus-boss.v1.webp',sofa:'img/opus/sofa.v2.webp',...(/afterrain-test|[?&]input2/.test(location.pathname+location.search)?{rarm:'img/rarm.v1.webp',larm:'img/larm.v1.webp',silver:'img/silver.v1.webp',violet:'img/violet.v1.webp',yoyo:'img/yoyo.v1.webp',teal:'img/teal.v1.webp',wine:'img/wine.v1.webp',indigo:'img/indigo.v2.webp',champ:'img/champ.v2.webp'}:{})}  // 에피소드 2 적 그림은 테스트판에서만 받는다 (본판은 에피소드 2가 준비중). 에피소드 2를 본판에 열 때 이 조건을 뺀다
+const LATE={opusb:'img/opus-boss.v1.webp',sofa:'img/opus/sofa.v2.webp',...(EP2ON?{rarm:'img/rarm.v1.webp',larm:'img/larm.v1.webp',silver:'img/silver.v1.webp',violet:'img/violet.v1.webp',yoyo:'img/yoyo.v1.webp',teal:'img/teal.v1.webp',wine:'img/wine.v1.webp',indigo:'img/indigo.v2.webp',champ:'img/champ.v2.webp'}:{})}  // 에피소드 2 적 그림은 에피소드 2 가 열린 곳에서만 받는다
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
 function fill(c,l,w=2){if(c){ctx.fillStyle=c;ctx.fill()}if(l){ctx.strokeStyle=l;ctx.lineWidth=w;ctx.stroke()}}
@@ -3852,8 +3855,7 @@ function ep2Enter(d){if(d.sfx)sfx('ep2-'+d.sfx+'.v1',EP2SFX[d.sfx]||.8)}
 function ep2Pre(){for(const k in EP2SFX)sfx('ep2-'+k+'.v1',0);for(const k of ['hrun','hglasses','hhair','hcloth','hset','hdoor'])sfx('ep2-'+k+'.v1',0)}
 function ep2End(c,t){const u=clamp(t/1,0,1)*(1-clamp((t-3.4)/.8,0,1));c.save();c.globalAlpha=u;c.textAlign='center';c.textBaseline='alphabetic'
  c.font='26px Diph,Petal,serif';c.fillStyle='#ffcee1';c.fillText('에피소드 2',640,330)
- c.font='42px Diph,Petal,serif';c.fillStyle='#fff5e8';c.fillText('테스트 구간은 여기까지',640,392)
- c.font='20px Petal,serif';c.fillStyle='#d8cfe6';c.fillText('다음 이야기는 그림이 오는 대로 이어집니다',640,440);c.restore()}
+ c.font='42px Diph,Petal,serif';c.fillStyle='#fff5e8';c.fillText('다음 편에 계속',640,392);c.restore()}
 
 // 에피소드 2 시작 (로비의 '에피소드 2 (테스트)')
 function startEp2(){narrative=true;newRun();ep2Pre();storyPlay(EP2_OPEN,()=>beginStage(4))}
@@ -3968,7 +3970,9 @@ function ep2Over(){const E=G.e2;if(E&&E.fade>0)box(-BGM,-H,W+BGM*2,H*3,'rgba(10,
 const EP2SEQ=[4,5,6]
 function ep2Clear(){const next=EP2SEQ[EP2SEQ.indexOf(G.stage)+1],p=G.p;p.hp=min(p.max,p.hp+25)
  if(next){checkpoint();G.retry.stage=next;savePut(G.retry);beginStage(next);return}
- storyPlay(['E2-END'],()=>{saveClear();home()})}
+ saveClear();ep2Cont()}
+// 전편의 끝: '다음 편에 계속' 화면 (finale.js). 그림을 못 불러오면 짧은 글자 카드만 보이고 로비로
+function ep2Cont(){storyPlay(['E2-END'],()=>home())}
 // ── 레벨이 기술을 연다 + 1-1~1-3 스테이지 (사용자 2026-12-23, 테스트판만) ──
 // 스테이지를 처음 깰 때마다 1레벨. 기술은 레벨에 맞춰 열리고, 열릴 때 정산 창에서 동작 영상 팝업 (rcpt.js LVUP)
 const LVGATE=TESTB,LVEXP=120
@@ -4575,11 +4579,11 @@ let RETRY=null
 function retryUI(){if(!RETRY&&typeof AfterRainRetry!=='undefined')RETRY=AfterRainRetry.create(document.querySelector('main'),{retry:()=>{restart();cv.focus()},home:()=>{home();cv.focus()},move:()=>beep(570,710,.04,.03,'sine')});return RETRY}
 // 클리어 화면: 사용자 팩 AfterRain-Clear (clear/clear.js, DOM). 테스트 빌드에서 에피소드 클리어 때 연다
 let CLEAR=null
-function clearUI(){if(!CLEAR&&typeof AfterRainClear!=='undefined')CLEAR=AfterRainClear.create(document.querySelector('main'),{replay:()=>{storyAgain();cv.focus()},home:()=>{home();cv.focus()},move:()=>beep(570,710,.04,.03,'sine')});return CLEAR}
+function clearUI(){if(!CLEAR&&typeof AfterRainClear!=='undefined')CLEAR=AfterRainClear.create(document.querySelector('main'),{next:()=>{e2Next();cv.focus()},replay:()=>{storyAgain();cv.focus()},home:()=>{home();cv.focus()},move:()=>beep(570,710,.04,.03,'sine')});return CLEAR}
 function clearOpen(){return !!(CLEAR&&!CLEAR.root.hidden)}
 function retryOpen(){return !!(RETRY&&!RETRY.root.hidden)}
 const RTIPS=['발밑 원이 금색이 되는 순간 ←← 백대시나 A 위빙으로 카운터.','둘러싸이면 Z+X 회오리 차기로 한 번에 밀어내.']
-function finish(m){if(m==='win')saveClear();record=max(round(G.score),record);try{localStorage.afterRain_belt_01=record}catch{}go(m);if(m==='win'){sound('ok');const c=INPUT2&&clearUI();if(c)c.open({chapter:1,title:'잘못된 옥상의 진실',...(G.hard?{quote:DIFFNM[G.hard]+' 클리어'}:HS.fresh?{quote:'하드와 헬이 열렸어요'}:{}),score:round(G.score),record,rank:ranks[G.peak]||'D',combo:G.best|0,counter:G.perfect|0,seconds:G.elapsed|0})}else{beep(295,45,.7,.18)
+function finish(m){if(m==='win')saveClear();record=max(round(G.score),record);try{localStorage.afterRain_belt_01=record}catch{}go(m);if(m==='win'){sound('ok');const c=INPUT2&&clearUI();if(c)c.open({chapter:1,title:'잘못된 옥상의 진실',...(G.hard?{quote:DIFFNM[G.hard]+' 클리어'}:HS.fresh?{quote:'하드와 헬이 열렸어요'}:{}),score:round(G.score),record,rank:ranks[G.peak]||'D',combo:G.best|0,counter:G.perfect|0,seconds:G.elapsed|0,next:e2Btn()})}else{beep(295,45,.7,.18)
  const r=retryUI();if(r){const st=G.stage|0,tips=st===3?[KDs(RTIPS[0]),'오수진은 쓰러지면 바로 일어나 반격해. 넘어뜨리면 바로 피해.']:RTIPS.map(KDs)
   r.open({stage:st+1,area:(STAGES[st]||{}).name||'',score:round(G.score),record,combo:G.best|0,counter:G.perfect|0,rank:ranks[G.peak]||'D',seconds:G.elapsed|0,tip:tips[(G.rtry=(G.rtry|0)+1)%2?0:1]})}}}
 function pause(){if(mode==='game')go('pause');else if(mode==='pause')go('game')}
@@ -5914,11 +5918,11 @@ function dsGet(){if(DSV)return DSV;try{DSV=JSON.parse(localStorage[DIFFKEY]||'nu
  const n=oldFix(normalSave());if(!DSV.d[0]&&n&&HARDORD.includes(n.stage)){DSV.d[0]={clr:{...n.clr},star3:{...n.star3},stars:{},run:n};if(!DSV.p)DSV.p=dsGrow(n)}
  return DSV}
 function dsPut(){try{localStorage[DIFFKEY]=JSON.stringify(DSV)}catch{}}
-function dsKeep(o,run,done){const s=dsGet(),h=G.hard||0;s.last=h;s.p=dsGrow(o);s.d[h]={...s.d[h],clr:{...o.clr},star3:{...o.star3},stars:{...G.stars},run};if(done)s.d[h].done=1;dsPut()}
-savePut=(f=>function(o){if(G.hardTest||G.fsel)return;if(!LVGATE||!HARDORD.includes(o.stage)){f(o);return}dsKeep(o,o)})(savePut)
-saveClear=(f=>function(){if(G.hardTest||G.fsel)return;f();if(LVGATE&&G.stage===3){checkpoint();dsKeep(G.p,G.retry,1)}})(saveClear)
+function dsKeep(o,run,done){const s=dsGet(),h=G.hard||0;s.last=h;s.at=1;s.p=dsGrow(o);s.d[h]={...s.d[h],clr:{...o.clr},star3:{...o.star3},stars:{...G.stars},run};if(done)s.d[h].done=1;dsPut()}
+savePut=(f=>function(o){if(G.hardTest||G.fsel)return;if(LVGATE&&EP2SEQ.includes(o.stage)){e2Keep(o,o);return}if(!LVGATE||!HARDORD.includes(o.stage)){f(o);return}dsKeep(o,o)})(savePut)
+saveClear=(f=>function(){if(G.hardTest||G.fsel)return;if(LVGATE&&EP2SEQ.includes(G.stage)){checkpoint();e2Keep(G.p,G.retry,1);return}f();if(LVGATE&&G.stage===3){checkpoint();dsKeep(G.p,G.retry,1)}})(saveClear)
 // 이어서 진행: 마지막에 하던 난이도의 마지막 스테이지로 바로 (사용자 12-23). 에피소드 2 저장은 그대로
-saveGet=(f=>function(){if(!LVGATE)return f();const s=dsGet(),o=s.d[s.last]||s.d[0];return o&&o.run||f()})(saveGet)
+saveGet=(f=>function(){if(!LVGATE)return f();if(e2Last())return dsGet().e2.run;const s=dsGet(),o=s.d[s.last]||s.d[0];return o&&o.run||f()})(saveGet)
 checkpoint=(f=>function(){f();G.retry.hard=G.hard||0;G.retry.hardTest=G.hardTest||0;G.retry.fsel=G.fsel||0})(checkpoint)
 restart=(f=>function(){const r=G.retry;G.hard=r.hard||0;G.hardTest=r.hardTest||0;G.fsel=r.fsel||0;f()})(restart)
 // 전투 고르기로 들어간 판은 저장을 건드리지 않는다 (전에는 '이어서 진행'을 덮어썼다)
@@ -5945,7 +5949,24 @@ function contNext(d){const o=dsGet().d[d];for(let k=0;k<10;k++)if(!o||!o.clr[HAR
 // 목록에서 고른 스테이지: 그 스테이지 앞의 이야기부터 (노말 진행 때와 같은 장면)
 const PRESTORY={[PRE]:EP1_INTRO,0:['S1-1','S1-2'],1:['S2-1'],2:['S3-1'],3:['B1','B2','B3']}
 function stageStart(d,k){diffLoad(d);const n=HARDORD[k],st=PRESTORY[n],go=()=>beginStage(n);if(st)storyPlay([...st],go);else go()}
-function contRun(){const s=dsGet(),o=s.d[s.last]||s.d[0];if(!o||!o.run){continueGame();return}
+// ── 에피소드 2 저장: dsv.e2 = {clr,star3,stars,run,done}. 레벨·기술(p)은 에피소드 1 과 같이 쓴다. at = 마지막에 한 에피소드 (이어서 진행) ──
+function e2Keep(o,run,done){const s=dsGet();s.at=2;s.p=dsGrow(o);s.e2={...s.e2,clr:{...o.clr},star3:{...o.star3},stars:{...G.stars},run};if(done)s.e2.done=1;dsPut()}
+function e2Last(){const s=dsGet();return EP2ON&&s.at===2&&!!(s.e2&&s.e2.run)}
+function e2Open(){const s=dsGet();return EP2ON&&(!!s.open||Object.values(s.d).some(o=>o&&o.done))}   // 에피소드 1 을 깨면 열린다
+function e2At(){const s=dsGet();return s.e2&&s.e2.run?max(0,EP2SEQ.indexOf(s.e2.run.stage)):0}
+function e2StOpen(k){const o=dsGet().e2;return !k||!!o&&(!!o.clr[EP2SEQ[k]]||!!o.clr[EP2SEQ[k-1]]||k<=e2At())}
+// test = 전투 고르기에서 이어진 판: 지금 솔의 레벨 그대로, 저장하지 않는다
+function e2Load(test){const s=dsGet(),o=s.e2||{},g=test?dsGrow(G.p):s.p;fsNext=test?1:0;narrative=true;newRun();const p=G.p
+ if(g)Object.assign(p,dsGrow(g));if(!test){G.stars={...o.stars};Object.assign(p,{clr:{...o.clr},star3:{...o.star3}})}
+ growApply(p,true);p.hp=p.max}
+function e2Play(k,test){e2Load(test);const go=()=>beginStage(EP2SEQ[k]);if(k)go();else{ep2Pre();storyPlay(EP2_OPEN,go)}}
+function e2Cont(){const r=dsGet().e2.run;e2Load();Object.assign(G,{score:r.score,elapsed:r.elapsed,best:r.best,peak:r.peak,perfect:r.perfect});beginStage(r.stage)}
+// 에피소드 1 엔딩 뒤의 버튼: 처음이면 오프닝부터, 하다 만 판이 있으면 거기서 이어서. '' = 버튼 없음 (에피소드 2 가 안 열린 본판)
+const e2Test=()=>!!(G.fsel||G.hardTest),e2Mid=()=>{const o=dsGet().e2;return !e2Test()&&!!(o&&o.run&&!o.done)&&(e2At()>0)}
+function e2Btn(){return !EP2ON||!LVGATE?'':e2Mid()?'에피소드 2 이어서':'에피소드 2로'}
+function e2Next(){e2Mid()?e2Cont():e2Play(0,e2Test())}
+function contRun(){if(e2Last()){e2Cont();return}
+const s=dsGet(),o=s.d[s.last]||s.d[0];if(!o||!o.run){continueGame();return}
  const d=s.d[s.last]?s.last:0,r=o.run;diffLoad(d);Object.assign(G,{score:r.score,elapsed:r.elapsed,best:r.best,peak:r.peak,perfect:r.perfect});beginStage(r.stage)}
 
 // 시험용 (전투 고르기): 저장하지 않고, 레벨은 그 스테이지에 맞추고 상점은 자동으로 채운다
@@ -5991,11 +6012,12 @@ const tick1=()=>sfx('j-step-19',.5),hit1=()=>sfx('j-swing-jab',.45),click1=()=>b
 function chainSnd(){[0,55,95,160].forEach((d,i)=>setTimeout(()=>beep(2300+i%2*700,1900+i%2*500,.05,.035,'triangle'),d))}
 function winOpen(mode){if(!EPSEL.on)HS.vt=time;EPSEL.on=true;EPSEL.fight=false;EPSEL.i=0;EPSEL.t=time;HS.mode=mode;HS.ask=0;HS.held=null}
 // 고를 수 있는 스테이지 수: 깬 곳 + 다음 한 곳 (시험용은 전부, 잠긴 난이도는 0)
-function wheelN(){if(HS.mode==='try')return 10;let n=0;while(n<10&&contOpen(HS.d,n))n++;return n}
+const WORD=()=>HS.mode==='e2'?EP2SEQ:HARDORD
+function wheelN(){if(HS.mode==='try')return 10;let n=0;if(HS.mode==='e2'){while(n<EP2SEQ.length&&e2StOpen(n))n++;return n}while(n<10&&contOpen(HS.d,n))n++;return n}
 function wheelTo(d,roll){HS.d=d;HS.k=HS.mode==='try'?0:contNext(d);HS.wp=roll?max(0,HS.k-4):HS.k;HS.wt=time}
 function wheelBy(v){const n=wheelN(),q=clamp(HS.k+v,0,n-1);if(n&&q!==HS.k)HS.k=q}
 if(LVGATE){TMENU[0][1]=()=>winOpen('ep');TMENU[1][1]=contRun
- EPSEL.items.splice(0,EPSEL.items.length,['에피소드 1','잘못된 옥상의 진실'],['에피소드 2','준비중'],['처음부터 다시시작',''],...(TSITE?[['전투 고르기','']]:[]))
+ EPSEL.items.splice(0,EPSEL.items.length,['에피소드 1','잘못된 옥상의 진실'],['에피소드 2',EP2ON?'전편':'준비중'],['처음부터 다시시작',''],...(TSITE?[['전투 고르기','']]:[]))
  FSEL.splice(12,0,['하드 모드','스테이지 고르기',1,'hard'],['헬 모드','스테이지 고르기',2,'hard'],['에피소드 2','오프닝부터',4,'ep2'])
  let acc=0;addEventListener('wheel',e=>{if(mode!=='title'||!EPSEL.on||EPSEL.fight)return
   acc+=e.deltaY*(e.deltaMode===1?33:1);const n=Math.trunc(acc/100);if(!n)return;acc-=n*100
@@ -6003,6 +6025,7 @@ if(LVGATE){TMENU[0][1]=()=>winOpen('ep');TMENU[1][1]=contRun
  release=(f=>function(k){if(HS.held&&HS.held.k===k)HS.held=null;f(k)})(release)}
 function epGo(){const i=EPSEL.i
  if(i===0){hit1();winOpen('list');wheelTo(dsGet().last||0,true);HS.open=0;if(dsGet().fresh){HS.open=1;delete DSV.fresh;dsPut();chainSnd()}}
+ else if(i===1&&e2Open()){hit1();winOpen('e2');wheelTo(HS.d,true);let k=0;const c=dsGet().e2?.clr||{};while(k<EP2SEQ.length&&c[EP2SEQ[k]])k++;HS.k=k<EP2SEQ.length&&e2StOpen(k)?k:0;HS.wp=max(0,HS.k-4)}
  else if(i===2&&growAny()){HS.ask=1;HS.askN=1;EPSEL.t=time;tick1()}
  else if(i===3){hit1();EPSEL.fight=true;EPSEL.i=0;EPSEL.t=time}
  else beep(240,180,.25,.08)}
@@ -6010,14 +6033,14 @@ function epGo(){const i=EPSEL.i
 function askGo(){if(HS.ask===2&&HS.askN===1){HS.askN=2;HS.ask=1;EPSEL.t=time;beep(240,180,.25,.08)}
  else if(HS.ask===2){growWipe();hit1();EPSEL.on=false;diffStart(0)}else{HS.ask=0;EPSEL.t=time;tick1()}}
 function wheelGo(){if(!wheelN()){HS.shake=time;chainSnd();return}
- hit1();EPSEL.on=false;HS.mode==='try'?hardTry(HS.d,HS.k):stageStart(HS.d,HS.k)}
+ hit1();EPSEL.on=false;HS.mode==='e2'?e2Play(HS.k):HS.mode==='try'?hardTry(HS.d,HS.k):stageStart(HS.d,HS.k)}
 function diffTo(d){if(HS.mode!=='list'||d<0||d>2||d===HS.d)return;tick1();wheelTo(d,false)}
 epSelKey=(f=>function(k){if(!LVGATE)return f(k)
  const up=['ArrowUp','KeyW'].includes(k),dn=['ArrowDown','KeyS'].includes(k),lf=['ArrowLeft','KeyA'].includes(k),rt=['ArrowRight','KeyD'].includes(k),ok=['Enter','KeyZ','Space'].includes(k),esc=['Escape','Backspace','KeyX'].includes(k)
  if(HS.mode!=='ep'){
   if(up||dn){wheelBy(up?-1:1);HS.held={k,v:up?-1:1,t:time+WH.hold}}
   else if(lf||rt)diffTo(HS.d+(lf?-1:1))
-  else if(esc){const t=HS.mode==='try',d=HS.d;winOpen('ep');if(t){EPSEL.fight=true;EPSEL.i=11+d}tick1()}
+  else if(esc){const t=HS.mode==='try',e2=HS.mode==='e2',d=HS.d;winOpen('ep');if(t){EPSEL.fight=true;EPSEL.i=11+d}if(e2)EPSEL.i=1;tick1()}
   else if(ok)wheelGo()
   return}
  if(EPSEL.fight){f(k);if(!EPSEL.fight&&EPSEL.on&&HS.mode==='ep')EPSEL.i=3;return}
@@ -6040,30 +6063,30 @@ epSelDraw=(f=>function(){if(!LVGATE||EPSEL.fight){f();return}
   dtxt(HS.askN===2?'지운 기록은 되돌릴 수 없어요':'솔 Lv.'+(dsGet().p?.lv||1)+'의 레벨과 기술, 깬 스테이지가 지워져요',640,178,23,'#ffd0e4','center')
   ;['취소',HS.askN===2?'모두 지우고 시작':'다시 시작'].forEach((t,i)=>popRow(i,2,320+i*104,t,'',HS.ask===i+1,false,()=>{HS.ask=i+1;askGo()},()=>{if(HS.ask!==i+1){HS.ask=i+1;tick1()}}));return}
  const L=EPSEL.items,n=L.length;popBack(1,'에피소드 선택')
- L.forEach(([t,sub],i)=>popRow(i,n,(n>3?222:240)+i*(n>3?106:120),t,sub,EPSEL.i===i,i===1||i===2&&!growAny(),()=>{EPSEL.i=i;epGo()},()=>{if(EPSEL.i!==i){EPSEL.i=i;tick1()}}))})(epSelDraw)
+ L.forEach(([t,sub],i)=>popRow(i,n,(n>3?222:240)+i*(n>3?106:120),t,i===1&&EP2ON&&!e2Open()?'에피소드 1 클리어시 개방':sub,EPSEL.i===i,i===1&&!e2Open()||i===2&&!growAny(),()=>{EPSEL.i=i;epGo()},()=>{if(EPSEL.i!==i){EPSEL.i=i;tick1()}}))})(epSelDraw)
 function wheelDraw(){
- const tr=HS.mode==='try',n=wheelN(),a=min(1,(time-EPSEL.t)/.18),dt=min(.05,time-(HS.lt??time));HS.lt=time
+ const tr=HS.mode==='try',e2=HS.mode==='e2',ord=WORD(),wy=e2?380:WH.y,n=wheelN(),a=min(1,(time-EPSEL.t)/.18),dt=min(.05,time-(HS.lt??time));HS.lt=time
  if(HS.held&&time>=HS.held.t){HS.held.t=time+WH.rep;wheelBy(HS.held.v)}
  // 휠: 고른 줄로 드르르륵 굴러가고, 한 줄 지날 때마다 딸깍
  const w0=HS.wp;HS.wp+=(HS.k-HS.wp)*(1-Math.exp(-dt*WH.rate));if(abs(HS.k-HS.wp)<.004)HS.wp=HS.k
  if(round(w0)!==round(HS.wp))click1()
- popBack(1,'에피소드 1');push();ctx.globalAlpha*=a
+ popBack(1,e2?'에피소드 2':'에피소드 1');push();ctx.globalAlpha*=a
  // 난이도는 같은 높이로 한 줄 (사용자 12-23)
- ;(tr?[HS.d]:[0,1,2]).forEach(d=>{const x=tr?640:640+(d-1)*240,y=172,cur=HS.d===d,lock=!tr&&!diffOpen(d),sh=cur&&time-HS.shake<.35?sin((time-HS.shake)*70)*5*(1-(time-HS.shake)/.35):0
+ ;(e2?[]:tr?[HS.d]:[0,1,2]).forEach(d=>{const x=tr?640:640+(d-1)*240,y=172,cur=HS.d===d,lock=!tr&&!diffOpen(d),sh=cur&&time-HS.shake<.35?sin((time-HS.shake)*70)*5*(1-(time-HS.shake)/.35):0
   ui(x-105,y-40,210,lock?146:80,()=>{if(lock){HS.d!==d&&diffTo(d);HS.shake=time;chainSnd()}else diffTo(d)})
   const u=HS.open&&d&&!tr?(time-EPSEL.t-.35)/.6:lock?0:1   // 처음 열릴 때: 사슬이 풀려 떨어진다
   if(u<1&&LOCKIMG.naturalWidth){const g=max(0,u);push();ctx.globalAlpha*=(1-g*g)*(cur||!lock?1:.82);ctx.drawImage(LOCKIMG,x-115+sh,y-56+g*g*170,230,138);pop()}
   dtxt(DIFFNM[d],x,y,cur?46:40,cur?'#fff':lock?'#a99fb8':'#cfc3d6','center',cur?20:0)
   if(lock)dtxt('에피소드 1 클리어시 개방',x,y+100,17,cur?'#ffd0e4':'#a99fb8','center')})
- const o=!tr&&dsGet().d[HS.d]||{clr:{}},b=min(1,(time-HS.wt)/.14)
+ const o=!tr&&(e2?dsGet().e2:dsGet().d[HS.d])||{clr:{}},b=min(1,(time-HS.wt)/.14)
  for(let k=0;k<n;k++){const j=k-HS.wp,far=abs(j);if(far>2.6)continue
-  const y=WH.y+j*WH.dy,x=WH.x+j*WH.dx-(1-b)*22,s=1-min(.34,far*.15),cur=k===HS.k,done=!tr&&!!o.clr[HARDORD[k]]
+  const y=wy+j*WH.dy,x=WH.x+j*WH.dx-(1-b)*22,s=1-min(.34,far*.15),cur=k===HS.k,done=!tr&&!!o.clr[ord[k]]
   ui(x-20,y-27,400,54,()=>{if(HS.k===k)wheelGo();else HS.k=k})
   push();ctx.globalAlpha*=b*clamp(1.25-far*.42,0,1)
-  dtxt('1-'+(k+1),x,y,42*s,cur?'#fff':'#cfc3d6','left',cur?18:0)
+  dtxt((e2?'2-':'1-')+(k+1),x,y,42*s,cur?'#fff':'#cfc3d6','left',cur?18:0)
   dtxt(tr?HNOTE[k]:done?'클리어':'진행중',x+112,y+1,32*s,cur?'#ffd0e4':'#b9aec6','left',cur?8:0)
   if(tr)dtxt('Lv.'+HSTAGE[HS.d][HARDORD[k]].lv,x+350,y+2,20,'#a99fb8')
-  else if(done)for(let q=0;q<3;q++)rcptStar(x+258+q*31*s,y,11*s,q<((o.stars||{})[HARDORD[k]]||0))
+  else if(done)for(let q=0;q<3;q++)rcptStar(x+258+q*31*s,y,11*s,q<((o.stars||{})[ord[k]]||0))
   pop()}
  pop()}
 // 쇠사슬과 자물쇠: 로비 그림에 맞춘 어두운 쇠 재질 (남색 하늘과 분홍 노을이 비친다). 만든 방법: tools/lock-chain/
@@ -8884,8 +8907,8 @@ function clearScene(){
   if(pt>1.75&&!said.rk){said.rk=1;snd('levelup',.35)}
   line(70,398,600,pt-2)
   ;[['최대 콤보',D.combo+''],['카운터',D.counter+''],['시간',D.time]].forEach(([l,v],i)=>{const a=fade(pt-2.2-i*.12),x=84+i*184;ink(l,x,432,21,GOW,{a,col:PINK});ink(v,x,466,30,NUM,{a,col:'#fff3e6',edge:6})})
-  if(D.note)ink(D.note,96,678,24,GOW,{a:fade(pt-3.4),sp:1,col:'#ffe08a'})
-  if(pt>3)choices(['다시 하기','처음으로'],64,498,()=>pick(leave),pt-3)}
+  if(D.note)ink(D.note,D.next?356:96,D.next?300:678,D.next?22:24,GOW,{a:fade(pt-3.4),sp:1,col:'#ffe08a'})
+  if(pt>3)choices(LB,64,D.next?488:498,()=>pick(leave),pt-3)}
 }
 // 고르기: 로비 메뉴 그대로. 계단처럼 내려가고, 고른 줄은 벚꽃이 피고 분홍 빛과 밑줄이 켜진다
 let list=[],pick0=null,on1=[],lastT=0
@@ -8902,6 +8925,14 @@ function choices(L,x,y,f,on){list=L;pick0=f;const dt=clamp(T-lastT,0,.05);lastT=
 // 꽃잎 몇 장이 바람에 흩어진다
 let leaf=[];const scatter=(x,y,n=12)=>{for(let i=0;i<n;i++)leaf.push({k:'p'+(1+i%3),x:x+Math.random()*250,y:y+(Math.random()-.5)*30,vx:60+Math.random()*230,vy:-30-Math.random()*90,t:T,l:.9+Math.random()*.9,z:15+Math.random()*13,r:Math.random()*6,w:(Math.random()-.5)*5})}
 const leaves=()=>{for(const b of leaf){const e=T-b.t,u=e/b.l;if(u<1)spr(b.k,b.x+b.vx*e,b.y+b.vy*e+60*e*e+sin(e*5+b.r)*8,b.z,b.r+b.w*e,1-u*u)}leaf=leaf.filter(b=>T-b.t<b.l)}
+// ══ 다음 편에 계속 ══ 에피소드 2 전편의 끝 (사용자 12-26). 그림은 에피소드 2 오프닝의 마지막 컷 (안경을 벗은 솔)
+function contScene(){const z=1.10-.05*ease(pt/8)+.01*sin(T*.21),m=SP.o10
+ q.save();q.translate(420,380);q.scale(z,z);q.translate(-420+cx*7,-380+cy*4);q.drawImage(m,-252,-62,1548,871);q.restore();petals(T,0);petals(T,1)
+ const g=q.createLinearGradient(520,0,1280,0);g.addColorStop(0,'rgba(24,16,40,0)');g.addColorStop(.42,'rgba(24,16,40,.62)');g.addColorStop(1,'rgba(24,16,40,.80)');q.fillStyle=g;q.fillRect(520,0,760,720)
+ ink('에피소드 2',760,118,29,GOW,{a:fade(pt-.4),sp:3,col:PINK})
+ wipe('slash',752,404,480,(pt-1.7)/.6);wipe('n1',726,112,430,(pt-.7)/.9);wipe('n2',900,232,300,(pt-1.25)/.7)
+ spr('bl',1214,254,44,.2,fade(pt-1.9));spr('p1',1176,176,28,.4,fade(pt-2.0));spr('p3',846,372,24,-.5,fade(pt-2.1))
+ if(pt>2)choices(LB,736,478,()=>pick(leave),pt-2)}
 let picked=null;const pick=f=>{if(picked)return;picked={t:T,f,i:sel};const b=boxes.find(b=>b.id===sel);if(b)scatter(b.x+60,b.y+36);snd('splash',.45)}
 
 // ══ 리트라이 ══ 이를 악물고 고개를 드는 솔 → 일어서면 색이 돌아온다
@@ -8926,7 +8957,9 @@ function retryScene(){const on=T-st
 let gone=0
 const css=document.createElement('style');css.textContent='body.fin25 #tc,body.fin25 #cmp{display:none!important}';document.head.append(css)
 function shut(ms){live='';document.body.classList.remove('fin25');box.style.pointerEvents='none';box.style.transition='opacity '+ms+'ms ease-out';box.style.opacity=0;clearTimeout(gone);gone=setTimeout(()=>{box.hidden=true;if(COARSE)drop()},ms)}
-function leave(){if(!live)return;const e=EV,i=sel;if(live==='retry'&&!i){q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.fillStyle='#fff3e4';q.fillRect(0,0,1920,1080)}shut(420);(i?e.home:e.go)()}
+// 고르기 줄과 하는 일 (EV 의 이름): 장면을 열 때 정한다
+let LB=[],DO=[]
+function leave(){if(!live)return;const e=EV,i=sel;if(live==='retry'&&!i){q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.fillStyle='#fff3e4';q.fillRect(0,0,1920,1080)}shut(420);e[DO[i]]()}
 function drop(){if(!F)return;const f=F;F=null;TX={};bgP=null;f.gl.getExtension('WEBGL_lose_context')?.loseContext()}
 // 느린 기기: 스무 장이 계속 늦으면 그림 해상도를 한 번 낮춘다 (글씨는 그대로)
 let LOW=0,slow=0,seen=0
@@ -8936,11 +8969,11 @@ function frame(){const ms=performance.now();if(!LOW&&phase&&++seen>3){slow=ms-la
  const use=T-mAt<4,tx=use?mx/640-1:sin(T*.42)*.85,ty=use?my/360-1:sin(T*.31+1)*.5,k=1-exp(-dt*(use?6:2));cx+=(tx-cx)*k;cy+=(ty-cy)*k
  boxes=[];list=[];pick0=null;q.setTransform(1.5,0,0,1.5,0,0);q.globalAlpha=1;q.fillStyle='#0f0c17';q.fillRect(0,0,1280,720)
  q.save();const s=REDUCE?0:shake,z=1+s*.0022;q.translate(640+sin(ms*.09)*s,360+cos(ms*.071)*s*.8);q.scale(z,z);q.translate(-640,-360)
- live==='clear'?clearScene():retryScene()
+ live==='clear'?clearScene():live==='next'?contScene():retryScene()
  q.restore();if(!live)return
  if(flash>0&&!REDUCE){q.fillStyle=`rgba(255,240,220,${flash*.5})`;q.fillRect(0,0,1280,720)}
  leaves()
- const dark=live==='clear'&&phase===1?1-pt/.6:0;if(dark>0){q.fillStyle=`rgba(15,12,23,${ease(dark)})`;q.fillRect(0,0,1280,720)}
+ const dark=(live==='clear'||live==='next')&&phase===1?1-pt/.6:0;if(dark>0){q.fillStyle=`rgba(15,12,23,${ease(dark)})`;q.fillRect(0,0,1280,720)}
  if(picked){const u=(T-picked.t-.22)/.45;q.fillStyle='#15101f';q.globalAlpha=ease(u);q.fillRect(0,0,1280,720);q.globalAlpha=1;if(u>=1){const f=picked.f;picked=null;f()}}}
 
 // ── 조작 ── 맞으면서 두드리던 키가 고르기까지 눌러 버리지 않게, 잠깐 손을 뗀 뒤의 키만 받는다
@@ -8951,38 +8984,42 @@ box.addEventListener('pointermove',e=>{const b=at(e);from??=[e.clientX,e.clientY
 box.addEventListener('pointerdown',e=>{unlock();if(!live||picked)return;const b=at(e);b?b.f():skip()})
 function key(k){if(!live)return false;const d=T-lastKey
  if(picked||live==='retry'&&phase===2)return true
- if(k==='ArrowLeft'||k==='ArrowUp'||k==='ArrowRight'||k==='ArrowDown'){from=null;if(list.length){sel=(sel+1)%list.length;snd('j-step-19',.4)}}
+ if(k==='ArrowLeft'||k==='ArrowUp'||k==='ArrowRight'||k==='ArrowDown'){from=null;const n=list.length;if(n){sel=(sel+(k==='ArrowLeft'||k==='ArrowUp'?n-1:1))%n;snd('j-step-19',.4)}}
  else if(['KeyZ','KeyA','Enter','NumpadEnter','Space'].includes(k)){lastKey=T;if(d<.3)return true;if(list.length){if(pt>(live==='clear'?3.2:2.2))pick0(sel)}else skip()}
- else if(k==='Escape'&&pt>.3){sel=1;pick(leave)}
+ else if(k==='Escape'&&pt>.3){sel=DO.indexOf('home');pick(leave)}
  return true}
 
 // ── 게임에 붙이기 ──
-const PIC={},pic=n=>PIC[n]||(PIC[n]=new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=()=>no(n);m.src=DIR+n+'.webp'})),
- GLT={all:['sky','fence'],retry:['ret','rm1','rm2'],clear:['sol','sm1','sm2']},SPT={all:['slash','bl','p1','p2','p3','drop'],retry:['t3','t4'],clear:['epi','t1','t2','rD','rC','rB','rA','rS']}
+const PIC={},pic=n=>PIC[n]||(PIC[n]=new Promise((ok,no)=>{const m=new Image();m.onload=()=>ok(m);m.onerror=()=>no(n);m.src=n==='o10'?'img/ep2/o10.v1.jpg':DIR+n+'.webp'})),
+ GLT={all:['sky','fence'],retry:['ret','rm1','rm2'],clear:['sol','sm1','sm2']},SPT={all:['slash','bl','p1','p2','p3','drop'],retry:['t3','t4'],clear:['epi','t1','t2','rD','rC','rB','rA','rS'],next:['n1','n2','o10']}
 const GOT={},KEYS={sky:'sky',fence:'fen',sol:'sol',sm1:'m1',sm2:'m2',ret:'ret',rm1:'rm1',rm2:'rm2'},ok={},wait={}
 function prep(kind){if(wait[kind])return;wait[kind]=1
  for(const n of['c-evade','splash','c-hit-heavy','kick3','levelup','j-step-19'])if(!SFXB[n])sfx(n,0)
- Promise.all([...GLT.all,...GLT[kind]].map(async n=>GOT[n]=await pic(n)).concat([...SPT.all,...SPT[kind]].map(async n=>SP[n]=await pic(n)),document.fonts.load('40px Diph','다시하기처음으로일어서'),document.fonts.load('700 40px RRK','점수등급최고기록오수진'),document.fonts.load('40px PNum','1'))).then(()=>{ok[kind]=1}).catch(e=>{console.warn('[afterrain] 승리·리트라이 장면을 못 불러와 이전 창을 쓴다',e)})}
+ Promise.all((kind==='next'?[]:[...GLT.all,...GLT[kind]]).map(async n=>GOT[n]=await pic(n)).concat([...SPT.all,...SPT[kind]].map(async n=>SP[n]=await pic(n)),document.fonts.load('40px Diph','다시하기처음으로일어서에피소드2이'),document.fonts.load('700 40px RRK','점수등급최고기록오수진에피소드2'),document.fonts.load('40px PNum','1'))).then(()=>{ok[kind]=1}).catch(e=>{console.warn('[afterrain] 승리·리트라이 장면을 못 불러와 이전 창을 쓴다',e)})}
 function warm(kind){if(!ok[kind])return false
+ if(kind==='next')return true   // 2D 만 쓴다
  try{if(F&&F.gl.isContextLost()){F=null;TX={};bgP=null}
   if(!F){F=SHOP25.Fig(LOW?960:COARSE?1280:1920,LOW?540:COARSE?720:1080);if(!F){ok.clear=ok.retry=0;return false}bgP=F.prog(BG())}
   for(const n of[...GLT.all,...GLT[kind]])TX[KEYS[n]]||=F.tex(GOT[n]);return true}catch(e){console.warn('[afterrain]',e);ok.clear=ok.retry=0;return false}}
 const two=n=>String(n).padStart(2,'0'),clock=n=>(n>=3600?Math.floor(n/3600)+':'+two(Math.floor(n/60)%60):Math.floor(n/60)+'')+':'+two(Math.floor(n%60))
-function start(kind,ev,d){const q1=d.quote||'';D={score:d.score||0,record:max(d.score||0,d.record||0),rank:d.rank||'D',combo:d.combo||0,counter:d.counter||0,time:clock(d.seconds||0),label:/클리어$/.test(q1)?q1:'클리어',note:/열렸/.test(q1)?q1:''}
+function start(kind,ev,d){const q1=d.quote||'';D={score:d.score||0,record:max(d.score||0,d.record||0),rank:d.rank||'D',combo:d.combo||0,counter:d.counter||0,time:clock(d.seconds||0),label:/클리어$/.test(q1)?q1:'클리어',note:/열렸/.test(q1)?q1:'',next:d.next||''}
+ ;[LB,DO]=kind==='retry'?[['일어서기','처음으로'],['go','home']]:kind==='next'?[['처음으로','다시 하기'],['home','go']]:D.next?[[D.next,'다시 하기','처음으로'],['next','go','home']]:[['다시 하기','처음으로'],['go','home']]
  EV=ev;live=kind;clearTimeout(gone);box.style.transition='none';box.style.opacity=1;box.style.pointerEvents='auto';box.hidden=false;document.body.classList.add('fin25')
  last=performance.now();st=T;phase=1;pt=0;sel=0;picked=null;leaf=[];on1=[];said={};hover=from=null;lastKey=T;shake=0;flash=0;slow=seen=0
- if(kind==='retry'){flash=.25;shake=8;snd('c-evade',.4)}else if(typeof rainSrc!=='undefined'&&rainSrc)rainSrc.g.gain.setTargetAtTime(0,ac.currentTime,.8)
+ if(kind==='retry'){flash=.25;shake=8;snd('c-evade',.4)}else if(kind==='clear'&&typeof rainSrc!=='undefined'&&rainSrc)rainSrc.g.gain.setTargetAtTime(0,ac.currentTime,.8)
  frame()}
 const scene=(kind,ev)=>({root:{get hidden(){return live!==kind}},open:d=>start(kind,ev,d),close(){if(live===kind)shut(200)},key})
-const RU=scene('retry',{go:()=>{restart();cv.focus()},home:()=>{home();cv.focus()}}),CU=scene('clear',{go:()=>{storyAgain();cv.focus()},home:()=>{home();cv.focus()}})
+const RU=scene('retry',{go:()=>{restart();cv.focus()},home:()=>{home();cv.focus()}}),NU=scene('next',{go:()=>{e2Play(0,e2Test());cv.focus()},home:()=>{home();cv.focus()}}),CU=scene('clear',{next:()=>{e2Next();cv.focus()},go:()=>{storyAgain();cv.focus()},home:()=>{home();cv.focus()}})
 retryUI=(f=>function(){if(warm('retry'))return RETRY=RU;if(RETRY===RU)RETRY=null;return f()})(retryUI)
-clearUI=(f=>function(){if(warm('clear'))return CLEAR=CU;if(CLEAR===CU)CLEAR=null;return f()})(clearUI)
+ep2Cont=(f=>function(){if(!ok.next){f();return}CLEAR=NU;go('win');NU.open({})})(ep2Cont)
+clearUI=(f=>function(){if(warm('clear'))return CLEAR=CU;if(CLEAR===CU||CLEAR===NU)CLEAR=null;return f()})(clearUI)
 world=(f=>function(){if(live)return;return f.apply(this,arguments)})(world)   // 화면을 다 덮는 동안 뒤의 무대는 그리지 않는다
 const paint=draw;draw=function(){paint()
  if(live){if(mode!=='lose'&&mode!=='win')shut(200);else frame()}
  else if(mode==='game'&&!G.prac){prep('retry');const p=G.p;if(p&&p.hp<=0&&p.st==='down'&&p.t>12&&!F)warm('retry')}   // 쓰러져 누워 있는 사이에 준비
  else if(mode==='title'&&F&&box.hidden)drop()
- if(G.stage===3&&G.p&&!G.prac&&mode!=='title')prep('clear')}
+ if(G.stage===3&&G.p&&!G.prac&&mode!=='title')prep('clear')
+ if(G.stage===6&&G.p&&!G.prac&&mode!=='title')prep('next')}
 return{get s(){return{live,phase,pt,sel,ok:{...ok},gl:!!F,LOW}},set(p,t){phase=p;pt=t;st=T-2}}})()
 // ───────────────────────── 적 키 맞추기 (사용자 12-25: 솔 155, 오른팔 170, "그래서 사실 이게 말이안됨 비율대비" → 제안한 키대로 전부) ─────────────────────────
 // [똑바로 섰을 때 키 cm, 대기 자세로 낮아진 비율, 대기 그림의 높이 px]. 솔은 155cm = 218px 이다. 그림은 그릴 때 발을 중심으로 키우고(evenFoe), 공격이 닿는 거리도 같은 배율로 늘린다
