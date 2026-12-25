@@ -58,7 +58,20 @@ function sound(s){
 }
 // 스테이지 곡: snd/bgm-roof.v1.mp3 = [끝 0.5초] + 반복 구간 65.142857초 + [처음 0.5초]
 // 앞뒤에 이어지는 소리를 붙여 두어서, 디코더가 앞에 여백을 넣어도 반복 길이는 정확하고 이음새가 없다
-const BGMT={url:'snd/bgm-roof.v1.mp3',pad:.5,len:2872800/44100},bgmS={buf:null,load:0,src:null,g:null}
+const BGMT={url:'snd/bgm-roof.v1.mp3',pad:.5,len:2872800/44100},bgmS={buf:null,load:0,src:null,g:null,T:null}
+// 새 전투 곡 (사용자 12-25, AfterRain-WAV-v4 의 인게임 곡) — 테스트판만. 파일 = 0초~le (이음새 0.25초 크로스페이드) + ls 직후 0.5초 복사본
+// 처음엔 0초부터 인트로를 한 번 듣고, 그다음 [ls, le) 를 반복. 디코더 여백 x = 길이 - (le + 0.5) 만큼 두 지점을 민다
+const BGM4={roof:{url:'snd/bgm-t06-roof.v1.mp3',ls:13.420998,le:95.66},mid:{url:'snd/bgm-t07-midboss.v1.mp3',ls:27.851995,le:88.653991},
+ sujin:{url:'snd/bgm-t09-sujin.v1.mp3',ls:4.103991,le:59.49},school:{url:'snd/bgm-t10-school.v1.mp3',ls:5.126009,le:93.217007},
+ incin:{url:'snd/bgm-t11-incin.v1.mp3',ls:39.23,le:97.610998}}
+// 1-1~1-6 = roof, 1-7~1-9 중간보스 = mid, 1-10 오수진 = sujin (opus.js), Ep2 2-1~2-4 = school, 2-5 소각장 = incin
+function bgm4Key(){if(!TSITE)return null;if(G.prac)return 'roof';const s=STAGES[G.stage]||{}
+ if(s.ep2==='yard')return 'incin';if(s.ep2)return 'school';if(G.stage<3)return 'mid';return 'roof'}
+function trkLoad(T){if(T.buf||T.load||!ac)return;T.load=1;fetch(T.url).then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(d=>{T.buf=d}).catch(()=>{T.load=0})}
+// 반복 지점 맞추고 시작 위치를 돌려준다 (예전 형식 = 앞뒤 0.5초 여백, 새 형식 = 인트로 + 반복)
+function trkLoop(s,T){const d=T.buf;s.loop=true
+ if(T.le){const x=max(0,d.duration-(T.le+.5));s.loopStart=T.ls+x;s.loopEnd=T.le+x;return x}
+ const off=max(0,(d.duration-T.len-2*T.pad)/2);s.loopStart=T.pad+off;s.loopEnd=T.pad+off+T.len;return T.pad+off} // 디코더가 남긴 여백의 절반만큼 보정
 function music(){
  if(!ac)return
  if(typeof rainAmb==='function')rainAmb()
@@ -67,11 +80,12 @@ function music(){
   if(bgmS.src)musicStop0()
   if(!opS.src){opLoad('battle');opPlay('battle')}else opS.g.gain.setTargetAtTime(mode==='pause'?.3:1,ac.currentTime,.15);return}
  if(opS.src)opStop()
- if(!bgmS.buf){if(!bgmS.load){bgmS.load=1;fetch(BGMT.url).then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(d=>{bgmS.buf=d}).catch(()=>{bgmS.load=0})}return}
+ const k=bgm4Key(),T=k?BGM4[k]:BGMT
+ if(bgmS.src&&bgmS.T!==T)musicStop0() // 스테이지가 바뀌어 곡이 다르면 바꾼다
+ if(!T.buf){trkLoad(T);return}
  if(bgmS.src){bgmS.g.gain.setTargetAtTime(mode==='pause'?.3:1,ac.currentTime,.15);return}
- const d=bgmS.buf,off=max(0,(d.duration-BGMT.len-2*BGMT.pad)/2) // 디코더가 남긴 여백의 절반만큼 보정
- const s=ac.createBufferSource(),g=ac.createGain();s.buffer=d;s.loop=true;s.loopStart=BGMT.pad+off;s.loopEnd=BGMT.pad+off+BGMT.len
- g.gain.value=0;g.gain.setTargetAtTime(1,ac.currentTime,.3);s.connect(g);g.connect(bus('bgm'));s.start(0,BGMT.pad+off);bgmS.src=s;bgmS.g=g
+ const s=ac.createBufferSource(),g=ac.createGain();s.buffer=T.buf;const at=trkLoop(s,T)
+ g.gain.value=0;g.gain.setTargetAtTime(1,ac.currentTime,.3);s.connect(g);g.connect(bus('bgm'));s.start(0,at);bgmS.src=s;bgmS.g=g;bgmS.T=T
 }
 // 로비 곡 (사용자 승인 lobby-bgm-v1, 63.16초 반복 · 앞뒤 0.5초 이음 여백) — 타이틀 화면에서만
 const LBT={url:'snd/bgm-lobby.v1.mp3',pad:.5,len:2785263/44100},lbS={buf:null,load:0,src:null,g:null}
@@ -195,7 +209,7 @@ FIX:{
 let DATA=JSON.parse(JSON.stringify(DATA_DEFAULT))
 // 저장된 편집값은 같은 데이터 버전일 때만 쓴다. 새 동작이 들어가 버전이 바뀌면 예전 저장값은 무시한다
 const DATA_VERSION=36
-try{localStorage.removeItem('afterrain-belt-data-v1');let s=localStorage.getItem('afterrain-belt-data');if(s){let o=JSON.parse(s);if(o.v===DATA_VERSION)for(let k in o.data)if(DATA[k])DATA[k]=o.data[k]}}catch{}
+try{localStorage.removeItem('afterrain-belt-data-v1');let s=/afterrain-test|[?&]input2/.test(location.pathname+location.search)&&localStorage.getItem('afterrain-belt-data');if(s){let o=JSON.parse(s);if(o.v===DATA_VERSION)for(let k in o.data)if(DATA[k])DATA[k]=o.data[k]}}catch{}
 let TUNE=DATA.TUNE,MOVES=DATA.MOVES,EMOVES=DATA.EMOVES,ANIMS=DATA.ANIMS,FIX=DATA.FIX
 function rebindData(){TUNE=DATA.TUNE;MOVES=DATA.MOVES;EMOVES=DATA.EMOVES;ANIMS=DATA.ANIMS;FIX=DATA.FIX}
 
@@ -2356,7 +2370,7 @@ function debugDraw(list){
   else b=boxWorld(p,p.mv==='super'&&p.burst?[-700,700,0,300]:m.box)
   ctx.strokeStyle=on?'#ff3355':'#ff335555';ctx.lineWidth=on?3:2;ctx.strokeRect(b[0]-G.cam,GY+p.z-b[3],b[1]-b[0],b[3]-b[2])}
  for(let e of G.ents)if(e.st==='atk'){let m=EMOVES[e.mvKey],b=boxWorld(e,m.box);ctx.strokeStyle=e.ph==='act'?'#ff3355':'#ffaa3388';ctx.strokeRect(b[0]-G.cam,GY+e.z-b[3],b[1]-b[0],b[3]-b[2])}
- box(10,140,300,74,'#000a',6);txt('디버그 B: 판정  N: 슬로  T: 데이터 편집  G: SP',20,156,13,'#fff','left')
+ box(10,140,300,74,'#000a',6);txt('디버그 B: 판정  N: 슬로  '+(TSITE?'T: 데이터 편집  ':'')+'G: SP',20,156,13,'#fff','left')
  txt('cam '+round(G.cam)+'  wave '+G.waveIdx+'  적 '+G.ents.length+(G.dslow?'  SLOW':''),20,180,13,'#fff','left')
  txt('파랑 = 맞는 판정  빨강 = 때리는 판정  주황 = 준비 중',20,202,13,'#fff','left')
 }
@@ -3526,10 +3540,12 @@ const OPCAM={'img/opus/talk0.v5.jpg':[.5,.52,1.02,.56,.34,1.14],'img/opus/talk2.
 const OPUS_ENTER_T=560 // 등장 동작 426틱 + 멈춘 뒤 잠깐 (등장 곡은 그 뒤 보스전 곡으로 넘어간다)
 // 곡: 등장(한 번) / 보스전(반복, 앞뒤 0.5초 이음 여백)
 const OPTR={intro:{url:'snd/bgm-sujin-intro.v1.mp3'},battle:{url:'snd/bgm-sujin.v1.mp3',pad:.5,len:2257920/44100}},opS={src:null,g:null}
-function opLoad(k){const T=OPTR[k];if(T.buf||T.load||!ac)return;T.load=1;fetch(T.url).then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(d=>{T.buf=d}).catch(()=>{T.load=0})}
-function opPlay(k){opStop();const T=OPTR[k];if(!ac||!T.buf)return false
+// 테스트판: 보스전 곡 = 새 곡 T09 (core.js BGM4.sujin, 인트로 한 번 뒤 반복). 등장 곡은 그대로
+function opT(k){return k==='battle'&&TSITE?BGM4.sujin:OPTR[k]}
+function opLoad(k){trkLoad(opT(k))}
+function opPlay(k){opStop();const T=opT(k);if(!ac||!T.buf)return false
  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=T.buf;let at=0
- if(T.len){const off=max(0,(T.buf.duration-T.len-2*T.pad)/2);s.loop=true;s.loopStart=T.pad+off;s.loopEnd=T.pad+off+T.len;at=T.pad+off}
+ if(T.len||T.le)at=trkLoop(s,T)
  g.gain.value=1;s.connect(g);g.connect(bus('bgm'));s.start(0,at);opS.src=s;opS.g=g;return true}
 function opStop(){if(!opS.src)return;const {src,g}=opS;opS.src=null;g.gain.setTargetAtTime(0,ac.currentTime,.25);src.stop(ac.currentTime+1.2)}
 // 마지막 스테이지 진입 때 한 번: 대화 → 등장(스테이지를 미리 깔아 두고 그 위에서) → 전투
@@ -4718,7 +4734,7 @@ function press(k){unlock();ptSleep()
  if(k==='KeyF'){full();return}
  if(retryOpen()){RETRY.key(k);return}
  if(clearOpen()){CLEAR.key(k);return}
- if(k==='KeyT'&&(mode==='game'||mode==='pause'||mode==='title')){openEditor();return}
+ if(TSITE&&k==='KeyT'&&(mode==='game'||mode==='pause'||mode==='title')){openEditor();return}
  if(mode==='title'){titleKey(k);return}
  if(mode==='opus'){opusKey(k);return}
  if(mode==='story'){storyKey(k);return}
