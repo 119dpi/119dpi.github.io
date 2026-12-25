@@ -5103,12 +5103,19 @@ function willBar(c,p){const B=WBAR,t=G.tick,on=!!p.will,f=on?clamp(1-p.will.t/p.
   if(b<6){c.fillStyle='rgba(255,240,220,'+(.3*(1-b/6)).toFixed(3)+')';c.fillRect(0,0,W,720)}c.restore()}
  if(full)willHint(c,t,B)
  if(on)willEdge(c,t)}
-// 사용자 12-23: 게이지가 꽉 차면 오른쪽 아래쯤 작은 말풍선 'SHIFT !'가 둥실둥실 (패드면 RT). 단색 + 어두운 외곽선, 번지는 빛 없음
-function willHint(c,t,B){const pad=navigator.getGamepads&&[...navigator.getGamepads()].some(g=>g&&g.connected),s=(pad?'RT':'SHIFT')+' !'
- const a=min(1,(t-(G.willFullT??t))/12),bw=pad?62:88,bh=28,x=B.x+B.w-bw-26,y=B.y-bh-16+sin(t*.08)*4
- c.save();c.globalAlpha=a;c.lineJoin='round';c.beginPath();c.roundRect(x,y,bw,bh,9);c.moveTo(x+bw-30,y+bh);c.lineTo(x+bw-22,y+bh+9);c.lineTo(x+bw-16,y+bh)
- c.fillStyle='#f4e9dc';c.strokeStyle='#2a2140';c.lineWidth=2.5;c.stroke();c.fill()
- c.font='15px '+H2.F;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#2a2140';c.fillText(s,x+bw/2,y+bh/2+1);c.restore()}
+// 게이지가 꽉 차면 누를 키 이름만 보여 준다. 말풍선은 "너무 허접해" (사용자 2026-12-25) → 상자 없이 상점·클리어의 기운 검은고딕에 먹 테두리
+// 아래에는 꽃 색 붓줄 한 획. 가지 쪽에서 그어진 뒤 글씨가 떠오른다 (패드면 RT, 휴대폰이면 터치)
+document.fonts.load('20px "Black Han Sans"','SHIFTRT터치').catch(()=>{})
+const willKey=()=>navigator.getGamepads&&[...navigator.getGamepads()].some(g=>g&&g.connected)?'RT':matchMedia('(pointer:coarse)').matches?'터치':'SHIFT'
+function keyTag(c,x,y,age,col){const s=willKey(),e=u=>1-(1-clamp(u,0,1))**3,o=e((age-2)/18),q=e((age-8)/16),br=.5+.5*sin(age*.07)
+ c.save();c.font='21px "Black Han Sans",UIB,sans-serif';const w=c.measureText(s).width;c.translate(x,y);c.rotate(-.05);c.lineJoin='round'
+ // 붓줄: 처음은 굵고 끝은 가늘게 빠진다
+ const L=(w+20)*o,stroke=g=>{c.beginPath();c.moveTo(-9-g,8);c.quadraticCurveTo(-4,3.6-g,L*.45,4.4-g);c.quadraticCurveTo(L*.8,4.6-g,L+g*2,2.2);c.quadraticCurveTo(L*.7,8.2+g,L*.4,9+g);c.quadraticCurveTo(0,10.4+g,-9-g,8);c.closePath();c.fill()}
+ if(o>.02){c.globalAlpha*=clamp(age/8,0,1);c.fillStyle='#1b1430';stroke(1.7);c.fillStyle=col;stroke(0)}
+ // 글씨: 왼쪽 위에서 살짝 내려앉고, 그 뒤로는 천천히 숨 쉬듯 밝아진다
+ c.globalAlpha*=q;c.transform(1,0,-.2,1,2,2-5*(1-q));c.textAlign='left';c.textBaseline='alphabetic';c.strokeStyle='#1b1430';c.lineWidth=5.5;c.strokeText(s,0,0);c.fillStyle='#fff3e4';c.fillText(s,0,0)
+ c.globalAlpha*=.4*br;c.fillStyle=col;c.fillText(s,0,0);c.restore()}
+function willHint(c,t,B){keyTag(c,B.x+B.w+16,B.y-10,t-(G.willFullT??t),'#c94552')}
 // 켜진 동안 (사용자 12-23): 하단 게이지와 왼쪽 위 솔 프로필(얼굴+체력·기력바 한 덩어리)의 외곽선에서 노랑 · 주황 · 빨강 세 겹 띠가
 // 윤곽 모양 그대로 바깥으로 퍼지며 옅어지고 끊김 없이 되풀이. 두 곳 박자는 같다. 윤곽 안쪽은 지워서 얼굴·바·숫자는 가리지 않는다
 const WRIP={P:54,cols:[[255,214,90],[255,128,36],[226,44,26]]},WRC=document.createElement('canvas'),WRX=WRC.getContext('2d')
@@ -7514,99 +7521,34 @@ function reaper(p, b, mist) {
 }
 return { FEATH, pillar, wings, blessing, reaper, reaperShape, reapAt, PILLAR, WALL, REAP }
 })()
-;// ── 스타일별 각성 게이지 (사용자 2026-12-24: 매화 가지처럼, 맺히는 것만 스타일마다 다르게. 고화질로) ──
-// 첫 판(v283)은 코드로 그린 도형이라 "허접" → 매화처럼 칠한 그림으로 바꿨다. 그림 = r25/g_*.v1.webp (tools/aura/gaugepack.py 가 원본에서 뽑는다)
-// 염화 = 탄 가지에 불씨가 번지고 다 차면 통째로 달아오른다 (불꽃은 그리지 않는다), 천둥 = 번개 수정 가지, 어둠 = 마른 가지의 피안화, 빛 = 깃털이 하나씩 돋는 날개
-// 좌표는 매화 가지 그림(660 × 340)과 같고, 자리·크기·규칙은 maehwa.js 가 정한다
+;// ── 스타일별 각성 게이지 (사용자 2026-12-25: "나뭇가지를 바꿀게 아니라 꽃만 종류별로") ──
+// 매화 가지는 다섯 스타일 모두 같고 피는 꽃만 다르다: 오리지날 매화, 염화 화염꽃, 천둥 번개꽃, 어둠 피안화, 빛 깃털꽃
+// 그림 = r25/f_*.v1.webp (tools/aura/flower.py): 위 660×340 = 봉오리 색만 바꾼 매화 가지, 아래 165칸 넷 = 꽃 셋과 봉오리
+// 가득 찼을 때 흩날리는 가루도 스타일마다 다르다 (dust). 규칙과 자리는 maehwa.js
 const Gauges = (() => {
 'use strict'
-const META = {"fire":{"w":1075,"h":328,"y0":98.6,"p":[],"at":[[234.4,31.5],[281.7,15.4],[302.1,233.7],[315.0,285.3],[350.5,282.1],[370.9,311.1],[446.2,200.3],[586.0,183.1],[664.5,216.5],[677.4,84.2],[698.9,103.6],[702.1,263.8],[727.9,54.1],[817.2,183.1],[956.9,133.7],[986.0,168.1],[1040.8,143.4]]},"zap":{"w":1075,"h":315,"y0":106.4,"p":[],"at":[[80.6,105.4],[129.0,119.4],[212.9,22.6],[245.1,175.3],[333.3,121.5],[378.5,136.6],[483.8,54.9],[475.2,175.3],[537.6,292.5],[561.3,139.8],[643.0,175.3],[698.9,149.5],[781.7,64.6],[782.7,166.7],[860.2,151.6],[922.5,242.0],[960.2,158.1]]},"moon":{"w":1075,"h":239,"y0":163.0,"p":[[0,239,173,124,59.9,-79.5,139.8,12.3],[175,239,146,110,181.4,51.0,253.7,118.7],[323,239,151,113,322.6,-17.9,395.7,58.5],[476,239,137,108,401.0,119.3,468.8,189.7],[615,239,144,105,516.9,20.7,586.0,86.5],[761,239,131,103,635.0,127.1,703.2,194.0],[894,239,136,102,750.4,51.0,817.2,113.4],[0,365,136,99,898.8,92.4,967.7,152.1]]},"sky":{"w":1075,"h":259,"y0":134.4,"p":[[0,518,106,88,43.1,100.2,43.1,143.9],[108,518,125,94,70.6,66.6,70.6,113.4],[235,518,419,171,21.3,2.2,21.3,87.6],[656,518,201,209,121.0,38.1,121.0,142.2],[859,518,137,116,187.0,26.3,187.0,84.0],[0,729,262,166,164.1,35.8,164.1,118.7],[264,729,236,122,256.5,56.6,256.5,117.0],[502,729,371,78,224.6,178.6,224.6,217.6],[0,897,277,224,315.8,26.3,315.8,138.0],[279,897,217,86,413.8,52.6,413.8,95.5],[498,897,486,86,465.4,113.7,465.4,156.5],[0,1123,517,94,426.2,137.2,426.2,183.7],[0,1219,590,100,467.0,77.3,467.0,127.1]]}}
-const c1 = v => v < 0 ? 0 : v > 1 ? 1 : v
-const orb = (stops, n = 96) => { const e = document.createElement('canvas'); e.width = e.height = n; const g = e.getContext('2d'), r = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); stops.forEach(([k, c]) => r.addColorStop(k, c)); g.fillStyle = r; g.fillRect(0, 0, n, n); return e }
-const glow = (c, im, x, y, r, a) => { c.globalCompositeOperation = 'lighter'; c.globalAlpha = a; c.drawImage(im, x - r, y - r, r * 2, r * 2); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1 }
-const pop = d => d < 16 ? .8 + .2 * d / 16 + .32 * sin(d / 16 * PI) : 1
-// 그림 한 칸(줄 r)을 통째로
-const row = (c, s, r, a = 1) => { c.globalAlpha = a; c.drawImage(s.img, 0, r * s.m.h, s.m.w, s.m.h, 0, 0, s.m.w, s.m.h); c.globalAlpha = 1 }
-
-// ── 염화·천둥: 왼쪽부터 빛이 번진다. 줄 0 = 꺼짐, 1 = 켜짐, 2 = 달아오름 ──
-function spread(c, s, z) {
-  const { t, f, full, on, st } = z, { w, h } = s.m, A = s.xs, k = c1(f) * s.n, i = min(s.n - 1, floor(k)), front = full ? w + 99 : f <= 0 ? -99 : (i ? A[i - 1] : 0) + (A[i] - (i ? A[i - 1] : 0)) * (k - i) + 22
-  row(c, s, 0)
-  if (full) row(c, s, 1)
-  else if (front > 0) {
-    const key = floor(front) + (on ? 'o' : ''); if (s.key !== key) { s.key = key; const e = s.tmp || (s.tmp = document.createElement('canvas')); e.width = w; e.height = h; const g = e.getContext('2d'); row(g, s, 1); if (on) row(g, s, 2, .55)
-      g.globalCompositeOperation = 'destination-in'; const q = g.createLinearGradient(front - 70, 0, front, 0); q.addColorStop(0, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h) }
-    c.drawImage(s.tmp, 0, 0) }
-  return { w, h }
+const soft = (rgb, n = 48) => { const e = document.createElement('canvas'); e.width = e.height = n; const g = e.getContext('2d'), q = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); q.addColorStop(0, `rgba(${rgb},.75)`); q.addColorStop(.35, `rgba(${rgb},.3)`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, n, n); return e }
+const GF = soft('255,96,28'), GM = soft('150,84,240')
+const ST = {
+  fire: { size: 1.06, turn: 1, petal: ['#ff9a4c', '#e2482c', 'rgba(84,18,26,.6)'],
+    // 불티: 달궈진 작은 알갱이가 흔들리며 날아가다 식는다
+    dust(c, b, d, u, a) { const q = 1 - u * .5, tw = .65 + .35 * sin(d * .55 + b.a * 9); const R = b.s * 1.7 * q; c.globalAlpha = a * tw; c.drawImage(GF, -R, -R, R * 2, R * 2); c.globalAlpha = a; c.rotate(b.g * .6 - .2); c.fillStyle = u < .25 ? '#fff0b8' : u < .55 ? '#ffb04a' : '#e8502a'; c.beginPath(); c.ellipse(0, 0, b.s * .5 * q, b.s * .3 * q, 0, 0, TAU); c.fill() }, lift: -.35 },
+  zap: { size: 1.06, turn: 1, petal: ['#d6eeff', '#5a9cff', 'rgba(22,28,84,.6)'],
+    // 전기 불꽃: 꺾인 짧은 줄이 자리를 바꿔 가며 깜빡인다
+    dust(c, b, d, u, a) { const n = floor(d / 4), s = b.a * 31 + n * 7.7; if (frand(s) < .28) return; const z = b.s * (1.15 - u * .5); c.rotate(frand(s + 1) * 6); c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(-z, (frand(s + 2) - .5) * z); c.lineTo(-z * .25, (frand(s + 3) - .3) * z); c.lineTo(z * .15, -(frand(s + 4) - .3) * z); c.lineTo(z, (frand(s + 5) - .5) * z); c.globalAlpha = a * .55; c.strokeStyle = '#3f7dff'; c.lineWidth = 2.6; c.stroke(); c.globalAlpha = a; c.strokeStyle = '#f2faff'; c.lineWidth = 1; c.stroke() }, lift: 0 },
+  moon: { size: 1.02, turn: .16, petal: ['#d9c6ff', '#9a72e6', 'rgba(44,24,86,.6)'],
+    // 보라 꽃가루: 가는 꽃잎 조각과 고운 가루가 섞인다
+    dust(c, b, d, u, a) { const z = b.s * (1.1 - u * .35); if (b.g > .5) { const R = z * 1.3; c.globalAlpha = a; c.drawImage(GM, -R, -R, R * 2, R * 2); c.fillStyle = '#efdcff'; c.beginPath(); c.arc(0, 0, z * .28, 0, TAU); c.fill(); return } c.rotate(b.a + u * 5); c.beginPath(); c.moveTo(-z * 1.5, 0); c.quadraticCurveTo(0, -z * 1.1, z * 1.5, -z * .3); c.quadraticCurveTo(0, -z * .1, -z * 1.5, 0); c.lineWidth = 1; c.strokeStyle = 'rgba(58,32,112,.55)'; c.stroke(); c.fillStyle = u < .4 ? '#dccaff' : '#a884ec'; c.fill() }, lift: 0 },
+  sky: { size: 1.06, turn: 1, petal: ['#ffffff', '#ece6fa', 'rgba(104,96,150,.6)'],
+    // 작은 깃털: 좌우로 흔들리며 천천히
+    dust(c, b, d, u, a) { const z = b.s * (1.35 - u * .3); c.rotate(.5 * sin(d * .06 + b.a) + .3); c.scale(1, .55 + .45 * abs(cos(d * .05 + b.a))); feather(c, z) }, lift: -.12 },
 }
-// 막 켜진 봉오리 하나: 톡 커졌다 돌아온다
-function bud(c, s, i, d) { const [x, y] = s.pt[i], r = 30, k = 1 + .45 * sin(c1(d / 16) * PI); c.save(); c.translate(x, y); c.scale(k, k); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.clip(); c.drawImage(s.img, x - r, s.m.h + y - r, r * 2, r * 2, -r, -r, r * 2, r * 2); c.restore() }
-
-const fire = { ox: 92, oy: 88, k: .5, r: .075, trunk: [6, 7, 13],
-  make() { this.halo = orb([[0, 'rgba(255,150,60,.7)'], [.3, 'rgba(255,84,28,.3)'], [1, 'rgba(220,30,10,0)']]) },
-  draw(c, z) { const { t, full, on, st } = z; spread(c, this, z)
-    if (full) row(c, this, 2, (.84 + .16 * sin(t * .07)) * z.live)
-    for (let i = 0; i < this.n; i++) { const s = st[i], d = t - s.t, [x, y] = this.pt[i], tr = this.trunk.includes(i); if (!s.o) continue
-      if (!tr && d < 16) bud(c, this, i, d)
-      glow(c, this.halo, x, y, (tr ? 46 : 38) + 40 * c1(1 - d / 16), tr ? .5 * c1(1 - d / 20) + (full ? .22 : 0) : .5 + .2 * sin(t * .09 + i * 2.3)) } },
-  puff: { col: ['#ffd07a', '#ff8a34', '#e2451c'], kind: 'ash' } }
-
-const zap = { ox: 92, oy: 94, k: .5, r: .06, gem: [2, 6, 8, 12, 15],
-  make() { this.halo = orb([[0, 'rgba(190,226,255,.75)'], [.3, 'rgba(90,160,255,.3)'], [1, 'rgba(40,90,255,0)']]) },
-  draw(c, z) { const { t, full, on, st } = z; spread(c, this, z)
-    if (full) row(c, this, 2, (.35 + .4 * (frand(floor(t / 4)) > .55) + .15 * sin(t * .1)) * z.live)
-    for (let i = 0; i < this.n; i++) { const s = st[i], d = t - s.t, [x, y] = this.pt[i], g = this.gem.includes(i); if (!s.o) continue
-      if (g && d < 16) bud(c, this, i, d); glow(c, this.halo, x, y, (g ? 52 : 40) + 46 * c1(1 - d / 12), g ? .6 + .25 * sin(t * .13 + i) : .6 * c1(1 - d / 14)) }
-    // 켜진 마디 사이로 가는 전기가 이따금 파직. 다 차면 더 자주
-    const c0 = ctx, B = []; for (let i = 0; i < this.n - 1; i++) { const e = floor(t / 3) * 7 + i * 31, j = i + 1 + (frand(e + 5) > .6 && i + 2 < this.n ? 1 : 0); if (st[i].o && st[j].o && frand(e) < (full ? .16 : on ? .12 : .02)) B.push(bolt(this.pt[i], this.pt[j], 7, 16, e)) }
-    if (B.length) { ctx = c; try { boltDraw(B, 3.4) } finally { ctx = c0 } } c.globalAlpha = 1; c.globalCompositeOperation = 'source-over' },
-  puff: { col: ['#ffffff', '#a8d6ff', '#4f8dff'], kind: 'spark' } }
-
-// 떼어 둔 조각 하나를 제자리에. k = 크기, r = 기울기 (조각의 뿌리 기준)
-function part(c, s, i, k, r, a) { const [sx, sy, w, h, x, y, ax, ay] = s.m.p[i]; c.save(); c.globalAlpha = a; c.translate(ax, ay); c.rotate(r); c.scale(k, k); c.drawImage(s.img, sx, sy, w, h, x - ax, y - ay, w, h); c.restore() }
-
-// ── 어둠: 줄 0 = 마른 가지, 조각 = 피안화 ──
-const moon = { ox: 92, oy: 122, k: .5, r: .03,
-  make() { this.halo = orb([[0, 'rgba(180,120,255,.5)'], [.4, 'rgba(120,60,230,.2)'], [1, 'rgba(70,20,170,0)']]); this.pt = this.m.p.map(q => [q[4] + q[2] / 2, q[5] + q[3] * .45]) },
-  draw(c, z) { const { t, full, on, st } = z; row(c, this, 0)
-    for (let i = 0; i < this.n; i++) { const s = st[i], g = z.g(i), d = t - s.t, [x, y] = this.pt[i]
-      if (s.o) { const w = full ? 1 + .09 * max(0, sin(t * .075 - i * .7)) ** 3 : 1; glow(c, this.halo, x, y, (full ? 104 + 10 * sin(t * .075 - i * .7) : 84) + 50 * c1(1 - d / 16), full ? .9 : .4); part(c, this, i, pop(d) * w, full ? sin(t * .055 + i) * .035 : on && g < .5 ? sin(t * .5) * .05 : 0, 1) }
-      else if (!on && g > .02) part(c, this, i, .24 + .5 * g, (1 - g) * .3, c1(g * 5)) } },
-  puff: { col: ['#dccbff', '#a98be8', '#7a5cc8'], kind: 'petal' } }
-
-// ── 빛: 줄 0 = 다 찬 날개, 1 = 빈자리, 조각 = 깃털 묶음 ──
-const sky = { ox: 84, oy: 98, k: .5, r: .035,
-  make() { this.halo = orb([[0, 'rgba(255,248,224,.6)'], [.4, 'rgba(214,210,255,.22)'], [1, 'rgba(180,180,255,0)']]); this.F = Awake.FEATH.map(m => { const e = document.createElement('canvas'); e.width = m.width; e.height = m.height; const g = e.getContext('2d'); g.drawImage(m, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,247,232,.62)'; g.fillRect(0, 0, e.width, e.height); return e }); this.pt = this.m.p.map(q => [q[4] + q[2] * .55, q[5] + q[3] / 2])
-    this.D = this.F.map(m => { const e = document.createElement('canvas'); e.width = m.width; e.height = m.height; const g = e.getContext('2d'); for (let i = 0; i < 12; i++) g.drawImage(m, cos(i / 12 * TAU) * 3.6, sin(i / 12 * TAU) * 3.6); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#8f8cc4'; g.fillRect(0, 0, e.width, e.height); return e }) },
-  draw(c, z) { const { t, full, on, st, boom } = z, { w, h } = this.m, u = boom >= 0 && boom < 30 ? sin(boom / 30 * PI) : 0
-    c.save(); c.translate(40, h * .6); c.rotate((full ? sin(t * .06) * .018 : 0) - u * .2); c.scale(1 + u * .07, 1 + u * .3); c.translate(-40, -h * .6)
-    if (full) for (const [x, y, r] of [[.25, .5, 210], [.55, .55, 200], [.82, .6, 150]]) glow(c, this.halo, x * w, y * h, r, .5 + .25 * sin(t * .07))
-    if (!full && !on) row(c, this, 1, .16)
-    if (full && st.every((s, i) => i >= this.n || t - s.t > 16)) row(c, this, 0)
-    else for (let i = 0; i < this.n; i++) { const s = st[i], g = z.g(i), d = t - s.t; if (s.o) part(c, this, i, pop(d), on && g < .5 ? sin(t * .5) * .03 : 0, 1); else if (!on && g > .02) part(c, this, i, .45 + .45 * g, .16 * (1 - g), c1(g * 3) * .85) }
-    for (let i = 0; i < this.n; i++) { const d = t - st[i].t; if (st[i].o && d < 14) glow(c, this.halo, ...this.pt[i], 120, .9 * (1 - d / 14)) }
-    if (full) { const q = (t % 150) / 40; if (q < 1) glow(c, this.halo, w * (.05 + .9 * q), h * (.45 + .12 * q), 130, .9 * sin(q * PI)) }   // 이따금 빛이 깃을 훑고 지나간다
-    c.restore(); c.globalAlpha = 1 },
-  puff: { col: ['#ffffff'], kind: 'feather' } }
-
-const ST = { fire, zap, moon, sky }
-for (const k in ST) { const s = ST[k], d = s.draw; s.id = k; s.m = META[k]; s.n = s.m.at ? s.m.at.length : s.m.p.length; if (s.m.at) { s.pt = s.m.at; s.xs = s.pt.map(p => p[0]).sort((a, b) => a - b) }; s.draw = function (c, z) { c.save(); c.translate(this.ox, this.oy); c.rotate(this.r); c.scale(this.k, this.k); d.call(this, c, z); c.restore() } }
-// 그림은 그 주먹을 골랐을 때 받는다. 받기 전이나 못 받으면 매화가 그대로 나온다
-const get = () => { const s = ST[FIT.fx]; if (!s) return null; if (!s.img) { s.img = new Image(); s.img.src = 'r25/g_' + s.id + '.v1.webp' } if (!s.ready) { if (!s.img.complete || !s.img.naturalWidth) return null; s.make(); s.ready = 1 } return s }
-setInterval(() => { try { if (ST[FIT.fx] && !ST[FIT.fx].ready) get() } catch (e) { console.warn('[게이지]', e) } }, 400)
-const where = (s, i) => { const x = s.pt[i][0] * s.k, y = s.pt[i][1] * s.k; return [s.ox + x * cos(s.r) - y * sin(s.r), s.oy + x * sin(s.r) + y * cos(s.r)] }
-// 떨어지는 조각 하나. 화면 좌표, d = 나온 뒤 틱
-function piece(c, s, b, d) {
-  const q = (1 - Math.pow(.93, d)) / .07, k = s.puff.kind, u = d / b.L, a = min(1, (b.L - d) / 16), up = k === 'ash'
-  const x = b.x + b.vx * q + sin(d * .09 + b.r) * 5, y = b.y + b.vy * q + (up ? -d * .45 : k === 'spark' ? 0 : .012 * d * d + d * .2)
-  c.save(); c.globalAlpha = a; c.translate(x, y)
-  if (k === 'feather') { c.rotate(.4 * cos(d * .07 + b.r) + (b.r > 3 ? PI : 0)); const z = 18 * b.s / 220; c.scale(z, z * 1.2); c.globalAlpha = a * .9; c.drawImage(s.D[2], -118, -50); c.globalAlpha = a; c.drawImage(s.F[2], -118, -50) }
-  else if (k === 'spark') { if (u > .45) { c.restore(); return } c.strokeStyle = s.puff.col[u < .15 ? 0 : 1]; c.lineWidth = 1.5; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.lineTo(-b.vx * 1.6, -b.vy * 1.6 + 3 * sin(d)); c.stroke() }
-  else if (up) { c.fillStyle = s.puff.col[u < .3 ? 0 : u < .65 ? 1 : 2]; c.globalAlpha = a * (.6 + .4 * sin(d * .5 + b.r)); c.beginPath(); c.arc(0, 0, 1.5 * b.s * (1 - u * .5), 0, TAU); c.fill() }
-  else { c.rotate(b.r + b.w * d); c.scale(b.s * .62, b.s * .62 * (.4 + .6 * abs(cos(d * .11 + b.r)))); c.beginPath(); c.moveTo(-7, 1); c.quadraticCurveTo(0, -4.5, 7, -1); c.quadraticCurveTo(0, 1.4, -7, 1); c.lineWidth = 1.2; c.strokeStyle = 'rgba(58,40,110,.55)'; c.stroke(); c.fillStyle = s.puff.col[b.hot ? 1 : 0]; c.fill() }
-  c.restore()
-}
-return { get, where, piece, ST }
+function feather(c, z) { c.beginPath(); c.moveTo(-z * 1.25, z * .18); c.quadraticCurveTo(-z * .5, -z * .72, z * 1.2, -z * .22); c.quadraticCurveTo(z * .2, z * .75, -z * 1.25, z * .18); c.lineWidth = 1.1; c.strokeStyle = 'rgba(112,104,160,.6)'; c.stroke(); c.fillStyle = '#fffdf8'; c.fill(); c.lineWidth = .7; c.strokeStyle = 'rgba(158,146,198,.8)'; c.beginPath(); c.moveTo(-z * 1.5, z * .25); c.quadraticCurveTo(-z * .2, 0, z * .95, -z * .16); c.stroke() }
+for (const k in ST) ST[k].id = k
+// 그림은 그 주먹을 골랐을 때 받는다. 받기 전이나 못 받으면 매화가 나온다
+const get = () => { const s = ST[FIT.fx]; if (!s) return null; if (!s.img) { s.img = new Image(); s.img.src = 'r25/f_' + s.id + '.v1.webp' } return s.img.complete && s.img.naturalWidth ? s : null }
+setInterval(() => { try { get() } catch (e) { console.warn('[게이지]', e) } }, 400)
+return { get, feather, ST }
 })()
 
 'use strict'
@@ -7619,8 +7561,7 @@ const K = .49, X0 = -50, Y0 = 41, CELL = 64, ROW = 340
 const SL = [[155, 233, 0, 1.12, .5], [197, 225, 1, 1.08, 1.9], [180, 204, 0, 1.08, -.4], [238, 166, 1, .98, 2.6], [289, 185, 0, 1.08, 0], [331, 191, 2, 1.1, .8], [363, 172, 1, .92, -.8, 1], [408, 170, 1, .98, .4],
   [398, 149, 0, 1.02, 1.1], [424, 214, 2, 1.2, 0], [456, 230, 2, 1.0, 2.2, 1], [490, 195, 0, .84, -.7, 1], [512, 190, 2, 1.02, 1.3, 1], [542, 192, 1, .84, .3], [579, 193, 0, .76, 2.0, 1], [601, 211, 2, .92, .5, 1], [622, 206, 1, .70, -.5, 1]]
 const N = SL.length, st = SL.map(() => ({ o: false, t: -99 })), bits = []
-let cur = null, STY = null, CN = N // 지금 스타일(매화는 null)과 그 칸 수 (gauges.js)
-const slot = i => STY ? (([x, y]) => [X0 + off + x * K, Y0 + y * K])(Gauges.where(STY, i)) : pt(i)
+let STY = null, cur = null   // 지금 스타일의 꽃 (gauges.js). 매화는 null
 let red = null, lastT = 0, wasOn = false, fullT = null, off = 0, use = true
 const bar0 = willBar, pt = i => [X0 + off + SL[i][0] * K, Y0 + SL[i][1] * K]
 function tinted() { // 켜진 동안의 붉은 꽃
@@ -7628,13 +7569,13 @@ function tinted() { // 켜진 동안의 붉은 꽃
   red = document.createElement('canvas'); red.width = img.naturalWidth; red.height = img.naturalHeight; const g = red.getContext('2d')
   g.drawImage(img, 0, 0); g.globalCompositeOperation = 'multiply'; g.fillStyle = '#ff7484'; g.fillRect(0, 0, red.width, red.height); g.globalCompositeOperation = 'destination-in'; g.drawImage(img, 0, 0); return red
 }
-const shed = (i, n, burst, hot) => { const [x, y] = slot(i); for (let k = 0; k < n; k++) { const s = i * 17 + k * 7.3 + lastT, a = frand(s) * PI * 2, v = burst ? 2.5 + frand(s + 1) * 6.5 : .3 + frand(s + 1) * .7; bits.push({ x, y, vx: cos(a) * v + (burst ? 3.2 : .5), vy: sin(a) * v * .7 - (burst ? .6 : 0), r: frand(s + 2) * 6, w: (frand(s + 3) - .5) * .3, s: .8 + frand(s + 4) * .6, t: lastT, L: 50 + frand(s + 5) * 45, hot }) } }
+const shed = (i, n, burst, hot) => { const [x, y] = pt(i); for (let k = 0; k < n; k++) { const s = i * 17 + k * 7.3 + lastT, a = frand(s) * PI * 2, v = burst ? 2.5 + frand(s + 1) * 6.5 : .3 + frand(s + 1) * .7; bits.push({ x, y, vx: cos(a) * v + (burst ? 3.2 : .5), vy: sin(a) * v * .7 - (burst ? .6 : 0), r: frand(s + 2) * 6, w: (frand(s + 3) - .5) * .3, s: .8 + frand(s + 4) * .6, t: lastT, L: 50 + frand(s + 5) * 45, hot }) } }
 function petals(c, t) {
   for (let i = bits.length - 1; i >= 0; i--) {
     const b = bits[i], d = t - b.t; if (d < 0 || d > b.L) { bits.splice(i, 1); continue }
     const q = (1 - Math.pow(.93, d)) / .07, x = b.x + b.vx * q + sin(d * .09 + b.r) * 5, y = b.y + b.vy * q + .012 * d * d + d * .25, a = b.r + b.w * d
-    c.save(); c.globalAlpha = min(1, (b.L - d) / 16); if (STY) { c.restore(); Gauges.piece(c, STY, b, d); continue } c.translate(x, y); c.rotate(a); c.scale(b.s, b.s * (.45 + .55 * abs(cos(d * .11 + b.r))))
-    c.beginPath(); c.moveTo(-5, 0); c.quadraticCurveTo(-1, -4.6, 4.2, -2); c.lineTo(3, 0); c.lineTo(4.2, 2); c.quadraticCurveTo(-1, 4.6, -5, 0); c.lineJoin = 'round'; c.lineWidth = 1.6; c.strokeStyle = 'rgba(42,33,64,.55)'; c.stroke(); c.fillStyle = b.hot ? '#ee7f8e' : '#f6b9c8'; c.fill(); c.restore()
+    c.save(); c.globalAlpha = min(1, (b.L - d) / 16); c.translate(x, y); c.rotate(a); c.scale(b.s, b.s * (.45 + .55 * abs(cos(d * .11 + b.r))))
+    c.beginPath(); c.moveTo(-5, 0); c.quadraticCurveTo(-1, -4.6, 4.2, -2); c.lineTo(3, 0); c.lineTo(4.2, 2); c.quadraticCurveTo(-1, 4.6, -5, 0); c.lineJoin = 'round'; c.lineWidth = 1.6; c.strokeStyle = STY ? STY.petal[2] : 'rgba(42,33,64,.55)'; c.stroke(); c.fillStyle = STY ? STY.petal[b.hot ? 1 : 0] : b.hot ? '#ee7f8e' : '#f6b9c8'; c.fill(); c.restore()
   }
 }
 // 가득 차 있는 동안: 불꽃 머리의 불씨(emberShape)와 같은 작은 조각이 꽃잎색으로 가지에서 오른쪽 아래로 은은하게 흩날린다.
@@ -7646,33 +7587,28 @@ function drift(c, t, full) {
   }
   windT = full ? t : null
   for (let i = wind.length - 1; i >= 0; i--) {
-    const b = wind[i], d = t - b.t, u = d / b.L, x = b.x + b.v * d, y = b.y + b.v * d * b.g + sin(u * 7 + b.a) * 6
+    const b = wind[i], d = t - b.t, u = d / b.L, x = b.x + b.v * d, y = b.y + b.v * d * (b.g + (STY ? STY.lift : 0)) + sin(u * 7 + b.a) * 6
     if (d < 0 || u >= 1 || x >= EDGE) { wind.splice(i, 1); continue }
+    if (STY) { c.save(); c.translate(x, y); STY.dust(c, b, d, u, .9 * min(1, d / 14, (1 - u) / .45, (EDGE - x) / 170)); c.restore(); continue }
     const z = b.s * (1 - u * .4), a = b.a + u * 5; c.save(); c.globalAlpha = .85 * min(1, d / 14, (1 - u) / .45, (EDGE - x) / 170) * (sin(a * 3.1) > -.75 ? 1 : .5); c.translate(x, y); c.rotate(a)
     c.fillStyle = u < .35 ? '#fbd3de' : u < .7 ? '#f3b3c4' : '#d98ea6'; c.beginPath(); c.moveTo(-z, 0); c.lineTo(0, -z * .5); c.lineTo(z, 0); c.lineTo(0, z * .5); c.closePath(); c.fill(); c.restore()
   }
 }
 function branch(c, p) {
-  STY = Gauges.get(); if (STY !== cur) { cur = STY; CN = STY ? STY.n : N; bits.length = wind.length = 0; st.forEach(s => { s.o = false; s.t = -99 }); wasOn = !!p.will }
+  STY = Gauges.get(); if (STY !== cur) { cur = STY; bits.length = wind.length = 0 }
   const t = G.tick, on = !!p.will, f = on ? clamp(1 - p.will.t / p.will.T, 0, 1) : clamp((p.awk || 0) / 100, 0, 1), full = f >= 1 && !on
   if (t < lastT) { bits.length = 0; wind.length = 0; windT = null; st.forEach(s => { s.o = false; s.t = -99 }); wasOn = false } lastT = t
   off += ((G.ents.filter(e => e.type.boss && e.hp > 0 && !e.gone).length > 1 ? -26 : 0) - off) * .12   // 보스가 둘이면 이름과 안 겹치게 살짝 비켜 준다
   if (full && fullT == null) fullT = t; if (!full) fullT = null
-  if (on && !wasOn) for (let i = 0; i < CN; i++) shed(i, !STY ? 4 : STY.id === 'sky' ? 1 : 3, true, i % 2)
+  if (on && !wasOn) SL.forEach((_, i) => shed(i, 4, true, i % 2))
   const live = on || wasOn; wasOn = on
   if (on) willGlowSol(c, t)
-  if (!STY) drift(c, t, full)
+  drift(c, t, full)
   const sw = full ? sin(t * .055) * .016 : sin(t * .02) * .004, b = t - (G.willBoom ?? -999), kick = b >= 0 && b < 26 ? sin(b * .75) * .05 * (1 - b / 26) : 0
   c.save(); c.translate(X0, Y0 + 70); c.rotate(sw + kick); c.translate(-X0, -Y0 - 70); c.imageSmoothingQuality = 'high'
-  if (STY) { // 다른 스타일: 꽃이 피는 규칙은 같고 그림만 gauges.js 가 그린다
-    const g = i => clamp(f * CN - i, 0, 1)
-    for (let i = 0; i < CN; i++) { const s = st[i], open = on ? g(i) > 0 : g(i) >= 1 - 1e-6; if (open !== s.o) { s.o = open; s.t = t; if (!open && live) shed(i, STY.id === 'sky' ? 1 : 4, false, i % 2); else if (open && !on && STY.id !== 'sky') shed(i, STY.id === 'moon' ? 1 : 2, false, 0) } }
-    if (full && STY.id === 'fire' && t % 9 === 0) { shed(floor(frand(t) * CN), 1, false, 0) }
-    c.translate(X0 + off, Y0); c.scale(K, K); STY.draw(c, { t, f, full, on, st, g, live: full && fullT != null ? min(1, (t - fullT) / 18) : 1, boom: on ? b : -1 }); c.restore(); petals(c, t)
-    if (full) hint(c, t); if (on) willEdge(c, t); return }
-  c.drawImage(img, 0, 0, 660, ROW, X0 + off, Y0, 660 * K, ROW * K)
-  const sheet = on ? tinted() : img
-  const cell = (n, x, y, s, r, src = sheet) => { const q = CELL * K * s; c.save(); c.translate(x, y); c.rotate(r); c.drawImage(src, n * CELL, ROW, CELL, CELL, -q / 2, -q / 2, q, q); c.restore() }
+  c.drawImage(STY ? STY.img : img, 0, 0, 660, ROW, X0 + off, Y0, 660 * K, ROW * K)
+  const sheet = STY ? STY.img : on ? tinted() : img, cw = STY ? 165 : CELL
+  const cell = (n, x, y, s, r, src = sheet) => { const q = CELL * K * s * (STY && n < 3 ? STY.size : 1); c.save(); c.translate(x, y); c.rotate(STY && n < 3 ? r * STY.turn : r); c.drawImage(src, n * cw, ROW, cw, cw, -q / 2, -q / 2, q, q); c.restore() }
   for (let i = 0; i < N; i++) {
     const [, , n, sz, r, has] = SL[i], s = st[i], [x, y] = pt(i), g = clamp(f * N - i, 0, 1), open = on ? g > 0 : g >= 1 - 1e-6
     if (open !== s.o) { s.o = open; s.t = t; if (!open && live) shed(i, 5, false, true) }
@@ -7687,13 +7623,10 @@ function branch(c, p) {
   if (full) hint(c, t)
   if (on) willEdge(c, t)
 }
-// 말풍선은 가지 끝 바로 위. 모양은 원래 것 그대로
+// 누를 키는 가지 끝에 이어 붙인 먹색 띠 (keyTag, will.js). 위쪽 줄은 꽃 색
 const touch = matchMedia('(pointer:coarse)').matches
-function hint(c, t) {
-  const pad = navigator.getGamepads && [...navigator.getGamepads()].some(g => g && g.connected), s = pad ? 'RT !' : touch ? '톡 !' : 'SHIFT !', a = min(1, (t - (fullT ?? t)) / 12), bw = s.length > 5 ? 88 : 62, bh = 28, x = 214 + off, y = 84 + sin(t * .08) * 3
-  c.save(); c.globalAlpha = a; c.lineJoin = 'round'; c.beginPath(); c.roundRect(x, y, bw, bh, 9); c.moveTo(x + 24, y + bh); c.lineTo(x + 30, y + bh + 9); c.lineTo(x + 38, y + bh)
-  c.fillStyle = '#f4e9dc'; c.strokeStyle = '#2a2140'; c.lineWidth = 2.5; c.stroke(); c.fill(); c.font = '15px ' + H2.F; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#2a2140'; c.fillText(s, x + bw / 2, y + bh / 2 + 1); c.restore()
-}
+let up = 0   // 보스 체력바·이름이 나와 있으면 그 위로 비켜 올라간다
+function hint(c, t) { up += ((G.ents.some(e => e.type.boss && e.hp > 0 && !e.gone) ? 23 : 0) - up) * .15; keyTag(c, 266 + off - up * .3, 131 - up, t - (fullT ?? t), STY ? STY.petal[1] : '#e8648c') }
 willBar = function (c, p) { if (!use || !img.complete || !img.naturalWidth) return bar0(c, p); branch(c, p) }
 // 휴대폰에는 불굴을 켜는 단추가 없어서, 가득 찼을 때 가지를 누르면 켜지게 한다
 if (touch) { const b = document.createElement('div'); b.style.cssText = 'position:absolute;left:0;top:11%;width:25%;height:15%;z-index:39;touch-action:none;pointer-events:none'; document.querySelector('main').append(b)
@@ -7706,13 +7639,13 @@ window.Maehwa = { toggle: v => { use = v ?? !use; sync(); return use }, isOn: ()
 // 오리지날 = 선분홍 아우라 + 매화 꽃잎, 염화 = 붉은 아우라에 불씨가 오르며 퍼진다, 천둥 = 원자 궤도처럼 도는 푸른 번개가 파직 파직 파직,
 // 어둠 = 보랏빛 암운, 빛 = 하늘색 빛 결
 // 솔의 지금 그림을 실루엣으로 뜬 뒤 GPU 셰이더가 그 윤곽에서 기운을 피워 올린다. 그래서 어떤 동작에서도 몸 모양을 그대로 감싼다.
-// 염화의 몸은 will.js 의 붉은 아우라 그대로 쓴다. WebGL2 가 없으면 색만 바꾼 간단한 실루엣으로 대신한다
+// 사용자 2026-12-25: 기운이 뒷배경에 떨어져 보인다 → 몸 외곽선, 특히 어깨와 머리 위에서 수증기처럼 피어오르고 솔 앞에도 살짝 겹친다. WebGL2 가 없으면 색만 바꾼 간단한 실루엣으로 대신한다
 ;(() => {
 'use strict'
 const TW = 520, TH = 420, OX = 260, OY = 360, S = 1.5   // 솔 발밑을 (OX, OY)에 둔 칸, S = 그림 배율
 const TH3 = {
   none: { id: 0, sil: '#ff6f9d', glow: [255, 92, 146], spark: ['#ffffff', '#ffd0de', '#ff86ac'], hud: [[255, 214, 226], [255, 122, 164], [240, 62, 118], [240, 62, 118]], edge: [[255, 96, 150], [255, 120, 165], [255, 205, 220]], light: [1, .36, .56], lk: .8 },
-  fire: { id: -1 },   // 몸·빛·가장자리 모두 붉은 아우라 그대로, 불씨만 더한다
+  fire: { id: 4, sil: '#ff3a24', glow: [255, 50, 30], spark: ['#fff2c8', '#ffc061', '#ff6a30'] },   // 얼굴 뒤 빛·가장자리·조명은 will.js 의 붉은색 그대로 (hud 없음)
   zap: { id: 1, sil: '#6db8ff', glow: [70, 140, 255], spark: ['#ffffff', '#c4e6ff', '#5aaaff'], hud: [[214, 240, 255], [90, 170, 255], [40, 78, 220], [40, 78, 220]], edge: [[70, 140, 255], [90, 160, 255], [205, 235, 255]], light: [.35, .62, 1], lk: 1.25 },
   moon: { id: 2, sil: '#7a35e0', glow: [70, 24, 170], spark: ['#ffffff', '#f3c8ff', '#ad62ff'], hud: [[214, 150, 255], [130, 52, 226], [52, 18, 130], [52, 18, 130]], edge: [[120, 50, 230], [130, 60, 240], [226, 160, 255]], light: [.55, .24, 1], lk: 1 },
   sky: { id: 3, sil: '#8fd6ff', glow: [90, 180, 245], spark: ['#ffffff', '#c8eeff', '#8fd6ff'], hud: [[230, 248, 255], [128, 206, 255], [60, 140, 220], [60, 140, 220]], edge: [[110, 190, 250], [130, 200, 255], [230, 248, 255]], light: [.55, .85, 1], lk: 1.1 },
@@ -7727,30 +7660,43 @@ float m(vec2 p,float l){vec2 u=p/vec2(${TW}.,${TH}.);if(u.x<0.||u.x>1.||u.y<0.||
 float ms(vec2 p,float l){float e=exp2(l)*.5;return (m(p+vec2(e,e),l)+m(p+vec2(-e,e),l)+m(p+vec2(e,-e),l)+m(p+vec2(-e,-e),l))*.25;}
 float n(vec2 p){return texture(N,p/256.).r;}
 float f3(vec2 p){return n(p)*.55+n(p*2.1+37.)*.29+n(p*4.3+91.)*.16;}
-bool none(){if(m(q,6.)+m(q+vec2(0.,80.),6.)+m(q+vec2(0.,160.),6.)>.004&&(front<.5||q.y>120.))return false;o=vec4(0.);return true;}
+bool none(){if(m(q,6.)+m(q+vec2(0.,80.),6.)+m(q+vec2(0.,160.),6.)>.004)return false;o=vec4(0.);return true;}
 float edge(){vec2 d=min(q,vec2(${TW}.,${TH}.)-q);return smoothstep(0.,26.,min(d.x,d.y));}
 void out4(vec3 c,float a){a*=edge();o=vec4(c*a,a);}
 `
+// 수증기: 몸 외곽선에서 태어나 위로 오르며 흩어지는 가는 김. 위를 보는 선(어깨·머리)에서 가장 짙고 옆선에서는 옅다
+// front = 솔 앞에 겹치는 몫. 외곽선 위만 덮고 몸 안쪽(얼굴·옷)은 비워 둔다
+const STEAM = `
+float rim(vec2 p,float l){float e=exp2(l);return max(m(p+vec2(0.,e),l)-m(p-vec2(0.,e),l),0.)+abs(m(p+vec2(e,0.),l)-m(p-vec2(e,0.),l))*.5;}
+float steam(float H){H*=1.+boom*.9;float w=f3(vec2(q.x*.42,q.y*.36+t*.5))-.5,w2=n(vec2(q.x*.9+50.,q.y*.8+t*1.1))-.5,d=0.;
+ for(int i=0;i<13;i++){float s=float(i)/12.,l=2.+s*2.3;d=max(d,rim(q+vec2(w*(10.+92.*s)+w2*(4.+22.*s),s*H)+v*s*s*8.,l)*(1.-s*.82)*smoothstep(1.12,.75,s));}
+ vec2 p=vec2(q.x*.95+w*62.+w2*16.,q.y*.27+t*.42);float a=1.-abs(n(p)*2.-1.),b=1.-abs(n(p*vec2(2.1,1.7)+vec2(33.,t*.3))*2.-1.),z=f3(vec2(q.x*.5+w*30.,q.y*.4+t*.62));
+ a*=a;b*=b;float e=smoothstep(.02,.34,d)*(d*.42+a*a*.62+b*b*.26+(z-.5)*1.15-.27);
+ if(front>.5)e*=1.-.93*smoothstep(.5,.93,m(q,2.6));
+ return clamp(e*(.72+.28*k)*(1.+boom*.5),0.,1.);}
+float hug(){return front>.5?m(q,0.)*(1.-m(q,2.2)):m(q,2.8)*.55+m(q,4.2)*.5;}   // 외곽선에 바짝 붙는 빛
+vec3 ramp(vec3 a,vec3 b,vec3 c,vec3 d,float e){return mix(mix(mix(a,b,smoothstep(.03,.3,e)),c,smoothstep(.28,.62,e)),d,smoothstep(.6,.95,e));}
+void mixo(vec3 c,float a,vec3 g,float b){a*=front>.5?.62:.8;b*=.45+.55*k;float A=a+b*(1.-a);out4(mix(g,c,a/max(A,.001)),A);}
+`
 const FS = [
-// 선분홍: 몸을 감싸고 부드럽게 피어오르는 분홍 기운
-`void main(){if(none())return;float H=(74.+34.*k)*(1.+boom*.9),w1=f3(vec2(q.x*.5,q.y*.34+t*1.1))-.5,h=0.;
- for(int i=0;i<16;i++){float s=float(i)/15.;h=max(h,m(q+vec2(w1*(14.+80.*s),s*H)+v*s*s*9.,2.6+s*2.2)*(1.-s*.93));}
- h=max(h,ms(q+vec2(w1*18.,0.),4.)*.95);
- float a=f3(vec2(q.x*.95+w1*36.,q.y*.36+t*1.7)),e=(h*1.3+(a-.5)*1.15-.3)*smoothstep(.02,.2,h);
- float ln=1.-smoothstep(0.,.075,abs(a-.53));   // 결을 따라 흐르는 밝은 선
- if(front>.5){e=(e-.62)*smoothstep(235.,340.,q.y)*.8;e=max(e,m(q,0.)*(1.-m(q,2.4))*.32);ln=0.;}
- e=clamp(e*(.62+.3*k),0.,1.);float al=smoothstep(.0,.4,e)*(front>.5?.6:.92);
- vec3 c=mix(vec3(.93,.20,.44),vec3(1.,.40,.60),smoothstep(.05,.4,e));c=mix(c,vec3(1.,.66,.78),smoothstep(.4,.75,e));c=mix(c,vec3(1.,.95,.97),smoothstep(.75,1.,e)*.8+ln*.45*smoothstep(.1,.35,e));
- float g=front>.5?0.:ms(q,5.4)*.5*k,A=al+g*(1.-al);out4(mix(vec3(1.,.36,.58),c,al/max(A,.001)),A);}`,
-// 번개: 궤도(orbits)가 튀는 순간에만 윤곽을 따라 가는 전기가 번쩍인다. zp = 파직의 세기
+// 선분홍 김
+`void main(){if(none())return;float e=steam(96.+34.*k);mixo(ramp(vec3(.90,.18,.44),vec3(1.,.40,.62),vec3(1.,.68,.80),vec3(1.,.95,.97),e),smoothstep(0.,.62,e),vec3(1.,.42,.64),hug()*(front>.5?.55:.8));}`,
+// 푸른 김 + 외곽선을 따라 튀는 전기. 궤도(orbits)가 튀는 순간에 번쩍인다. zp = 파직의 세기
 `float arc(float s,float lv,float sd,float w){float st=floor(t/s);vec2 j=vec2(fract(sin(st*12.9+sd)*4375.5),fract(sin(st*78.2+sd)*2375.5))*256.;
  float b=m(q,5.)*.6+m(q,4.2)*.4,f=b+((n(q*1.7+j)-.5)*.42+(n(q*5.2+j.yx)-.5)*.15)*smoothstep(0.,.12,b);float d=abs(f-lv)/max(length(vec2(dFdx(f),dFdy(f))),.004)/${S.toFixed(1)};
  float gate=smoothstep(.42,.58,n(q*.55+j.yx+sd*9.)),life=1.-fract(t/s)*.55;return (exp(-d*d/(w*w))+.3*exp(-d/(w*3.6)))*gate*life*smoothstep(.03,.1,b);}
 void main(){if(none())return;float a=arc(4.,.3,1.,1.25)+arc(5.,.17,7.,1.)*.85+arc(3.,.44,13.,1.)*.8;
  if(front>.5)a=(m(q,0.)*(1.-m(q,2.2))*.9+arc(4.,.62,3.,.9)*.75)*smoothstep(165.,250.,q.y);
- a*=(.5+.5*k)*zp*.8+boom;float g=front>.5?0.:(ms(q,5.2)*.55+ms(q,6.2)*.3)*(.4+.5*zp)*k;
- float c=clamp(a,0.,1.);vec3 C=mix(vec3(.22,.45,1.),vec3(.6,.84,1.),smoothstep(.1,.5,c));C=mix(C,vec3(1.),smoothstep(.55,.95,c));float A=c+g*(1.-c);out4(mix(vec3(.2,.42,1.),C,c/max(A,.001)),A);}`,
-// 보라 암흑 구름: 뭉게뭉게 감도는 짙은 구름, 가장자리에 보랏빛이 든다
+ a=clamp(a*(.5+.5*k)*zp*.8+boom,0.,1.);float e=steam(88.+30.*k)*(.8+.35*zp),x=max(e,a);
+ vec3 c=ramp(vec3(.12,.30,.95),vec3(.28,.56,1.),vec3(.62,.86,1.),vec3(1.),x);mixo(c,max(smoothstep(0.,.62,e)*.95,a),vec3(.30,.56,1.),hug()*(front>.5?.5:.75)*(.7+.5*zp));}`,
+// 보랏빛 암운: 짙은 김이 어깨에서 뭉게뭉게 오르고, 가장자리에 보랏빛이 든다
+`void main(){if(none())return;float e=steam(92.+34.*k),z=f3(vec2(q.x*.8,q.y*.7+t*.8)),dk=smoothstep(.12,.55,e)*smoothstep(.40,.62,z);
+ vec3 c=ramp(vec3(.26,.08,.62),vec3(.44,.17,.88),vec3(.66,.38,1.),vec3(.93,.78,1.),e);c=mix(c,vec3(.10,.03,.26),dk*.8);mixo(c,smoothstep(0.,.5,e),vec3(.50,.22,.95),hug()*(front>.5?.5:.85));}`,
+// 하늘빛 김: 흰 김에 하늘색이 든다
+`void main(){if(none())return;float e=steam(104.+38.*k);mixo(ramp(vec3(.34,.66,.98),vec3(.60,.86,1.),vec3(.86,.96,1.),vec3(1.),e),smoothstep(0.,.62,e),vec3(.62,.88,1.),hug()*(front>.5?.6:.8));}`,
+// 염화: 붉게 달아오른 김
+`void main(){if(none())return;float e=steam(96.+36.*k);mixo(ramp(vec3(.80,.06,.05),vec3(1.,.24,.10),vec3(1.,.55,.18),vec3(1.,.90,.58),e),smoothstep(0.,.55,e),vec3(1.,.26,.12),hug()*(front>.5?.5:.8));}`,
+// 사신 망령에서 피어나는 암운 (mist): 뭉게뭉게 감도는 짙은 구름
 `float bil(vec2 p){float a=abs(n(p)*2.-1.),b=abs(n(p*2.07+31.)*2.-1.),c=abs(n(p*4.2+77.)*2.-1.);return a*.6+b*.28+c*.12;}
 float den(vec2 p){vec2 w=vec2(n(vec2(p.x*.4,p.y*.4+t*.4)),n(vec2(p.x*.4+90.,p.y*.4+t*.3)))-.5;p+=w*17.;
  float H=(58.+24.*k)*(1.+boom*.9),h=max(max(ms(p,4.6),ms(p+vec2(0.,H*.34)+v*2.,4.9)*.96),max(ms(p+vec2(-16.,H*.68)+v*4.,5.3)*.94,ms(p+vec2(14.,H)+v*7.,5.6)*.84));
@@ -7760,11 +7706,6 @@ void main(){if(none())return;float d=den(q),l=den(q+vec2(-9.,-13.)),lit=clamp((d
  vec3 c=mix(vec3(.33,.13,.68),vec3(.075,.025,.2),core);c=mix(c,vec3(.50,.22,.90),lit*.62);c=mix(c,vec3(.88,.66,1.),pow(lit,3.)*.45);
  if(front>.5)a*=smoothstep(235.,335.,q.y)*.74*smoothstep(.34,.56,n(vec2(q.x*.6+t*.5,q.y*.7+t*.25)));else a*=.94;
  float g=front>.5?0.:m(q,6.)*.4;float A=a*(.62+.38*k)+g*(1.-a);out4(mix(vec3(.36,.12,.85),c,a/max(A,.001)),A);}`,
-// 하늘색 빛: 곧게 오르는 빛 결
-`void main(){if(none())return;float H=(120.+50.*k)*(1.+boom*.8),h=0.;for(int i=0;i<18;i++){float s=float(i)/17.;h=max(h,m(q+vec2(sin(q.y*.03+t*.06)*5.*s,s*H)+v*s*s*8.,2.5+s*1.6)*(1.-s*.95));}
- float a=n(vec2(q.x*4.2,q.y*.22+t*1.5)),b=n(vec2(q.x*9.+40.,q.y*.35+t*2.6)),e=(h*.98+(a-.5)*1.25+(b-.5)*.5-.32)*smoothstep(.02,.2,h),halo=m(q,4.2);
- if(front>.5){e=(e-.45)*smoothstep(230.,340.,q.y)*.6;halo=m(q,0.)*(1.-m(q,2.4))*.8;}
- e=clamp(e,0.,1.)*(.5+.35*k);vec3 c=mix(vec3(.36,.68,.98),vec3(.72,.92,1.),smoothstep(.1,.5,e));c=mix(c,vec3(1.),smoothstep(.5,.95,e));float al=smoothstep(0.,.45,e)*.92,g=halo*.55*k,A=al+g*(1.-al);out4(mix(vec3(.5,.8,1.),c,al/max(A,.001)),A);}`,
 ]
 
 let gl = null, cvs = null, bad = false, tex, prog = [], mask, mx
@@ -7792,7 +7733,7 @@ function setup() {
 }
 function program(i) {
   if (prog[i]) return prog[i]
-  const p = gl.createProgram(); for (const [T, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, HEAD + FS[i]]]) { const h = gl.createShader(T); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h) }
+  const p = gl.createProgram(); for (const [T, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, HEAD + (i < 5 ? STEAM : '') + FS[i]]]) { const h = gl.createShader(T); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h) }
   gl.bindAttribLocation(p, 0, 'a'); gl.linkProgram(p); gl.useProgram(p); const U = {}; for (const n of ['M', 'N', 't', 'k', 'front', 'boom', 'v', 'zp']) U[n] = gl.getUniformLocation(p, n); gl.uniform1i(U.M, 0); gl.uniform1i(U.N, 1); return prog[i] = { p, U }
 }
 let vx = 0, vy = 0, lx = null, ly = 0, vt = -1
@@ -7895,7 +7836,7 @@ function embers(k, front, b) {
 function mist(b, R, k) {
   if (!boot() || R.a <= 0) return; const z = 1.45, c0 = ctx
   mx.setTransform(1, 0, 0, 1, 0, 0); mx.clearRect(0, 0, TW, TH); mx.setTransform(k / z, 0, 0, k / z, OX, OY - 6 + R.dy / z); ctx = mx; try { Awake.reaperShape(b, 1) } finally { ctx = c0 }
-  upload(); const v0 = vx; vx = 0; paint(TH3.moon, min(1, .35 + R.a), 0, R.out); vx = v0; ctx.save(); ctx.globalAlpha = R.a * .85; ctx.drawImage(cvs, -OX * z, (6 - OY) * z, TW * z, TH * z); ctx.restore()
+  upload(); const v0 = vx; vx = 0; paint({ id: 5 }, min(1, .35 + R.a), 0, R.out); vx = v0; ctx.save(); ctx.globalAlpha = R.a * .85; ctx.drawImage(cvs, -OX * z, (6 - OY) * z, TW * z, TH * z); ctx.restore()
 }
 mist.over = g => { if (!bad && cvs) g.drawImage(cvs, -OX * 1.45, (6 - OY) * 1.45, TW * 1.45, TH * 1.45) }
 const rgba = (c, a) => `rgba(${c.join(',')},${a.toFixed(3)})`
@@ -7909,7 +7850,6 @@ const red = willAura
 willAura = function (p, fr, layer) {
   const th = LVGATE ? theme() : null; if (!th) return red(p, fr, layer)
   const b = G.tick - (G.willBoom ?? -999), k = willAuraK(p), on = k > 0; if (!on && b >= 30 && !(th.id === 3 && b < Awake.WALL)) return
-  if (th.id < 0) { red(p, fr, layer); if (on) { ctx.save(); ctx.translate(p.x - G.cam, GY + p.z - p.y); track(p); embers(k, layer !== 'back', b); ctx.restore() } return }
   const sx = p.x - G.cam, sy = GY + p.z - p.y, back = layer === 'back', boom = b >= 0 && b < 26 ? (1 - b / 26) ** 2 : 0
   if (back && b >= 0) { if (th.id === 1) Awake.pillar(p, b, false); else if (th.id === 2) Awake.reaper(p, b, bad ? null : mist); else if (th.id === 3) { Awake.wings(p, b); if (on && b > 150) Awake.blessing(p, k) } }
   let hd = on && boot()
@@ -7920,7 +7860,7 @@ willAura = function (p, fr, layer) {
   if (hd && !bad) ctx.drawImage(cvs, sx - OX, sy - OY, TW, TH)
   else if (back && on) for (let i = 0; i < 3; i++) { const s = 1.06 + i * .06 + .025 * sin(G.tick * .31 + i * 2.1); silAt(sx, sy, s, s + .03, (.42 - .11 * i) * k, sin(G.tick * .23 + i * 3) * 3, 0) }
   ctx.translate(sx, sy)
-  if (on) { if (th.id === 0) petals(k, !back, b); else { if (th.id === 1) orbits(k, !back); if (!back) motes(th, k) } }
+  if (on) { if (th.id === 0) petals(k, !back, b); else if (th.id === 4) embers(k, !back, b); else { if (th.id === 1) orbits(k, !back); if (!back) motes(th, k) } }
   ctx.restore()
   if (!back && th.id === 1 && b >= 0) Awake.pillar(p, b, true)
   if (back && b < 30) boomDraw(th, sx, sy, b)
