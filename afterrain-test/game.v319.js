@@ -3049,14 +3049,15 @@ function koStart(o){G.ko={o,t:0};rumble(1,1,600)}
 // 시간 배율: 0.35배로 30틱 → 20틱 동안 원래 속도로
 function koRate(){
  const k=G.ko;if(!k||mode!=='game')return 1
- if(k.last)return clrRate(k.t)
+ if(k.last)return clrRate(k)
  return k.t<30?.35:min(1,.35+.65*(k.t-30)/20)
 }
 function koTick(){
  if(G.koPend&&!G.kc&&(!G.ko||clrLast(G.koPend))){const e=G.koPend;G.koPend=null;if(G.ents.includes(e)){koStart(e);if(clrLast(e))G.ko.last=true}}
  const k=G.ko;if(!k)return
- if(++k.t===CLRH.hit&&k.last)clrHit()
- if(k.t>=50)G.ko=null
+ k.t++
+ if(k.last){if(k.hit==null){if(clrLand(k)){k.hit=k.t;clrHit()}}else if(k.t-k.hit>=36)G.ko=null}
+ else if(k.t>=50)G.ko=null
 }
 function koLift(p){return 0}
 function koDraw(){}
@@ -8613,12 +8614,16 @@ draw=S25.wrap(draw)
 // ── 마지막 적 처치 → 클리어 (사용자 2026-12-25: 슬로우가 되면서 클리어가 땅 나와야 하는데 흐름이 끊긴다) ──
 // 적이 사라지기를 기다리지 않는다. 느려진 그대로 글씨가 떨어지고, 거기서 시간이 풀리며 승리 자세 → 결과 창까지 이어진다.
 // 박히는 글씨와 결과 판은 clearscene.js 가 그린다.
-const CLRH={hit:14,win:34,open:62}
+const CLRH={min:10,max:90,win:34,open:62}
 // 스테이지의 마지막 적인가 (오수진은 승부가 나지 않는 장면이라 제외)
 function clrLast(e){const s=stageDef();if(G.prac||!G.wave||G.clearT||e.type.opus||e.draw||G.p.hp<=0||G.waveIdx<s.waves.length-1)return false
  return G.spawnQ.every(q=>q.done||q.when==='half')&&!G.ents.some(o=>o!==e&&o.hp>0&&!o.gone)}
-// 시간 배율: 느리게 → 글씨가 박히는 순간 가장 느리게 → 풀린다
-function clrRate(t){return t<CLRH.hit?.35:t<CLRH.hit+3?.16:min(1,.3+.7*max(0,t-CLRH.hit-5)/22)}
+// 글씨는 마지막 적의 몸이 처음 바닥에 닿는 순간 박힌다 (사용자 2026-12-25: 클리어가 너무 빨리 뜬다, 적이 쓰러지는 타이밍에)
+function clrLand(k){const e=k.o;if(e.y>0)k.up=true
+ return k.t>=CLRH.max||k.t>=CLRH.min&&(k.up&&!(e.y>0)||e.st==='down'||e.st==='dead'||!G.ents.includes(e))}
+// 시간 배율: 느리게 (높이 뜬 적은 떨어지는 동안 조금씩 빨라진다) → 글씨가 박히는 순간 가장 느리게 → 풀린다
+function clrRate(k){if(k.hit==null)return k.t<26?.35:min(.9,.35+.55*(k.t-26)/20)
+ const t=k.t-k.hit;return t<3?.16:min(1,.3+.7*max(0,t-5)/22)}
 function clrHit(){G.spawnQ.forEach(q=>q.done=true);G.wave=null;G.waveIdx++;if(!G.waveHurt)gainExp(30,'노히트 웨이브');clrShow()}
 function clrShow(){G.clearT=1;G.sayT=0;G.clrA={t:time,posed:false};fxBeat(1.1);sfx('r-hit-ground',1);sfx('c-hit-heavy',.75);rumble(1,.8,260)}
 // 마지막 적의 경험치가 들어온 뒤에 결과 창을 연다
