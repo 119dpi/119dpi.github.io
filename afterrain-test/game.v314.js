@@ -1019,6 +1019,7 @@ function updPlayer(){
  else if(p.y>0||p.vy>0){
   p.y+=p.vy;p.vy-=TUNE.grav
   if(p.mv==='aknee'&&p.st==='aatk')p.vy-=0
+  if(p.mv==='apunch'&&p.st==='aatk'&&p.t>=5&&p.t<10&&TSITE)p.vy-=.6  // 제자리 점프 주먹 = 내려찍기 (사용자 12-25): 내려칠 때 살짝 떨어진다. 달려 점프 주먹처럼 꽂히진 않는다
   if(p.mv==='adpunch'&&p.st==='aatk'&&p.t>=6)p.vy-=1.3  // 내려꽂는 주먹: 휘두르면서 아래로 떨어진다
   if(p.y<=0){p.y=0;p.vy=0
    if(p.st==='jump'||p.st==='aatk'){setSt(p,'land');p.vx*=.3;fxSplash(p.x,p.z,.79,0);sfx('splash',.6)}
@@ -1600,9 +1601,9 @@ function cmdFor(btn,ctx){
  if(LVGATE&&G.prac&&(btn==='Z'||btn==='X')&&end('DBDF'))return pracSup()  // 연습에서는 불굴 없이도 필살기
  if(btn==='ZX')k=!LVGATE&&end('DFDF')?'rain':null  // 테스트판: 비 가르기 뺌 (사용자: 쓸 일 없음). 동작은 남겨 둔다
  else if(btn==='A')k='bob'
- else if(btn==='Z')k=end('DBDF')?'storm':end('DU')?'knee':end('DF')?'rush':end('FF')?'jabstep':end('DB')?'weave':end('DD')?'inside':end('FD')?'over':
+ else if(btn==='Z')k=end('DBDF')?'storm':end('DU')&&!TSITE?'knee':end('DF')?'rush':end('FF')?'jabstep':end('DB')?'weave':end('DD')?'inside':end('FD')?'over':
   end('B')&&ctx.still?'pull':(end('U')||keys.ArrowUp)?'upper':null
- else if(btn==='X')k=LVGATE&&end('DBDF')?'storm':end('DB')?'sweep':end('DF')?'spin':null
+ else if(btn==='X')k=LVGATE&&end('DBDF')?'storm':end('DU')&&TSITE?'knee':end('DB')?'sweep':end('DF')?'spin':null
  if(!k||!cmdLv(k)){G.cmdFace=null;return null}
  if(MOVES['c_'+k].sp&&LVGATE&&!G.prac&&!sk('sup'))return null  // 테스트판: 상점에서 필살기를 배우면 평소엔 폭우 연타 (10초 대기), 불굴 중엔 진 폭우연타 (위에서 처리)
  if(MOVES['c_'+k].sp&&(INPUT2?(!G.prac&&G.tick<(p.supCd||0)):p.sp<100))return null
@@ -4852,7 +4853,7 @@ function clArrow(x,y,d,r,col){const v=CL_DIR[d];push();ctx.translate(x,y);ctx.ro
 function clBtn(x,y,r,l,on){l=KD(l);push();ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=on?GL.star:GL.ink;ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=on?'#ffe1ec':'rgba(255,178,202,.55)';ctx.stroke();pop();txt(l,x,y+1,r*(l.length>2?.42:.9),on?'#2a1030':'#f3eefc','center')}
 // 콤보 리스트 솔 예시 동작 (테스트판, 사용자 12-23): 연습 모드 예시를 3틱마다 찍은 200x150 칸, 10열 시트. 커맨드 입력 → 솔 동작 순서로 돈다
 const CLCLIP={"잽 3연타":["00",34],"펀치 5연타":["01",54],"킥 연타":["02",87],"잽 → 킥 연타":["03",44],"날아차기 연출":["04",107],"스텝 어퍼컷":["05",27],"더블 잽·크로스":["06",30],"위빙":["07",24],"대시 옆돌려차기":["08",34],"점프 내려찍기":["09",30],"점프 주먹":["10",30],"내려찍기":["11",35],"기상 후리기":["12",30],"회오리 차기":["13",34],"돌진 원투":["14",30],"뒤후리기":["15",30],"위빙·보디·어퍼":["16",37],"풀 카운터":["17",30],"솟구치는 무릎":["18",30],"돌개차기 3연":["19",34],"보디 연타·체크 훅":["20",34],"잽·오버핸드":["21",34],"진 폭우연타":["22",117],"폭우연타":["26",60],"연결: 3단":["23",57],"연결: 공중 추격":["24",84],"카운터":["25",50]},CLIMG={}
-function clClip(nm){const r=CLCLIP[nm];if(!r)return null;if(!CLIMG[r[0]]){const m=new Image();m.src='img/clist/'+r[0]+'.v1.webp';CLIMG[r[0]]=m}return {im:CLIMG[r[0]],n:r[1]}}
+function clClip(nm){const r=CLCLIP[nm];if(!r)return null;if(!CLIMG[r[0]]){const m=new Image();m.src='img/clist/'+r[0]+(TSITE&&r[0]==='10'?'.v2':'.v1')+'.webp';CLIMG[r[0]]=m}return {im:CLIMG[r[0]],n:r[1]}}
 // 조이스틱 손잡이 위치: 이웃 방향(↓→ 등)은 테두리를 따라 호를 그리며 굴리고, 같은 방향 반복·반대 방향·버튼만은 가운데를 거친다
 function clKnob(ev,tt,STEP){const TR=8,i=floor(tt/STEP),u=tt-i*STEP
  const A=j=>{const e=ev[j];if(!e||e.gap||!e.d)return null;const v=CL_DIR[e.d];return Math.atan2(v[1],v[0])}
@@ -4961,7 +4962,7 @@ function rcptRows(p){const first=!(p.clr||{})[G.stage],N=G.stExpN||{},rows=[]
  return rows}
 // 동작 영상: 연습 모드 예시를 찍은 장면 묶음 (img/lvclip, 240x180 한 칸, 8열). [장수, 한 장당 틱]
 const LVCLIP={ukemi:[45,2],jabstep:[45,2],wake:[45,2],pull:[45,2],wvup:[55,2],dive:[45,2],spin:[50,2],upper:[40,2],aknee:[45,2],apunch:[45,2],counter:[64,2.4],rush:[45,2],sweep:[45,2],link1:[64,2.7],weave:[35,2],knee:[45,2],cspin:[50,2],inside:[50,2],over:[50,2],link2:[64,3.9]}
-const RCCLIP={};function rcClip(k){if(!RCCLIP[k]){const m=new Image();m.src='img/lvclip/'+k+'.v1.webp';RCCLIP[k]=m}return RCCLIP[k]}
+const RCCLIP={};function rcClip(k){if(!RCCLIP[k]){const m=new Image();m.src='img/lvclip/'+k+(TSITE&&k==='apunch'?'.v2':'.v1')+'.webp';RCCLIP[k]=m}return RCCLIP[k]}
 // 다시하기 (사용자 2026-12-23): 깨기 전(패배 화면)의 다시하기는 그 판 시작 상태로 되돌린다(restart). 깬 뒤 정산 팝업의 다시하기는
 // 정산된 경험치·레벨을 그대로 갖고 같은 스테이지를 다시 해서 이어 쌓는다. 반복 때 경험치를 줄이는 규칙은 아직 없음 (그대로 준다)
 function rcptOn(){return TESTB&&!G.prac&&(G.stage<3||!!STAGES[G.stage]?.pre||LVGATE&&G.stage===3||!!STAGES[G.stage]?.ep2)}  // 1-10 오수진도 정산 뒤 엔딩으로 (사용자 12-23)
@@ -5025,6 +5026,18 @@ function rcptDraw(){
  if(G.exitF){ctx.fillStyle='rgba(10,8,20,'+min(1,G.exitF/24).toFixed(3)+')';ctx.fillRect(0,0,W,720)}
  if(G.exitOK&&!STAGES[G.stage]?.ep2&&(G.tick%40<26)){goArrow()}}
 function rcptName(){const s=STAGES[G.stage]||{},m=/^(\d-\d+)\s+(.*)$/.exec(s.name||'');return m?[m[1],m[2]]:[String(stageLab(G.stage)),s.name||'']}
+
+// 테스트판: 솟구치는 무릎 = ↓↑ X (사용자 12-25 "무릎치기는 어차피 킥기술에 이미 들어가 있으니까 x로 변경"). 콤보 리스트·연습·연결 루트·레벨업 창 표기를 같이 바꾼다
+if(TSITE){
+ if(CPACK.knee)CPACK.knee.input='↓ ↑ + X'
+ // 제자리 점프 주먹 = 내려찍기 (사용자 12-25 "점프 주먹은 정권보다 내려찍는 모션이 더 잘어울릴듯"): 주먹 든 자세(z131) → 머리 위로 젖힘(z108) → 아래로 내려침(z110). 있는 그림만 씀
+ for(const D of [DATA,DATA_DEFAULT])Object.assign(D.MOVES.apunch,{seq:[['z131',3],['z108',2],['z110',8],['z111',4]],hit:[5,12],box:[0,130,-70,150]})
+ for(const c of COMBOS){
+  if(c.tg&&c.tg[0]==='c_knee'&&c.tg.length===1){c.in='↓ ↑  X';c.ev=c.ev.map(e=>e[1]==='KeyZ'?[e[0],'KeyX',e[2]]:e)}
+  if(c.in)c.in=c.in.replace('↓↑Z','↓↑X')}
+ for(const e of R2)if(e[0]===109&&e[1]==='KeyZ')e[1]='KeyX'  // R3 은 R2 칸을 그대로 공유
+ for(const L of Object.values(LVUP||{}))for(const r of L)if(r[0]==='knee')r[2]='↓ ↑  X'
+}
 // ── 상점 · 불굴의 의지 · 필살기 (사용자 2026-12-23, 테스트판만) ──
 // 사용자: 액티브 2개(불굴의 의지, ????)와 패시브 4개(맷집단련, 약점공격, 동체시력, 셔틀의유산), 각 1~5단계.
 // 단계별 수치·포인트·비용은 레벨 설계 문서 '성장과 상점' 탭의 제안 그대로 (플레이 확인 전)
@@ -8105,7 +8118,7 @@ drawZap=function(f){
 // s=곧게(주먹 끝), p=휘는 길, r=[중심 x, 높이, 반지름, 납작함, 시작 각, 끝 각] 옆으로 도는 훅. t=[시작, 닿는 틱]
 const JB={t:[5,8],s:[107,142]}
 const PTR={rush:[{t:[0,2],s:[104,143]}],jab:[JB],jab2:[JB],jab3:[JB],lhook:[{t:[2,5],r:[2,155,52,.34,-165,-8]}],rhook:[{t:[5,8],r:[4,158,58,.34,118,4]}],
- upper:[{t:[2,5],p:[[-34,84],[14,78],[60,118],[66,168],[46,212]]}],dpunch:[{t:[0,2],s:[105,140]}],apunch:[{t:[0,2],s:[105,140]}],adpunch:[{t:[3,7],p:[[4,204],[58,208],[98,160],[90,104]]}],
+ upper:[{t:[2,5],p:[[-34,84],[14,78],[60,118],[66,168],[46,212]]}],dpunch:[{t:[0,2],s:[105,140]}],apunch:TSITE?[{t:[3,6],p:[[34,214],[76,204],[100,154],[92,104]]}]:[{t:[0,2],s:[105,140]}],adpunch:[{t:[3,7],p:[[4,204],[58,208],[98,160],[90,104]]}],
  c_jabstep:[{t:[6,9],s:[87,153]},{t:[18,21],s:[87,153]},{t:[32,35],s:[85,152]}],c_rush:[{t:[7,10],s:[102,135]},{t:[22,25],s:[95,139]}],
  c_weave:[{t:[28,31],r:[8,113,76,.3,-150,-4]},{t:[46,49],p:[[-30,80],[22,78],[66,118],[74,160],[57,195]]}],c_pull:[{t:[23,26],s:[85,152]}],
  c_upper:[{t:[19,23],p:[[-34,82],[14,76],[60,116],[66,168],[45,213]]}],
