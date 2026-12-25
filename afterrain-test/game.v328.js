@@ -2109,7 +2109,7 @@ function frameInfo(metaKey,frame){
  return {sx:m[0],sy:m[1],w:m[2],h:m[3],ax:m[4]-(f.dx||0),fy:(f.air?m[3]-4:m[5])+(f.dy||0)}
 }
 function drawSprite(sheet,metaKey,frame,x,z,y,face,o={}){
- let f=frameInfo(metaKey,frame),_sk,img=SHEETS[_sk=sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':frame[0]==='u'?'solu':frame[0]==='N'?'soln':frame[0]==='V'?'solv':frame[0]==='y'?'solm':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&!['wave2','kendo','rarm','larm','silver','violet','yoyo','teal','wine','indigo','champ','opusb'].includes(sheet)?'react':sheet]
+ let f=frameInfo(metaKey,frame),_sk,img=SHEETS[_sk=sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':frame[0]==='u'?'solu':frame[0]==='N'?'soln':frame[0]==='V'?'solv':frame[0]==='y'?'solm':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&!sheet.includes('~')&&!['wave2','kendo','rarm','larm','silver','violet','yoyo','teal','wine','indigo','champ','opusb'].includes(sheet)?'react':sheet]
  let sx=x-G.cam,sy=o.reflect?GY+z+y*.47:GY+z-y
  push();move(sx,sy)
  if(o.alpha!==undefined)ctx.globalAlpha=o.alpha
