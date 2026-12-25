@@ -9,7 +9,7 @@ const rose='#ffbdc1',ice='#afe5e6',paper='#fff7ee'
 const RM=true  // v115: 본 베타에도 적용 (사용자)
 // v152: 솔 맨다리 그림. v156부터 본판에도 적용
 const BARE=true,solArtV=(a,b)=>BARE?b:a
-const art=src=>{let im=new Image;im.src=src;return im}
+const art=src=>{if(window.BOOT&&BOOT.on)return BOOT.img(src);let im=new Image;im.src=src;return im}  // 처음 켤 때는 load/load.js 가 받으면서 게이지를 채운다
 const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
  sol:art(solArtV('img/sol.v9.webp','img/sol.v11.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v2.webp'),wave2:art('img/wave2.v2.webp'),kendo:art('img/kendo.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp'),
  ...(/afterrain-test|[?&]input2/.test(location.pathname+location.search)?{solm:art('img/solm.v1.webp'),rarm:art('img/rarm.v1.webp'),larm:art('img/larm.v1.webp'),silver:art('img/silver.v1.webp'),violet:art('img/violet.v1.webp'),yoyo:art('img/yoyo.v1.webp'),teal:art('img/teal.v1.webp'),wine:art('img/wine.v1.webp'),indigo:art('img/indigo.v2.webp'),champ:art('img/champ.v2.webp')}:{})}  // 에피소드 2 적 그림은 테스트판에서만 받는다 (본판은 에피소드 2가 준비중). 에피소드 2를 본판에 열 때 이 조건을 뺀다
@@ -4282,7 +4282,7 @@ const LOBBY25=(()=>{
 const SHADE=.6  // 솔 입체 음영: 0 끄기 · .6 약하게 · 1 보통 · 1.5 강하게
 const q=/[?&]lobby=([\d.]+)/.exec(location.search),TRY='afterrain-lobby-try',coarse=matchMedia('(pointer:coarse)').matches
 const c=document.createElement('canvas');c.id='lobby25';c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden'
-const L={canvas:c,ok:true,on:false,draw,hide,why:''},FILES=['sky','mid','fence','branch','sol','m1','m2'],UN=['sky','mid','fen','bra','sol','m1','m2']
+const L={canvas:c,ok:true,get files(){return FILES.map(n=>'img/lobby/'+n+'.v1.webp')},on:false,draw,hide,why:''},FILES=['sky','mid','fence','branch','sol','m1','m2'],UN=['sky','mid','fen','bra','sol','m1','m2']
 const put=(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch{}},get=k=>{try{return localStorage.getItem(k)}catch{return null}}
 let gl=null,U=null,imgs=null,tex=null,state=0,t0=0,shown=0,cx=0,cy=0,last=0,mx=-1,my=-1,mAt=-1e9,cap=coarse?1280:1920,slow=[],hideAt=0
 const off=(why,e)=>{L.ok=false;L.why=why;hide();if(get(TRY)==='1')put(TRY,'');console.warn('[lobby25] 로비 영상으로 보여 줌:',why,e||'');free()}
@@ -4863,7 +4863,9 @@ function recover(){const p=G.p;G.kc=null;if(p&&!['idle','walk','run'].includes(p
 // 전투용 시트는 디코딩된 ImageBitmap 으로 바꿔 둔다: 큰 webp 를 브라우저가 메모리에서 내렸다가 전투 중 다시 풀면서 끊기는 것을 막는다
 const BITMAP=['sol','solm','solk','solc','solr','solj','solf','solu','soln','solv','crew','son','luna','react','wave2','kendo','rarm','larm','silver','violet','yoyo','teal','wine','indigo','champ','rcity','rfield','opusb','sofa']
 const toBitmap=(o,k)=>window.createImageBitmap?createImageBitmap(o[k]).then(b=>{o[k]=b}).catch(()=>{}):null
-Promise.all([...Object.values(IMG),...Object.values(KART)].map(im=>im.decode()).concat(document.fonts?[document.fonts.load('30px Petal').catch(()=>{}),document.fonts.load('30px Diph','일시 정지').catch(()=>{}),document.fonts.load('30px Diph','PAUSE').catch(()=>{})]:[])).then(()=>Promise.all([...BITMAP.map(k=>toBitmap(IMG,k)),...Object.keys(KART).map(k=>toBitmap(KART,k))])).then(fitBoot).then(()=>window.R25&&R25.ok?R25.preload().catch(e=>console.warn('[r25]',e)):0).then(()=>{prepareSheets();$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{$('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
+// 첫 실행 게이지(load/load.js)에 같이 셀 파일: 글꼴, 로비 그림, 저장된 차림의 옷 그림
+if(window.BOOT){BOOT.add(['fonts/GowunBatang-Bold.woff2',UIH,...LOBBY25.files]);if(fitLayers().length)BOOT.add([...[...FITSH,...FITK].flatMap(k=>fitNames(k).map(n=>fitFile(k,n))),...fitNames().filter(n=>/^(hair|ac|eye)/.test(n)).map(n=>fitFile('face',n))])}
+Promise.all([...(window.BOOT?[BOOT.all()]:[]),...[...Object.values(IMG),...Object.values(KART)].map(im=>im.decode())].concat(document.fonts?[document.fonts.load('30px Petal').catch(()=>{}),document.fonts.load('30px Diph','일시 정지').catch(()=>{}),document.fonts.load('30px Diph','PAUSE').catch(()=>{})]:[])).then(()=>Promise.all([...BITMAP.map(k=>toBitmap(IMG,k)),...Object.keys(KART).map(k=>toBitmap(KART,k))])).then(fitBoot).then(()=>window.R25&&R25.ok?R25.preload().catch(e=>console.warn('[r25]',e)):0).then(()=>{prepareSheets();window.BOOT?BOOT.done(()=>LOBBY25.on||!LOBBY25.ok||mode!=='title'||window.R25&&R25.ok&&!R25.on):$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{if(window.BOOT)BOOT.fail();else $('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
 // 자동 테스트용
 window.__G=G
 window.__T={manual(v){G.manual=v},down(k){press(k)},up(k){release(k)},step(n=1){for(let i=0;i<n;i++)tick();draw()},real(dt){let a=(this.acc||0)+dt*koRate();while(a>=1/60){tick();a-=1/60}this.acc=a;draw()},spawn(t,side,z){spawn(t,side,z)},set(o){Object.assign(G.p,o)}}
@@ -6358,7 +6360,7 @@ R.scenes = {}
 R.kit = { gl, HEAD, VIEW, NOISE, FULL, TEX, load: (...a) => load(...a), use: k => use(k), bind, add: (n, src) => { SRC[n] = src; G[n] = compile(n) }, get view() { return view }, refl: () => RT.refl, main: () => RT.main, time: () => time, W, H }
 function load(name, o = {}) {
   if (TEX[name] || pend[name]) return pend[name]
-  const im = new Image(); im.src = 'r25/' + name + '.webp'
+  const u = 'r25/' + name + '.webp', im = window.BOOT && BOOT.on ? BOOT.img(u) : new Image(); if (!im.src) im.src = u
   return pend[name] = im.decode().then(() => {
     gl.activeTexture(gl.TEXTURE0); const t = mkTex(o.mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR, o.repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); if (o.mip) { gl.generateMipmap(gl.TEXTURE_2D); if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8) }
