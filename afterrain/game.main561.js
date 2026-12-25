@@ -3051,7 +3051,7 @@ function tecDesc(lv){
 
 // 데모 표시 배지
 // 사용자 12-23: 본판 배지는 'DEMO ONLY' 대신 'BETA V1' (본판을 올릴 때마다 V2, V3…). 테스트판은 TEST 배지만. DEMO 값(콤보 단계 등)은 그대로
-const BETAV='BETA V5.6.0',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
+const BETAV='BETA V5.6.1',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
 function demoBadge(x,y){if(!DEMO||!BADGE)return;push();move(x,y);box(0,0,132,30,'#c2185bdd',6,'#ffd6ec',1.5);txt(BADGE,66,15,16,'#fff','center',.6);pop()}
 
 // ── 성장 화면 (DOM, 재도전·설정 팩과 같은 스타일). 사용자 사양: 공격력 · 민첩성 · 체력 · 콤보, 각 Lv1~5 (5칸) ──
@@ -4428,7 +4428,7 @@ function pauseMenu(){
  const g=ctx.createLinearGradient(0,0,W,0);g.addColorStop(0,'#0d0f24f0');g.addColorStop(.5,'#0d0f24a0');g.addColorStop(1,'#0d0f2400');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);pop()
  rainlines(50)
  dtxt('일시 정지',84,118,64,'#fff')
- dtxt(('0'+(G.stage+1)).slice(-2)+'   '+(chapters[G.stage]||''),90,176,22,'#f3dbe8')
+ dtxt(G.prac?'연습 모드':(STAGES[G.stage]?.ep2?'':stageLab(G.stage)+'   ')+(chapters[G.stage]||''),90,176,22,'#f3dbe8')
  it.forEach(([t,f],i)=>{const x=110+i*36,y=262+i*76,on=pSel===i
   const hov=ui(x-20,y-30,380,62,f);if(hov&&moved&&pSel!==i){pSel=i;sfx('j-step-19',.4)}
   push();move(x,y);if(on)scale(1.06);dtxt(t,0,0,40,on?'#fff':'#e9e3f0',undefined,on?22:0);pop()})
