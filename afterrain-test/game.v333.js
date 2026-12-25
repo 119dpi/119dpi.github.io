@@ -371,10 +371,10 @@ eNeutral=(f=>function(e,dx,dz){if(f(e,dx,dz))return true
 // 감아올리는 순간 손목을 든다
 enemyFrame=(f=>function(e){return e.yo&&e.st==='idle'&&!e.dr&&e.yo.ph>=50&&e.yo.ph<68?'a1':f(e)})(enemyFrame)
 // 요요, 줄, 지나간 자리가 모두 들어가는 화면 네모 (2.5D 에서 앞사람 뒤로 가리려고 오려 그릴 때, src/stage25.js)
-function yoRect(e){const s=e.yo,X=[s.x,s.fx,(s.x+s.fx)/2+s.bx],Y=[s.y,s.fy,(s.y+s.fy)/2-s.by],f=YOF[enemyFrame(e)]||YOF.a0;X.push(e.x+e.face*f[0]);Y.push(e.y+(e.oy||0)+f[1]);for(const [x,y] of s.h){X.push(x);Y.push(y)}
+function yoRect(e){const s=e.yo,X=[s.x,s.fx,(s.x+s.fx)/2+s.bx],Y=[s.y,s.fy,(s.y+s.fy)/2-s.by],f=yoHand(e);X.push(e.x+e.face*f[0]);Y.push(e.y+(e.oy||0)+f[1]);for(const [x,y] of s.h){X.push(x);Y.push(y)}
  return [min(...X)-G.cam-24,GY+e.z-max(...Y)-24,max(...X)-G.cam+24,GY+e.z-min(...Y)+24]}
 function yoDraw(e,al){const s=e.yo;if(!s||e.st==='kc'||e.dr&&e.dr.hide)return
- const X=v=>v-G.cam,Y=v=>GY+e.z-v,x=X(s.x),y=Y(s.y),f=YOF[enemyFrame(e)]||YOF.a0,fx=X(e.x+e.face*f[0]),fy=Y(e.y+(e.oy||0)+f[1]),out='#2a1c28'
+ const X=v=>v-G.cam,Y=v=>GY+e.z-v,x=X(s.x),y=Y(s.y),f=yoHand(e),fx=X(e.x+e.face*f[0]),fy=Y(e.y+(e.oy||0)+f[1]),out='#2a1c28'
  push();if(al!=null)ctx.globalAlpha*=al;ctx.lineCap='butt';ctx.lineJoin='round'
  // 지나간 자리: 가는 호 하나
  const h=s.h,n=h.length;for(let i=1;i<n;i++){const [ax,ay]=h[i-1],[bx,by]=h[i],v=hypot(bx-ax,by-ay);if(v<3||v>50)continue;ctx.beginPath();ctx.moveTo(X(ax),Y(ay));ctx.lineTo(X(bx),Y(by));ctx.strokeStyle='rgba(255,240,230,'+(.4*i/n).toFixed(2)+')';ctx.lineWidth=1+4*i/n;ctx.stroke()}
@@ -6833,8 +6833,8 @@ function foe(e) {
   const win = inWindow(e); if (e.st === 'idle' && e.type.guard && e.open <= 0) opt.sy = 1
   if (e.type.fl && e.st === 'idle') opt.sy = gaitBreath(e)
   const sx = shkX(e)
-  const tw = window.duTween && duTween(e, fr)   // 맞대결의 중간 그림 (tween.js)
-  drawSprite(tw ? tw[1] : e.sheet, tw ? tw[1] : e.meta, tw ? tw[2] : fr, e.x + sx + (e.st === 'idle' ? plant(e.meta, fr) * e.face : 0), e.z, e.y + (e.oy || 0) + (e.st === 'atk' && e.lift || 0), e.face, opt); if (e.yo) flat ? yoDraw(e, opt.alpha) : R.cut(ctx, yoRect(e), c => { const o = ctx; ctx = c; try { yoDraw(e, opt.alpha) } finally { ctx = o } })
+  const tw = window.duTween && duTween(e, fr) || window.mobTween && mobTween(e, fr), twx = tw && tw[3] || 0   // 맞대결의 중간 그림 (tween.js), 에피소드 2 잡몹의 중간 그림 (mobtween.js)
+  drawSprite(tw && tw[1] !== e.meta ? tw[1] : e.sheet, tw ? tw[1] : e.meta, tw ? tw[2] : fr, e.x + sx + twx * e.face + (e.st === 'idle' ? plant(e.meta, fr) * e.face : 0), e.z, e.y + (e.oy || 0) + (e.st === 'atk' && e.lift || 0), e.face, opt); if (e.yo) flat ? yoDraw(e, opt.alpha) : R.cut(ctx, yoRect(e), c => { const o = ctx; ctx = c; try { yoDraw(e, opt.alpha) } finally { ctx = o } })
   swoosh(e)
   if (!MB2 && e.st === 'atk' && e.ph === 'wind' && !e.evaded && e.phLen > 0 && danger(e)) ctrGauge(e, win)
   if (e.type.guard && e.open > 0 && e.hp > 0 && e.st !== 'down' && G.tick % 20 < 12 && !tagOn(e)) txt('빈틈!', e.x - G.cam, GY + e.z - 262, 20, lemon, 'center', 5)
@@ -9616,6 +9616,53 @@ function duTween(e,fr){const D=DTW.P[e.meta];if(!D||!D.ok||!isDu(e)||!R25.on||!R
  const c=e.duTw;if(!c)return null;const [q,t]=c;let s=0,i=0;while(i<q.length-1&&t>=s+q[i][1])s+=q[i++][1]
  return dtwPick(P,fr,q[i][1],t-s,i<q.length-1?q[i+1][0]:dtwNext(e))}
 window.duTween=duTween
+// ───────────────────────── 에피소드 2 잡몹 중간 그림 (사용자 12-26: "최소한 에피소드2 적들과 중간보스 까지는", "휴대폰은 고려하지 않아") ─────────────────────────
+// 걷기, 공격, 맞기, 쓰러지기, 일어나기의 칸과 칸 사이를 잇는 그림. 만든 곳: enemy-art/잡몹-중간그림 (img/<이름>.tw.webp + .tw.json)
+// 그리기만 바꾼다. 칸 순서, 길이, 맞는 틱, 판정은 원래 칸 그대로다. 주소에 ?tw=0 을 붙이면 꺼진다 (맞대결의 tween.js 와 같다)
+const MTW={on:TSITE&&!/[?&]tw=0/.test(location.search),K:['silver','violet','yoyo','teal','wine','indigo','champ','kendo','taekwon'],P:{}}
+function mtwLoad(k){if(!MTW.on||MTW.P[k]||!MTW.K.includes(k))return;const D=MTW.P[k]={ok:false,pairs:{}},key=k+'~tw'
+ return fetch('img/'+k+'.tw.json').then(r=>r.json()).then(async j=>{let m=art('img/'+j.page);await m.decode();if(window.createImageBitmap)m=await createImageBitmap(m).catch(()=>m)   // 미리 풀어 두어 GPU 에 올릴 때 화면이 걸리지 않게
+  SHEETS[key]=m;HTK[key]=htk(k);META[key]={}   // 이름은 '~'로 시작한다: x1, w1 로 시작하면 그리기 쪽이 공용 피격 그림(react)으로 여긴다
+  for(const ab in j.pairs)D.pairs[ab]=j.pairs[ab].map(([f,x,y,w,h,ox,oy],i)=>{const id='~'+ab+'#'+i;META[key][id]=[x,y,w,h,ox,oy,0];return [f,key,id]})
+  if(window.R25&&R25.ok)R25.upload(m);D.ok=true}).catch(()=>{})}
+// 에피소드 2 이후 스테이지는 들어갈 때 차례로 받아 두고, 다른 곳에서는 그 적이 처음 나올 때 받는다
+beginStage=(f=>function(n){f(n);if(MTW.on&&stageDef().ep2)(async()=>{for(const k of MTW.K)await mtwLoad(k)})()})(beginStage)
+spawn=(f=>function(t){const r=f.apply(this,arguments);mtwLoad(t);return r})(spawn)
+// A→B 사이의 u(0~1)에 가장 가까운 그림. 돌려주는 값 = [u, 시트, 칸, 앞으로 옮길 거리]
+function mtwAt(e,A,B,u,tail){const P=MTW.P[e.meta].pairs;let L=P[A+'>'+B],rev=0;if(!L){L=P[B+'>'+A];rev=1}if(!L)return null
+ let best=[0,e.meta,A],bd=u;if(!tail&&1-u<bd){bd=1-u;best=[1,e.meta,B]}
+ for(const c of L){const f=rev?1-c[0]:c[0],d=abs(f-u);if(d<bd){bd=d;best=[f,c[1],c[2]]}}return best}
+// 칸 A 를 n 틱 보여 주는 중 u 틱째이고 다음은 B: 마지막 몇 틱 동안만 넘어간다
+function mtwTail(e,A,B,n,u){if(!B||A===B)return null;const P=MTW.P[e.meta].pairs,L=P[A+'>'+B]||P[B+'>'+A];if(!L)return null
+ const w=min(n,6),j=u-(n-w);if(j<=0)return null;const r=mtwAt(e,A,B,j/w,1);if(r)r.w=n-w;return r}
+// 틱마다 그림이 정해지는 동작 (맞기, 막기, 쓰러지기, 누워 있기): 앞뒤를 훑어 지금 칸이 언제 시작해 언제 끝나는지 본다
+function mtwScan(e,fr,at){let a=0,b=1;while(a<12&&at(-a-1)===fr)a++;while(b<8&&at(b)===fr)b++;const B=b<8?at(b):null;return B?mtwTail(e,fr,B,a+b,a):null}
+function mobTween(e,fr){const D=MTW.P[e.meta];if(!D||!D.ok||e.type.du)return null
+ const S=ANIMS[e.meta],R=EREC[e.meta],id=v=>v&&v[0]||'a0'
+ if(e.st==='walk'||e.st==='enter'){const run=!e.type.fl&&abs(e.vx)>e.type.walk*1.1&&S.run,q=S[run?'run':'walk'],L=seqLen(q);let t=(run?e.t:e.wt||0)%L,i=0;if(t<0)t+=L
+  while(i<q.length-1&&t>=q[i][1])t-=q[i++][1];return q[i][0]===fr?mtwAt(e,fr,q[(i+1)%q.length][0],t/q[i][1]):null}
+ if(e.st==='atk'){const m=EMOVES[e.mvKey];if(!m||!m.wind||!m.rec)return null
+  const wl=seqLen(m.wind),al=seqLen(m.act),Q=m.tw||(m.tw=[...m.wind,...m.act,...m.rec]),T=e.ph==='wind'?min(wl-.01,e.pt*wl/max(1,e.phLen)):e.ph==='act'?wl+e.pt:wl+al+e.pt
+  let i=0,s=0;while(i<Q.length-1&&T>=s+Q[i][1])s+=Q[i++][1];if(Q[i][0]!==fr)return null
+  const n=Q[i][1],r=mtwTail(e,fr,i<Q.length-1?Q[i+1][0]:'a0',n,T-s)
+  // 몸의 위치도 그림과 같은 만큼 옮겨서 디딘 발이 미끄러지지 않게 한다
+  if(r&&Array.isArray(m.pos)&&!m.run){const k=m.pos,z=k.length-1,p0=k[min(z,floor(s+r.w))],p1=k[min(z,s+n)];r[3]=clamp(p0+(p1-p0)*r[0]-k[min(z,floor(T))],-30,30)}
+  return r}
+ if(!R)return null
+ if(e.st==='hurt'){const c=R.clips[e.hk==='stagger'?'stagger':e.hk==='hurtLo'?'body':'high'];return mtwScan(e,fr,j=>e.t-1+j<0?null:e.t+j>=e.stun+1?'a0':id(clipAt(c,e.t-1+j,e.stun)))}
+ if(e.st==='guard'&&!e.gcT){const c=R.clips.guard;return mtwScan(e,fr,j=>e.t-1+j<0?null:e.t+j>=c.length-3?'a0':id(c[min(e.t-1+j,c.length-1)]))}
+ if(e.st==='fall'&&e.rf){const c=R.clips.fall;return mtwScan(e,fr,j=>e.t-1+j<0?null:id(c[min(e.t-1+j,c.length-1)]))}
+ if(e.st==='down'&&e.dhold==null)return mtwScan(e,fr,j=>{const t=e.t+j;return t<=0?null:t<=5?'x7':t<=11?'x8':'x9'})
+ if(e.st==='getup'){const c=R.clips.rise,k=e.wFs||1;if(e.t<=4&&fr==='x10')return mtwAt(e,'x9','x10',e.t/5)
+  return mtwScan(e,fr,j=>e.t+j<=0?null:id(c[min(ceil((e.t+j)*k)-1,c.length-1)]))}
+ if(e.st==='idle'&&e.yo&&!e.dr){const h=e.yo.ph;return h>=45&&h<50?mtwAt(e,'a0','a1',(h-45)/5):h>=63&&h<68?mtwAt(e,'a1','a0',(h-63)/5):null}
+ return null}
+window.mobTween=mobTween
+// 요요 줄을 잡은 손끝도 중간 그림을 따라간다
+function yoHand(e){const fr=enemyFrame(e),r=mobTween(e,fr),a=YOF[fr]||YOF.a0;if(!r)return a
+ const ab=r[2].replace('~','').split('#')[0].split('>');if(ab.length<2)return YOF[r[2]]||a
+ const p=YOF[ab[0]]||a,q=YOF[ab[1]]||a,o=r[3]||0;let f=ab[0]===fr?r[0]:1-r[0];if(p[0]*q[0]<0&&abs(p[0]-q[0])>70)f=f<.5?0:1;   // 다른 손으로 옮겨 잡는 곳
+ return [p[0]+(q[0]-p[0])*f+o,p[1]+(q[1]-p[1])*f]}
 // ───────────────────────── 격겜 페이즈 (사용자 12-26 "어쩌면 격겜 페이즈가 맞는듯 등장씬도 있고 하니", "캐릭원화 도 따놨고") ─────────────────────────
 // 잡몹 구간이 끝나면 게임이 바뀐다: 보스가 걸어 들어온다 → 원화로 만든 VS 화면 → 맞대결(duel.js) → 마지막 한 방
 // 전투 고르기 '격겜 페이즈' 에서만 켜진다 (G.phase: 1 도희지, 2 이진). 원래 2-5 와 '맞대결 시험' 은 그대로다.
