@@ -2254,7 +2254,7 @@ function drawBG(){
   if(fx>L0)ctx.drawImage(F,0,0,2,F.height,L0,RF.fy,fx-L0+1,F.height)
   if(fx+F.width<R0)ctx.drawImage(F,F.width-2,0,2,F.height,fx+F.width-1,RF.fy,R0-fx-F.width+1,F.height)
  }
- if(s.bg.sofa&&!s.prac&&mode==='opus')drawSofa(780-G.cam,352)
+ if(s.bg.sofa&&!s.prac&&opusLeft()>0){push();ctx.globalAlpha*=opusLeft();drawSofa(780-G.cam,352);pop()}
  if(s.bg.tint)box(L0,0,R0-L0,H,s.bg.tint)
  if(G.stage>=2&&!s.prac)box(L0,0,R0-L0,H,gradient(0,0,0,H,'#0a0f2a55','#0a0f2a10'))
 }
@@ -3571,7 +3571,9 @@ function opusNext(){
   go('opus');OPUS.ph='enter';OPUS.t=0;OPUS.music=opPlay('intro');return}
  if(OPUS.ph==='enter'&&OPUS.t>60)opusFight()
 }
-function opusFight(){opStop();for(const k in OPIMG)delete OPIMG[k];OPUS.ph='done';go('game')}
+function opusFight(){opStop();for(const k in OPIMG)delete OPIMG[k];OPUS.ph='done';go('game');G.intro=min(G.intro,40);for(let i=0;i<3&&!G.ents.length;i++)updWaves();OPUS.endT=time}
+// 등장 장면의 소파·색·위아래 띠는 전투로 넘어가며 서서히 걷힌다
+function opusLeft(){return mode==='opus'?1:mode==='game'&&G.stage===3&&OPUS.endT?clamp(1-(time-OPUS.endT)/.7,0,1):0}
 function opusEnd(){opStop();const f=OPUS.then;OPUS.then=null;f&&f()}
 function opusKey(k){
  if(k==='Escape'){if(OPUS.ph==='talk'){OPUS.page=OPUS.list.length-1;opusNext()}else if(OPUS.ph==='enter')opusFight();else opusEnd();return}
@@ -3627,19 +3629,23 @@ function opusTalk(){
  ui(0,0,w,h,opusNext)
 }
 // 등장: 팩 entrance (소파에 기대 앉음 → 다리 풀기 → 일어나 → 한 손 넣고 걸어와 멈춤). 오수진 시작점 화면 (885,572), 왼쪽을 본다
-function opusEnterDraw(){
- const t=min(OPUS.t,425),p=G.p
- world()
+function opusTone(){
  // 팩 behind(): 장면 색 보정
  const v=ctx.createLinearGradient(0,0,0,720)
  for(let [a,col] of [[0,'#21123059'],[.35,'#26193720'],[.8,'#150d2224'],[1,'#130d29a5']])v.addColorStop(a,col)
  ctx.fillStyle=v;ctx.fillRect(0,0,1280,720)
+}
+function opusBars(u){ctx.fillStyle='#10101ee0';ctx.fillRect(0,14*(u-1),1280,14);ctx.fillRect(0,720-14*u,1280,14)}
+function opusEnterDraw(){
+ const t=min(OPUS.t,425),p=G.p
+ world()
+ opusTone()
  const T=opEntT||(opEntT=opTicks('entrance')),f=T[t]
  if(t<154)opShade0(ctx,932,488,69,10,.46*min(1,(154-t)/12))
  if(!'TEU'.includes(f[0][0]))shadow({x:G.cam+885-f[1]*OPS,z:102,y:f[2]*OPS})
  drawSprite('opusb','opus',f[0],G.cam+885-f[1]*OPS,102,f[2]*OPS,-1,{})
  drawSofaArm(780,352)
- ctx.fillStyle='#10101ee0';ctx.fillRect(0,0,1280,14);ctx.fillRect(0,706,1280,14)
+ opusBars(1)
  ui(0,0,1280,720,opusNext)
 }
 let opEntT=null
@@ -3691,7 +3697,7 @@ function stRain(on){if(!ac)return
 function storyKey(k){if(k==='Escape')storyEnd();else if(['Enter','KeyZ','Space','ArrowRight'].includes(k))storyNext();else if(k==='ArrowLeft')storyBack()}
 function storyDraw(){
  ST.t+=max(0,min(.125,time-ST.last));ST.last=time
- const d=stCur();if((d.id==='5-2a'||d.card||typeof ep2Box==='function'&&ep2Box(d))&&ST.t>=d.seconds){storyNext();if(mode==='story')storyDraw();return}
+ const d=stCur();if((d.id==='5-2a'||d.card||typeof ep2Box==='function'&&ep2Box(d))&&ST.t>=d.seconds&&!CUT.busy()){storyNext();if(mode==='story')storyDraw();return}
  ep1Draw(ctx,ST.list[ST.i],ST.t)
  ui(0,90,1280,630,storyNext)
  control(1035,23,186,'건너뛰기',storyEnd)
@@ -5001,7 +5007,7 @@ function rcptTick(){const p=G.p
  if(G.exitOK&&G.stage===3){G.exitOK=false;clearStage();return}  // 오수진: 걸어 나가지 않고 바로 엔딩
  if(G.exitOK&&STAGES[G.stage]?.ep2){G.exitOK=false;G.exitF=1}  // 에피소드 2: 문·계단으로 끝나는 맵이라 걸어 나가지 않고 바로 다음으로
  if(G.exitOK){const s=stageDef();if(goDir()<0?p.x<-70:p.x>s.L+70){G.exitOK=false;G.exitF=1}return}
- if(G.exitF){if(++G.exitF>=26){G.exitF=0;G.enterNext=true;G.replay=false;clearStage()}return}
+ if(G.exitF){if(++G.exitF>=26){G.exitF=0;G.enterNext=true;G.replay=false;cutIn();clearStage()}return}
  if(G.clearT===62)rcptOpen()}
 // 솔 조작 잠금: 영수증이 떠 있는 동안, 다음 스테이지에 걸어 들어오는 동안
 function rcptLock(p){
@@ -5204,7 +5210,7 @@ function shopKey(k){const S=G.shop,n=SHOP.length
  else if(['KeyZ','Enter','KeyA'].includes(k)){if(S.sel===n)shopClose();else shopBuy(SHOP[S.sel][0])}
  else if(k==='Escape')shopClose()
  return true}
-function shopClose(){G.shop=null;sound('ok');const p=G.p;rcptLvShow();G.exitOK=true;G.go=0;setSt(p,'idle')}
+function shopClose(){cutIn();G.shop=null;sound('ok');const p=G.p;rcptLvShow();G.exitOK=true;G.go=0;setSt(p,'idle')}
 function shopWrap(t,mw){const out=[];for(const seg of t.split(' · ')){let ln=''
   for(const w of seg.split(' ')){const tt=ln?ln+' '+w:w;if(ln&&ctx.measureText(tt).width>mw){out.push(ln);ln=w}else ln=tt}
   if(ln)out.push(ln)}return out}
@@ -5944,7 +5950,7 @@ const HNOTE=['옥상','옥상','옥상','옥상','옥상','옥상','소지현','
 const WH={y:452,dy:58,dx:34,x:466,rate:15,hold:.3,rep:.075}   // 휠: 가운데 줄, 줄 간격, 계단 폭, 굴러가는 빠르기, 누르고 있을 때
 const tick1=()=>sfx('j-step-19',.5),hit1=()=>sfx('j-swing-jab',.45),click1=()=>beep(1250,820,.028,.07,'square')
 function chainSnd(){[0,55,95,160].forEach((d,i)=>setTimeout(()=>beep(2300+i%2*700,1900+i%2*500,.05,.035,'triangle'),d))}
-function winOpen(mode){EPSEL.on=true;EPSEL.fight=false;EPSEL.i=0;EPSEL.t=time;HS.mode=mode;HS.ask=0;HS.held=null}
+function winOpen(mode){if(!EPSEL.on)HS.vt=time;EPSEL.on=true;EPSEL.fight=false;EPSEL.i=0;EPSEL.t=time;HS.mode=mode;HS.ask=0;HS.held=null}
 // 고를 수 있는 스테이지 수: 깬 곳 + 다음 한 곳 (시험용은 전부, 잠긴 난이도는 0)
 function wheelN(){if(HS.mode==='try')return 10;let n=0;while(n<10&&contOpen(HS.d,n))n++;return n}
 function wheelTo(d,roll){HS.d=d;HS.k=HS.mode==='try'?0:contNext(d);HS.wp=roll?max(0,HS.k-4):HS.k;HS.wt=time}
@@ -5982,7 +5988,7 @@ epSelKey=(f=>function(k){if(!LVGATE)return f(k)
  else if(esc){EPSEL.on=false;tick1()}
  else if(ok)epGo()})(epSelKey)
 // 로비 위 반투명 팝업 (사용자 12-23, v230 화면): 로비가 어둡게 비치고 가운데에 글자가 크게 뜬다. 줄은 계단식
-function popBack(a,t){push();ctx.globalAlpha*=a;box(0,0,W,H,'rgba(8,9,26,.8)');dtxt(t,640,HS.mode==='ep'?112:84,38,'#fff','center',14)
+function popBack(a,t){push();ctx.globalAlpha*=a*clamp((time-(HS.vt??-9))/.18,0,1);box(0,0,W,H,'rgba(8,9,26,.8)');dtxt(t,640,HS.mode==='ep'?112:84,38,'#fff','center',14)
  prose((HS.mode==='list'?'← →  난이도     ':'')+'↑ ↓  선택     Enter  결정     Esc  돌아가기',640,664,15,'#e7ddea','center');pop()
  ui(640+(HS.mode==='list'?70:30),646,130,36,()=>epSelKey('Escape'))}
 function popRow(i,n,y,t,sub,cur,dim,f,hov){const a=clamp((time-EPSEL.t-i*.03)/.16,0,1),x=640+(i-(n-1)/2)*44-(1-a)*26
@@ -6704,7 +6710,7 @@ function stage() {
   try {
     // 바닥에 붙는 것들 (캐릭터 아래)
     ctx = U
-    if (mode === 'opus') drawSofa(780 - G.cam, 352)   // 오수진 등장 장면의 소파
+    if (G.stage === 3 && !G.prac && opusLeft() > 0) { push(); ctx.globalAlpha *= opusLeft(); drawSofa(780 - G.cam, 352); pop() }   // 오수진 등장 장면의 소파
     for (const e of list) if (!(e.st === 'dead' && e.t % 6 < 3)) near(e.x, e.z, () => foot(e))
     for (const e of G.ents) near(e.x, e.z, () => shAura(e))
     if (G.items && G.items.length) { const all = G.items, h = G.heartT, kf = kfFloor; G.heartT = -999; kfFloor = () => {}; try { for (const it of all) { G.items = [it]; near(it.x, it.z, itemDraw) } } finally { G.items = all; G.heartT = h; kfFloor = kf } }
@@ -8814,3 +8820,58 @@ function htMoves(){for(const t in HTK){const k=HTK[t],T=ETYPES[t];if(!T||k===1)c
    if(Array.isArray(m.pos)&&!m.run){m.pos=m.pos.map(v=>v*k);if(m.travel)m.travel*=k}}}}
 htMoves()
 rebindData=(f=>function(){f();htMoves()})(rebindData)
+// ───────────────────────── 장면 넘김 (사용자 2026-12-25: 뭔가 매끄럽지가 못해, 흐름이 끊긴다) ─────────────────────────
+// 큰 장면이 바뀔 때는 모두 같은 방식: 0.2초 어두워지고 → 어둠 속에서 바꾸고(그림이 올 때까지 잠깐 기다린다) → 0.3초 밝아진다.
+// 이야기 안에서 그림이 바뀔 때는 앞 그림이 0.28초 동안 겹쳐서 사라진다.
+// 새로 장면을 바꾸는 코드는 cutTo(()=>바꾸는 일) 로 부른다. 이미 어두워진 뒤라면 cutIn() 만 부른다.
+const CUT=(()=>{
+ const OUT=.2,IN=.3,WAIT=.7,MIX=.28
+ const mk=(tag,css)=>{const e=document.createElement(tag);e.style.cssText='position:absolute;inset:0;width:100%;height:100%;opacity:0;visibility:hidden;'+css;cv.parentElement.append(e);return e}
+ const veil=mk('div','z-index:45;background:#0a0814;pointer-events:auto'),pic=mk('canvas','z-index:44;pointer-events:none')
+ let st='',t=0,n=0,a=0,fn=null,mix=0,mixA=0
+ const show=(e,v)=>{e.style.opacity=v;e.style.visibility=v>0?'visible':'hidden'}
+ const hold=()=>{st='hold';t=time;n=0;a=1;show(veil,1);veil.style.pointerEvents='auto'}
+ // 지금 보여 줄 그림이 다 왔는가
+ function ready(){
+  if(mode==='story'){const d=ST.list&&stCur(),i=d&&d.art&&ep1Art(d.art);return !i||i.complete}
+  if(mode==='opus'&&OPUS.ph!=='enter'){const d=OPUS.list[OPUS.page],i=d&&opImg(d.img);return !i||i.complete}
+  return true}
+ function to(f){if(st==='out')return
+  if(st==='hold'){n=0;f();return}   // 어둠 속에서 또 바뀌면 그대로 이어서
+  fn=f;st='out';t=time-a*OUT;veil.style.pointerEvents='auto'}
+ function step(){
+  if(st==='out'){a=min(1,(time-t)/OUT);show(veil,a);if(a>=1&&++n>1){const f=fn;fn=null;hold();f()}else if(a<1)n=0}
+  else if(st==='hold'){if(++n>4&&(ready()||time-t>WAIT)){st='in';t=time;veil.style.pointerEvents='none'}}
+  else if(st==='in'){const u=min(1,(time-t)/IN);a=(1-u)*(1-u);if(u>=1){st='';a=0}show(veil,a)}
+  if(mixA>0){if(mode!=='story'&&mode!=='opus')mixA=0;else if(mixA<1||ready()||time-mix>WAIT){if(mixA===1)mix=time;mixA=max(0,1-(time-mix)/MIX-.001)}show(pic,mixA)}}
+ // 앞 그림을 한 장 떠서 새 그림 위에 겹친다 (이야기 화면은 2D 캔버스 두 장뿐이다)
+ function keep(){if(st)return
+  if(pic.width!==cv.width||pic.height!==cv.height){pic.width=cv.width;pic.height=cv.height}
+  const g=pic.getContext('2d');g.setTransform(1,0,0,1,0,0);g.fillStyle='#0a0814';g.fillRect(0,0,pic.width,pic.height)
+  if(S25.on)g.drawImage(S25.canvas,0,0,pic.width,pic.height)
+  g.drawImage(cv,0,0,pic.width,pic.height);mix=time;mixA=1;show(pic,1)}
+ return{to,step,keep,in:()=>{if(st!=='out')hold()},busy:()=>st==='out',lock:()=>st==='out'||st==='hold',get s(){return{st,a,mixA}}}})()
+function cutTo(f){CUT.to(f)}
+function cutIn(){CUT.in()}
+draw=(f=>function(){CUT.step();f.apply(this,arguments)
+ const u=mode==='game'?opusLeft():0;if(u>0){push();ctx.globalAlpha*=u;opusTone();pop();opusBars(u)}})(draw)
+press=(f=>function(k){if(!CUT.lock())f(k)})(press)
+
+// ── 이야기 ──
+const cutArt=()=>mode==='story'?stCur().art||'':mode==='opus'&&OPUS.ph!=='enter'?OPUS.list[OPUS.page].img:null
+const cutMix=f=>function(){if(CUT.busy())return;const a=cutArt();f.apply(this,arguments);const b=cutArt();if(a!==null&&b!==null&&a!==b)CUT.keep()}
+storyEnd=(f=>()=>cutTo(f))(storyEnd)
+storyNext=cutMix(storyNext);storyBack=cutMix(storyBack)
+// ── 오수진: 대화 → 등장, 엔딩 → 에피소드 클리어. 등장을 끝까지 보면 전투로 그대로 이어지고, 건너뛰면 어두워졌다 밝아진다 ──
+opusEnd=(f=>()=>cutTo(f))(opusEnd)
+opusFight=(f=>()=>{if(OPUS.t<426)cutTo(()=>{if(OPUS.ph==='enter'){f();OPUS.endT=0}});else if(!CUT.busy())f()})(opusFight)
+opusNext=(f=>{const g=cutMix(f);return()=>{const d=OPUS.list[OPUS.page]
+ if(OPUS.ph==='talk'&&OPUS.page===OPUS.list.length-1&&(OPUS.typed||d.kind||!d.text))cutTo(f);else g()}})(opusNext)
+// ── 결과 창: 다시하기, 상점, 엔딩으로 갈 때 (걸어서 나갈 때는 창만 닫힌다) ──
+rcptGo=(f=>i=>{if(i===0||G.stage===3||LVGATE&&G.p.pts>0)cutTo(()=>f(i));else f(i)})(rcptGo)
+// ── 로비 ──
+home=(f=>function(){if(mode==='pause')cutTo(f);else f()})(home)
+wheelGo=(f=>()=>{if(wheelN())cutTo(f);else f()})(wheelGo)
+askGo=(f=>()=>{if(HS.ask===2&&HS.askN===2)cutTo(f);else f()})(askGo)
+fightGo=(f=>it=>{if(it[3]==='hard'){f(it);return}EPSEL.on=EPSEL.fight=true;cutTo(()=>{EPSEL.on=EPSEL.fight=false;f(it)})})(fightGo)
+for(const i of [1,2])TMENU[i][1]=(f=>()=>cutTo(f))(TMENU[i][1])
