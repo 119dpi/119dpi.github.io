@@ -8977,7 +8977,7 @@ function raBuild(){const C=RA.clip,O=RA.off,K=k=>C[k],w=RAC.walk
  const cl=k=>K(k).flatMap(([f,n])=>Array.from({length:n},()=>[f,0,0])),slide=(q,d)=>q.map((v,i)=>[v[0],-d*(1-(1-min(1,i/9))**2),0])
  const fall=K('fall').map(v=>[...v]),gi=fall.findIndex(v=>v[0]==='xf6')
  EREC.rarm={ground:gi,hold:44,clips:{guard:slide(cl('guard'),4),high:slide(cl('high'),12),body:slide(cl('body'),12),stagger:slide(cl('stagger'),22),fall,down:[['xf7',0,0]],ko:K('ko'),rise:[...K('rise'),...Array.from({length:4},()=>['s0',0,0])]}}
- ETYPES.rarm={sheet:'rarm',meta:'rarm',name:'오른팔',hp:RAC.hp,walk:w,run:w*1.35,moves:['rarm_l','rarm_h','rarm_c'],wind:1,score:3000,boss:true,ra:true}}
+ ETYPES.rarm={sheet:'rarm',meta:'rarm',name:'도희지',hp:RAC.hp,walk:w,run:w*1.35,moves:['rarm_l','rarm_h','rarm_c'],wind:1,score:3000,boss:true,ra:true}}
 // 물리로 떨어질 때와 피격 첫 틱에 쓰는 공용 이름
 for(const [a,b] of [['x0','xg2'],['x1','xh0'],['x2','xs1'],['x3','xb0'],['x4','xf2'],['x5','xf3'],['x6','xf5'],['x7','xf6'],['x8','xf7'],['x9','xf7'],['x10','xr0']])META.rarm[a]=META.rarm[b]
 raBuild();rebindData=(f=>function(){f();raBuild()})(rebindData)
@@ -9079,7 +9079,7 @@ function raPoise(e,knock){if(e.hp<=0)return knock||'down';if(shBroken(e))return 
 
 // ── 소각장 마지막 싸움 + 전투 고르기 ──
 STAGES[6].waves.push({at:520,px:900,boss:true,spawns:[['rarm','R',128,25]]})
-{const i=FSEL.findIndex(f=>f[2]===6);FSEL.splice(i+1,0,['보스 · 오른팔','에피소드 2 소각장',6,'boss'])}
+{const i=FSEL.findIndex(f=>f[2]===6);FSEL.splice(i+1,0,['보스 · 도희지','에피소드 2 소각장',6,'boss'])}
 // ── 백스텝 카운터 시범 (사용자 2026-12-25: "안내를 뭔가를 띄우지말고 / 순간 인게임 맵안에 캐릭터를 통제권을 뺏고 / 바닥에 << << 해놓고 / 보여주고 시작") ──
 // 처음으로 때가 온 순간(적 발밑 원이 금색) 적을 멈춰 세우고, 솔 뒤쪽 바닥에 << << 를 하나씩 켠 뒤 솔이 직접 백스텝 카운터를 한 번 보여 준다.
 // 끝나면 그 자리에서 조작을 돌려준다. 글씨도 창도 없다
