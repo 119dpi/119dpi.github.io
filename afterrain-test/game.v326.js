@@ -6320,7 +6320,7 @@ let shades = [], shTmp = null
 const dropShades = () => { for (const m of shades) { gl.deleteTexture(m.t); m.of.sh = null } shades = [] }
 function shadeOf(t, f) {
   const key = f.join(), had = t.sh && t.sh.get(key); if (had) return had
-  if (shades.length >= (R.phone ? 220 : 500)) dropShades()
+  if (shades.length >= (R.phone ? 220 : 1500)) dropShades()
   const w = Math.ceil(f[2] / 2) + SPAD * 2, h = Math.ceil(f[3] / 2) + SPAD * 2
   if (!shTmp || shTmp.w < w || shTmp.h < h) { const o = shTmp; if (o) { gl.deleteTexture(o.t); gl.deleteFramebuffer(o.f) } gl.activeTexture(gl.TEXTURE0); shTmp = target(Math.max(w, o ? o.w : 256), Math.max(h, o ? o.h : 256), true) }
   gl.activeTexture(gl.TEXTURE0); const r = target(w, h, true), u = use('shade'); gl.disable(gl.BLEND); gl.uniform1i(u.uT, 0); gl.uniform4fv(u.uF, f); gl.uniform2f(u.uTS, t.w, t.h); gl.uniform2f(u.uSh, w, h); gl.uniform2f(u.uB, shTmp.w, shTmp.h)
@@ -6799,7 +6799,8 @@ function foe(e) {
   const win = inWindow(e); if (e.st === 'idle' && e.type.guard && e.open <= 0) opt.sy = 1
   if (e.type.fl && e.st === 'idle') opt.sy = gaitBreath(e)
   const sx = shkX(e)
-  drawSprite(e.sheet, e.meta, fr, e.x + sx + (e.st === 'idle' ? plant(e.meta, fr) * e.face : 0), e.z, e.y + (e.oy || 0) + (e.st === 'atk' && e.lift || 0), e.face, opt); if (e.yo) flat ? yoDraw(e, opt.alpha) : R.cut(ctx, yoRect(e), c => { const o = ctx; ctx = c; try { yoDraw(e, opt.alpha) } finally { ctx = o } })
+  const tw = window.duTween && duTween(e, fr)   // 맞대결의 중간 그림 (tween.js)
+  drawSprite(tw ? tw[1] : e.sheet, tw ? tw[1] : e.meta, tw ? tw[2] : fr, e.x + sx + (e.st === 'idle' ? plant(e.meta, fr) * e.face : 0), e.z, e.y + (e.oy || 0) + (e.st === 'atk' && e.lift || 0), e.face, opt); if (e.yo) flat ? yoDraw(e, opt.alpha) : R.cut(ctx, yoRect(e), c => { const o = ctx; ctx = c; try { yoDraw(e, opt.alpha) } finally { ctx = o } })
   swoosh(e)
   if (!MB2 && e.st === 'atk' && e.ph === 'wind' && !e.evaded && e.phLen > 0 && danger(e)) ctrGauge(e, win)
   if (e.type.guard && e.open > 0 && e.hp > 0 && e.st !== 'down' && G.tick % 20 < 12 && !tagOn(e)) txt('빈틈!', e.x - G.cam, GY + e.z - 262, 20, lemon, 'center', 5)
@@ -9400,7 +9401,7 @@ updPlayer=(f=>function(){const e=duE(),p=G.p;if(!e||e.hp<=0){f();return}
  if(['idle','walk'].includes(p.st)&&(gd||p.duG>0)){p.x=gx;p.vx=0;if(p.duG>0){p.duG--;p.x-=s*(p.duG*.55)}p.guardT=2;if(p.x0!==undefined)p.x0=p.x}else p.duG=0
  if(p.st==='walk'){if(p.vx*s<0){const L=seqLen(ANIMS.sol.walk);p.t=st0==='walk'?t0-1:L*8;if(p.t<=0)p.t=L*8}p.face=s}
  else if(p.st==='idle'||p.st==='atk'&&p.t<=1&&p.y<=0)p.face=s
- if(e.st!=='fall'&&e.st!=='down'&&e.st!=='getup'&&p.y<=0){const g=(duOpen(e)?84:122)-abs(e.x-p.x);if(g>0){p.x-=s*min(g,6);if(p.x0!==undefined)p.x0-=s*min(g,6)}}
+ if(p.y<=0&&e.y<60){const g=(duOpen(e)?84:122)-abs(e.x-p.x);if(g>0){p.x-=s*min(g,6);if(p.x0!==undefined)p.x0-=s*min(g,6)}}
  p.x=clamp(p.x,G.cam+50,G.cam+W-50)})(updPlayer)
 
 // ── 화면: 1:1 격투게임처럼 (사용자 12-26 "마치 1:1 격겜하는것같은 착각이 들도록 카메라도 키우고") ──
@@ -9547,6 +9548,39 @@ zoneGuide=(f=>function(e,g){if(!isLee(e))return f(e,g);const b=e.duB;if(!b)retur
  BTRAIL.add('duk',K);BTRAIL.add('duj',{...K,w:42});BTRAIL.add('dur',K)
  BTRAIL.add('dud',{c:'kick',o:[10,75],w:52,k:1.1,keep:10,sk:[.4,1],seg:[[[-23,-142,67],[-20,-127,128],[-17,-80,184],[-13,-16,200]],[[-7,-5,208],[-4,58,202],[-2,104,158],[0,134,84],[1.5,134,36],[3,122,8]]]})
  BTRAIL.add('duv',{c:'kick',o:[0,45],w:42,seg:[[[-4,44,10],[-2.6,88,24],[-1.2,124,62],[.4,138,106],[2,130,136]]]})}
+// ───────────────────────── 맞대결 중간 그림 (사용자 12-26: 강주연처럼 부드럽게, "휴대폰은 고려하지 않아") ─────────────────────────
+// 도희지·이진의 칸과 칸 사이를 잇는 그림. 만든 곳: enemy-art/맞대결-중간그림 (img/{rarm,larm}.tw*.webp + .tw.json, 배치는 1.5배 크기)
+// 그리기만 바꾼다. 칸 순서, 길이, 맞는 틱, 판정은 원래 칸 그대로다: 칸 A 의 마지막 몇 틱 동안만 A→B 사이 그림을 보여 준다
+const DTW={on:TSITE&&!/[?&]tw=0/.test(location.search),P:{},rec:null}
+duSharp=(f=>function(k){f(k);if(!DTW.on||DTW.P[k]||!window.R25||!R25.ok||R25.maxTex<4096)return;const D=DTW.P[k]={ok:false}
+ fetch('img/'+k+'.tw.json').then(r=>r.json()).then(async j=>{const key=[],s=j.scale
+  for(let i=0;i<j.pages.length;i++){const m=new Image;m.src='img/'+j.pages[i];await m.decode();const o={width:m.naturalWidth/s,height:m.naturalHeight/s,r25sheet:1};await new Promise(r=>setTimeout(r,60));R25.setSharp(o,m);key[i]=k+'~'+i;SHEETS[key[i]]=o;META[key[i]]={};if(CASTCM[k])CASTCM[key[i]]=CASTCM[k]}
+  D.pairs={};for(const ab in j.pairs)D.pairs[ab]=j.pairs[ab].map(([t,pg,x,y,w,h,ox,oy],i)=>{const id=ab+'#'+i;META[key[pg]][id]=[x/s,y/s,w/s,h/s,ox/s,oy/s,0];return [t,key[pg],id]})
+  D.ok=true}).catch(()=>{})})(duSharp)
+// A 를 n 틱 보여 주는 중이고 지금 u 틱째, 다음 칸은 B
+function dtwPick(P,A,n,u,B){if(!B||A===B)return null;let L=P[A+'>'+B],rev=0;if(!L){L=P[B+'>'+A];rev=1}if(!L)return null
+ const w=min(n,L.length+1),j=u-(n-w);if(j<=0)return null;let best=null,bd=9;for(const c of L){const d=abs((rev?1-c[0]:c[0])-j/w);if(d<bd){bd=d;best=c}}return best}
+// 지금 보이는 칸이 어느 순서의 몇 틱째인지: frameOf 가 불린 그대로 적어 둔다
+frameOf=(f=>function(q,t){const r=f(q,t);if(DTW.rec)DTW.rec=[q,t,r];return r})(frameOf)
+duTick=(f=>function(e){DTW.rec=[];const m=e.duM,i=e.duI;f(e);const c=DTW.rec;DTW.rec=null;e.duTw=c.length&&c[2]===e.duF&&m===e.duM&&i===e.duI?c:null})(duTick)
+function dtwNext(e){ // 순서의 마지막 칸 다음에 올 칸
+ const pre=b=>b&&(b.k==='R'?e.type.lee?null:RA.clip.hpre[0][0]:DUB[b.k].pre[0][0])
+ if(e.duM==='beat'){const nx=pre(e.duS&&e.duS[e.duI+1]);return e.duHit||!nx?(e.duB.rec[0]||[])[0]:nx}
+ if(e.duM==='walk')return e.duTw[0][0][0]
+ if(e.duM==='rest')return e.type.lee?'u3':'xs3'
+ return null}
+function duTween(e,fr){const D=DTW.P[e.meta];if(!D||!D.ok||!isDu(e)||!R25.on||!R25.sharpOn)return null
+ const P=D.pairs
+ if(['hurt','fall','getup','dead'].includes(e.st)){ // 맞고 쓰러지고 일어나는 그림은 틱마다 한 칸씩 적혀 있다
+  const C=EREC[e.meta].clips,q=e.st==='getup'?C.rise:e.st==='dead'?C.ko:e.st==='fall'?C.fall:C[e.hk];if(!q)return null
+  let i=[e.t,e.t-1].find(i=>q[i]&&q[i][0]===fr);if(i===undefined)return null
+  let a=i,b=i;while(a>0&&q[a-1][0]===fr)a--;while(b<q.length&&q[b][0]===fr)b++;return b<q.length?dtwPick(P,fr,b-a,i-a,q[b][0]):null}
+ if(e.duF!==fr)return null
+ const b=e.duB
+ if(e.duM==='held'&&!e.type.lee){const nx=e.duS&&e.duS[e.duI+1];return nx&&nx.k!=='R'?dtwPick(P,fr,b.hold||7,e.duT,DUB[nx.k].pre[0][0]):null}
+ const c=e.duTw;if(!c)return null;const [q,t]=c;let s=0,i=0;while(i<q.length-1&&t>=s+q[i][1])s+=q[i++][1]
+ return dtwPick(P,fr,q[i][1],t-s,i<q.length-1?q[i+1][0]:dtwNext(e))}
+window.duTween=duTween
 // ───────────────────────── 격겜 페이즈 (사용자 12-26 "어쩌면 격겜 페이즈가 맞는듯 등장씬도 있고 하니", "캐릭원화 도 따놨고") ─────────────────────────
 // 잡몹 구간이 끝나면 게임이 바뀐다: 보스가 걸어 들어온다 → 원화로 만든 VS 화면 → 맞대결(duel.js) → 마지막 한 방
 // 전투 고르기 '격겜 페이즈' 에서만 켜진다 (G.phase: 1 도희지, 2 이진). 원래 2-5 와 '맞대결 시험' 은 그대로다.
