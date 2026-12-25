@@ -5,6 +5,7 @@ const icons={
  play:'<path d="M6 3.5 20 12 6 20.5Z" stroke="none" fill="currentColor"/>',
  sound:'<path d="M2 9H6L11 4V20L6 15H2Z" fill="currentColor" stroke-width="1"/><path d="M15 8a5.4 5.4 0 0 1 0 8M18 5a9.4 9.4 0 0 1 0 14"/>',
  mute:'<path d="M2 9H6L11 4V20L6 15H2Z" fill="currentColor" stroke-width="1"/><path d="m15 9 6 6m0-6-6 6"/>',
+ gear:'<path d="M9.8 4.9L10.2 1.8L13.8 1.8L14.2 4.9L15.5 5.5L18.0 3.5L20.5 6.0L18.5 8.5L19.1 9.8L22.2 10.2L22.2 13.8L19.1 14.2L18.5 15.5L20.5 18.0L18.0 20.5L15.5 18.5L14.2 19.1L13.8 22.2L10.2 22.2L9.8 19.1L8.5 18.5L6.0 20.5L3.5 18.0L5.5 15.5L4.9 14.2L1.8 13.8L1.8 10.2L4.9 9.8L5.5 8.5L3.5 6.0L6.0 3.5L8.5 5.5ZM8.8 12a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0"/>',
  full:'<path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5"/>',
  exit:'<path d="M3 8h5V3m8 0v5h5M3 16h5v5m8 0v-5h5"/>',
  dash:'<path stroke="none" fill="currentColor" d="M1 5h6l5 7-8 7H0l7-7zm9 0h7l5 7-8 7H8l9-7z"/>',
@@ -19,7 +20,7 @@ function create(host,actions={},options={}){
  const cfg={tired:.5,critical:.25,hitMs:290,...options}
  const root=document.createElement('div')
  root.className='sol-hud';root.hidden=true
- const tools=['pause','sound','full']
+ const tools=['pause','sound','gear','full']
  root.innerHTML=`<div class="sh-layer">
  <div class="sh-shade"></div>
  <div class="sh-left">
@@ -64,7 +65,7 @@ function create(host,actions={},options={}){
   b.onclick=e=>{e.stopPropagation();b.blur();if(actions[k])actions[k]();else if(k==='full'){if(document.fullscreenElement)document.exitFullscreen();else host.requestFullscreen?.()?.catch(()=>{})}}
   if(!actions[k]&&k!=='full')b.hidden=true
  })
- document.addEventListener('fullscreenchange',setFull);setFull()
+ document.addEventListener('fullscreenchange',setFull);setFull();button('gear','gear','설정')
  function face(){
   const n=performance.now()<hitUntil?'hit':state
   if(root.dataset.face!==n)root.dataset.face=n
@@ -119,6 +120,8 @@ function create(host,actions={},options={}){
  function hide(){if(root.hidden)return;root.hidden=true;clearTimeout(timer);hitUntil=0;last={}}
  return {update,hit,hide,setOpacity,root,destroy(){hide();watcher.disconnect();document.removeEventListener('fullscreenchange',setFull);root.remove()}}
 }
-window.AfterRainHUD={create,icons:Object.fromEntries(Object.keys(icons).map(k=>[k,icon(k)]))}
+// 같은 그림을 캔버스에 그릴 때 쓰는 [경로, 채움] 목록
+const paths=Object.fromEntries(['sound','mute','gear','full','exit'].map(k=>[k,[...icons[k].matchAll(/<path d="([^"]+)"([^>]*)>/g)].map(m=>[m[1],/fill=/.test(m[2])])]))
+window.AfterRainHUD={create,paths,icons:Object.fromEntries(Object.keys(icons).map(k=>[k,icon(k)]))}
 })()
 

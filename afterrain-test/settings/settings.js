@@ -1,6 +1,9 @@
 (()=>{
 'use strict'
 const root=new URL('.',document.currentScript.src).href
+// 창 모양 파일을 미리 받아 둔다 (누르면 바로 뜨게)
+const css=root+'settings.css?v=20'
+fetch(css).catch(()=>{})
 const names=['위','왼쪽','아래','오른쪽','펀치','킥','점프','위빙','회오리','콤보 목록']
 const directions=['up','left','down','right']
 const actionIcons=['punch','kick','jump','weave','spin','combo']
@@ -22,7 +25,10 @@ function symbols(n){
 }
 function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApply=()=>{},onClose=()=>{},custom=null}={}){
  const host=document.createElement('div');host.className='ar-settings'
+ // 모양 파일이 오기 전에는 자리를 차지하지 않고 보이지도 않는다 (사용자 12-25: 화면이 쭉 늘어났다가 설정창이 켜지는 버그)
+ host.style.cssText='position:absolute;inset:0;overflow:hidden;visibility:hidden'
  parent.append(host);host.hidden=true
+ let styled=false
  const dom=host.attachShadow({mode:'open'}),$=s=>dom.querySelector(s),$$=s=>[...dom.querySelectorAll(s)]
  const read=()=>{
  let o
@@ -39,7 +45,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  const levels=[['fx','효과음','effect'],['rain','빗소리','rain'],['music','음악','music']]
  const label=(n,t)=>'<span class="label">'+img(n)+t+'</span>'
  const toggle=(id,t)=>'<button class="switch" role="switch" data-toggle="'+id+'">'+t+img('switch-on')+'</button>'
- dom.innerHTML=`<link rel="stylesheet" href="${root}settings.css?v=20"><div class="shade"></div>
+ dom.innerHTML=`<link rel="stylesheet" href="${css}"><div class="shade"></div>
  <div class="shell" role="dialog" aria-modal="true" aria-labelledby="ar-heading">
  <div class="basic">
  <header><h1 id="ar-heading">설정</h1><button id="dismiss">닫기 <kbd>Esc</kbd></button></header>
@@ -68,6 +74,8 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  </div>`:''}
  <div id="veil" hidden><div class="modal" role="alertdialog" aria-labelledby="prompt"><h3 id="prompt"></h3><p></p><div class="line"><button id="no" class="action">취소</button><button id="yes" class="action primary">확인</button></div></div></div>
  </div>`
+ const show=()=>{host.style.visibility='';host.classList.add('opening');setTimeout(()=>host.classList.remove('opening'),620)}
+ const link=$('link');link.onload=link.onerror=()=>{styled=true;if(!host.hidden)show()}
  const fit=()=>host.style.setProperty('--s',Math.min(host.clientWidth/1280,host.clientHeight/720))
  const observer=new ResizeObserver(fit);observer.observe(host)
  const focus=el=>el?.focus({preventScroll:true})
@@ -264,7 +272,7 @@ function init({parent=document.body,value,storeKey='afterrain.settings.v1',onApp
  }
  function open(){
    if(!host.hidden)return
-   caller=document.activeElement;host.hidden=false;host.classList.add('opening');setTimeout(()=>host.classList.remove('opening'),620);draft=copy(saved);fit();render();toast('');padReady=false;poll()
+   caller=document.activeElement;host.hidden=false;if(styled)show();draft=copy(saved);fit();render();toast('');padReady=false;poll()
  }
  const blockKeyup=e=>{if(!host.hidden)e.stopImmediatePropagation()}
  window.addEventListener('keyup',blockKeyup,true)
