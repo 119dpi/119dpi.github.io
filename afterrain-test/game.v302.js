@@ -682,7 +682,7 @@ function beginStage(n){if(G.p)G.p.lastAtk=null;G.items=[];G.itemWave=-1;G.itemCn
  // 데모: 마지막 스테이지(옥상 출입문) 진입 때 오수진 대화 3컷 → 소파에서 일어나 걸어오는 등장 → 보스전 곡
  if(n===3&&!OPUS.ok&&!G.prac&&!pracBoot){opusStart(()=>{OPUS.ok=true;try{beginStage(3)}finally{OPUS.ok=false}});return}
  G.stageHurt=false;G.stExp=0;G.stExpLog={};G.rcpt=null;G.exitOK=false;G.exitF=0;if(INPUT2&&G.p){G.p.sp=spMax(G.p);G.p.supCd=0}
- G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.dnum=[];G.slow=G.cutin=G.clearT=G.go=0;G.ko=G.koPend=null;G.zoom=1;G.zret=0;G.warmI=0;G.zfx=G.zfy=undefined;G.camY=0;G.kc=null
+ G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.dnum=[];G.slow=G.cutin=G.clearT=G.go=0;G.ko=G.koPend=G.clrA=null;G.zoom=1;G.zret=0;G.warmI=0;G.zfx=G.zfy=undefined;G.camY=0;G.kc=null
  G.hits=G.style=G.rank=G.comboT=0;G.sayT=0;G.lastFoe=null;G.intro=70
  let p=G.p;Object.assign(p,{x:180,z:110,y:0,vx:0,vz:0,vy:0,face:1,inv:0,cd:0,chainT:0,linked:false,hurtN:0});setSt(p,'idle')
  if(n>=2)p.x=260
@@ -718,7 +718,7 @@ function updWaves(){
   G.spawnQ.forEach(q=>q.done=true)
   G.wave=null;G.waveIdx++
   if(!G.waveHurt)gainExp(30,'노히트 웨이브')
-  if(G.waveIdx>=s.waves.length){G.clearT=1;say('CLEAR!',120);sound('ok')}
+  if(G.waveIdx>=s.waves.length)clrShow()
   else{G.go=200;sound('ok')}
  }
 }
@@ -1452,7 +1452,7 @@ lobbyMusic(mode==='title'||mode==='help'&&returnMode==='title')
  G.cam+=clamp((target-G.cam)*.08,-16,16)
  updWaves();itemTick()
  if(G.go>0)G.go--
- if(G.clearT>0){G.clearT++;if(G.clearT===40&&G.stage!==3&&p.st!=='fall'&&p.st!=='down')setSt(p,'win');if(rcptOn())rcptTick();else if(G.clearT>110)clearStage()}
+ if(G.clearT>0){if(!clrHold())G.clearT++;clrPose(p);if(rcptOn())rcptTick();else if(G.clearT>110)clearStage()}
  if(p.hp<=0&&p.st==='down'&&p.t>50)finish('lose')
 }
 function updFx(){
@@ -2486,7 +2486,7 @@ function hud(){
  }
  if(G.training>0){box(337,147,606,71,'#0a162bf2',6,lemon,2);txt('지금!   '+(p.face>0?'←  ←':'→  →')+'   뒤로 두 번',640,172,25,lemon);prose(KDs('발밑 게이지가 끝(금색)에 닿을 때 백대쉬하면 카운터, A를 누르면 위빙으로 붙어서 잽.'),640,200,17,paper,'center')}
  if(G.go>0&&G.go%40<26){goArrow();txt('GO',goDir()<0?130:1150,goDir()<0?338:268,40,lemon,'center',8,navy,'Impact')}
- if((G.sayT>0||G.intro>0)&&!window.MOCKUI){
+ if((G.sayT>0||G.intro>0)&&!window.MOCKUI&&!clrOn()){
   let t=G.sayT>0?G.say:(STAGES[G.stage]?.ep2?'':stageLab(G.stage,1)+'  /  ')+(chapters[G.stage]??STAGES[G.stage]?.name??'')
   if(NEWUI)h2say(t);else{push();move(640,229);ctx.transform(1,0,-.13,1,0,0);box(-300,-36,600,72,gradient(-300,0,300,0,'#150e2c00',navy,navy,navy,'#150e2c00'));txt(t,0,1,40,lemon,'center',2,lemon);pop()}
  }
@@ -3022,18 +3022,21 @@ function kcSplash(k,e,i,r,dmg){
 function koMark(e){
  if(e.hp>0||e.koMarked)return
  e.koMarked=true;G.score+=e.type.score
+ if(clrLast(e)){G.koPend=e;return}  // 스테이지 마지막 적: 슬로우가 클리어 글씨로 이어진다 (clearhit.js)
  if(!G.ko&&(e.type.boss||!G.spawnQ.length&&!G.ents.some(o=>o!==e&&o.hp>0&&!o.gone)))G.koPend=e
 }
 function koStart(o){G.ko={o,t:0};rumble(1,1,600)}
 // 시간 배율: 0.35배로 30틱 → 20틱 동안 원래 속도로
 function koRate(){
  const k=G.ko;if(!k||mode!=='game')return 1
+ if(k.last)return clrRate(k.t)
  return k.t<30?.35:min(1,.35+.65*(k.t-30)/20)
 }
 function koTick(){
- if(G.koPend&&!G.kc&&!G.ko){const e=G.koPend;G.koPend=null;if(G.ents.includes(e))koStart(e)}
+ if(G.koPend&&!G.kc&&(!G.ko||clrLast(G.koPend))){const e=G.koPend;G.koPend=null;if(G.ents.includes(e)){koStart(e);if(clrLast(e))G.ko.last=true}}
  const k=G.ko;if(!k)return
- if(++k.t>=50)G.ko=null
+ if(++k.t===CLRH.hit&&k.last)clrHit()
+ if(k.t>=50)G.ko=null
 }
 function koLift(p){return 0}
 function koDraw(){}
@@ -4730,7 +4733,7 @@ function draw(){
  else if(mode==='story')storyDraw()
  else if(mode==='up'&&!growOpen())training()
  else if(mode==='win'&&!clearOpen()||mode==='lose'&&!retryOpen())result(mode==='win')
- else{world();const pop=mode==='game'?G.rcpt||G.shop:mode!=='up';if(pop&&SHUD)SHUD.hide();if(!pop){hud();pracPanel();topIcons()}if(mode==='game'){rcptDraw();shopDraw()}if(!pop)glKey=''}  // 창이 떠 있는 동안 체력바·점수는 숨긴다
+ else{world();const pop=mode==='game'?G.rcpt||G.shop:mode!=='up';if(pop&&SHUD)SHUD.hide();if(!pop){hud();pracPanel();topIcons()}if(mode==='game'){clrDraw();rcptDraw();shopDraw()}if(!pop)glKey=''}  // 창이 떠 있는 동안 체력바·점수는 숨긴다
  if(mode==='help'||mode==='pause'||mode==='clist'){buttons=[];overlay()}
  cv.style.cursor=buttons.some(b=>over(...b))?'pointer':'default'
 }
@@ -5024,7 +5027,7 @@ function rcptDraw(){
   const u=d/RC.drop,v=d-RC.drop,e=v<0?1-u*u:0,sq=v>=0&&v<9?sin(v/9*PI):0
   ctx.save();ctx.globalAlpha*=min(1,u*2);ctx.translate(x,y+(v<0?-120*e:5*sq));ctx.rotate(-.38*e);ctx.scale(1+.25*e+.04*sq,1+.25*e-.05*sq);glStar(0,0,z,true,(t-T.F0-9-i*5)/30);ctx.restore()
   glPetals(x,y+10,v,i===2?11:6,i===2?1.35:.9,x)})
- glIn(t,24,()=>gtxt('클리어',cx,274,54,GL.txt,'center'))
+ if(!clrTitle(t,cx))glIn(t,24,()=>gtxt('클리어',cx,274,54,GL.txt,'center'))
  glIn(t,28,()=>gtxt(n+'  '+nm,cx,325,21,GL.rose,'center'))
  const L0=P.x+52,L1=P.x+376,gy=R.rows.length>4?28:33,y0=373
  R.rows.forEach(([c,v],i)=>glIn(t,51+i*4,()=>{gtxt(c,L0,y0+i*gy,21);gtxt('+'+v,L1,y0+i*gy,21,GL.txt,'right')},-26,0))
@@ -8573,6 +8576,49 @@ S.ready=k=>!!(SET[k]&&SET[k].im)
 S.wrap=draw0=>function(){used=false;draw0.apply(this,arguments);if(!used)hide();if(S.idle!==(mode==='opus'||mode==='story')){S.idle=mode==='opus'||mode==='story';if(!S.idle)end()}}
 return S})()
 draw=S25.wrap(draw)
+// ── 마지막 적 처치 → 클리어 (사용자 2026-12-25: 슬로우가 되면서 클리어가 땅 나와야 하는데 흐름이 끊긴다) ──
+// 적이 사라지기를 기다리지 않는다. 느려진 그대로 글씨가 떨어지고, 거기서 시간이 풀리며 승리 자세 → 결과 창까지 이어진다.
+// 결과 창의 '클리어' 제목은 새로 나오지 않고 이 글씨가 그 자리로 옮겨 간다.
+const CLRH={hit:14,win:34,open:62,x:640,y:236,w:470,im:null}
+const clrImg=()=>{if(!CLRH.im&&TSITE){CLRH.im=new Image();CLRH.im.src='img/finale/v1/clr.webp'}const i=CLRH.im;return i&&i.complete&&i.naturalWidth?i:null}
+clrImg()
+// 스테이지의 마지막 적인가 (오수진은 승부가 나지 않는 장면이라 제외)
+function clrLast(e){const s=stageDef();if(G.prac||!G.wave||G.clearT||e.type.opus||e.draw||G.p.hp<=0||G.waveIdx<s.waves.length-1)return false
+ return G.spawnQ.every(q=>q.done||q.when==='half')&&!G.ents.some(o=>o!==e&&o.hp>0&&!o.gone)}
+// 시간 배율: 느리게 → 글씨가 박히는 순간 가장 느리게 → 풀린다
+function clrRate(t){return t<CLRH.hit?.35:t<CLRH.hit+3?.16:min(1,.3+.7*max(0,t-CLRH.hit-5)/22)}
+function clrHit(){G.spawnQ.forEach(q=>q.done=true);G.wave=null;G.waveIdx++;if(!G.waveHurt)gainExp(30,'노히트 웨이브');clrShow()}
+function clrShow(){G.clearT=1;G.sayT=0;G.clrA={t:time,posed:false};fxBeat(1.1);sfx('r-hit-ground',1);sfx('c-hit-heavy',.75);rumble(1,.8,260)}
+// 마지막 적의 경험치가 들어온 뒤에 결과 창을 연다
+function clrHold(){return G.clearT===CLRH.open-1&&!G.rcpt&&G.ents.some(o=>o.hp<=0&&!o.draw&&o.st!=='dead')}
+// 승리 자세: 하던 동작이 끝나고 땅에 서 있을 때
+function clrPose(p){const a=G.clrA;if(!a||a.posed||G.stage===3||G.clearT<CLRH.win)return
+ if(p.st==='fall'||p.st==='down'||p.st==='getup'||p.y>0)return
+ if(p.st==='atk'&&G.clearT<CLRH.open-4)return
+ a.posed=true;setSt(p,'win')}
+function clrOn(){return !!G.clrA&&G.clearT>0&&(G.clearT<200)}
+function clrPic(x,y,w,a=1){const i=clrImg(),h=w*(i?i.naturalHeight/i.naturalWidth:.44);if(a<=0)return
+ ctx.save();ctx.globalAlpha*=a
+ if(i)ctx.drawImage(i,x-w/2,y-h/2,w,h);else{ctx.translate(x,y);ctx.transform(1,0,-.14,1,0,0);h2txt(ctx,'클리어',0,0,w*.32,H2.F,H2.cr,'center',10)}
+ ctx.restore()}
+function clrDraw(){const a=G.clrA;if(!a||G.rcpt||G.shop||G.exitOK||G.exitF||G.clearT<=0||G.clearT>CLRH.open+30)return
+ const t=time-a.t,{x,y,w}=CLRH,D=.085
+ // 글씨 뒤로 화면을 살짝 눌러 글씨만 또렷하게
+ const k=min(1,t/.12)*.42,g=ctx.createLinearGradient(0,y-190,0,y+190);g.addColorStop(0,'rgba(21,16,31,0)');g.addColorStop(.5,'rgba(21,16,31,'+k.toFixed(3)+')');g.addColorStop(1,'rgba(21,16,31,0)')
+ ctx.fillStyle=g;ctx.fillRect(0,y-190,W,380)
+ const v=t-D
+ if(v>=0&&v<.16){ctx.fillStyle='rgba(255,244,240,'+(.5*(1-v/.16)**2).toFixed(3)+')';ctx.fillRect(0,0,W,720)}
+ if(v<0){const u=t/D;clrPic(x,y,w*(2.1-1.1*u*u),.25+.75*u);return}
+ // 박힌 순간: 살짝 눌렸다 돌아오고, 뒤로 한 겹이 퍼진다. 그 뒤엔 아주 천천히 다가온다
+ const s=1-.05*Math.exp(-v*22)*cos(v*48)+.03*min(1,v/1.6)
+ if(v<.3){const u=v/.3;clrPic(x,y,w*(1+.34*(1-(1-u)**3)),.4*(1-u)**2)}
+ clrPic(x,y,w*s)}
+// 결과 창 제목: 화면 가운데 있던 글씨가 창 제목 자리로 줄어든다. 그림이 없으면 false (예전 글씨)
+function clrTitle(t,cx){if(!clrImg())return false
+ const a=G.clrA,W1=172,Y1=272
+ if(!a){glIn(t,24,()=>clrPic(cx,Y1,W1));return true}
+ const u=min(1,t/20),e=1-(1-u)**3,w0=CLRH.w*1.03
+ clrPic(CLRH.x+(cx-CLRH.x)*e,CLRH.y+(Y1-CLRH.y)*e,w0+(W1-w0)*e);return true}
 // ── 승리와 리트라이 장면 (사용자 2026-12-25: "텍스트들을 다시 이야기해 보자는 거였지 일단 넣긴 해") ── 점수판 창 대신 솔을 가까이 비춘다
 // 시안: afterrain-belt/clear-retry-scene. 리트라이는 색이 빠진 옥상에서 이를 악문 솔, 일어서면 색이 돌아오며 바로 전투로 이어진다
 // 글씨가 또렷하게 따로 1920x1080 캔버스에 그린다. 그림이나 그래픽 카드를 못 쓰면 예전 창(retry/, clear/)을 그대로 쓴다
