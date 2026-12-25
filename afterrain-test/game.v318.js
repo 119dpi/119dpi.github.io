@@ -11,7 +11,8 @@ const RM=true  // v115: 본 베타에도 적용 (사용자)
 const BARE=true,solArtV=(a,b)=>BARE?b:a
 const art=src=>{let im=new Image;im.src=src;return im}
 const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
- sol:art(solArtV('img/sol.v9.webp','img/sol.v11.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v2.webp'),wave2:art('img/wave2.v2.webp'),rarm:art('img/rarm.v1.webp'),kendo:art('img/kendo.v1.webp'),silver:art('img/silver.v1.webp'),violet:art('img/violet.v1.webp'),yoyo:art('img/yoyo.v1.webp'),teal:art('img/teal.v1.webp'),wine:art('img/wine.v1.webp'),indigo:art('img/indigo.v2.webp'),champ:art('img/champ.v2.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp')}
+ sol:art(solArtV('img/sol.v9.webp','img/sol.v11.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v2.webp'),wave2:art('img/wave2.v2.webp'),kendo:art('img/kendo.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp'),
+ ...(/afterrain-test|[?&]input2/.test(location.pathname+location.search)?{rarm:art('img/rarm.v1.webp'),silver:art('img/silver.v1.webp'),violet:art('img/violet.v1.webp'),yoyo:art('img/yoyo.v1.webp'),teal:art('img/teal.v1.webp'),wine:art('img/wine.v1.webp'),indigo:art('img/indigo.v2.webp'),champ:art('img/champ.v2.webp')}:{})}  // 에피소드 2 적 그림은 테스트판에서만 받는다 (본판은 에피소드 2가 준비중). 에피소드 2를 본판에 열 때 이 조건을 뺀다
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
 function fill(c,l,w=2){if(c){ctx.fillStyle=c;ctx.fill()}if(l){ctx.strokeStyle=l;ctx.lineWidth=w;ctx.stroke()}}
@@ -65,7 +66,7 @@ const BGM4={roof:{url:'snd/bgm-t06-roof.v1.mp3',ls:13.420998,le:95.66},mid:{url:
  sujin:{url:'snd/bgm-t09-sujin.v1.mp3',ls:4.103991,le:59.49},school:{url:'snd/bgm-t10-school.v1.mp3',ls:5.126009,le:93.217007},
  incin:{url:'snd/bgm-t11-incin.v1.mp3',ls:39.23,le:97.610998}}
 // 1-1~1-6 = roof, 1-7~1-9 중간보스 = mid, 1-10 오수진 = sujin (opus.js), Ep2 2-1~2-4 = school, 2-5 소각장 = incin
-function bgm4Key(){if(!TSITE)return null;if(G.prac)return 'roof';const s=STAGES[G.stage]||{}
+function bgm4Key(){if(G.prac)return 'roof';const s=STAGES[G.stage]||{}
  if(s.ep2==='yard')return 'incin';if(s.ep2)return 'school';if(G.stage<3)return 'mid';return 'roof'}
 function trkLoad(T){if(T.buf||T.load||!ac)return;T.load=1;fetch(T.url).then(r=>r.arrayBuffer()).then(a=>ac.decodeAudioData(a)).then(d=>{T.buf=d}).catch(()=>{T.load=0})}
 // 반복 지점 맞추고 시작 위치를 돌려준다 (예전 형식 = 앞뒤 0.5초 여백, 새 형식 = 인트로 + 반복)
@@ -2262,7 +2263,7 @@ function drawBG(){
 }
 // 큰 캐릭터 시트를 스테이지 시작 직후 한 장씩 미리 그려 GPU에 올려 둔다 (처음 쓰는 순간 끊김 방지).
 // 배경에 덮이는 왼쪽 위 2x2 픽셀에 축소해 그린다
-const WARM=['sol','solk','solc','solr','solj','solf','solu','soln','solv','react','crew','son','luna','wave2','silver','violet','yoyo','teal','wine','indigo','champ','opusb','rarm']
+const WARM=['sol','solk','solc','solr','solj','solf','solu','soln','solv','react','crew','son','luna','wave2','silver','violet','yoyo','teal','wine','indigo','champ','opusb','rarm'].filter(k=>IMG[k])
 function gpuWarm(){const i=G.warmI|0;if(i>=WARM.length+6)return;G.warmI=i+1
  const im=i<WARM.length?IMG[WARM[i]]:KART[Object.keys(KART)[i-WARM.length]];if(im&&(im.width||im.naturalWidth))try{ctx.drawImage(im,0,0,2,2)}catch{}}
 function world(){
@@ -3295,7 +3296,7 @@ function tecDesc(lv){
 
 // 데모 표시 배지
 // 사용자 12-23: 본판 배지는 'DEMO ONLY' 대신 'BETA V1' (본판을 올릴 때마다 V2, V3…). 테스트판은 TEST 배지만. DEMO 값(콤보 단계 등)은 그대로
-const BETAV='BETA V5.0.3',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
+const BETAV='BETA V5.7.0',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
 function demoBadge(x,y){if(!DEMO||!BADGE)return;push();move(x,y);box(0,0,132,30,'#c2185bdd',6,'#ffd6ec',1.5);txt(BADGE,66,15,16,'#fff','center',.6);pop()}
 
 // ── 성장 화면 (DOM, 재도전·설정 팩과 같은 스타일). 사용자 사양: 공격력 · 민첩성 · 체력 · 콤보, 각 Lv1~5 (5칸) ──
@@ -3570,7 +3571,7 @@ const OPUS_ENTER_T=560 // 등장 동작 426틱 + 멈춘 뒤 잠깐 (등장 곡�
 // 곡: 등장(한 번) / 보스전(반복, 앞뒤 0.5초 이음 여백)
 const OPTR={intro:{url:'snd/bgm-sujin-intro.v1.mp3'},battle:{url:'snd/bgm-sujin.v1.mp3',pad:.5,len:2257920/44100}},opS={src:null,g:null}
 // 테스트판: 보스전 곡 = 새 곡 T09 (core.js BGM4.sujin, 인트로 한 번 뒤 반복). 등장 곡은 그대로
-function opT(k){return k==='battle'&&TSITE?BGM4.sujin:OPTR[k]}
+function opT(k){return k==='battle'?BGM4.sujin:OPTR[k]}
 function opLoad(k){trkLoad(opT(k))}
 function opPlay(k){opStop();const T=opT(k);if(!ac||!T.buf)return false
  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=T.buf;let at=0
@@ -9169,3 +9170,154 @@ wheelGo=(f=>()=>{if(wheelN())cutTo(f);else f()})(wheelGo)
 askGo=(f=>()=>{if(HS.ask===2&&HS.askN===2)cutTo(f);else f()})(askGo)
 fightGo=(f=>it=>{if(it[3]==='hard'){f(it);return}EPSEL.on=EPSEL.fight=true;cutTo(()=>{EPSEL.on=EPSEL.fight=false;f(it)})})(fightGo)
 for(const i of [1,2])TMENU[i][1]=(f=>()=>cutTo(f))(TMENU[i][1])
+// ───────────────────────── 맞대결 (시험판, 사용자 12-25 "보스전은 아예 다른 게임으로 본다") ─────────────────────────
+// 전투 고르기 '맞대결 시험 · 도희지' 에서만 켜진다 (G.duel). 지금 도희지 싸움, 다른 보스, 잡몹 구간은 그대로다.
+// 잡몹전 = 여럿을 몰아 때리는 싸움, 맞대결 = 상대 차례(연속 공격)를 넘기고 내 차례에 때리는 싸움.
+//  - 상대 차례: 정해진 초식(DU_SEQ)을 끝까지 친다. 때려서 끊을 수 없고, 막힌다. 세 번 막히면 바로 받아친다
+//  - 가로로 휘두르면(노랑) 위빙, 위에서 내려찍거나 포효하면(파랑) 백스텝. 반대로 피하거나 조금 일찍 누르면 스쳐서 조금만 닳는다
+//  - 내 차례: 초식이 끝나면 숨을 고른다. 잘 피한 만큼 길어진다(DUEL.open + perf·graze). 이 동안은 버티기도 막기도 없다
+//  - 확률로 막거나 흘리는 것, '읽혔다', 쉴드, 광폭은 여기 없다. 체력 1/3마다 포효하고 초식이 길어진다
+// 난이도는 아래 숫자를 조금씩: speed(예고 길이 배율), perfW·grazeW(판정 틱), open·perf·graze(내 차례 틱), dmg(받는 피해 배율), hp
+const DUEL={hp:600,speed:1,perfW:16,grazeW:30,late:0,open:84,perf:20,graze:8,grazeDmg:.35,dmg:.8,rest:[46,34,24],guardHits:3,lane:112,gap:150,lunge:190,reach:215,stam:8,zoom:1.34,pop:1.25,cut:.5}
+// 한 동작 = pre(예고. '*' 칸이 남는 시간을 채운다) → 맞는 순간 → post. w = 예고 틱, a = 막는 법(w 위빙, b 백스텝), out = 다음 동작으로 넘어갈 때 몸이 나간 거리
+const DUB={
+ S:{a:'w',w:42,dmg:15,pre:[['a0',5],['a1',3],['a2',4],['a3',4],['a4','*'],['a5',2]],post:[['a6',2],['a7',6],['a8',3],['a9',4],['a10',5]],rec:[['a11',12],['a12',6]],out:26,snd:'r-swing-spin'},
+ U:{a:'w',w:30,dmg:14,pre:[['a11','*'],['a10',3],['a9',2]],post:[['a8',2],['a7',3],['a6',9],['a13',4]],rec:[['a13',10]],out:26,snd:'r-swing-side'},
+ D:{a:'b',w:44,dmg:20,knock:1,pre:[['xg0',3],['xg1',3],['xg2',5],['xg3','*'],['a8',2]],post:[['a9',2],['a10',4],['a11',12]],rec:[['a11',14],['a12',6]],out:26,quake:1,snd:'r-swing-spin'},
+ F:{a:'w',w:40,dmg:22,knock:1,pre:[['h0',5],['h1',4],['h2','*'],['h3',3],['h4',3],['h5',2]],post:[['h6',2],['h7',9],['h8',4]],rec:[['h13',18],['h14',6]],out:40,snd:'r-swing-spin'},
+ W:{a:'w',w:30,dmg:20,knock:1,pre:[['h9',4],['h10',5],['h11',5],['h12','*'],['h4',3],['h5',2]],post:[['h6',2],['h7',9],['h8',4]],rec:[['h13',18],['h14',6]],out:40,snd:'r-swing-spin'},
+ G:{a:'b',w:58,dmg:12,knock:1,round:1,pre:[['c0',5],['c1',4],['c2',4],['c3',4],['c4',4],['c5',4],['c6','*'],['c7',4],['c8',3]],post:[['c9',3],['c10',6],['c11',6],['c10',6],['c11',6]],rec:[['c12',8],['c13',8]],out:0,roar:1,snd:'r-rumble'}}
+// R = 달려들기(때리지 않는다, 다음 동작으로 이어진다). '+숫자' = 그만큼 더 뜸 들인다 (엇박자)
+const DU_SEQ=[[['S'],['S','U'],['D'],['R','F']],
+ [['S','U','D'],['R','F','W'],['D','S'],['S+16','U'],['R','D+10']],
+ [['S','U','S','D'],['R','F','W','D'],['D+16','U','S'],['S','U+14','D'],['R','D','U','F']]]
+const isDu=e=>!!(e&&e.type&&e.type.du),duE=()=>G.duel&&G.ents.find(isDu)||null
+const duOpen=e=>G.tick<(e.duO||0)||e.st==='fall'||e.st==='down'||e.hp<=0
+const DUNO={n:0,perf:0,graze:0,hit:0,out:0}
+
+// ── 들어가기: 전투 고르기에서 고른 판만 ──
+if(TSITE){const i=FSEL.findIndex(f=>f[0]==='보스 · 도희지');FSEL.splice(i+1,0,['맞대결 시험 · 도희지','새 보스전 방식',6,'duel'])}
+let duNext=0
+fightGo=(f=>it=>{duNext=it[3]==='duel'?1:0;f(duNext?[it[0],it[1],it[2],'boss']:it)})(fightGo)
+newRun=(f=>function(){f();G.duel=duNext;duNext=0})(newRun)
+checkpoint=(f=>function(){f();G.retry.duel=G.duel||0})(checkpoint)
+restart=(f=>function(){G.duel=G.retry.duel||0;f();if(G.duel)duArena()})(restart)
+function duArena(){const w=STAGES[6].waves,i=w.findIndex(v=>v.boss);G.waveIdx=i;G.wave=null;G.cam=w[i].at;G.p.x=w[i].at+500}
+spawn=(f=>function(t,...a){f(t,...a);if(!G.duel||t!=='rarm')return
+ const e=G.ents[G.ents.length-1];e.type={...e.type,du:1};e.typeKey='duel';e.lv=0;e.hp=e.maxhp=DUEL.hp;e.z=DUEL.lane;e.x=G.p.x+430;e.st='idle';e.t=0;e.face=-1
+ Object.assign(e,{duP:0,duBag:[],duS:null,duO:0,duRest:0,duT:0,duF:'d0',duM:'in',duRec:{...DUNO}});G.p.z=DUEL.lane;G.p.x=max(G.p.x,G.cam+300)})(spawn)
+
+// ── 상대: 초식 ──
+function duCells(q,n){const fix=q.reduce((a,c)=>a+(c[1]==='*'?0:c[1]),0),h=max(1,n-fix);return q.map(([f,d])=>[f,d==='*'?h:d])}
+function duSeqNext(e){if(!e.duBag.length)e.duBag=DU_SEQ[e.duP].map((s,i)=>[random(),s]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);return e.duBag.shift()}
+function duStart(e,seq){e.duS=seq.map(s=>{const m=s.match(/^(\w)(?:\+(\d+))?$/);return {k:m[1],add:+(m[2]||0)}});e.duI=-1;e.duBonus=0;e.duHit=0;e.duG=0;setSt(e,'atk');e.mvKey='rarm_l';sound('warn');duBeat(e)}
+function duBeat(e){e.duI++;const b=e.duS[e.duI];if(!b){duRest(e);return}
+ e.duT=0;e.pt=0;e.duX0=null;e.duM=b.k==='R'?'run':'beat'
+ if(b.k!=='R'){const m=DUB[b.k],w=max(24,round((m.w+b.add)*DUEL.speed*(e.duI&&!b.add&&e.duS[e.duI-1].k!=='R'?.96:1)));e.duB={...m,k:b.k,W:w,q:[...duCells(m.pre,w),...m.post],L:w+seqLen(m.post)}}}
+// 초식이 끝나면 내 차례: 잘 피한 만큼 길다. 맞았으면 짧게 숨만 고른다
+function duRest(e,cut){const T=cut?(e.duBonus?round(DUEL.open*DUEL.cut+e.duBonus):0):DUEL.open+e.duBonus;e.duM='rest';e.duT=0;e.duO=T?G.tick+T:0;e.opOpen=e.duO;e.duRT=T||30;e.ph='rec';e.duS=null;e.guardN=0
+ if(T){fxTag(e,'틈!','#7fe9ff');sound('ok')}}
+function duIdle(e){e.duM='walk';e.duT=0;e.duRest=DUEL.rest[e.duP];e.duO=e.opOpen=0;if(e.st!=='idle')setSt(e,'idle')}
+// 맞는 순간: 언제 어떻게 피했나로 셋 중 하나 (제대로 피함 · 스침 · 맞음)
+function duImpact(e){const p=G.p,b=e.duB,d=abs(p.x-e.x),r=e.duRec;r.n++
+ fxBeat(b.quake||b.roar?1.1:.35);if(b.quake){fxImpact(e.x+e.face*135,GY+e.z-8,1.56,1.1,1,{i:7,floor:true});fxSplash(e.x+e.face*135,e.z,1.5,0);sfx('kick7',.8);rumble(.7,.7,140)}
+ if(b.roar){fxSpeed(.8,12);rumble(.9,.9,260);for(const s of [-1,1])fxSplash(e.x+s*70,e.z,1.5,s)}
+ if(['down','fall','getup'].includes(p.st)||supRun(p)||p.st==='kc')return
+ const tw=G.tick-(p.duA??-999),tb=G.tick-(p.duK??-999),right=b.a==='w'?tw:tb,wrong=b.a==='w'?tb:tw
+ let g=right<=DUEL.perfW&&right>=0?2:right<=DUEL.grazeW||wrong<=DUEL.perfW+4?1:0
+ if(d>(b.round?240:DUEL.reach)+20&&g<2){r.out++;return}   // 닿지 않는 자리에 있었다: 안 맞지만 얻는 것도 없다
+ if(g===2){r.perf++;e.duBonus+=DUEL.perf;p.sp=min(spMax(p),p.sp+DUEL.stam+4);G.perfect++;awkAdd(AWK.ctr*.5);G.hstop=max(G.hstop||0,4);fxDashLines({...p,face:b.a==='b'?-p.face:p.face},.25,14,150);sfx('evade',.9);sound('ok');rumble(.3,.6,90);return}
+ const m={dmg:b.dmg*DUEL.dmg,knock:b.knock?'down':null,lv:6,lx:8,stun:18,box:[0,200,60,200]}
+ if(g===1){r.graze++;e.duBonus+=DUEL.graze;p.hp=max(1,p.hp-toughAbsorb(p,m.dmg*DUEL.grazeDmg));G.waveHurt=G.stageHurt=true;p.guardT=0;fxImpact(p.x+p.face*18,GY+p.z-140,0,.5,-p.face);sfx('kick0',.5);rumble(.3,.3,70);return}
+ r.hit++;p.inv=0;e.duHit=1;hurtPlayer(e,m);sfx('c-hit-heavy',.8);fxImpact(p.x,GY+p.z-130,0,1.2,e.face)}
+function duTick(e){const p=G.p,dx=p.x-e.x,d=abs(dx),lim=[G.cam+70,min(stageDef().L,G.cam+W)-70];e.t++;e.duT++;e.vx=e.vz=0;e.z+=clamp(DUEL.lane-e.z,-3,3)
+ if(e.inv>0)e.inv--;if(e.flash>0)e.flash--
+ const low=['down','fall','getup'].includes(p.st)
+ if(e.duM==='in'){ // 각목을 짚고 손짓으로 부른다
+  e.face=sign(dx)||e.face;e.duF=frameOf(RA.clip.taunt,e.duT);if(e.duT>=seqLen(RA.clip.taunt)){e.duM='up';e.duT=0}return}
+ if(e.duM==='up'){e.duF=frameOf(RA.clip.up,e.duT);if(e.duT>=seqLen(RA.clip.up))duIdle(e);return}
+ if(e.duM==='roar'){ // 체력 칸이 바뀔 때: 포효로 밀어내고 초식이 바뀐다 (이때는 안 맞는다)
+  e.inv=2;e.duF=frameOf(RA.clip.roar,e.duT);if(e.duT===56)sfx('r-step-144',.5);if(e.duT===66){sfx('r-rumble',1);sfx('kick7',.7)}
+  if(e.duT>=66&&e.duT<96){if(e.duT%8===2){fxBeat(1.3);fxSpeed(.8,12);rumble(.8,.8,120);for(const s of [-1,1])fxSplash(e.x+s*(40+(e.duT-66)*6),e.z,1.5,s)}
+   if(d<330&&!low){p.x+=(sign(dx)||1)*9*(1-d/420);if(p.x0!==undefined)p.x0=p.x}}
+  if(e.duT>=seqLen(RA.clip.roar)){e.duM='up';e.duT=9}return}
+ if(e.duM==='walk'){ // 노려보며 간격을 맞춘다
+  e.face=sign(dx)||e.face;const want=DUEL.gap+30,q=d-want,sp=e.type.walk*1.15*[1,1.1,1.25][e.duP]
+  if(abs(q)>14){e.vx=(sign(dx)||1)*clamp(q*.08,-sp*.8,sp);e.x=clamp(e.x+e.vx,...lim);e.duW=(e.duW||0)+e.vx*e.face/e.type.walk;const L=seqLen(ANIMS.rarm.walk);e.duW=(e.duW%L+L)%L;e.duF=frameOf(ANIMS.rarm.walk,e.duW)}else e.duF='s0'
+  if(e.duT>=e.duRest&&!low){const s=d>430?DU_SEQ[e.duP].find(v=>v[0]==='R'):duSeqNext(e);duStart(e,s)}return}
+ if(e.duM==='guard'){e.duF=frameOf(RA.clip.guard,e.duT);if(e.duT>=16){if(e.duG>=DUEL.guardHits){e.duG=0;duStart(e,['S'])}else{const k=e.duRest;duIdle(e);e.duRest=min(k,14)}}return}
+ if(e.duM==='run'){e.ph='wind';const a=RA.clip.hpre,n=seqLen(a)
+  if(e.duT<=n){if(e.duT===1)e.face=sign(dx)||e.face;e.duF=frameOf(a,e.duT-1);return}
+  const t=e.duT-n;e.duF=RA.clip.hrun[floor(t/4)%9][0];if(d>DUEL.gap+130)e.x=clamp(e.x+e.face*RAC.v,...lim);if(t%8===1)sfx('r-step-19',.6)
+  if(t>=14&&d<=DUEL.gap+130||t>60){sfx('r-step-314',.7);duBeat(e)}return}
+ if(e.duM==='beat'){const b=e.duB,t=e.duT;e.duF=frameOf(b.q,t-1);e.ph=t<=b.W?'wind':'act';e.pt=min(t,b.W);e.phLen=b.W
+  if(t<b.W-12)e.face=sign(dx)||e.face
+  if(t<18&&d<DUEL.gap)e.x=clamp(e.x-e.face*min(4,DUEL.gap-d),...lim)   // 너무 붙었으면 자세를 잡으며 조금 물러선다
+  // 휘두르기 직전에 한 발 크게 내딛는다
+  if(!b.round&&t===b.W-11){e.duX0=e.x;e.duX1=clamp(e.x+e.face*clamp(d-DUEL.gap,0,DUEL.lunge),...lim)}
+  if(e.duX0!=null&&t>b.W-11&&t<=b.W){const u=(t-b.W+11)/11;e.x=e.duX0+(e.duX1-e.duX0)*u*u*(3-2*u)}
+  if(t===b.W-5)sfx(b.snd,b.roar?1:.8);if(t===b.W)duImpact(e)
+  if(t>=b.L){const nx=e.duS[e.duI+1];if(e.duHit){e.duHit=0;e.x+=e.face*clamp(d-DUEL.gap,0,b.out);e.duRc=b.rec;duRest(e,1);return}
+   if(!nx||!(b.k==='S'&&nx.k==='U'||b.k==='F'&&nx.k==='W'))e.x=clamp(e.x+e.face*clamp(d-DUEL.gap,0,b.out),...lim);e.duRc=b.rec;duBeat(e)}return}
+ if(e.duM==='rest'){const n=e.duRc?seqLen(e.duRc):0;e.duF=e.duT<=n?frameOf(e.duRc,e.duT-1):['xs3','xs4'][floor((e.duT-n)/18)%2]
+  if(e.duT>=e.duRT){duIdle(e);e.duM='up';e.duT=0}}}
+updEnemy=(f=>function(e,i){if(!isDu(e))return f(e,i)
+ if(e.hp<=0||['hurt','fall','down','getup','dead','kc'].includes(e.st)){const s=e.st;e.duF=null;f(e,i)
+  if(e.duNx&&!['fall','down','getup','dead'].includes(e.st)&&e.hp>0&&!G.kc)duPhase(e)
+  else if(s!==e.st&&e.hp>0&&!['hurt','fall','down','getup','dead','kc'].includes(e.st)){if(s==='hurt'&&G.tick<e.duO){setSt(e,'atk');e.ph='rec';e.duM='rest';e.duRc=null;e.duRT=e.duO-G.tick;e.duT=0}else{e.inv=0;duIdle(e);if(s==='hurt'){e.duM='up';e.duT=0}}}
+  return}
+ if(e.duNx){duPhase(e);return}
+ duTick(e)})(updEnemy)
+function duPhase(e){e.duNx=0;e.duP++;e.duBag=[];e.duO=e.opOpen=0;setSt(e,'idle');e.duM='roar';e.duT=0;e.rage=e.duP===2?1:0;sound('warn');resetCombo()}
+enemyFrame=(f=>function(e){return isDu(e)&&e.duF&&!['hurt','fall','down','getup','dead','kc'].includes(e.st)?e.duF:f(e)})(enemyFrame)
+eNeutral=(f=>function(e,...a){return isDu(e)?true:f(e,...a)})(eNeutral)
+
+// ── 때리기: 내 차례에만 통한다. 상대 차례에 치면 막힌다 ──
+raDefend=(f=>function(e,...a){return isDu(e)?false:f(e,...a)})(raDefend)
+raPoise=(f=>function(e,k){return isDu(e)?k:f(e,k)})(raPoise)
+hitEnemy=(f=>function(e,m,hb){if(!isDu(e))return f(e,m,hb)
+ const p=G.p,dir=sign(e.x-p.x)||p.face
+ if(!duOpen(e)){const hx=e.x-dir*34,hy=GY+e.z-140;p.hitAny=true;p.lastHitT=p.t;e.shk=5;sfx('kick0',.55);fxImpact(hx,hy,0,.5,-dir);rumble(.2,.3,50)
+  if(e.duM==='walk'||e.duM==='guard'||e.duM==='up'){e.duG=(e.duG||0)+1;if(e.st!=='idle')setSt(e,'idle');e.duM='guard';e.duT=0;resetCombo()}
+  return}
+ const cap=e.duP<2?1e5:0,hp=e.hp;e.hp+=cap;f(e,m,hb);e.hp-=cap
+ const got=hp-e.hp;if(got>0)e.hp=hp-got*DUEL.pop
+ const fl=e.maxhp*(2-e.duP)/3;if(cap&&e.hp<=fl){e.hp=fl;e.duNx=1;if(e.st==='hurt')e.stun=min(e.stun,12)}})(hitEnemy)
+kcTry=(f=>function(...a){const e=duE();return e&&!duOpen(e)?false:f(...a)})(kcTry)
+ctrPush=(f=>function(e,...a){return isDu(e)?false:f(e,...a)})(ctrPush)
+// 예전 방식의 카운터(노란 구간·자동 반격·슬로)는 맞대결에서 쓰지 않는다
+inWindow=(f=>function(e){return isDu(e)?false:f(e)})(inWindow)
+danger=(f=>function(e){return isDu(e)?e.duM==='beat'&&e.ph==='wind':f(e)})(danger)
+
+// ── 솔: 서로 마주 보고 한 줄에서 싸운다 ──
+zDir=(f=>function(){return duE()?0:f()})(zDir)
+startDodge=(f=>function(r){const e=duE();if(!e)return f(r);if(r.z)return
+ const p=G.p,s=sign(e.x-p.x)||p.face;f({...r,face:s});if(p.st==='back')p.duK=G.tick})(startDodge)
+updPlayer=(f=>function(){const e=duE(),p=G.p;if(!e||e.hp<=0){f();return}
+ p.z+=clamp(DUEL.lane-p.z,-3,3)
+ const s=sign(e.x-p.x)||p.face,busy=p.st==='atk'&&MOVES[p.mv]?.cmd==='bob'
+ // 위빙은 공격 중에도 언제나 나간다 (연속 공격을 하나씩 피해야 하니까)
+ if(peek('KeyA')&&p.y<=0&&['idle','walk','run','brake','land','atk','back'].includes(p.st)&&!(busy&&p.t<12)&&!supRun(p)&&!(p.st==='back'&&p.t<8)&&stamUse(DUEL.stam)){took('KeyA');dodgeReq=null;p.mv=null;p.str=null;setSt(p,'idle');p.face=s;G.cmdFace=null;cStart('bob',false);p.duA=G.tick;p.evT=null}
+ // 백스텝도 언제나
+ if(dodgeReq&&dodgeReq.x===-s&&p.st==='atk'&&p.y<=0&&!supRun(p)&&p.sp>=STAM.back){const r=dodgeReq;dodgeReq=null;p.mv=null;p.str=null;setSt(p,'idle');p.cd=0;startDodge(r)}
+ const t0=p.t,st0=p.st;f()
+ if(p.st==='walk'){if(p.vx*s<0){const L=seqLen(ANIMS.sol.walk);p.t=st0==='walk'?t0-1:L*8;if(p.t<=0)p.t=L*8}p.face=s}
+ else if(p.st==='idle'||p.st==='atk'&&p.t<=1&&p.y<=0)p.face=s
+ if(e.st!=='fall'&&e.st!=='down'&&e.st!=='getup'&&p.y<=0){const g=(duOpen(e)?84:122)-abs(e.x-p.x);if(g>0){p.x-=s*min(g,6);if(p.x0!==undefined)p.x0-=s*min(g,6)}}
+ p.x=clamp(p.x,G.cam+50,G.cam+W-50)})(updPlayer)
+
+// ── 화면: 둘 사이를 비추고 더 가까이 ──
+updCam=(f=>function(){const e=duE();f();if(!e||G.kc)return
+ const p=G.p,mid=(p.x+e.x)/2,d=abs(p.x-e.x),z=1+(DUEL.zoom-1)*clamp((900-d)/420,0,1);G.duZ=(G.duZ||1)+clamp((z-(G.duZ||1))*.05,-.01,.01);G.zoom=G.duZ
+ G.zfx=clamp(mid-G.cam,300,980);G.zfy=clamp(GY+DUEL.lane-60,260,600)})(updCam)
+tick=(f=>function(){const c=G.cam,e0=duE();f();const e=duE();if(!e||!e0||mode!=='game')return
+ const mid=clamp((G.p.x+e.x)/2-640,0,max(0,stageDef().L-W));G.cam=c+clamp((mid-c)*.07,-9,9)})(tick)
+beginStage=(f=>function(n){G.duZ=1;f(n)})(beginStage)
+
+// ── 바닥 신호: 노랑 = 위빙, 파랑 = 백스텝. 끝까지 차는 순간이 맞는 순간 ──
+zoneGuide=(f=>function(e,g){if(!isDu(e))return f(e,g);const b=e.duB;if(!b)return
+ const q=clamp(e.pt/b.W,0,1),w=b.a==='w',ln=w?'#ffd95e':'#7cc4ff',bg=w?'#ffc83a2e':'#4aa0ff2e',fl=w?'#ffd84a8c':'#5ab0ff96',ry=TUNE.zr+8
+ push();move(e.x-G.cam,GY+e.z);ctx.lineWidth=3;ctx.strokeStyle=ln
+ if(b.round){const rx=240,el=k=>{ctx.beginPath();ctx.ellipse(0,0,rx*k,ry*k*1.4,0,0,PI*2)};ctx.fillStyle=bg;el(1);ctx.fill();ctx.stroke();ctx.fillStyle=fl;el(q);ctx.fill()}
+ else{const R=DUEL.reach+(e.duT<b.W-11?clamp(abs(G.p.x-e.x)-DUEL.gap,0,DUEL.lunge):max(0,(e.duX1-e.x)*e.face));scale(e.face,1);ctx.fillStyle=bg;ctx.beginPath();ctx.rect(20,-ry,R-20,ry*2);ctx.fill();ctx.stroke();ctx.fillStyle=fl;ctx.fillRect(20,-ry,(R-20)*q,ry*2)}
+ pop()})(zoneGuide)
