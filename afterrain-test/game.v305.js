@@ -2510,7 +2510,7 @@ function ctrGauge(e,win){
  else{const k=1+.08*sin(G.tick*.6);ctx.globalAlpha=.35;oval(sx,sy,R1*k*1.12,R1*k*.3,'#ffd25a55',null)}
  pop()}
 
-function spFoot(p){if(p.sp<spMax(p)-.5)p.spSeen=G.tick;const k=G.tick-(p.spSeen??-999);if(k>40)return
+function spFoot(p){if(G.rcpt)return;if(p.sp<spMax(p)-.5)p.spSeen=G.tick;const k=G.tick-(p.spSeen??-999);if(k>40)return
  const a=k<=10?1:1-(k-10)/30,w=96,x=p.x-G.cam-w/2,y=GY+p.z+20,fail=G.tick-(G.stamFail??-99)<30&&G.tick%8<4
  push();ctx.globalAlpha=a*.9;box(x-1,y-1,w+2,6,'#0c0f24cc');box(x,y,w*clamp(p.sp/spMax(p),0,1),4,fail?'#ff4d6a':p.sp<25?'#ffc06a':'#8fe8ff');pop()}
 
@@ -4380,43 +4380,34 @@ function hide(){if(L.on){L.on=false;if(get(TRY)==='1')put(TRY,'');c.style.visibi
  if(coarse&&hideAt&&tex&&time-hideAt>2){free();hideAt=0}}  // 휴대폰은 싸움이 시작되면 그림 메모리를 돌려준다
 for(const e of ['pagehide','visibilitychange'])addEventListener(e,()=>{if((e==='pagehide'||document.hidden)&&get(TRY)==='1')put(TRY,'')})
 return L})()
-// ── 유리 창 (사용자 2026-12-24: "클리어 창이라던지 별이라던지 팝업 ui ux 들이 너무 허접하네" → 시안 B) ──
-// 정산·새 기술·상점·일시정지·콤보 리스트·조작법이 함께 쓰는 창. 뒤 화면을 흐려서 비추고(맵마다 창 색이 따라간다) 그 위에 단색 한 겹.
-// 가는 선이 가로로 그어진 뒤 위아래로 열린다. 글씨는 디필레이아 하나만, 번지는 빛·그라데이션 없음
-const GL={tint:'rgba(43,28,63,.76)',dim:'rgba(26,17,40,.37)',line:'#ffb2ca',thin:'rgba(255,178,202,.32)',txt:'#fff4ee',rose:'#ffb2ca',mute:'#cdbfd6',dark:'#3a1730',star:'#ff9dbc',ink:'#1b1129',empty:'#3d2b52',cut:24}
-const GLB=[[320,180],[160,90],[80,45]].map(([w,h])=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingQuality='high';return {c,x,w,h}})
-let glKey='',glT0=0,glPt={x:-1,y:-1},glMoved=false,glLast=0,glCur=null
+// ── 먹색 판 (사용자 2026-12-25: "상점 ui를 기준으로 클리어 ui 같은것도 좀 맞추자") ── 일시정지·콤보 리스트·조작법이 함께 쓴다
+// 상점 장면(shopscene.js)과 같은 먹색 바탕, 위쪽 붉은 줄, 기운 모서리. 큰 글씨는 검은고딕, 나머지는 프리텐다드 (유리·얇은 선·둥근 모서리 없음)
+const GL={dim:'rgba(12,9,20,.5)',line:'#c94552',red:'#c94552',thin:'#362b48',txt:'#fff3e4',rose:'#ff9d9f',mute:'#b7abc4',dark:'#15101f',star:'#ff9dbc',ink:'#241b34',empty:'#3d2b52',k:.285}
+{const f=new FontFace('UIB','url(fonts/ui-bold.v1.woff2)');f.load().then(x=>document.fonts.add(x)).catch(()=>{});document.fonts.load('40px "Black Han Sans"','클리어CLEAR새기술일시정지조작법계속다시하기확인돌아가기콤보리스트LV0123456789+%·').catch(()=>{})}
+let glKey='',glT0=0,glPt={x:-1,y:-1},glMoved=false,glCur=null
 // 창이 바뀌면 처음부터 다시 열린다. 돌려주는 값 = 열린 뒤 지난 틱(1/60초)
-function glOpen(key){if(glKey!==key){glKey=key;glT0=time;glCur=null;glLast=-1}
+function glOpen(key){if(glKey!==key){glKey=key;glT0=time;glCur=null}
  glMoved=pointer.x!==glPt.x||pointer.y!==glPt.y;glPt={x:pointer.x,y:pointer.y};return (time-glT0)*60}
-// 지금까지 그린 화면(무대 + 이 캔버스)을 작게 줄였다 늘려 흐린 그림을 만든다 (사파리는 캔버스 blur 가 없다). 흐려서 안 보이니 초당 8번만 (휴대폰 부담 줄이기)
-function glSnap(){if(time-glLast<.12&&time>=glLast)return;glLast=time;const [a,b,d]=GLB,R=window.R25
- a.x.fillStyle='#1a1128';a.x.fillRect(0,0,a.w,a.h)
- if(R&&R.ok&&R.canvas.style.visibility==='visible')a.x.drawImage(R.canvas,0,0,a.w,a.h)
- if(LOBBY25.on)a.x.drawImage(LOBBY25.canvas,0,0,a.w,a.h)
- a.x.drawImage(cv,0,0,a.w,a.h)
- b.x.drawImage(a.c,0,0,b.w,b.h);d.x.drawImage(b.c,0,0,d.w,d.h)
- for(let i=0;i<2;i++){b.x.globalAlpha=.5;b.x.drawImage(d.c,0,0,b.w,b.h);b.x.drawImage(d.c,-1.5,-1,b.w+3,b.h+2);b.x.globalAlpha=1;d.x.drawImage(b.c,0,0,d.w,d.h)}
- b.x.drawImage(d.c,0,0,b.w,b.h);a.x.drawImage(b.c,0,0,a.w,a.h)}
 const glE=u=>{u=clamp(u,0,1);return u<.5?4*u*u*u:1-(2-2*u)**3/2},glO=u=>1-(1-clamp(u,0,1))**3
 function glPath(x,y,w,h,c){ctx.beginPath();ctx.moveTo(x+c,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w,y+h-c);ctx.lineTo(x+w-c,y+h);ctx.lineTo(x,y+h);ctx.lineTo(x,y+c);ctx.closePath()}
-// 창 바탕. t = 열린 뒤 틱
-function glPanel(x,y,w,h,t){glSnap();ctx.save();ctx.globalAlpha*=clamp(t/12,0,1);ctx.fillStyle=GL.dim;ctx.fillRect(0,0,W,720);ctx.restore()
- const u=clamp(t/28,0,1),a=glE(u/.38),b=glE((u-.38)/.62),hw=w/2*a,hh=max(1.2,h/2*b);if(u<=0)return
- ctx.save();ctx.beginPath();ctx.rect(x+w/2-hw-1,y+h/2-hh-1,hw*2+2,hh*2+2);ctx.clip()
- ctx.save();glPath(x,y,w,h,GL.cut);ctx.clip();ctx.imageSmoothingQuality='high';ctx.drawImage(GLB[0].c,0,0,W,720);ctx.fillStyle=GL.tint;ctx.fillRect(x,y,w,h);ctx.restore()
- glPath(x,y,w,h,GL.cut);ctx.strokeStyle=GL.line;ctx.lineWidth=1.6;ctx.stroke();glPath(x+9,y+9,w-18,h-18,GL.cut-5);ctx.strokeStyle=GL.thin;ctx.lineWidth=1;ctx.stroke()
- if(b<1){ctx.fillStyle=GL.line;ctx.fillRect(x+w/2-hw,y+h/2-hh-1,hw*2,1.6);ctx.fillRect(x+w/2-hw,y+h/2+hh-.6,hw*2,1.6)}
- ctx.restore()}
-function gtxt(t,x,y,s,col=GL.txt,align='left'){ctx.font=s+'px Diph,Petal,serif';ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=col;ctx.fillText(t,x,y)}
+const glSlab=(x,y,w,h)=>{ctx.beginPath();ctx.moveTo(x+h*GL.k,y);ctx.lineTo(x+w+h*GL.k,y);ctx.lineTo(x+w,y+h);ctx.lineTo(x,y+h);ctx.closePath()}
+// 판 바탕. t = 열린 뒤 틱. lean = 양옆이 기운 좁은 판, 아니면 화면 끝까지 닿는 넓은 판. 오른쪽에서 밀려 들어온다
+function glPanel(x,y,w,h,t,lean){ctx.save();ctx.globalAlpha*=clamp(t/8,0,1);ctx.fillStyle=GL.dim;ctx.fillRect(0,0,W,720);ctx.restore()
+ const d=(1-glO(t/16))*(lean?760:1330),e=v=>(360-v)*GL.k,P=lean?[[x+e(y),y+9],[x+w+e(y),y-3],[x+w+e(y+h),y+h],[x+e(y+h),y+h]]:[[-30,y+14],[W+30,y-10],[W+30,y+h-10],[-30,y+h+14]]
+ const go=L=>{ctx.beginPath();L.forEach(([a,b])=>ctx.lineTo(a+d,b));ctx.closePath();ctx.fill()}
+ ctx.fillStyle=GL.red;go([[P[0][0]+3,P[0][1]-11],[P[1][0]+3,P[1][1]-11],P[1],P[0]]);ctx.fillStyle='#15101f';go(P)}
+const glFont=(s,b)=>s+'px '+(b||s>=26?'"Black Han Sans",UIB,sans-serif':'UIB,sans-serif')
+// 판 모서리 위로 튀어나오는 큰 이름 (먹 테두리)
+function gbig(t,x,y,s){ctx.font=glFont(s,1);ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineJoin='round';ctx.strokeStyle='#15101f';ctx.lineWidth=s*.24;ctx.strokeText(t,x,y);ctx.fillStyle=GL.txt;ctx.fillText(t,x,y)}
+function gtxt(t,x,y,s,col=GL.txt,align='left',b){ctx.font=glFont(s,b);ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillStyle=col;ctx.fillText(t,x,y)}
 // 폭을 넘으면 그만큼 줄여 쓴다
-function gfit(t,x,y,s,mw,col,align){ctx.font=s+'px Diph,Petal,serif';const w=ctx.measureText(t).width;gtxt(t,x,y,w>mw?s*mw/w:s,col,align)}
+function gfit(t,x,y,s,mw,col,align){ctx.font=glFont(s);const w=ctx.measureText(t).width;gtxt(t,x,y,w>mw?s*mw/w:s,col,align)}
 // t 틱부터 떠오르며 나타나는 묶음
 function glIn(t,at,fn,dx=0,dy=14){const u=glO((t-at)/16);if(u<=0)return;ctx.save();ctx.globalAlpha*=u;ctx.translate(dx*(1-u),dy*(1-u));fn();ctx.restore()}
 const glRule=(x,y,w,h)=>{ctx.fillStyle=GL.thin;ctx.fillRect(x,y,w,h)}
-// 고른 자리를 따라 미끄러지는 분홍 판
-function glCursor(x,y,w,h,c=10){const n=[x,y,w,h];if(!glCur)glCur={v:n,t:time};else{const k=1-Math.exp(-min(.1,max(0,time-glCur.t))*20);glCur.t=time;glCur.v=glCur.v.map((v,i)=>abs(n[i]-v)<.4?n[i]:v+(n[i]-v)*k)}
- const [a,b,d,e]=glCur.v;glPath(a,b,d,e,c);ctx.fillStyle=GL.rose;ctx.fill()}
+// 고른 자리를 따라 미끄러지는 크림색 판
+function glCursor(x,y,w,h){const n=[x,y,w,h];if(!glCur)glCur={v:n,t:time};else{const k=1-Math.exp(-min(.1,max(0,time-glCur.t))*20);glCur.t=time;glCur.v=glCur.v.map((v,i)=>abs(n[i]-v)<.4?n[i]:v+(n[i]-v)*k)}
+ const [a,b,d,e]=glCur.v;glSlab(a-e*GL.k/2,b,d,e);ctx.fillStyle=GL.txt;ctx.fill()}
 // 버튼 줄: [글, x, 폭, 함수]. sel 이 고른 것, 마우스가 움직였을 때만 pick(i) 로 옮긴다
 function glBtns(L,y,h,sel,pick){L.forEach(([,x,w,f],i)=>{if(ui(x,y,w,h,f)&&glMoved&&sel!==i)pick(i)})
  if(L[sel])glCursor(L[sel][1],y,L[sel][2],h)
@@ -4718,14 +4709,16 @@ function dtxt(t,x,y,sz,col='#fff',align='left',glow=0){push();ctx.font=sz+'px Di
  if(glow){ctx.shadowColor='#ff5c9a';ctx.shadowBlur=glow;ctx.fillStyle=col;ctx.fillText(t,x,y);ctx.shadowBlur=glow*.45}else{ctx.shadowColor='#0b0a1ccc';ctx.shadowBlur=10}
  ctx.fillStyle=col;ctx.fillText(t,x,y);pop()}
 // 창 오른쪽 아래의 돌아가기 버튼
-function glBack(t,y,f){const w=196,x=1240-44-w;glIn((time-glT0)*60,24,()=>{ui(x,y,w,50,f);glPath(x,y,w,50,10);ctx.fillStyle=GL.rose;ctx.fill();gtxt(t,x+w/2,y+26,23,GL.dark,'center')},0,0)}
+function glBack(t,y,f){const w=196,x=1240-44-w;glIn((time-glT0)*60,24,()=>{ui(x,y,w,50,f);glSlab(x,y,w-14,46);ctx.fillStyle=GL.red;ctx.fill();gtxt(t,x+w/2,y+25,26,GL.txt,'center',1)},0,0)}
 // 유리 창 + 계단 없이 가운데 줄. 고른 줄로 분홍 판이 미끄러진다
 function pauseMenu(){
  if(settingsOpen())return // 설정 창이 위에 떠 있으면 비켜 준다 (두 창이 겹쳐 비치지 않게)
- const it=pauseItems(),t=glOpen('pause'),w=440,h=206+it.length*56,x=(W-w)/2,y=round((720-h)/2);pSel=min(pSel,it.length-1);glPanel(x,y,w,h,t)
- glIn(t,18,()=>gtxt('일시 정지',W/2,y+66,46,GL.txt,'center'));glIn(t,22,()=>gfit(G.prac?'연습 모드':rcptName().join('  '),W/2,y+112,21,w-60,GL.rose,'center'))
- glIn(t,24,()=>{const y0=y+152;it.forEach(([,f],i)=>{if(ui(x+80,y0+i*56,w-160,50,f)&&glMoved&&pSel!==i){pSel=i;sfx('j-step-19',.4)}})
-  glCursor(x+80,y0+pSel*56,w-160,50);it.forEach(([s],i)=>gtxt(s,W/2,y0+i*56+26,27,i===pSel?GL.dark:GL.txt,'center'))},0,0)
+ const it=pauseItems(),t=glOpen('pause'),w=440,h=206+it.length*56,x=(W-w)/2,y=round((720-h)/2);pSel=min(pSel,it.length-1);glPanel(x,y,w,h,t,true)
+ const lean=v=>(360-v)*GL.k   // 판과 같은 기울기로 줄마다 밀린다
+ glIn(t,10,()=>{ctx.save();ctx.translate(x+40+lean(y+46),y+58);ctx.rotate(-.021);gbig('일시 정지',0,0,68);ctx.restore()})
+ glIn(t,14,()=>gfit(G.prac?'연습 모드':rcptName().join('  '),x+44+lean(y+116),y+116,22,w-80,GL.rose))
+ glIn(t,16,()=>{const y0=y+152;it.forEach(([,f],i)=>{if(ui(x+30+lean(y0+i*56+25),y0+i*56,w-60,50,f)&&glMoved&&pSel!==i){pSel=i;sfx('j-step-19',.4)}})
+  glCursor(x+30+lean(y0+pSel*56+25),y0+pSel*56+3,w-60,44);it.forEach(([s],i)=>gtxt(s,x+66+lean(y0+i*56+25),y0+i*56+26,i===pSel?29:25,i===pSel?GL.dark:GL.txt))},0,0)
 }
 function draw(){
  SND.tick()
@@ -4739,7 +4732,7 @@ function draw(){
  else if(mode==='story')storyDraw()
  else if(mode==='up'&&!growOpen())training()
  else if(mode==='win'&&!clearOpen()||mode==='lose'&&!retryOpen())result(mode==='win')
- else{world();const pop=mode==='game'?G.rcpt||G.shop:mode!=='up';if(pop&&SHUD)SHUD.hide();if(!pop){hud();pracPanel();topIcons()}if(mode==='game'){clrDraw();rcptDraw();shopDraw()}if(!pop)glKey=''}  // 창이 떠 있는 동안 체력바·점수는 숨긴다
+ else{world();const pop=mode==='game'?G.rcpt||G.shop:mode!=='up';if(pop&&SHUD)SHUD.hide();if(!pop){hud();pracPanel();topIcons()}if(mode==='game'){rcptDraw();shopDraw()}if(!pop)glKey=''}  // 창이 떠 있는 동안 체력바·점수는 숨긴다
  if(mode==='help'||mode==='pause'||mode==='clist'){buttons=[];overlay()}
  cv.style.cursor=buttons.some(b=>over(...b))?'pointer':'default'
 }
@@ -4987,7 +4980,7 @@ function rcptStep(R){const T=rcptT(R)
  if(R.t>=T.F0&&R.left>0){rcptFill(R,max(1,R.total/RC.fill));if(R.t%3===0){const p=G.p;beep(520+700*p.exp/expNeed(p.lv),900+700*p.exp/expNeed(p.lv),.03,.025,'square')}}
  if(R.lvFx>=0&&++R.lvFx>70)R.lvFx=-1
  if(R.pop)R.pop.t++
- else if(R.t>=T.F0&&R.left<=0){if(R.pops.length){R.pop={lv:R.pops.shift(),t:0};sound('ok')}else R.done=true}}
+ else if(R.t>=T.F0&&R.left<=0){if(R.pops.length&&R.lvFx>=0&&R.lvFx<36);else if(R.pops.length){R.pop={lv:R.pops.shift(),t:0};sound('ok')}else R.done=true}}
 // 확인 키를 누르면 남은 연출을 건너뛴다 (기술 팝업은 꼭 보여 준다)
 function rcptSkip(R){const T=rcptT(R);R.t=max(R.t,T.F0+1);rcptFill(R,R.left)}
 function rcptKey(k){const R=G.rcpt;if(!R)return false
@@ -5016,49 +5009,12 @@ function rcptLock(p){
  return false}
 function rcptBegin(p){G.perf0=G.perfect;G.eliteK=0;G.stBest=0;G.stExpN={};if(LVGATE&&!G.prac&&!p.lvAll){p.hp=p.max;p.will=null;p.willSup=null;toughBegin(p)}  // 테스트판: 스테이지마다 체력 가득 (별 조건이 공평하게, 레벨 설계 문서)
  if(!TESTB||!G.enterNext)return;G.enterNext=false;if(G.stage>=3&&!STAGES[G.stage]?.pre)return;p.enter=p.x;p.x=-70}
-// 모양: 유리 창 (glass.js, 사용자 2026-12-24 시안 B). 별이 창 위쪽에 걸쳐 박히고 가운데 별이 가장 크다
-const RCP={x:240,y:156,w:800,h:456,star:[[518,170,120],[762,170,120],[640,140,168]]}   // 별 순서: 왼쪽 → 오른쪽 → 가운데
+// 결과 판과 새 기술의 모양은 clearscene.js
 function rcptStar(x,y,R,on){glStar(x,y,R*2.2,on)}   // 스테이지 목록의 작은 별 (hard.js)
 function rcptDraw(){
  if(G.exitF){ctx.fillStyle='rgba(10,8,20,'+min(1,G.exitF/24).toFixed(3)+')';ctx.fillRect(0,0,W,720)}
- if(G.exitOK&&!STAGES[G.stage]?.ep2&&(G.tick%40<26)){goArrow()}
- const R=G.rcpt;if(!R)return
- if(R.pop&&R.pop.t>6){rcptPopDraw(R.pop);return}
- glOpen('rcpt');const p=G.p,T=rcptT(R),t=R.t,P=RCP,cx=P.x+P.w/2
- ctx.save();if(R.pop)ctx.globalAlpha=max(0,1-R.pop.t/6)
- glPanel(P.x,P.y,P.w,P.h,t)
- const [n,nm]=rcptName()
- P.star.forEach(([x,y,z])=>glIn(t,22,()=>glStar(x,y,z,false),0,0))
- P.star.slice(0,R.stars).forEach(([x,y,z],i)=>{const d=t-T.S0-i*RC.starGap;if(d<0)return
-  const u=d/RC.drop,v=d-RC.drop,e=v<0?1-u*u:0,sq=v>=0&&v<9?sin(v/9*PI):0
-  ctx.save();ctx.globalAlpha*=min(1,u*2);ctx.translate(x,y+(v<0?-120*e:5*sq));ctx.rotate(-.38*e);ctx.scale(1+.25*e+.04*sq,1+.25*e-.05*sq);glStar(0,0,z,true,(t-T.F0-9-i*5)/30);ctx.restore()
-  glPetals(x,y+10,v,i===2?11:6,i===2?1.35:.9,x)})
- if(!clrTitle(t,cx))glIn(t,24,()=>gtxt('클리어',cx,274,54,GL.txt,'center'))
- glIn(t,28,()=>gtxt(n+'  '+nm,cx,325,21,GL.rose,'center'))
- const L0=P.x+52,L1=P.x+376,gy=R.rows.length>4?28:33,y0=373
- R.rows.forEach(([c,v],i)=>glIn(t,51+i*4,()=>{gtxt(c,L0,y0+i*gy,21);gtxt('+'+v,L1,y0+i*gy,21,GL.txt,'right')},-26,0))
- glIn(t,48,()=>glRule(P.x+412,362,1,128),0,0)
- const R0=P.x+452,R1=P.x+748,lf=R.lvFx
- glIn(t,57,()=>{gfit('남은 체력 '+round(R.hpR*100)+'%'+(R.star3?'  ·  포인트 +1':''),R0,373,21,R1-R0,GL.mute)
-  const s='+'+round(R.total-R.left);gtxt(s,R0,419,44);const w=ctx.measureText(s).width;gtxt('EXP',R0+w+8,428,20,GL.mute)
-  // 레벨: 오르는 순간 숫자가 위로 넘어간다
-  ctx.save();ctx.beginPath();ctx.rect(R1-120,396,124,46);ctx.clip();const q=lf>=0?glO(lf/20):1;if(q<1)gtxt('Lv.'+(p.lv-1),R1,419-46*q,40,GL.txt,'right');gtxt('Lv.'+p.lv,R1,419+46*(1-q),40,GL.txt,'right');ctx.restore()
-  ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(R0,466,R1-R0,6);ctx.fillStyle=GL.rose;ctx.fillRect(R0,466,(R1-R0)*min(1,p.exp/max(1,expNeed(p.lv))),6)})
- if(R.done&&!R.pop){R.doneT??=t;glIn(t,R.doneT,()=>glBtns([['다시하기',452,176,()=>rcptGo(0)],['계속',652,176,()=>rcptGo(1)]],528,54,R.sel,i=>{R.sel=i}),0,0)}
- ctx.restore()}
+ if(G.exitOK&&!STAGES[G.stage]?.ep2&&(G.tick%40<26)){goArrow()}}
 function rcptName(){const s=STAGES[G.stage]||{},m=/^(\d-\d+)\s+(.*)$/.exec(s.name||'');return m?[m[1],m[2]]:[String(stageLab(G.stage)),s.name||'']}
-// 새 기술 팝업: 열린 기술마다 동작 영상(반복 재생) + 이름 + 커맨드
-function rcptPopDraw(P){const L=LVUP[P.lv]||[],n=L.length,cw=n>=3?264:280,ch=cw*.75,gap=36,t=P.t-6
- glOpen('skill'+P.lv);const w=max(620,n*cw+(n-1)*gap+104),h=ch+(L.some(m=>m[3])?348:314),x=round((W-w)/2),y=round((720-h)/2)
- glPanel(x,y,w,h,t)
- glIn(t,18,()=>gtxt('새 기술',W/2,y+54,44,GL.txt,'center'));glIn(t,22,()=>gfit('Lv.'+P.lv+(LVUPNOTE[P.lv]?'  '+LVUPNOTE[P.lv]:''),W/2,y+96,20,w-80,GL.rose,'center'))
- L.forEach(([id,nm,cmd,note],i)=>glIn(t,26+i*6,()=>{const cx0=x+(w-(n*cw+(n-1)*gap))/2+i*(cw+gap),cy=y+124
-  const m=rcClip(id),[N,sp]=LVCLIP[id]||[1,2],fr=min(N-1,floor(P.t/sp)%(N+12))
-  ctx.save();glPath(cx0,cy,cw,ch,14);ctx.clip();ctx.fillStyle=GL.ink;ctx.fillRect(cx0,cy,cw,ch)
-  if(m.complete&&m.naturalWidth)ctx.drawImage(m,(fr%8)*240,floor(fr/8)*180,240,180,cx0,cy,cw,ch);ctx.restore()
-  glPath(cx0,cy,cw,ch,14);ctx.strokeStyle=GL.line;ctx.lineWidth=1.2;ctx.stroke()
-  gfit(nm,cx0+cw/2,cy+ch+30,26,cw,GL.txt,'center');gfit(KDs(cmd),cx0+cw/2,cy+ch+62,21,cw,GL.rose,'center');if(note)gfit(note,cx0+cw/2,cy+ch+92,18,cw+gap-8,GL.mute,'center')}))
- if(P.t>20)glIn(t,30,()=>glBtns([['확인',W/2-88,176,()=>{G.rcpt.pop=null;sound('ok')}]],y+h-82,54,0,()=>{}),0,0)}
 // ── 상점 · 불굴의 의지 · 필살기 (사용자 2026-12-23, 테스트판만) ──
 // 사용자: 액티브 2개(불굴의 의지, ????)와 패시브 4개(맷집단련, 약점공격, 동체시력, 셔틀의유산), 각 1~5단계.
 // 단계별 수치·포인트·비용은 레벨 설계 문서 '성장과 상점' 탭의 제안 그대로 (플레이 확인 전)
@@ -8671,10 +8627,8 @@ return S})()
 draw=S25.wrap(draw)
 // ── 마지막 적 처치 → 클리어 (사용자 2026-12-25: 슬로우가 되면서 클리어가 땅 나와야 하는데 흐름이 끊긴다) ──
 // 적이 사라지기를 기다리지 않는다. 느려진 그대로 글씨가 떨어지고, 거기서 시간이 풀리며 승리 자세 → 결과 창까지 이어진다.
-// 결과 창의 '클리어' 제목은 새로 나오지 않고 이 글씨가 그 자리로 옮겨 간다.
-const CLRH={hit:14,win:34,open:62,x:640,y:236,w:470,im:null}
-const clrImg=()=>{if(!CLRH.im&&TSITE){CLRH.im=new Image();CLRH.im.src='img/finale/v1/clr.webp'}const i=CLRH.im;return i&&i.complete&&i.naturalWidth?i:null}
-clrImg()
+// 박히는 글씨와 결과 판은 clearscene.js 가 그린다.
+const CLRH={hit:14,win:34,open:62}
 // 스테이지의 마지막 적인가 (오수진은 승부가 나지 않는 장면이라 제외)
 function clrLast(e){const s=stageDef();if(G.prac||!G.wave||G.clearT||e.type.opus||e.draw||G.p.hp<=0||G.waveIdx<s.waves.length-1)return false
  return G.spawnQ.every(q=>q.done||q.when==='half')&&!G.ents.some(o=>o!==e&&o.hp>0&&!o.gone)}
@@ -8690,28 +8644,134 @@ function clrPose(p){const a=G.clrA;if(!a||a.posed||G.stage===3||G.clearT<CLRH.wi
  if(p.st==='atk'&&G.clearT<CLRH.open-4)return
  a.posed=true;setSt(p,'win')}
 function clrOn(){return !!G.clrA&&G.clearT>0&&(G.clearT<200)}
-function clrPic(x,y,w,a=1){const i=clrImg(),h=w*(i?i.naturalHeight/i.naturalWidth:.44);if(a<=0)return
- ctx.save();ctx.globalAlpha*=a
- if(i)ctx.drawImage(i,x-w/2,y-h/2,w,h);else{ctx.translate(x,y);ctx.transform(1,0,-.14,1,0,0);h2txt(ctx,'클리어',0,0,w*.32,H2.F,H2.cr,'center',10)}
- ctx.restore()}
-function clrDraw(){const a=G.clrA;if(!a||G.rcpt||G.shop||G.exitOK||G.exitF||G.clearT<=0||G.clearT>CLRH.open+30)return
- const t=time-a.t,{x,y,w}=CLRH,D=.085
- // 글씨 뒤로 화면을 살짝 눌러 글씨만 또렷하게
- const k=min(1,t/.12)*.42,g=ctx.createLinearGradient(0,y-190,0,y+190);g.addColorStop(0,'rgba(21,16,31,0)');g.addColorStop(.5,'rgba(21,16,31,'+k.toFixed(3)+')');g.addColorStop(1,'rgba(21,16,31,0)')
- ctx.fillStyle=g;ctx.fillRect(0,y-190,W,380)
- const v=t-D
- if(v>=0&&v<.16){ctx.fillStyle='rgba(255,244,240,'+(.5*(1-v/.16)**2).toFixed(3)+')';ctx.fillRect(0,0,W,720)}
- if(v<0){const u=t/D;clrPic(x,y,w*(2.1-1.1*u*u),.25+.75*u);return}
- // 박힌 순간: 살짝 눌렸다 돌아오고, 뒤로 한 겹이 퍼진다. 그 뒤엔 아주 천천히 다가온다
- const s=1-.05*Math.exp(-v*22)*cos(v*48)+.03*min(1,v/1.6)
- if(v<.3){const u=v/.3;clrPic(x,y,w*(1+.34*(1-(1-u)**3)),.4*(1-u)**2)}
- clrPic(x,y,w*s)}
-// 결과 창 제목: 화면 가운데 있던 글씨가 창 제목 자리로 줄어든다. 그림이 없으면 false (예전 글씨)
-function clrTitle(t,cx){if(!clrImg())return false
- const a=G.clrA,W1=172,Y1=272
- if(!a){glIn(t,24,()=>clrPic(cx,Y1,W1));return true}
- const u=min(1,t/20),e=1-(1-u)**3,w0=CLRH.w*1.03
- clrPic(CLRH.x+(cx-CLRH.x)*e,CLRH.y+(Y1-CLRH.y)*e,w0+(W1-w0)*e);return true}
+// 글씨가 떠 있는 동안 (결과 판이 열리면 clearscene.js 의 판이 이어받는다)
+function clrVis(){return !!G.clrA&&!G.rcpt&&!G.shop&&!G.exitOK&&!G.exitF&&G.clearT>0&&G.clearT<=CLRH.open+30}
+// ── 클리어 결과와 새 기술 (사용자 2026-12-25: "상점 ui를 기준으로 클리어 ui 같은것도 좀 맞추자 / 클리어 같은건 영어로 써도됨") ──
+// 창을 띄우지 않는다. 마지막 적을 쓰러뜨린 자리에서 먹색 띠와 CLEAR 가 박히고, 그 띠가 그대로 내려와 결과 판이 된다.
+// 솔은 옆에서 계속 살아 움직인다 (화면이 솔 쪽으로 다가간다). 글씨·색·기울기는 상점 장면(shopscene.js)과 같다. 규칙과 순서는 rcpt.js 그대로
+const CLEAR25=(()=>{'use strict'
+const cs=document.createElement('canvas'),q=cs.getContext('2d');cs.id='clear25';cs.width=1920;cs.height=1080
+cs.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden';cv.after(cs)
+const css=document.createElement('style');css.textContent='body.clear25 #tc,body.clear25 #cmp{display:none!important}';document.head.append(css)
+const INK='#15101f',CREAM='#fff3e4',MUTE='#b7abc4',RED='#c94552',DIM='#362b48',GOLD='#ffd23f',HEAL='#8fe07e',EXP='#c9a6ff',K=.285
+const BHS='"Black Han Sans",sans-serif',BODY='UIB,sans-serif'
+const cl=(v,a=0,b=1)=>max(a,min(b,v)),out=u=>1-(1-cl(u))**3,io=u=>{u=cl(u);return u*u*(3-2*u)},mix=(a,b,u)=>a+(b-a)*u
+let shown=false,over1=null,hover=null,view=0,vz=1,side=1,last=null,byeT=-9,bits=[],lvT=-9,lvSeen=-1,cur=null,mor=0,popK=null
+const show=v=>{if(v===shown)return;shown=v;cs.style.visibility=v?'visible':'hidden'}
+const text=(s,x,y,z,col=CREAM,al='left',f=BODY)=>{q.font=z+'px '+f;q.textAlign=al;q.textBaseline='alphabetic';q.fillStyle=col;q.fillText(s,x,y);return q.measureText(s).width}
+// 폭을 넘으면 그만큼 작게
+const fit=(s,x,y,z,mw,col,al,f=BODY)=>{q.font=z+'px '+f;const w=q.measureText(s).width;return text(s,x,y,w>mw?z*mw/w:z,col,al,f)}
+const slab=(x,y,w,h)=>{q.beginPath();q.moveTo(x+h*K,y);q.lineTo(x+w+h*K,y);q.lineTo(x+w,y+h);q.lineTo(x,y+h);q.closePath()}
+const poly=P=>{q.beginPath();P.forEach(([x,y])=>q.lineTo(x,y));q.closePath()}
+// 먹 테두리를 두른 큰 글씨
+const big=(s,x,y,z,col,al='left',o=.13)=>{q.font=z+'px '+BHS;q.textAlign=al;q.textBaseline='alphabetic';q.lineJoin='round';q.strokeStyle=INK;q.lineWidth=z*o*2;q.strokeText(s,x,y);q.fillStyle=col;q.fillText(s,x,y);return q.measureText(s).width}
+const hot=(x,y,w,h,f,id)=>{if(ui(x,y,w,h,f))over1=id}
+const at=(t,a,n=12)=>out((t-a)/n)
+
+// 띠와 판: 네 모서리만 다르고 나머지는 이어서 움직인다 (왼쪽 위, 오른쪽 위, 오른쪽 아래, 왼쪽 아래)
+const BAND=[[-30,190],[1310,162],[1310,310],[-30,338]],SKILL=[[-30,112],[1310,84],[1310,652],[-30,680]]
+const edge=(x0,y)=>x0-(y-262)*K
+const panelP=()=>side>0?[[edge(556,262),262],[1310,236],[1310,760],[edge(556,760),760]]:[[-30,262],[edge(776,236),236],[edge(776,760),760],[-30,760]]
+const X0=()=>side>0?606:138                               // 판 안 왼쪽 끝 (y=262 기준). 아래로 갈수록 우산대와 같은 기울기로 밀린다
+const lerpP=(A,B,u)=>A.map((p,i)=>[mix(p[0],B[i][0],u),mix(p[1],B[i][1],u)])
+const plate=P=>{q.fillStyle=RED;poly([[P[0][0]+4,P[0][1]-13],[P[1][0]+4,P[1][1]-13],P[1],P[0]]);q.fill();q.fillStyle=INK;poly(P);q.fill()}
+const TT={x:640,y:300,z:176,r:-.021}                     // 박힐 때 CLEAR 의 자리
+const titleP=()=>({x:X0()+168,y:290,z:112,r:-.021})
+function title(o,k=1,a=1){if(a<=0)return;q.save();q.globalAlpha*=a;q.translate(o.x,o.y);q.rotate(o.r);q.scale(k,k);big('CLEAR',0,0,o.z,CREAM,'center',.085);q.restore()}
+// 상점의 벚꽃처럼 납작한 조각
+function burst(x,y,n,v,col){for(let i=0;i<n;i++){const a=Math.random()*6.283,s=v*(.35+Math.random()*.65);bits.push({x,y,vx:cos(a)*s,vy:sin(a)*s-120,t:time,l:.45+Math.random()*.5,z:3+Math.random()*5,c:col[i%col.length]})}}
+function drawBits(){for(const b of bits){const e=time-b.t,u=e/b.l;if(u<0||u>1)continue;q.save();q.translate(b.x+b.vx*e,b.y+b.vy*e+300*e*e);q.rotate(e*7+b.z);q.globalAlpha=1-u*u;q.fillStyle=b.c;q.beginPath();q.ellipse(0,0,b.z,b.z*.55,0,0,7);q.fill();q.restore()}bits=bits.filter(b=>time-b.t<b.l)}
+function starPath(x,y,R){q.beginPath();for(let i=0;i<10;i++){const a=-PI/2+i*PI/5,r=i%2?R*.48:R;q.lineTo(x+cos(a)*r,y+sin(a)*r)}q.closePath()}
+function star(x,y,R,on){q.lineJoin='round';starPath(x,y,R);q.strokeStyle=INK;q.lineWidth=R*.46;q.stroke();q.fillStyle=on?GOLD:DIM;q.fill()
+ if(on){q.save();q.clip();q.fillStyle='#fff0b0';q.beginPath();q.moveTo(x-R,y-R);q.lineTo(x+R*.18,y-R);q.lineTo(x-R*.42,y+R);q.lineTo(x-R,y+R);q.fill();q.restore()}}
+const button=(id,x,y,w,h,s,on,f)=>{const hv=hover===id;q.fillStyle=on?(hv?'#e25a67':RED):DIM;slab(x,y,w,h);q.fill();text(s,x+w/2+h*K/2,y+h*.7,h*.56,on||hv?CREAM:MUTE,'center',BHS);hot(x,y-4,w+h*K,h+8,f,id)}
+
+// ── 박히는 순간 (clearhit.js 가 부른다) ──
+function slam(){const a=G.clrA,t=time-a.t,D=.085,v=t-D,u=out(t/.13)
+ const m=(BAND[0][1]+BAND[3][1])/2,P=BAND.map(([x,y],i)=>[x,mix(i<2?y+74:y-74,y,u)])
+ // 띠는 왼쪽에서 오른쪽으로 단번에 지나간다
+ q.save();q.beginPath();q.rect(0,0,1280*cl(t/.09),720);q.clip();plate(P);q.restore()
+ if(v<0)return title(TT,2-1*(t/D)**2,.3+.7*t/D)
+ if(v<.3)title(TT,1+.3*out(v/.3),.35*(1-v/.3)**2)
+ title(TT,1-.05*Math.exp(-v*22)*cos(v*48)+.025*min(1,v/1.6))
+ if(!a.b){a.b=1;burst(420,300,14,520,[RED,CREAM,'#ff9db8']);burst(860,280,14,520,[RED,CREAM,'#ff9db8'])}
+ if(v<.16){q.fillStyle=`rgba(255,240,220,${.42*(1-v/.16)**2})`;q.fillRect(0,0,1280,720)}}
+
+// ── 결과 판 ──
+function result(R,a){const p=G.p,t=R.t,T=rcptT(R),xs=X0(),X=(y,dx=0)=>xs+dx-(y-262)*K
+ const [n,nm]=rcptName();q.save();q.globalAlpha*=a
+ // 별: 띠 위에 하나씩 박힌다
+ for(let i=0;i<3;i++){const x=xs+398+i*82,y=250-i*2,R0=i===1?39:34,s=T.S0+i*RC.starGap,d=t-s,ap=at(t,17,8);if(ap<=0)continue
+  q.save();q.globalAlpha*=ap;star(x,y,R0,false);q.restore();if(i>=R.stars||d<0)continue
+  const e=d/RC.drop,v=d-RC.drop,k=v<0?2.6-1.6*e*e:1-.14*Math.exp(-v*.28)*cos(v*.7);q.save();q.globalAlpha*=cl(e*2);q.translate(x,y);q.rotate(v<0?-.5*(1-e):0);q.scale(k,k);star(0,0,R0,true);q.restore()
+  if(v>=0&&!(R.sb>>i&1)){R.sb=(R.sb|0)|1<<i;burst(x,y,12,300,[GOLD,CREAM])}}
+ {const u=at(t,14);q.save();q.globalAlpha*=u;text(n,X(340)+(1-u)*24,340,30,GOLD,'left',BHS);q.font='30px '+BHS;text(nm,X(340)+q.measureText(n).width+14+(1-u)*24,339,22,CREAM);q.restore()}
+ // 얻은 경험치: 왼쪽 목록
+ const gy=R.rows.length>4?31:40,y0=392
+ R.rows.forEach(([c,v],i)=>{const u=at(t,28+i*4);if(u<=0)return;const y=y0+i*gy;q.save();q.globalAlpha*=u;q.translate((1-u)*30,0);text(c,X(y),y,23);text('+'+v,X(y,290),y+2,32,EXP,'right',BHS);q.restore()})
+ // 오른쪽: 남은 체력과 합계
+ {const u=at(t,34);if(u>0){q.save();q.globalAlpha*=u;q.translate((1-u)*30,0)
+  text('남은 체력',X(388,350),388,21);text(round(R.hpR*100)+'%',X(436,350),438,52,HEAL,'left',BHS)
+  if(R.star3)text('별 셋  포인트 +1',X(388,462),388,20,GOLD)
+  text('얻은 경험치',X(482,350),482,21);text('+'+round(R.total-R.left),X(526,350),530,46,EXP,'left',BHS);q.restore()}}
+ // 경험치 게이지: 상점 게이지와 같은 모양. 가득 차면 레벨 숫자가 찍힌다
+ {const u=at(t,44),y=566,h=34,w=410,x=X(y+h);if(u>0){q.save();q.globalAlpha*=u
+  if(lvSeen<0)lvSeen=p.lv;if(p.lv>lvSeen){lvSeen=p.lv;lvT=time;burst(x+w,y,34,520,[GOLD,CREAM,'#ff9db8'])}
+  const k=min(1,p.exp/max(1,expNeed(p.lv))),run=R.left>0&&t>=T.F0,L=k*w
+  q.fillStyle=DIM;slab(x,y,w,h);q.fill();q.save();slab(x,y,w,h);q.clip();q.fillStyle=RED;slab(x-20,y,L+20,h);q.fill();if(L>4){q.fillStyle='#e2707a';slab(x-14,y+5,L+8,6);q.fill()}
+  if(run){q.fillStyle=CREAM;slab(x+L-12,y,12,h);q.fill()}
+  q.fillStyle=INK;for(let i=1;i<5;i++){slab(x+i*w/5-2,y,4,h);q.fill()}q.restore()
+  const d=time-lvT,z=1+(1-out(d/.17))*1.6;q.save();q.translate(x+w+78,y+h/2+3);q.rotate(-.04);q.scale(z,z);text('LV '+p.lv,0,16,46,d<1.6?GOLD:CREAM,'center',BHS);q.restore()
+  if(d<1.8){const g=cl(d/.15)*cl((1.8-d)/.3);q.save();q.globalAlpha*=g;text('포인트 +'+R.gain.length,x+w+80,y-20-out(d/.3)*6,20,GOLD,'center');q.restore()}
+  q.restore()}}
+ if(R.done&&!R.pop){R.doneT??=t;const u=at(t,R.doneT,10);q.save();q.globalAlpha*=u;q.translate((1-u)*24,0)
+  if(ptMoved){if(hover==='r0'&&R.sel)R.sel=0;else if(hover==='r1'&&!R.sel)R.sel=1}
+  button('r1',X(690,6),640,276,46,'계속',R.sel===1,()=>rcptGo(1));button('r0',X(690,312),640,190,46,'다시하기',R.sel===0,()=>rcptGo(0));q.restore()}
+ q.restore()}
+
+// ── 새 기술 ──
+function skill(P,a){const L=LVUP[P.lv]||[],n=L.length,t=P.t-6,cw=n>2?300:n>1?336:420,ch=cw*.75,gap=n>2?62:92,note=LVUPNOTE[P.lv];q.save();q.globalAlpha*=a
+ {const u=at(t,2,9),z=1+(1-u)*.9;q.save();q.globalAlpha*=u;q.translate(84,146);q.rotate(-.021);q.scale(z,z);const w=big('새 기술',0,0,92,CREAM,'left',.1);big('LV '+P.lv,w+34,-4,50,GOLD,'left',.14);q.restore()}
+ if(note)text(note,1216,150,19,CREAM,'right')
+ const tw=n*cw+(n-1)*gap,x0=(1280-tw)/2-ch*K/2+(n<2?-190:0),y0=196
+ L.forEach(([id,nm,cmd,ex],i)=>{const u=at(t,8+i*5);if(u<=0)return;const x=x0+i*(cw+gap)+(1-u)*60,m=rcClip(id),[N,sp]=LVCLIP[id]||[1,2],fr=min(N-1,floor(P.t/sp)%(N+12))
+  q.save();q.globalAlpha*=u;q.fillStyle=RED;slab(x-7,y0+7,cw,ch);q.fill();q.save();slab(x,y0,cw,ch);q.clip();q.fillStyle=DIM;q.fillRect(x-20,y0,cw+ch*K+40,ch)
+  // 그림 폭을 기울기만큼 넓혀 모서리가 비지 않게
+  const iw=cw+ch*K,ih=iw*.75;q.imageSmoothingQuality='high';if(m.complete&&m.naturalWidth)q.drawImage(m,(fr%8)*240,floor(fr/8)*180,240,180,x,y0+(ch-ih)*.7,iw,ih);q.restore()
+  // 하나면 설명을 옆에, 여럿이면 아래에
+  if(n<2){const tx=x+cw+ch*K+34;fit(nm,tx-20,y0+92,58,1240-tx,CREAM,'left',BHS);keycap(KDs(cmd),tx-34,y0+118);if(ex)wrap(ex,tx-50,y0+204,21,1230-tx,MUTE)}
+  else{const tx=x-26;fit(nm,tx+16,y0+ch+46,34,cw-6,CREAM,'left',BHS);keycap(KDs(cmd),tx,y0+ch+60);if(ex)fit(ex,tx-10,y0+ch+124,18,cw+gap-30,MUTE,'left')}
+  q.restore()})
+ if(P.t>20){const u=at(t,18,10);q.save();q.globalAlpha*=u;button('ok',1000,612,208,46,'확인',true,()=>{if(G.rcpt){G.rcpt.pop=null;sound('ok')}});q.restore()}
+ q.restore()}
+function keycap(s,x,y){q.font='23px '+BODY;const w=q.measureText(s).width+34;q.fillStyle=DIM;slab(x,y,w,38);q.fill();text(s,x+w/2+5,y+27,23,GOLD,'center')}
+function wrap(s,x,y,z,mw,col){q.font=z+'px '+BODY;let l='',r=0;for(const w of s.split(' ')){const c=l?l+' '+w:w;if(q.measureText(c).width>mw&&l){text(l,x-r*z*1.5*K,y+r*z*1.5,z,col);l=w;r++}else l=c}text(l,x-r*z*1.5*K,y+r*z*1.5,z,col)}
+
+// ── 화면이 솔 쪽으로 다가간다. 솔이 왼쪽에 있으면 판은 오른쪽, 오른쪽에 있으면 판은 왼쪽 ──
+function look(R){const p=G.p,k=R?1:0;view+=(k-view)*(1-Math.exp(-cl(time-(look.t??time),0,.05)*5));look.t=time;if(!R||view<.001)return
+ const u=io(view),z=1+.34*u,sx=p.x-G.cam,sy=GY+p.z,tx=side>0?286:1030,ty=612
+ G.zoom=can25()?1+(z-1)/.4:z;const fx=cl((mix(sx,tx,u)-sx*z)/(1-z),0,1280),fy=cl((mix(sy,ty,u)-sy*z)/(1-z),0,720)
+ if(z>1.002){G.zfx=fx;G.zfy=fy}}
+const can25=()=>!!(window.R25&&R25.ok&&R25.canvas.style.visibility==='visible')
+
+function paint(){const R=mode==='game'?G.rcpt:null,slamOn=mode==='game'&&!R&&clrVis(),bye=mode==='game'&&!R&&!G.shop&&last&&time-byeT<.24
+ document.body.classList.toggle('clear25',!!R)
+ if(!R){if(cur){cur=null;last=G.shop||mode!=='game'?null:{P:mor>0?SKILL:panelP()};byeT=time;lvSeen=-1;lvT=-9;mor=0;popK=null}}
+ if(!R&&!slamOn&&!bye){show(false);bits=[];return}
+ show(true);hover=over1;over1=null;q.setTransform(1.5,0,0,1.5,0,0);q.globalAlpha=1;q.clearRect(0,0,1280,720)
+ if(slamOn)slam()
+ else if(bye){const u=io((time-byeT)/.24);q.globalAlpha=1;plate(last.P.map(([x,y])=>[x+side*820*u,y]))}
+ else{if(cur!==R){cur=R;R.sx=G.p.x-G.cam}
+  buttons=[]
+  const u=io(R.t/20),B=G.clrA?BAND:panelP().map(([x,y])=>[x+side*820,y]),P0=lerpP(B,panelP(),G.clrA?u:out(R.t/18))
+  // 새 기술이 열리면 판이 화면 전체로 넓어졌다가 다시 돌아온다
+  const P=R.pop;mor=cl(mor+(P?1:-1)*cl(time-(paint.t??time),0,.05)/.2);const m=io(mor);plate(lerpP(P0,SKILL,m));if(P)popK=P
+  if(m<1){const tp=titleP(),o={};for(const k in TT)o[k]=G.clrA?mix(TT[k],tp[k],u):tp[k];title(o,1,cl(1-m*2.2)*(G.clrA?1:out((R.t-6)/12)));result(R,cl(1-m*2.2))}
+  if(m>0&&popK)skill(popK,cl(m*2-1))}
+ paint.t=time;drawBits()}
+rcptOpen=(f=>function(){f.apply(this,arguments);side=G.p.x-G.cam>640?-1:1;view=0;look.t=undefined;lvSeen=-1;const p=G.p;if(p.st==='win'||p.st==='idle')p.face=side})(rcptOpen)
+draw=(f=>function(){look(mode==='game'?G.rcpt:null);f.apply(this,arguments);paint()})(draw)
+return{get s(){return{side,view,shown,mor}}}})()
 // ── 승리와 리트라이 장면 (사용자 2026-12-25: "텍스트들을 다시 이야기해 보자는 거였지 일단 넣긴 해") ── 점수판 창 대신 솔을 가까이 비춘다
 // 시안: afterrain-belt/clear-retry-scene. 리트라이는 색이 빠진 옥상에서 이를 악문 솔, 일어서면 색이 돌아오며 바로 전투로 이어진다
 // 글씨가 또렷하게 따로 1920x1080 캔버스에 그린다. 그림이나 그래픽 카드를 못 쓰면 예전 창(retry/, clear/)을 그대로 쓴다
