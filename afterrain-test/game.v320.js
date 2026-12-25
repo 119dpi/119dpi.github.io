@@ -12,7 +12,7 @@ const BARE=true,solArtV=(a,b)=>BARE?b:a
 const art=src=>{let im=new Image;im.src=src;return im}
 const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v2.webp'),
  sol:art(solArtV('img/sol.v9.webp','img/sol.v11.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v2.webp'),wave2:art('img/wave2.v2.webp'),kendo:art('img/kendo.v1.webp'),opusb:art('img/opus-boss.v1.webp'),sofa:art('img/opus/sofa.v2.webp'),
- ...(/afterrain-test|[?&]input2/.test(location.pathname+location.search)?{rarm:art('img/rarm.v1.webp'),silver:art('img/silver.v1.webp'),violet:art('img/violet.v1.webp'),yoyo:art('img/yoyo.v1.webp'),teal:art('img/teal.v1.webp'),wine:art('img/wine.v1.webp'),indigo:art('img/indigo.v2.webp'),champ:art('img/champ.v2.webp')}:{})}  // 에피소드 2 적 그림은 테스트판에서만 받는다 (본판은 에피소드 2가 준비중). 에피소드 2를 본판에 열 때 이 조건을 뺀다
+ ...(/afterrain-test|[?&]input2/.test(location.pathname+location.search)?{rarm:art('img/rarm.v1.webp'),larm:art('img/larm.v1.webp'),silver:art('img/silver.v1.webp'),violet:art('img/violet.v1.webp'),yoyo:art('img/yoyo.v1.webp'),teal:art('img/teal.v1.webp'),wine:art('img/wine.v1.webp'),indigo:art('img/indigo.v2.webp'),champ:art('img/champ.v2.webp')}:{})}  // 에피소드 2 적 그림은 테스트판에서만 받는다 (본판은 에피소드 2가 준비중). 에피소드 2를 본판에 열 때 이 조건을 뺀다
 const push=()=>ctx.save(),pop=()=>ctx.restore(),move=(x,y)=>ctx.translate(x,y),scale=(a,b=a)=>ctx.scale(a,b),rot=a=>ctx.rotate(a)
 function box(x,y,w,h,c,r=0,line,lw=2){ctx.beginPath();ctx.roundRect(x,y,w,h,r);fill(c,line,lw)}
 function fill(c,l,w=2){if(c){ctx.fillStyle=c;ctx.fill()}if(l){ctx.strokeStyle=l;ctx.lineWidth=w;ctx.stroke()}}
@@ -2099,7 +2099,7 @@ function recolor(img,hue,tint){
 function prepareSheets(){
  // 원경은 화면 배율(1700x680)로 한 번만 줄여 둔다 (매 프레임 축소 그리기 방지)
  {const c=document.createElement('canvas');c.width=RF.cw;c.height=RF.ch;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(IMG.rcity,0,0,RF.cw,RF.ch);IMG.rcityS=c}
- SHEETS.sol=IMG.sol;SHEETS.solk=IMG.solk;SHEETS.solc=IMG.solc;SHEETS.solr=IMG.solr;SHEETS.solj=IMG.solj;SHEETS.solf=IMG.solf;SHEETS.solu=IMG.solu;SHEETS.soln=IMG.soln;SHEETS.solv=IMG.solv;SHEETS.crew=IMG.crew;SHEETS.son=IMG.son;SHEETS.luna=IMG.luna;SHEETS.react=IMG.react;SHEETS.wave2=IMG.wave2;SHEETS.kendo=IMG.kendo;SHEETS.rarm=IMG.rarm;SHEETS.silver=IMG.silver;SHEETS.violet=IMG.violet;SHEETS.yoyo=IMG.yoyo;SHEETS.teal=IMG.teal;SHEETS.wine=IMG.wine;SHEETS.indigo=IMG.indigo;SHEETS.champ=IMG.champ;SHEETS.opusb=IMG.opusb
+ SHEETS.sol=IMG.sol;SHEETS.solk=IMG.solk;SHEETS.solc=IMG.solc;SHEETS.solr=IMG.solr;SHEETS.solj=IMG.solj;SHEETS.solf=IMG.solf;SHEETS.solu=IMG.solu;SHEETS.soln=IMG.soln;SHEETS.solv=IMG.solv;SHEETS.crew=IMG.crew;SHEETS.son=IMG.son;SHEETS.luna=IMG.luna;SHEETS.react=IMG.react;SHEETS.wave2=IMG.wave2;SHEETS.kendo=IMG.kendo;SHEETS.rarm=IMG.rarm;SHEETS.larm=IMG.larm;SHEETS.silver=IMG.silver;SHEETS.violet=IMG.violet;SHEETS.yoyo=IMG.yoyo;SHEETS.teal=IMG.teal;SHEETS.wine=IMG.wine;SHEETS.indigo=IMG.indigo;SHEETS.champ=IMG.champ;SHEETS.opusb=IMG.opusb
 }
 frameInfo.miss={}
 function frameInfo(metaKey,frame){
@@ -2109,7 +2109,7 @@ function frameInfo(metaKey,frame){
  return {sx:m[0],sy:m[1],w:m[2],h:m[3],ax:m[4]-(f.dx||0),fy:(f.air?m[3]-4:m[5])+(f.dy||0)}
 }
 function drawSprite(sheet,metaKey,frame,x,z,y,face,o={}){
- let f=frameInfo(metaKey,frame),_sk,img=SHEETS[_sk=sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':frame[0]==='u'?'solu':frame[0]==='N'?'soln':frame[0]==='V'?'solv':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&!['wave2','kendo','rarm','silver','violet','yoyo','teal','wine','indigo','champ','opusb'].includes(sheet)?'react':sheet]
+ let f=frameInfo(metaKey,frame),_sk,img=SHEETS[_sk=sheet==='sol'?(frame[0]==='Q'?'solk':frame[0]==='z'?'solc':frame[0]==='j'?'solj':frame[0]==='e'?'solf':frame[0]==='u'?'solu':frame[0]==='N'?'soln':frame[0]==='V'?'solv':'hfrg'.includes(frame[0])?'solr':'sol'):/^[xw]\d/.test(frame)&&!['wave2','kendo','rarm','larm','silver','violet','yoyo','teal','wine','indigo','champ','opusb'].includes(sheet)?'react':sheet]
  let sx=x-G.cam,sy=o.reflect?GY+z+y*.47:GY+z-y
  push();move(sx,sy)
  if(o.alpha!==undefined)ctx.globalAlpha=o.alpha
@@ -2263,7 +2263,7 @@ function drawBG(){
 }
 // 큰 캐릭터 시트를 스테이지 시작 직후 한 장씩 미리 그려 GPU에 올려 둔다 (처음 쓰는 순간 끊김 방지).
 // 배경에 덮이는 왼쪽 위 2x2 픽셀에 축소해 그린다
-const WARM=['sol','solk','solc','solr','solj','solf','solu','soln','solv','react','crew','son','luna','wave2','silver','violet','yoyo','teal','wine','indigo','champ','opusb','rarm'].filter(k=>IMG[k])
+const WARM=['sol','solk','solc','solr','solj','solf','solu','soln','solv','react','crew','son','luna','wave2','silver','violet','yoyo','teal','wine','indigo','champ','opusb','rarm','larm'].filter(k=>IMG[k])
 function gpuWarm(){const i=G.warmI|0;if(i>=WARM.length+6)return;G.warmI=i+1
  const im=i<WARM.length?IMG[WARM[i]]:KART[Object.keys(KART)[i-WARM.length]];if(im&&(im.width||im.naturalWidth))try{ctx.drawImage(im,0,0,2,2)}catch{}}
 function world(){
@@ -4835,7 +4835,7 @@ function clock(ts){
 // 멈춤 복구: 연출·상태가 꼬인 채 남지 않게 기본 상태로 되돌린다
 function recover(){const p=G.p;G.kc=null;if(p&&!['idle','walk','run'].includes(p.st)){p.mv=null;p.y=0;p.vy=0;setSt(p,'idle')}for(const e of G.ents){if(e.st==='kc'){e.y=0;setSt(e,'idle')}if(!isFinite(e.x)||!isFinite(e.y)){e.x=G.cam+640;e.y=0;e.vx=e.vy=0}}if(p&&(!isFinite(p.x)||!isFinite(p.y))){p.x=G.cam+300;p.y=0}G.fx=[]}
 // 전투용 시트는 디코딩된 ImageBitmap 으로 바꿔 둔다: 큰 webp 를 브라우저가 메모리에서 내렸다가 전투 중 다시 풀면서 끊기는 것을 막는다
-const BITMAP=['sol','solk','solc','solr','solj','solf','solu','soln','solv','crew','son','luna','react','wave2','kendo','rarm','silver','violet','yoyo','teal','wine','indigo','champ','rcity','rfield','opusb','sofa']
+const BITMAP=['sol','solk','solc','solr','solj','solf','solu','soln','solv','crew','son','luna','react','wave2','kendo','rarm','larm','silver','violet','yoyo','teal','wine','indigo','champ','rcity','rfield','opusb','sofa']
 const toBitmap=(o,k)=>window.createImageBitmap?createImageBitmap(o[k]).then(b=>{o[k]=b}).catch(()=>{}):null
 Promise.all([...Object.values(IMG),...Object.values(KART)].map(im=>im.decode()).concat(document.fonts?[document.fonts.load('30px Petal').catch(()=>{}),document.fonts.load('30px Diph','일시 정지').catch(()=>{}),document.fonts.load('30px Diph','PAUSE').catch(()=>{})]:[])).then(()=>Promise.all([...BITMAP.map(k=>toBitmap(IMG,k)),...Object.keys(KART).map(k=>toBitmap(KART,k))])).then(fitBoot).then(()=>window.R25&&R25.ok?R25.preload().catch(e=>console.warn('[r25]',e)):0).then(()=>{prepareSheets();$('#loading').remove();requestAnimationFrame(t=>{prev=t;clock(t)})}).catch(e=>{$('#loading').textContent='이미지를 불러오지 못했어요.';console.error(e)})
 // 자동 테스트용
@@ -9325,4 +9325,103 @@ zoneGuide=(f=>function(e,g){if(!isDu(e))return f(e,g);const b=e.duB;if(!b)return
  push();move(e.x-G.cam,GY+e.z);ctx.lineWidth=3;ctx.strokeStyle=ln
  if(b.round){const rx=240,el=k=>{ctx.beginPath();ctx.ellipse(0,0,rx*k,ry*k*1.4,0,0,PI*2)};ctx.fillStyle=bg;el(1);ctx.fill();ctx.stroke();ctx.fillStyle=fl;el(q);ctx.fill()}
  else{const R=DUEL.reach+(e.duT<b.W-11?clamp(abs(G.p.x-e.x)-DUEL.gap,0,DUEL.lunge):max(0,(e.duX1-e.x)*e.face));scale(e.face,1);ctx.fillStyle=bg;ctx.beginPath();ctx.rect(20,-ry,R-20,ry*2);ctx.fill();ctx.stroke();ctx.fillStyle=fl;ctx.fillRect(20,-ry,(R-20)*q,ry*2)}
+ pop()})(zoneGuide)
+// ───────────────────────── 에피소드 2 두 번째 중간 보스 왼팔 이진 (사용자 12-25 "두번째 중간보스") ─────────────────────────
+// 그림 img/larm.v1.webp (tools/larm/packgame.py: 사용자 시트 152칸 그대로, 키 173cm = 243px). 싸움 틀은 맞대결(duel.js), 여기는 이진만의 동작·초식·숫자
+// 사용자 동작표: 대기 = 원화처럼 턱 괴기, 걷기 = 팔 내리고 긴 다리로 우아하게, 약 = 날카로운 미들 회전킥, 강 = 날아올라 내려찍기, 특수 = 넘어지며 차고 낙법, 가드 = 한 다리 접어 막기
+// 도희지와 다른 점: 묵직한 한 방 대신 빠르고 정확한 발차기. 다리를 든 채 멈췄다가 차는 엇박자(k+숫자), 발을 내리지 않고 한 번 더 차기(r)
+const LA={"meta":{"e0":[1854,496,119,239,59.5,238.2,0],"e1":[1536,249,115,243,61.5,242.2,0],"e2":[668,741,131,238,68.5,237.2,0],"e3":[1653,249,94,243,55.5,242.2,0],"e4":[212,249,88,244,49.5,243.2,0],"e5":[302,249,86,244,49.5,243.2,0],"e6":[390,249,86,244,47.5,243.2,0],"e7":[303,0,86,245,46.5,244.2,0],"e8":[391,0,85,245,45.5,244.2,0],"e9":[478,0,80,245,45.5,244.2,0],"e10":[560,0,75,245,44.5,244.2,0],"e11":[637,0,76,245,44.5,244.2,0],"e12":[715,0,74,245,42.5,244.2,0],"e13":[791,0,76,245,42.5,244.2,0],"e14":[869,0,82,245,45.5,244.2,0],"e15":[478,249,86,244,46.5,243.2,0],"i0":[566,249,80,244,39.5,243.2,0],"i1":[953,0,88,245,48.5,244.2,0],"i2":[0,0,96,247,57.5,246.2,0],"i3":[98,0,102,247,62.5,246.2,0],"i4":[202,0,99,247,60.5,246.2,0],"i5":[1043,0,91,245,52.5,244.2,0],"i6":[648,249,87,244,47.5,243.2,0],"i7":[737,249,81,244,40.5,243.2,0],"r0":[1136,0,76,245,38.5,244.2,0],"r1":[820,249,93,244,41.5,243.2,0],"r2":[915,249,92,244,39.5,243.2,0],"r3":[1214,0,89,245,39.5,244.2,0],"r4":[1305,0,80,245,36.5,244.2,0],"r5":[1387,0,78,245,36.5,244.2,0],"r6":[1009,249,85,244,42.5,243.2,0],"r7":[513,496,103,242,51.5,241.2,0],"w0":[1101,741,158,237,78.5,236.2,0],"w1":[0,741,129,239,68.5,238.2,0],"w2":[618,496,107,242,70.5,241.2,0],"w3":[1096,249,113,244,76.5,243.2,0],"w4":[1211,249,120,244,79.5,243.2,0],"w5":[1749,249,121,243,77.5,242.2,0],"w6":[1243,496,126,241,76.5,240.2,0],"w7":[801,741,151,238,86.5,237.2,0],"w8":[1261,741,153,237,76.5,236.2,0],"w9":[131,741,123,239,67.5,238.2,0],"w10":[727,496,109,242,72.5,241.2,0],"w11":[1333,249,115,244,78.5,243.2,0],"w12":[1467,0,113,245,75.5,244.2,0],"w13":[1872,249,112,243,71.5,242.2,0],"w14":[1371,496,113,241,71.5,240.2,0],"w15":[256,741,151,239,85.5,238.2,0],"l0":[1582,0,82,245,41.5,244.2,0],"l1":[1416,741,126,237,67.5,236.2,0],"l2":[583,1220,133,221,71.5,220.2,0],"l3":[1772,982,134,229,76.5,228.2,0],"l4":[1328,982,133,232,71.5,231.2,0],"l5":[110,982,153,234,76.5,233.2,0],"l6":[265,982,188,234,79.5,233.2,0],"l7":[455,982,249,234,91.5,233.2,0],"l8":[706,982,231,234,83.5,233.2,0],"l9":[939,982,157,234,71.5,233.2,0],"l10":[1544,741,143,237,71.5,236.2,0],"l11":[409,741,121,239,66.5,238.2,0],"l12":[1463,982,154,231,82.5,230.2,0],"l13":[532,741,134,239,70.5,238.2,0],"l14":[0,496,100,243,52.5,242.2,0],"l15":[1666,0,84,245,42.5,244.2,0],"h0":[1752,0,68,245,33.5,244.2,0],"h1":[1833,741,117,236,60.5,235.2,0],"h2":[718,1220,118,220,64.5,219.2,0],"h3":[958,1448,126,183,68.5,182.2,0],"h4":[1288,1220,168,213,85.5,212.2,0],"h5":[1619,982,151,231,70.5,230.2,0],"h6":[0,1647,150,167,73.5,166.2,0],"h7":[523,1647,154,157,83.5,156.2,0],"h8":[679,1647,207,154,144.5,153.2,0],"h9":[336,1647,185,158,133.5,157.2,0],"h10":[363,1448,152,194,101.5,193.2,0],"h11":[1458,1220,132,207,80.5,206.2,0],"h12":[1053,1220,133,214,79.5,213.2,0],"h13":[1731,1220,143,205,76.5,204.2,0],"h14":[671,1448,184,187,82.5,186.2,0],"h15":[1548,1448,209,171,71.5,170.2,0],"h16":[1086,1448,193,183,65.5,182.2,0],"h17":[282,1220,165,225,63.5,224.2,0],"h18":[0,1448,164,197,74.5,196.2,0],"h19":[1396,1448,150,174,74.5,173.2,0],"h20":[1339,1647,148,148,79.5,147.2,0],"h21":[1759,1448,143,171,76.5,170.2,0],"h22":[1876,1220,127,204,70.5,203.2,0],"h23":[838,496,114,242,62.5,241.2,0],"f0":[1450,249,84,244,40.5,243.2,0],"f1":[1729,496,123,240,70.5,239.2,0],"f2":[1592,1220,137,206,83.5,205.2,0],"f3":[152,1647,182,161,115.5,160.2,0],"f4":[1489,1647,180,146,106.5,145.2,0],"f5":[1671,1647,176,145,102.5,144.2,0],"f6":[395,1816,229,137,119.5,136.2,0],"f7":[129,1816,264,139,130.5,138.2,0],"f8":[1849,1647,197,145,98.5,144.2,0],"f9":[871,1960,219,107,108.5,106.2,0],"f10":[209,1960,177,113,92.5,112.2,0],"f11":[517,1448,152,190,83.5,189.2,0],"f12":[1660,1816,162,120,83.5,119.2,0],"f13":[1824,1816,151,117,74.5,116.2,0],"f14":[1506,1816,152,131,76.5,130.2,0],"f15":[831,1816,149,136,77.5,135.2,0],"f16":[982,1816,136,136,70.5,135.2,0],"f17":[0,1816,127,142,66.5,141.2,0],"f18":[1012,1647,147,152,74.5,151.2,0],"f19":[1904,1448,133,169,66.5,168.2,0],"f20":[449,1220,132,222,66.5,221.2,0],"f21":[102,496,97,243,55.5,242.2,0],"f22":[1822,0,89,245,45.5,244.2,0],"f23":[1913,0,88,245,45.5,244.2,0],"g0":[201,496,92,243,45.5,242.2,0],"g1":[1486,496,111,241,61.5,240.2,0],"g2":[295,496,118,243,62.5,242.2,0],"g3":[0,249,117,245,65.5,244.2,0],"g4":[954,496,122,242,71.5,241.2,0],"g5":[954,741,145,238,79.5,237.2,0],"g6":[1599,496,128,241,68.5,240.2,0],"g7":[415,496,96,243,48.5,242.2,0],"u0":[1689,741,142,237,81.5,236.2,0],"u1":[1078,496,163,242,99.5,241.2,0],"u2":[0,1220,147,226,83.5,225.2,0],"u3":[0,982,108,236,57.5,235.2,0],"u4":[1098,982,106,234,52.5,233.2,0],"u5":[1188,1220,98,214,48.5,213.2,0],"u6":[857,1448,99,187,49.5,186.2,0],"u7":[838,1220,102,220,54.5,219.2,0],"xd0":[1206,982,120,234,65.5,233.2,0],"xd1":[149,1220,131,226,71.5,225.2,0],"xd2":[166,1448,195,195,97.5,194.2,0],"xd3":[1262,1816,242,132,114.5,131.2,0],"xd4":[1092,1960,214,106,103.5,105.2,0],"xd5":[1161,1647,176,150,87.5,149.2,0],"xd6":[241,2076,244,86,122.5,85.2,0],"xd7":[723,2076,240,78,119.5,77.2,0],"xs0":[1782,1960,233,87,116.5,86.2,0],"xs1":[0,1960,207,114,105.5,113.2,0],"xs2":[626,1816,203,137,108.5,136.2,0],"xs3":[1120,1816,140,136,87.5,135.2,0],"xs4":[888,1647,122,154,69.5,153.2,0],"xs5":[1281,1448,113,177,60.5,176.2,0],"xs6":[942,1220,109,220,58.5,219.2,0],"xs7":[119,249,91,245,45.5,244.2,0],"xo0":[487,2076,234,83,117.5,82.2,0],"xo1":[1545,1960,235,88,117.5,87.2,0],"xo2":[1308,1960,235,101,117.5,100.2,0],"xo3":[630,1960,239,108,119.5,107.2,0],"xo4":[388,1960,240,110,119.5,109.2,0],"xo5":[0,2076,239,87,119.5,86.2,0],"xo6":[965,2076,241,61,120.5,60.2,0],"xo7":[1208,2076,249,57,124.5,56.2,0]},"dur":{"e":[5,5,5,6,5,5,5,7,5,5,5,5,5,5,8,6],"i":[13,10,9,10,12,10,9,10],"r":[6,5,5,4,4,4,4,5],"w":[4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4],"l":[5,4,4,4,4,2,2,5,3,3,4,4,4,4,4,5],"h":[5,4,5,7,4,3,2,2,2,2,3,3,4,3,2,2,2,2,4,5,5,5,5,6],"f":[4,4,3,3,3,2,2,5,2,2,2,3,2,2,3,3,4,4,3,3,4,4,5,7],"g":[4,4,3,8,3,5,4,5],"u":[4,6,5,5,4,6,5,5],"xd":[4,4,4,4,4,5,6,19],"xs":[7,6,5,5,6,5,5,7],"xo":[8,6,6,9,6,5,8,48]}}
+META.larm=LA.meta;CASTCM.larm=[173,1,243.3];SHEETS.larm=IMG.larm
+const LEE={hp:520,walk:2.7,gap:150,guardHits:3,rest:[40,30,20]}
+const laC=(k,a,b,m=1)=>LA.dur[k].slice(a,b+1).map((d,i)=>[k+(a+i),max(1,round(d*m))])
+// 걷기: 칸마다 디딘 발이 나간 만큼만 보여 준다 (발이 미끄러지지 않게). 14번 칸은 다리 순서가 어긋나 6번으로 바꿨다
+const LAWK=[[0,14],[1,16],[2,11],[3,6],[4,6],[5,7],[6,12],[7,11],[8,16],[9,12],[10,13],[11,8],[12,3],[13,11],[6,12],[15,11]].map(([i,a])=>['w'+i,a*1.492])
+const LAC={idle:laC('i',0,7),ready:[['r0',4],['r1',4],['r2',4],['r3',4],['r4',4],['r5',4]],up:[['l14',5],['l15',5]],guard:[['g0',2],['g1',2],['g2',2],['g3',6],['g5',4],['g6',4],['g7',3]],
+ enter:[['e0',5],['e1',5],['e2',5],['e3',6],['e4',5],['e5',5],['e6',5],['e7',16],['e8',5],['e9',5],['e10',5],['e11',5],['e12',5],['e13',5],['e14',8],['e15',6],...laC('i',0,3)],
+ // 체력 칸이 바뀔 때: 뒤로 낙법해 거리를 벌리고 안경을 고쳐 쓴다
+ back:[['f1',3],['f2',3],['f3',3],['f9',4],['f10',3],['f11',4],['f12',4],['f13',4],['f14',4],['f15',5],['f16',5],['f18',4],['f19',5],['f20',6],['f21',8],['f22',34],['f23',8]]}
+// mv = 다가가는 구간 [시작, 끝, 최대 거리] (음수 = 맞는 순간 기준), gap = 발끝이 닿는 간격, rch = 맞는 거리
+Object.assign(DUB,{
+ k:{a:'w',w:42,dmg:15,gap:140,rch:175,mv:[[4,15,170],[-9,-1,70]],pre:[['l0',3],['l1',5],['l2',5],['l3',4],['l4','*'],['l5',3],['l6',2]],post:[['l7',7],['l8',4],['l9',4]],rec:[['l10',5],['l11',7],['l12',12],['l13',8],['l14',5]],snd:'c-swing-side'},
+ j:{a:'w',w:30,dmg:12,gap:140,rch:175,mv:[[2,11,150],[-8,-1,60]],pre:[['l1',4],['l2',4],['l3','*'],['l5',3],['l6',2]],post:[['l7',6],['l8',3],['l9',4]],rec:[['l10',5],['l11',7],['l12',12],['l13',8],['l14',5]],snd:'c-swing-side'},
+ r:{a:'w',w:27,dmg:13,gap:140,rch:175,mv:[[-9,-1,80]],pre:[['l10',3],['l4','*'],['l5',3],['l6',2]],post:[['l7',7],['l8',4],['l9',4]],rec:[['l10',5],['l11',7],['l12',12],['l13',8],['l14',5]],snd:'c-swing-spin'},
+ d:{a:'b',w:62,dmg:21,knock:1,gap:122,rch:165,air:34,pre:[['h0',3],['h1',4],['h2',4],['h3','*'],['h4',4],['h5',3],['h6',3],['h7',3],['h8',2],['h9',3],['h10',3],['h11',3],['h12',7],['h13',3],['h14',2],['h15',2]],post:[['h16',3],['h17',3],['h18',4],['h19',5]],rec:[['h20',22],['h21',8],['h22',10],['h23',6]],snd:'c-swing-spin'},
+ v:{a:'b',w:44,dmg:17,knock:1,gap:128,rch:170,xo:22,mv:[[1,10,70]],pre:[['f0',4],['f1',5],['f2',5],['f3',5],['f4','*'],['f5',3],['f6',3]],post:[['f7',8],['f8',4],['f9',4],['f10',3],['f11',4],['f12',4],['f13',4],['f14',5],['f15',5]],rec:[['f16',8],['f17',16],['f18',6],['f19',6],['f20',8],['f21',8]],roll:[[16,0],[19,8],[23,18],[27,48],[31,68],[36,88],[41,92]],snd:'c-swing-side'}})
+// 뛰어올라 내려찍기의 높이: [맞는 순간 기준 틱, 높이] (시트에 적힌 lift 그대로)
+const LALIFT=[[-34,0],[-31,14],[-28,60],[-25,96],[-22,118],[-19,131],[-16,135],[-13,128],[-9,118],[-6,108],[-3,92],[0,60],[3,36],[6,8],[8,0]]
+const LEE_SEQ=[[['k'],['k','r'],['d'],['R','v'],['j','k']],
+ [['k','r','d'],['j','k+16'],['d','j'],['k','v'],['j','r','v'],['R','k+20','r']],
+ [['j','r','k+18','d'],['d','j','r'],['k','r','r+14','v'],['d+10','d'],['j','k+22','r','v'],['R','v','d']]]
+// 차는 발끝 [앞, 위] (그림 기준 px, 궤적 효과용)
+const LAFOOT=Object.fromEntries(Object.entries({l3:[4,34],l4:[20,57],l5:[25,69],l6:[70,92],l7:[103,107],l8:[95,77],l9:[38,60],l10:[20,34],h7:[-47,48],h8:[-95,45],h9:[-85,86],h10:[-54,123],h11:[-11,133],h12:[-3,138],h13:[40,131],h14:[65,103],h15:[88,54],h16:[82,5],h17:[65,5],
+ f5:[32,5],f6:[70,85],f7:[87,87],f8:[62,92],f9:[68,20]}).map(([k,v])=>[k,[round(v[0]*1.492),round(v[1]*1.492)]]))
+const isLee=e=>!!(e&&e.type&&e.type.lee)
+function laBuild(){for(const D of [DATA,DATA_DEFAULT])D.ANIMS.larm={idle:LAC.idle,walk:LAWK.map(([f,d])=>[f,d/LEE.walk])}
+ const ex=(q,x0,x1)=>{const o=[];for(const [f,n] of q)for(let i=0;i<n;i++)o.push([f,0,0]);const L=o.length;return o.map((v,i)=>[v[0],x0+(x1-x0)*(1-(1-min(1,i/min(L,10)))**2),0])}
+ const FY=[0,0,0,0,0,2,6,14,24,34,42,48,52,52,48,40,28,12],fall=[]
+ for(const [f,n] of [['xd0',4],['xd1',4],['xd2',5],['xd3',5],['xd4',4],['xd5',5],['xd6',6],['xd7',20]])for(let i=0;i<n;i++){const t=fall.length;fall.push([f,-92*(1-(1-min(1,t/30))**1.6),FY[t]||0])}
+ EREC.larm={ground:18,hold:44,clips:{guard:ex(LAC.guard,0,-4),high:ex([['u0',3],['u1',8],['u2',7],['u3',8]],0,-12),body:ex([['u4',3],['u5',5],['u6',10],['u7',8]],0,-12),stagger:ex([['u0',3],['u1',10],['u2',10],['u5',6],['u6',12],['u7',8]],0,-22),fall,down:[['xd7',0,0]],
+  ko:ex([['xo0',8],['xo1',6],['xo2',6],['xo3',12],['xo4',6],['xo5',6],['xo6',8],['xo7',60]],0,0),rise:ex([['xs0',7],['xs1',6],['xs2',6],['xs3',6],['xs4',6],['xs5',6],['xs6',7],['xs7',10]],0,0)}}
+ ETYPES.larm={sheet:'larm',meta:'larm',name:'이진',hp:LEE.hp,walk:LEE.walk,run:LEE.walk*1.4,moves:['rarm_l'],wind:1,score:3000,boss:true,ra:true,lee:1}}
+for(const [a,b] of [['x0','g3'],['x1','u0'],['x2','u1'],['x3','u5'],['x4','xd2'],['x5','xd3'],['x6','xd4'],['x7','xd5'],['x8','xd6'],['x9','xd7'],['x10','xs0'],['x12','xs4']])META.larm[a]=META.larm[b]
+laBuild();rebindData=(f=>function(){f();laBuild()})(rebindData)
+
+// ── 들어가기: 전투 고르기 '맞대결 시험 · 이진' ──
+if(TSITE){const i=FSEL.findIndex(f=>f[3]==='duel');FSEL.splice(i+1,0,['맞대결 시험 · 이진','발차기 중간보스',6,'duel2'])}
+let leNext=0
+fightGo=(f=>it=>{leNext=it[3]==='duel2'?1:0;f(leNext?[it[0],it[1],it[2],'duel']:it)})(fightGo)
+newRun=(f=>function(){f();if(leNext&&G.duel)G.duel=2;leNext=0})(newRun)
+spawn=(f=>function(t,...a){const lee=G.duel===2&&t==='rarm';f(t,...a);if(!lee)return
+ const e=G.ents[G.ents.length-1];e.type={...ETYPES.larm,du:1};e.meta='larm';e.sheet='larm';e.hp=e.maxhp=LEE.hp;e.duF='e0';e.wt=0;e.y=0;if(G.vs)G.vs[0]='VS '+e.type.name})(spawn)
+
+// ── 이진의 차례 ──
+duSeqNext=(f=>function(e){if(!isLee(e))return f(e);if(!e.duBag.length)e.duBag=LEE_SEQ[e.duP].map(s=>[random(),s]).sort((a,b)=>a[0]-b[0]).map(v=>v[1]);return e.duBag.shift()})(duSeqNext)
+duIdle=(f=>function(e){f(e);if(isLee(e)){e.y=0;e.duRest=LEE.rest[e.duP]}})(duIdle)
+duImpact=(f=>function(e){if(!isLee(e))return f(e);const r=DUEL.reach;DUEL.reach=e.duB.rch;f(e);DUEL.reach=r})(duImpact)
+const leLim=()=>[G.cam+70,min(stageDef().L,G.cam+W)-70]
+function leWalk(e,want,sp){const p=G.p,dx=p.x-e.x,q=abs(dx)-want;e.face=sign(dx)||e.face
+ if(abs(q)<=14){e.duF='l0';return}
+ const v=clamp(q*.08,-sp*.8,sp);e.vx=e.face*v;e.x=clamp(e.x+e.vx,...leLim());const Q=ANIMS.larm.walk,L=seqLen(Q);e.duW=(((e.duW||0)+v/LEE.walk)%L+L)%L;e.duF=frameOf(Q,e.duW)}
+function leTick(e){const p=G.p,dx=p.x-e.x,d=abs(dx),lim=leLim();e.t++;e.duT++;e.vx=e.vz=0;e.z+=clamp(DUEL.lane-e.z,-3,3)
+ if(e.inv>0)e.inv--;if(e.flash>0)e.flash--
+ const low=['down','fall','getup'].includes(p.st),up=q=>{e.duM='up';e.duT=0;e.duU=q}
+ if(e.duM==='in'){ // 걸어 들어와 안경을 고쳐 쓰고 턱을 괸다
+  if(!e.duIn){leWalk(e,300,LEE.walk);if(e.duF==='l0'||e.duT>150){e.duIn=1;e.duT=0}return}
+  const Q=LAC.enter.slice(3);e.duF=frameOf(Q,e.duT);if(e.duT>=seqLen(Q))up(LAC.ready);return}
+ if(e.duM==='up'){const Q=e.duU||LAC.up;e.duF=frameOf(Q,e.duT);if(e.duT>=seqLen(Q)){e.duU=null;duIdle(e)}return}
+ if(e.duM==='chin'){ // 솔이 쓰러져 있으면 턱을 괴고 내려다본다
+  const R=LAC.ready,n=seqLen(R);e.face=sign(dx)||e.face;e.duF=e.duT<n?frameOf(R,n-1-e.duT):frameOf(LAC.idle,(e.duT-n)%seqLen(LAC.idle));if(!low)up(LAC.ready);return}
+ if(e.duM==='roar'){ // 낙법으로 물러나 안경을 고쳐 쓴다. 초식이 바뀐다 (이때는 안 맞는다)
+  e.inv=0;const Q=LAC.back;if(e.duT===1)e.face=sign(dx)||e.face;e.duF=frameOf(Q,e.duT-1)
+  if(e.duT>9&&e.duT<=41){e.x=clamp(e.x-e.face*7.2,...lim);if(d<250&&!low){p.x+=(sign(dx)||1)*4;if(p.x0!==undefined)p.x0=p.x}}
+  if(e.duT===10)sfx('r-drop',.5);if(e.duT===20)sfx('r-step-144',.6);if(e.duT===36){sfx('r-step-314',.6);fxSplash(e.x,e.z,.8,-e.face)}
+  if(e.duT>=seqLen(Q))up(LAC.ready);return}
+ if(e.duM==='walk'){leWalk(e,LEE.gap+50,LEE.walk*[1.1,1.2,1.35][e.duP])
+  if(low&&p.st!=='getup'){if(d>120){e.duM='chin';e.duT=0;e.duF='l0'}return}
+  if(e.duT>=e.duRest&&!low){const s=d>420?['d']:duSeqNext(e);duStart(e,s)}return}
+ if(e.duM==='guard'){e.duF=frameOf(LAC.guard,e.duT)   // 한 다리를 접어 막는다. 세 번 막으면 넘어지며 걷어찬다
+  if(e.duT>=16){if(e.duG>=LEE.guardHits){e.duG=0;duStart(e,['v'])}else{const k=e.duRest;duIdle(e);e.duRest=min(k,14)}}return}
+ if(e.duM==='run'){e.ph='wind';leWalk(e,LEE.gap,LEE.walk*2.1);if(d<=LEE.gap+30||e.duT>70)duBeat(e);return}
+ if(e.duM==='beat'){const b=e.duB,t=e.duT;e.duF=frameOf(b.q,t-1);e.ph=t<=b.W?'wind':'act';e.pt=min(t,b.W);e.phLen=b.W
+  if(t<b.W-12&&!(b.air&&t>=b.W-b.air))e.face=sign(dx)||e.face
+  if(t<18&&d<b.gap-10)e.x=clamp(e.x-e.face*min(3,b.gap-d),...lim)
+  if(b.air){const T=b.W-b.air                                     // 뛰어오를 때 솔이 있던 자리로 날아간다
+   if(t===T){e.leX0=e.x;e.leX1=clamp(e.x+e.face*max(-20,d-b.gap),...lim);sfx('leap',.8);fxSplash(e.x,e.z,1,0)}
+   if(t>T){const u=min(1,(t-T)/b.air);e.x=e.leX0+(e.leX1-e.leX0)*u+(t>b.W?e.face*min(3*(t-b.W),18):0);e.y=max(0,ykey(LALIFT,t-b.W))}
+   if(t===b.W+7){e.y=0;fxBeat(1.1);fxSplash(e.x+e.face*60,e.z,1.4,0);sfx('kick7',.7);rumble(.6,.6,120)}}
+  for(const [a,z,mx] of b.mv||[]){const A=a<0?b.W+a:a,Z=z<0?b.W+z:z;if(t===A){e.leX0=e.x;e.leX1=clamp(e.x+e.face*clamp(d-b.gap,0,mx),...lim)}
+   if(t>A&&t<=Z){const u=(t-A)/(Z-A);e.x=e.leX0+(e.leX1-e.leX0)*u*u*(3-2*u)}}
+  if(b.roll&&t>b.W+15){const r=ykey(b.roll,min(41,t-b.W));e.x=clamp(e.x-e.face*(r-(e.leR||0)),...lim);e.leR=r;if(t===b.W+20)sfx('r-drop',.5);if(t===b.W+37)sfx('r-step-314',.5)}
+  if(t===b.W-4)sfx(b.snd,.8);if(t===b.W)duImpact(e)
+  if(t>=b.L){e.y=0;e.leR=0;e.duRc=b.rec;const nx=e.duS[e.duI+1];if(e.duHit){e.duHit=0;duRest(e,1);return}
+   if(!nx&&b.xo)e.duBonus+=b.xo;duBeat(e)}return}
+ if(e.duM==='rest'){const n=e.duRc?seqLen(e.duRc):0;e.duF=e.duT<=n&&n?frameOf(e.duRc,e.duT-1):'u3';if(e.duT>=e.duRT){duIdle(e);up(LAC.up)}}}
+duTick=(f=>function(e){isLee(e)?leTick(e):f(e)})(duTick)
+enemyFrame=(f=>function(e){if(isLee(e)&&e.st==='dead'){const c=EREC.larm.clips.ko;return c[min(e.t,c.length-1)][0]}return f(e)})(enemyFrame)
+// 바닥 신호: 발차기는 앞으로 뻗는 띠, 날아서 내려찍기는 떨어질 자리의 원
+zoneGuide=(f=>function(e,g){if(!isLee(e))return f(e,g);const b=e.duB;if(!b)return
+ const q=clamp(e.pt/b.W,0,1),w=b.a==='w',ln=w?'#ffd95e':'#7cc4ff',bg=w?'#ffc83a2e':'#4aa0ff2e',fl=w?'#ffd84a8c':'#5ab0ff96',ry=TUNE.zr+8,d=abs(G.p.x-e.x),T=e.duT
+ push();move(e.x-G.cam,GY+e.z);ctx.lineWidth=3;ctx.strokeStyle=ln;scale(e.face,1)
+ if(b.air){const fly=T>=b.W-b.air,X=(fly?(e.leX1-e.x)*e.face:max(0,d-b.gap))+b.gap,el=k=>{ctx.beginPath();ctx.ellipse(X,0,105*k,ry*1.25*k,0,0,PI*2)};ctx.fillStyle=bg;el(1);ctx.fill();ctx.stroke();ctx.fillStyle=fl;el(q);ctx.fill()}
+ else{let lf=0;for(const [a,,mx] of b.mv){if(T<(a<0?b.W+a:a))lf+=mx}const R=b.rch+15+clamp(d-b.gap,0,lf);ctx.fillStyle=bg;ctx.beginPath();ctx.rect(20,-ry,R-20,ry*2);ctx.fill();ctx.stroke();ctx.fillStyle=fl;ctx.fillRect(20,-ry,(R-20)*q,ry*2)}
  pop()})(zoneGuide)
