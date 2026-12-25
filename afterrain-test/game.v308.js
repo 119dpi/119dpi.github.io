@@ -683,7 +683,7 @@ function beginStage(n){if(G.p)G.p.lastAtk=null;G.items=[];G.itemWave=-1;G.itemCn
  if(n===3&&!OPUS.ok&&!G.prac&&!pracBoot){opusStart(()=>{OPUS.ok=true;try{beginStage(3)}finally{OPUS.ok=false}});return}
  G.stageHurt=false;G.stExp=0;G.stExpLog={};G.rcpt=null;G.exitOK=false;G.exitF=0;if(INPUT2&&G.p){G.p.sp=spMax(G.p);G.p.supCd=0}
  G.stage=n;G.cam=0;G.waveIdx=0;G.wave=null;G.spawnQ=[];G.ents=[];G.fx=[];G.dnum=[];G.slow=G.cutin=G.clearT=G.go=0;G.ko=G.koPend=G.clrA=null;G.zoom=1;G.zret=0;G.warmI=0;G.zfx=G.zfy=undefined;G.camY=0;G.kc=null
- G.hits=G.style=G.rank=G.comboT=0;G.sayT=0;G.lastFoe=null;G.intro=70
+ G.hits=G.style=G.rank=G.comboT=0;G.sayT=0;G.vs=null;G.stT=G.tick;G.lastFoe=null;G.intro=70
  let p=G.p;Object.assign(p,{x:180,z:110,y:0,vx:0,vz:0,vy:0,face:1,inv:0,cd:0,chainT:0,linked:false,hurtN:0});setSt(p,'idle')
  if(n>=2)p.x=260
  rcptBegin(p)
@@ -704,7 +704,7 @@ function updWaves(){
  if(!G.wave){
   let w=s.waves[G.waveIdx]
   if(w&&(w.px?G.p.x>=w.px:G.cam>=w.at-0.5)){G.wave=w;G.waveT=0;G.waveHurt=false;G.spawnQ=w.spawns.map(a=>({type:a[0],side:a[1],z:a[2],when:a[3],lv:a[4]}));G.go=0
-   if(w.boss){let b=w.spawns.find(a=>ETYPES[a[0]].boss);if(b)say(G.stage===3?'FINAL  /  VS  '+ETYPES[b[0]].name:G.stage===2?'1  vs  2':'VS  '+ETYPES[b[0]].name,90)}}
+   if(w.boss){let b=w.spawns.find(a=>ETYPES[a[0]].boss);if(b)G.vs=[G.stage===2?'1 VS 2':(G.stage===3?'FINAL VS ':'VS ')+ETYPES[b[0]].name,G.tick]}}
   return
  }
  G.waveT++
@@ -2486,8 +2486,9 @@ function hud(){
   if(G.prac){let x=clamp(p.x-G.cam,100,1180),y=max(150,GY+p.z-p.y-280);txt(KDs((p.face>0?'←←':'→→')+' 카운터   A 위빙'),x,y,17,lemon,'center',4)}
  }
  if(G.go>0&&G.go%40<26){goArrow();txt('GO',goDir()<0?130:1150,goDir()<0?338:268,40,lemon,'center',8,navy,'Impact')}
- if((G.sayT>0||G.intro>0)&&!window.MOCKUI&&!clrOn()){
-  let t=G.sayT>0?G.say:(STAGES[G.stage]?.ep2?'':stageLab(G.stage,1)+'  /  ')+(chapters[G.stage]??STAGES[G.stage]?.name??'')
+ stageTag()
+ if(G.sayT>0&&!window.MOCKUI&&!clrOn()){
+  let t=G.say
   if(NEWUI)h2say(t);else{push();move(640,229);ctx.transform(1,0,-.13,1,0,0);box(-300,-36,600,72,gradient(-300,0,300,0,'#150e2c00',navy,navy,navy,'#150e2c00'));txt(t,0,1,40,lemon,'center',2,lemon);pop()}
  }
  const K=a=>keyLabel(BIND.k[a]);let keysHelp=[[K('left')+' '+K('up')+' '+K('down')+' '+K('right'),'이동'],[K('punch'),'펀치'],[K('kick'),'킥'],[K('jump'),'점프'],[K('right')+K('right'),'대시'],[K('left')+K('left'),'백스텝'],[BIND.k.spin?K('spin'):K('punch')+'+'+K('kick'),'회오리'],[K('list'),'콤보'],['H','조작법']]
@@ -2625,7 +2626,11 @@ function tagDraw(c){const done=G.keyR?[G.keyR]:[]  // 낙법 키 표시와도 �
   for(let i=0;i<done.length;i++){const d=done[i];if(abs(d.x-x)<d.w+w&&y>d.y-d.s&&y-sz<d.y){y=d.y-d.s-4;i=-1;if(++k>8)break}}
   done.push({x,y,w,s:sz})
   const s=n<6?1.35-.35*n/6:1;c.save();c.globalAlpha=min(1,f.t/.15);c.translate(x,y);c.scale(s,s);h2txt(c,f.txt,0,0,sz,H2.F,f.c,'center',f.big?8:6);c.restore()}}
-// 상단 배너 (스테이지 이름·VS·CLEAR): 박스 없이 굵은 글씨 + 진한 테두리
+// 스테이지 이름: 화면 중앙 상단에 작게 계속 (사용자 2026-12-25: 시작할 때 가운데에 띄우지 말고 중앙 상단에 표기). 보스가 나오면 잠깐 VS 로 바뀐다
+function stageTag(){if(G.prac||window.MOCKUI||clrOn())return
+ const v=G.vs&&G.tick-G.vs[1]<150?G.vs:null,d=G.tick-(v?v[1]:G.vs?G.vs[1]+150:G.stT||0),u=1-(1-clamp(d/14,0,1))**3
+ ctx.save();ctx.globalAlpha*=u;ctx.translate(640,46-(1-u)*22);ctx.transform(1,0,-.14,1,0,0);h2txt(ctx,v?v[0]:rcptName().join('  '),0,0,v?32:27,H2.F,H2.cr,'center',7);ctx.restore()}
+// 상단 배너 (브레이크·광폭 등: 박스 없이 굵은 글씨 + 진한 테두리
 function h2say(t){const col=/브레이크/.test(t)?'#f4d896':/광폭/.test(t)?'#ee8b9c':H2.cr,sz=t.length>8?44:64
  ctx.save();ctx.translate(640,248);ctx.transform(1,0,-.14,1,0,0);h2txt(ctx,t,0,0,sz,H2.F,col,'center',sz>50?12:9);ctx.restore()}
 function hud2(){if(!H2C)h2init();h2tick();const c=H2X;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,H2.top);c.globalAlpha=1;c.globalCompositeOperation='source-over'
@@ -4383,7 +4388,7 @@ return L})()
 // ── 먹색 판 (사용자 2026-12-25: "상점 ui를 기준으로 클리어 ui 같은것도 좀 맞추자") ── 일시정지·콤보 리스트·조작법이 함께 쓴다
 // 상점 장면(shopscene.js)과 같은 먹색 바탕, 위쪽 붉은 줄, 기운 모서리. 큰 글씨는 검은고딕, 나머지는 프리텐다드 (유리·얇은 선·둥근 모서리 없음)
 const GL={dim:'rgba(12,9,20,.5)',line:'#c94552',red:'#c94552',thin:'#362b48',txt:'#fff3e4',rose:'#ff9d9f',mute:'#b7abc4',dark:'#15101f',star:'#ff9dbc',ink:'#241b34',empty:'#3d2b52',k:.285}
-{const f=new FontFace('UIB','url(fonts/ui-bold.v1.woff2)');f.load().then(x=>document.fonts.add(x)).catch(()=>{});document.fonts.load('40px "Black Han Sans"','클리어CLEAR새기술일시정지조작법계속다시하기확인돌아가기콤보리스트LV0123456789+%·').catch(()=>{})}
+{const f=new FontFace('UIB','url(fonts/ui-bold.v1.woff2)');f.load().then(x=>document.fonts.add(x)).catch(()=>{});document.fonts.load('40px "Black Han Sans"','클리어CLEARPAUSEVSFIN새기술연습모드옥상복도계단현관건물뒤편소각장조작법계속다시하기확인돌아가기콤보리스트LV0123456789+%·').catch(()=>{})}
 let glKey='',glT0=0,glPt={x:-1,y:-1},glMoved=false,glCur=null
 // 창이 바뀌면 처음부터 다시 열린다. 돌려주는 값 = 열린 뒤 지난 틱(1/60초)
 function glOpen(key){if(glKey!==key){glKey=key;glT0=time;glCur=null}
@@ -4710,15 +4715,15 @@ function dtxt(t,x,y,sz,col='#fff',align='left',glow=0){push();ctx.font=sz+'px Di
  ctx.fillStyle=col;ctx.fillText(t,x,y);pop()}
 // 창 오른쪽 아래의 돌아가기 버튼
 function glBack(t,y,f){const w=196,x=1240-44-w;glIn((time-glT0)*60,24,()=>{ui(x,y,w,50,f);glSlab(x,y,w-14,46);ctx.fillStyle=GL.red;ctx.fill();gtxt(t,x+w/2,y+25,26,GL.txt,'center',1)},0,0)}
-// 유리 창 + 계단 없이 가운데 줄. 고른 줄로 분홍 판이 미끄러진다
+// 상점·클리어와 같은 판과 글씨 (사용자 2026-12-25: 클리어·상점 창의 아트 폰트로 일시정지도 통일). 고른 줄로 크림색 판이 미끄러진다
 function pauseMenu(){
  if(settingsOpen())return // 설정 창이 위에 떠 있으면 비켜 준다 (두 창이 겹쳐 비치지 않게)
  const it=pauseItems(),t=glOpen('pause'),w=440,h=206+it.length*56,x=(W-w)/2,y=round((720-h)/2);pSel=min(pSel,it.length-1);glPanel(x,y,w,h,t,true)
  const lean=v=>(360-v)*GL.k   // 판과 같은 기울기로 줄마다 밀린다
- glIn(t,10,()=>{ctx.save();ctx.translate(x+40+lean(y+46),y+58);ctx.rotate(-.021);gbig('일시 정지',0,0,68);ctx.restore()})
- glIn(t,14,()=>gfit(G.prac?'연습 모드':rcptName().join('  '),x+44+lean(y+116),y+116,22,w-80,GL.rose))
+ glIn(t,10,()=>{ctx.save();ctx.translate(x+40+lean(y+46),y+58);ctx.rotate(-.021);gbig('PAUSE',0,0,84);ctx.restore()})
+ glIn(t,14,()=>gtxt(G.prac?'연습 모드':rcptName().join('  '),x+44+lean(y+118),y+118,24,GL.rose,'left',1))
  glIn(t,16,()=>{const y0=y+152;it.forEach(([,f],i)=>{if(ui(x+30+lean(y0+i*56+25),y0+i*56,w-60,50,f)&&glMoved&&pSel!==i){pSel=i;sfx('j-step-19',.4)}})
-  glCursor(x+30+lean(y0+pSel*56+25),y0+pSel*56+3,w-60,44);it.forEach(([s],i)=>gtxt(s,x+66+lean(y0+i*56+25),y0+i*56+26,i===pSel?29:25,i===pSel?GL.dark:GL.txt))},0,0)
+  glCursor(x+30+lean(y0+pSel*56+25),y0+pSel*56+3,w-60,44);it.forEach(([s],i)=>gtxt(s,x+66+lean(y0+i*56+25),y0+i*56+26,i===pSel?31:28,i===pSel?GL.dark:GL.txt,'left',1))},0,0)
 }
 function draw(){
  SND.tick()
