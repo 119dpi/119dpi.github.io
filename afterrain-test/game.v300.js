@@ -322,7 +322,7 @@ function yoCurve(K,t){let i=0;while(i<K.length-2&&t>=K[i+1][0])i++;const a=K[i],
  for(const k of [1,2]){const p=K[i-1]||a,q=K[i+2]||b,lim=(m,d)=>m*d<=0?0:sign(m)*min(abs(m),3*abs(d)),d=(b[k]-a[k])/h
   const m0=lim((b[k]-p[k])/max(1e-6,b[0]-p[0]),d),m1=lim((q[k]-a[k])/max(1e-6,q[0]-a[0]),d)
   out.push((2*u3-3*u2+1)*a[k]+(u3-2*u2+u)*h*m0+(3*u2-2*u3)*b[k]+(u3-u2)*h*m1)}return out}
-const yoLoc=([x,y])=>[(x-223)/1.5,(364-y)/1.5]
+const yoLoc=([x,y])=>[(x-223)/1.5*htk("yoyo"),(364-y)/1.5*htk("yoyo")]   // 키 배율은 src/height.js
 function yoAtk(k,t){if(k==='h'&&t<38){const c=yoLoc(yoCurve(YOC,t)),u=clamp((t-4)/34,0,1),f=TAU*3*Math.pow(u,1.5),s=min(1,t/8)
   const w=[c[0]+cos(f)*(52+28*u),c[1]+8-sin(f)*(20-4*u)],d=yoLoc([291,231]);return [d[0]+(w[0]-d[0])*s,d[1]+(w[1]-d[1])*s]}
  return yoLoc(yoCurve(YOK[k],t))}
@@ -2602,7 +2602,7 @@ function h2boss(c){const bs=G.ents.filter(e=>e.type.boss&&e.hp>0&&!e.gone);if(!b
  if(bs.length===1){const e=bs[0];h2bossBar(c,e,300,134,680,24,7);h2txt(c,e.type.name,296,196,28,H2.F,e.rage?'#ffb3c0':H2.cr,'left',6);if(e.lv){c.font='28px '+H2.F;h2txt(c,'Lv.'+e.lv,306+c.measureText(e.type.name).width,196,20,H2.N,lvCol(e),'left',5)}return}
  bs.slice(0,3).forEach((e,i)=>{const Y=128+i*30;h2bossBar(c,e,330,Y,650,18,6);h2txt(c,e.type.name,318,Y+17,22,H2.F,e.rage?'#ffb3c0':H2.cr,'right',5)})}
 function h2mobs(c){for(const e of G.ents){if(e.type.boss||e.dummy||!e.h2seen||e.hp<=0||e.gone||e.x<G.cam-100||e.x>G.cam+W+100)continue
- const hx=e.x-G.cam,dn=['down','getup'].includes(e.st),hy=GY+e.z-(e.y||0)-(dn?70:224),hp=clamp(e.hp/e.maxhp,0,1),cw=clamp((e.cw||0)/e.maxhp,0,1-hp),x0=hx-44.5
+ const hx=e.x-G.cam,dn=['down','getup'].includes(e.st),hy=GY+e.z-(e.y||0)-(dn?70:224+htUp(e)),hp=clamp(e.hp/e.maxhp,0,1),cw=clamp((e.cw||0)/e.maxhp,0,1-hp),x0=hx-44.5
  h2bar(c,[[hx-44.5,hy],[hx+46,hy],[hx+43,hy+8],[hx-47.5,hy+8]],3,H2.glass,x0,hy,8,3,[[x0+90.5*(hp+cw),'#fbf6ee'],[x0+90.5*hp,H2.mob]])
  h2txt(c,e.type.name,hx-48,hy-6,14,H2.F,H2.cr,'left',4)
  if(e.lv){c.font='14px '+H2.F;const nw=c.measureText(e.type.name).width;h2txt(c,'Lv.'+e.lv,hx-44+nw,hy-6,12,H2.N,lvCol(e),'left',4)}}}
@@ -2611,7 +2611,7 @@ let tagAt=(x,y,z)=>[x-G.cam,y]
 function tagOn(e){return G.fx.some(f=>f.k==='tag'&&f.e===e)}
 function tagDraw(c){const done=G.keyR?[G.keyR]:[]  // 낙법 키 표시와도 겹치지 않게
  for(const f of G.fx.filter(f=>f.k==='tag').sort((a,b)=>(b.big||0)-(a.big||0))){
-  const e=f.e;if(e&&(e===G.p||G.ents.includes(e))){f.x=e.x;f.z=e.z;f.y=e.y||0;const low=['down','getup'].includes(e.st),h=low?(e===G.p?120:112):e===G.p||e.type.boss?238:264;f.h=f.h==null?h:f.h+(h-f.h)*.25}
+  const e=f.e;if(e&&(e===G.p||G.ents.includes(e))){f.x=e.x;f.z=e.z;f.y=e.y||0;const low=['down','getup'].includes(e.st),h=low?(e===G.p?120:112):e===G.p?238:(e.type.boss?238:264)+htUp(e);f.h=f.h==null?h:f.h+(h-f.h)*.25}
   const n=(f.T-f.t)*60,sz=f.big?36:24,[X,Y]=tagAt(f.x,GY+f.z-f.y-(f.h??238)-(f.big?0:(1-f.t/f.T)*24),f.z);c.font=sz+'px '+H2.F
   const w=c.measureText(f.txt).width/2+6,hc=G.hits>0&&G.comboT>0;let x=clamp(X,w+8,W-w-8),y=max(Y,150),k=0
   if(hc&&x-w<265&&y>165&&y-sz<300)x=265+w  // 왼쪽 HITS 숫자와 겹치면 그 옆으로
@@ -8741,3 +8741,23 @@ const paint=draw;draw=function(){paint()
  else if(mode==='title'&&F&&box.hidden)drop()
  if(G.stage===3&&G.p&&!G.prac&&mode!=='title')prep('clear')}
 return{get s(){return{live,phase,pt,sel,ok:{...ok},gl:!!F,LOW}},set(p,t){phase=p;pt=t;st=T-2}}})()
+// ───────────────────────── 적 키 맞추기 (사용자 12-25: 솔 155, 오른팔 170, "그래서 사실 이게 말이안됨 비율대비" → 제안한 키대로 전부) ─────────────────────────
+// [똑바로 섰을 때 키 cm, 대기 자세로 낮아진 비율, 대기 그림의 높이 px]. 솔은 155cm = 218px 이다. 그림은 그릴 때 발을 중심으로 키우고(evenFoe), 공격이 닿는 거리도 같은 배율로 늘린다
+// 소지현·우나현·유도부는 자세를 낮춰 작아 보일 뿐이라 그대로 둔다
+const CASTCM={street:[160,1,209.2],gyaru:[159,1,210],fox:[163,1,217.7],track:[158,.97,205],heavy:[172,1,230.4],kendo:[166,1,224.2],taekwon:[165,.97,215.4],riot:[165,.95,207.7],bag:[145,1,177.3],
+ silver:[165,1,218.8],violet:[163,.88,196.9],yoyo:[170,1,222.7],teal:[148,1,184.2],wine:[168,1,218.1],indigo:[172,1,229.6],champ:[167,1,226.5],opus:[176,1,234.2]}
+const HTK={};for(const k in CASTCM){const [cm,st,px]=CASTCM[k];HTK[k]=+(cm*st*218/155/px).toFixed(3)}
+const htk=k=>HTK[k]||1
+evenFoe=(f=>function(meta,fr){const v=f(meta,fr),k=htk(meta);return k===1?v:v?[v[0]*k,v[1]*k]:[k,0]})(evenFoe)
+// 머리 위 이름·체력바·글자가 커진 머리에 걸리지 않게 올리는 양
+function htUp(e){const c=CASTCM[e.meta];return c?max(0,c[2]*htk(e.meta)+8-224):0}
+for(const f in YOF)YOF[f]=YOF[f].map(v=>v*htk('yoyo'))   // 줄을 잡은 손끝
+// 닿는 거리와 앞으로 나가는 거리. 길게 달리는 공격(run)은 거리로 멈추므로 그대로 둔다
+function htMoves(){for(const t in HTK){const k=HTK[t],T=ETYPES[t];if(!T||k===1)continue
+  if(T.fl&&!T.htk){T.htk=k;T.walk*=k;T.run*=k}   // 걸음 폭이 커진 만큼 (디딘 발이 미끄러지지 않게)
+  for(const D of [DATA,DATA_DEFAULT])for(const n in D.EMOVES)if(T.moves.includes(n)||n.startsWith(t+'_')){const m=D.EMOVES[n];if(!m||m.htk)continue;m.htk=k
+   if(m.box)m.box=[m.box[0],m.box[1]*k,m.box[2],m.box[3]*k]
+   if(m.rng&&!m.run)m.rng*=k
+   if(Array.isArray(m.pos)&&!m.run){m.pos=m.pos.map(v=>v*k);if(m.travel)m.travel*=k}}}}
+htMoves()
+rebindData=(f=>function(){f();htMoves()})(rebindData)
