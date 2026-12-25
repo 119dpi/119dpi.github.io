@@ -2584,30 +2584,34 @@ function h2tick(){if(G.h2t===G.tick)return;G.h2t=G.tick;const p=G.p
 function h2sol(c){const p=G.p,r=clamp(p.hp/p.max,0,1),lag=clamp((G.h2lag??p.hp)/p.max,0,1),sp=clamp(p.sp/spMax(p),0,1)
  const st=r<=.25?2:r<=.5?1:0,hit=G.tick-(G.h2hitT??-99)<17?3:0,F=IMG.hudFace
  if(F.complete&&F.naturalWidth)c.drawImage(F,(st+hit)*224,0,224,224,-1,-1,121,121);if(eyeRedOn(G.p)){const e=eyeR('face');if(e.complete&&e.naturalWidth)c.drawImage(e,(st+hit)*224,0,224,224,-1,-1,121,121)} /* 사용자 2026-12-22: 왼쪽·위가 반듯하게 잘린 그림이니 화면 모서리에 딱 붙인다 (-1: 반 픽셀 겹쳐 그리기 틈 방지) */
- const L=100,Hy=18,Sy=48,sf=G.tick-(G.stamFail??-99)<40&&(G.tick>>2)%2
- const hpP=h2bar(c,[[L,Hy],[L+320,Hy],[L+314,Hy+22],[L+6,Hy+22]],7,H2.glass,L+3,Hy,22,6,[[L+3+317*lag,H2.lag],[L+3+317*r,r<.3?H2.hpLow:H2.hp]])
+ const B=G.duel?460:320,L=100,Hy=18,Sy=48,sf=G.tick-(G.stamFail??-99)<40&&(G.tick>>2)%2
+ const hpP=h2bar(c,[[L,Hy],[L+B,Hy],[L+B-6,Hy+22],[L+6,Hy+22]],7,H2.glass,L+3,Hy,22,6,[[L+3+(B-3)*lag,H2.lag],[L+3+(B-3)*r,r<.3?H2.hpLow:H2.hp]])
  // 맷집단련 쉴드 (사용자 12-23: 내 캐릭에도 보스처럼 유리 쉴드): 바 전체를 덮는 유리, 깎일수록 금이 가고, 깨지면 조각
- if(p.shield>0){const q=clamp(p.shield/max(1,p.shield0||p.shield),0,1);h2glass(c,L+3,Hy,317*q,22,q,5)}  // 사용자 12-23: 깎인 만큼 오른쪽부터 유리가 없어진다;else if(p.shB!=null)h2shards(c,L+160,Hy,317,22,G.tick-p.shB)
+ if(p.shield>0){const q=clamp(p.shield/max(1,p.shield0||p.shield),0,1);h2glass(c,L+3,Hy,(B-3)*q,22,q,5)}  // 사용자 12-23: 깎인 만큼 오른쪽부터 유리가 없어진다;else if(p.shB!=null)h2shards(c,L+B/2,Hy,B-3,22,G.tick-p.shB)
  // 사용자 2026-12-23: 30% 이하면 체력바 테두리가 붉게 천천히 깜빡인다 (번지는 빛 없이 테두리 선만)
  // 사용자 2026-12-23 (다음 안): 테두리 대신 깎여 비어 있는 반투명 배경이 붉게 점멸. H2.lowHp='line'이면 예전 테두리 방식
  if(TESTB&&r<=.3&&p.hp>0){const a=.5+.5*sin(G.tick*.11)
   if(H2.lowHp==='line'){c.save();c.strokeStyle='rgba(214,74,92,'+(.35+.65*a).toFixed(3)+')';c.lineWidth=3;c.lineJoin='round';c.stroke(hpP);c.restore()}
-  else{const x1=L+3+317*max(r,lag);c.save();c.clip(hpP);c.fillStyle='rgba(205,52,72,'+(.22+.4*a).toFixed(3)+')';c.beginPath();c.moveTo(x1,Hy);c.lineTo(L+330,Hy);c.lineTo(L+330,Hy+22);c.lineTo(x1-6,Hy+22);c.closePath();c.fill();c.restore()}}
+  else{const x1=L+3+(B-3)*max(r,lag);c.save();c.clip(hpP);c.fillStyle='rgba(205,52,72,'+(.22+.4*a).toFixed(3)+')';c.beginPath();c.moveTo(x1,Hy);c.lineTo(L+B+10,Hy);c.lineTo(L+B+10,Hy+22);c.lineTo(x1-6,Hy+22);c.closePath();c.fill();c.restore()}}
  // 사용자 2026-12-23: 체력바 안에 남은 % (실제 체력=분홍 끝선에 붙는다, 흰 잔상 끝이 아니라). 끝선 바로 안쪽, 자리가 없으면 바깥으로
- if(TESTB){const ex=L+3+317*r-3,n=String(ceil(r*100)),y=Hy+17
+ if(TESTB){const ex=L+3+(B-3)*r-3,n=String(ceil(r*100)),y=Hy+17
   c.font='16px '+H2.N;const wn=c.measureText(n).width;c.font='11px '+H2.N;const wp=c.measureText('%').width,w=wn+wp+1
   const x0=ex-(L+3)>=w+9?ex-6-w:ex+6
   h2txt(c,n,x0,y,16,H2.N,H2.cr,'left',3.5);h2txt(c,'%',x0+wn+1,y,11,H2.N,H2.cr,'left',3)}
  h2bar(c,[[L+2,Sy],[L+222,Sy],[L+219,Sy+10],[L+5,Sy+10]],3.5,H2.glassB,L+3.5,Sy,10,3,[[L+3.5+218*sp,sf?'#e78d9e':H2.sp]])
  h2txt(c,'솔',L+9,Sy+41,30,'Petal',H2.cr,'left',5);h2txt(c,'Lv.'+p.lv,L+50,Sy+39,17,H2.N,H2.cr,'left',4.5)  // 사용자 2026-12-23: '솔'이 '솜'처럼 보인다 (Black Han Sans는 ㄹ 틈이 메워짐) → 대화창 이름과 같은 글꼴
  if(!LVGATE&&G.tick<(p.supCd||0))h2txt(c,'초필살 '+ceil((p.supCd-G.tick)/60)+'초',L+316,Sy+38,14,H2.F,'#d9cfe6','right',4)
- if(!(TESTB&&G.prac)){h2txt(c,String(round(G.score)),1032,42,20,H2.N,H2.cr,'right',5);h2txt(c,'SCORE',964,40,13,H2.N,'#d9cfe6','right',4)}}  // 연습 모드에서는 점수 숨김
+ if(!(TESTB&&G.prac||G.duel)){h2txt(c,String(round(G.score)),1032,42,20,H2.N,H2.cr,'right',5);h2txt(c,'SCORE',964,40,13,H2.N,'#d9cfe6','right',4)}}  // 연습 모드에서는 점수 숨김
 function h2bossBar(c,e,X,Y,W,Hh,r){const hp=clamp(e.hp/e.maxhp,0,1),cw=clamp((e.cw||0)/e.maxhp,0,1-hp),x0=X+3,w=W-4
  const on=typeof shOn==='function'&&shOn(e),br=on&&shBroken(e),col=e.rage?H2.rage:H2.boss
  const path=h2bar(c,[[X+3,Y],[X+W-1,Y],[X+W-7,Y+Hh],[X-3,Y+Hh]],r,H2.glass,x0,Y,Hh,6,[[x0+w*(hp+cw),'#fbf6ee'],[x0+w*hp,col]])
  if(on&&!br){const q=clamp((e.sh??shMax(e))/shMax(e),0,1);h2glass(c,x0,Y,w*q,Hh,q,7)}  // 사용자 12-23: 솔처럼 깎인 만큼 오른쪽부터 유리가 없어진다 (금도 같이)
  if(br){c.strokeStyle='#efd28f';c.lineWidth=2.5;c.stroke(path);h2shards(c,x0+w*.5,Y,w,Hh,G.tick-(e.shB-shCfg(e).brk))}}
+// 맞대결: 솔과 마주 보는 체력바 (얼굴이 바깥, 바는 바깥에서 가운데로 찬다). 그림은 원화 얼굴 img/duelface.v1.webp
+function h2duel(c,e){const F=IMG.duelFace;if(F&&F.complete&&F.naturalWidth)c.drawImage(F,e.meta==='larm'?224:0,0,224,224,W-120,-1,121,121)
+ c.save();c.translate(W,0);c.scale(-1,1);h2bossBar(c,e,100,18,460,22,7);c.restore();h2txt(c,e.type.name,W-109,89,26,H2.F,e.rage?'#ffb3c0':H2.cr,'right',5)}
 function h2boss(c){const bs=G.ents.filter(e=>e.type.boss&&e.hp>0&&!e.gone);if(!bs.length)return
+ if(G.duel&&bs.length===1)return h2duel(c,bs[0])
  if(bs.length===1){const e=bs[0];h2bossBar(c,e,300,134,680,24,7);h2txt(c,e.type.name,296,196,28,H2.F,e.rage?'#ffb3c0':H2.cr,'left',6);if(e.lv){c.font='28px '+H2.F;h2txt(c,'Lv.'+e.lv,306+c.measureText(e.type.name).width,196,20,H2.N,lvCol(e),'left',5)}return}
  bs.slice(0,3).forEach((e,i)=>{const Y=128+i*30;h2bossBar(c,e,330,Y,650,18,6);h2txt(c,e.type.name,318,Y+17,22,H2.F,e.rage?'#ffb3c0':H2.cr,'right',5)})}
 function h2mobs(c){for(const e of G.ents){if(e.type.boss||e.dummy||!e.h2seen||e.hp<=0||e.gone||e.x<G.cam-100||e.x>G.cam+W+100)continue
@@ -2629,7 +2633,7 @@ function tagDraw(c){const done=G.keyR?[G.keyR]:[]  // 낙법 키 표시와도 �
   const s=n<6?1.35-.35*n/6:1;c.save();c.globalAlpha=min(1,f.t/.15);c.translate(x,y);c.scale(s,s);h2txt(c,f.txt,0,0,sz,H2.F,f.c,'center',f.big?8:6);c.restore()}}
 // 스테이지 이름: 화면 중앙 상단에 작게 계속 (사용자 2026-12-25: 시작할 때 가운데에 띄우지 말고 중앙 상단에 표기). 보스가 나오면 잠깐 VS 로 바뀐다
 function stageTag(){if(G.prac||window.MOCKUI||clrOn())return
- const v=G.vs&&G.tick-G.vs[1]<150?G.vs:null,d=G.tick-(v?v[1]:G.vs?G.vs[1]+150:G.stT||0),u=1-(1-clamp(d/14,0,1))**3
+ const v=G.duel?['VS',G.stT||0]:G.vs&&G.tick-G.vs[1]<150?G.vs:null,d=G.tick-(v?v[1]:G.vs?G.vs[1]+150:G.stT||0),u=1-(1-clamp(d/14,0,1))**3
  ctx.save();ctx.globalAlpha*=u;ctx.translate(640,46-(1-u)*22);ctx.transform(1,0,-.14,1,0,0);h2txt(ctx,v?v[0]:rcptName().join('  '),0,0,v?32:27,H2.F,H2.cr,'center',7);ctx.restore()}
 // 상단 배너 (브레이크·광폭 등: 박스 없이 굵은 글씨 + 진한 테두리
 function h2say(t){const col=/브레이크/.test(t)?'#f4d896':/광폭/.test(t)?'#ee8b9c':H2.cr,sz=t.length>8?44:64
@@ -6658,7 +6662,7 @@ draw = function () {
   if (pvStill) { if (performance.now() - pvLast < 300) return; pvStill.remove(); pvStill = null }
   active = false; ctx = main
   // 카메라 확대: 2.5D 는 원근까지 겹쳐 원본보다 크게 느껴져서, 그리는 동안만 확대 폭을 ZOOM 배로 줄인다 (게임 계산은 그대로)
-  const z0 = G.zoom, soft = can() && z0 > 1; if (soft) G.zoom = 1 + (z0 - 1) * ZOOM
+  const z0 = G.zoom, soft = can() && z0 > 1 && !G.zTrue; if (soft) G.zoom = 1 + (z0 - 1) * ZOOM
   drawing = true; try { o.draw() } finally { drawing = false; if (soft) G.zoom = z0 }
   R.canvas.style.visibility = active ? 'visible' : 'hidden'
   if (panel) panelDraw()
@@ -9241,7 +9245,7 @@ shAura=(f=>function(e){f(e);BTRAIL.draw(e,-1)})(shAura)
 //  - 내 차례: 초식이 끝나면 숨을 고른다. 잘 피한 만큼 길어진다(DUEL.open + perf·graze). 이 동안은 버티기도 막기도 없다
 //  - 확률로 막거나 흘리는 것, '읽혔다', 쉴드, 광폭은 여기 없다. 체력 1/3마다 포효하고 초식이 길어진다
 // 난이도는 아래 숫자를 조금씩: speed(예고 길이 배율), perfW·grazeW(판정 틱), open·perf·graze(내 차례 틱), dmg(받는 피해 배율), hp
-const DUEL={hp:600,speed:1,perfW:16,grazeW:30,late:0,open:84,perf:20,graze:8,grazeDmg:.35,dmg:.8,rest:[46,34,24],guardHits:3,lane:112,gap:150,lunge:190,reach:215,stam:8,zoom:1.34,pop:1.25,cut:.5}
+const DUEL={hp:600,speed:1,perfW:16,grazeW:30,late:0,open:84,perf:20,graze:8,grazeDmg:.35,dmg:.8,rest:[46,34,24],guardHits:3,lane:112,gap:150,lunge:190,reach:215,stam:8,zoom:1.8,zoomMin:1,side:380,floor:48,pop:1.25,cut:.5}
 // 한 동작 = pre(예고. '*' 칸이 남는 시간을 채운다) → 맞는 순간 → post. w = 예고 틱, a = 막는 법(w 위빙, b 백스텝), out = 다음 동작으로 넘어갈 때 몸이 나간 거리
 const DUB={
  S:{a:'w',w:42,dmg:15,pre:[['a0',5],['a1',3],['a2',4],['a3',4],['a4','*'],['a5',2]],post:[['a6',2],['a7',6],['a8',3],['a9',4],['a10',5]],rec:[['a11',12],['a12',6]],out:26,snd:'r-swing-spin'},
@@ -9267,7 +9271,7 @@ checkpoint=(f=>function(){f();G.retry.duel=G.duel||0})(checkpoint)
 restart=(f=>function(){G.duel=G.retry.duel||0;f();if(G.duel)duArena()})(restart)
 function duArena(){const w=STAGES[6].waves,i=w.findIndex(v=>v.boss);G.waveIdx=i;G.wave=null;G.cam=w[i].at;G.p.x=w[i].at+500}
 spawn=(f=>function(t,...a){f(t,...a);if(!G.duel||t!=='rarm')return
- const e=G.ents[G.ents.length-1];e.type={...e.type,du:1};e.typeKey='duel';e.lv=0;e.hp=e.maxhp=DUEL.hp;e.z=DUEL.lane;e.x=G.p.x+430;e.st='idle';e.t=0;e.face=-1
+ const e=G.ents[G.ents.length-1];duSharp(G.duel===2?'larm':'rarm');e.type={...e.type,du:1};e.typeKey='duel';e.lv=0;e.hp=e.maxhp=DUEL.hp;e.z=DUEL.lane;e.x=G.p.x+430;e.st='idle';e.t=0;e.face=-1
  Object.assign(e,{duP:0,duBag:[],duS:null,duO:0,duRest:0,duT:0,duF:'d0',duM:'in',duRec:{...DUNO}});G.p.z=DUEL.lane;G.p.x=max(G.p.x,G.cam+300)})(spawn)
 
 // ── 상대: 초식 ──
@@ -9369,10 +9373,20 @@ updPlayer=(f=>function(){const e=duE(),p=G.p;if(!e||e.hp<=0){f();return}
  if(e.st!=='fall'&&e.st!=='down'&&e.st!=='getup'&&p.y<=0){const g=(duOpen(e)?84:122)-abs(e.x-p.x);if(g>0){p.x-=s*min(g,6);if(p.x0!==undefined)p.x0-=s*min(g,6)}}
  p.x=clamp(p.x,G.cam+50,G.cam+W-50)})(updPlayer)
 
-// ── 화면: 둘 사이를 비추고 더 가까이 ──
-updCam=(f=>function(){const e=duE();f();if(!e||G.kc)return
- const p=G.p,mid=(p.x+e.x)/2,d=abs(p.x-e.x),z=1+(DUEL.zoom-1)*clamp((900-d)/420,0,1);G.duZ=(G.duZ||1)+clamp((z-(G.duZ||1))*.05,-.01,.01);G.zoom=G.duZ
- G.zfx=clamp(mid-G.cam,300,980);G.zfy=clamp(GY+DUEL.lane-60,260,600)})(updCam)
+// ── 화면: 1:1 격투게임처럼 (사용자 12-26 "마치 1:1 격겜하는것같은 착각이 들도록 카메라도 키우고") ──
+// 둘을 크게 잡고 바닥은 화면 아래로 내린다. 벌어지면 둘 다 담기게 넓어진다. 배율은 화면에 보이는 그대로의 값(G.zTrue: 2.5D 의 확대 줄이기를 거치지 않는다)
+const duCamZ=d=>clamp(1280/(d+DUEL.side),DUEL.zoomMin,DUEL.zoom)
+// 체력바가 오른쪽 위 모서리까지 오므로, 맞대결 동안만 일시정지·소리·설정 버튼을 상대 얼굴 아래로 내린다
+{const c=document.createElement('style');c.textContent='.duel .sol-hud .sh-right{translate:0 104px}.duel .sol-hud .sh-flags{margin-top:92px}';document.head.append(c)}
+let duHudOn=0
+draw=(f=>function(){const on=mode!=='title'&&G&&G.duel?1:0;if(on!==duHudOn){duHudOn=on;document.querySelector('main').classList.toggle('duel',!!on)}f()})(draw)
+// 크게 잡아도 흐리지 않게: 배치가 같은 1.5배 그림을 맞대결에 처음 들어갈 때 받아 끼운다 (못 받으면 원래 그림 그대로)
+if(TSITE)IMG.duelFace=art('img/duelface.v1.webp')
+const duBig={}
+function duSharp(k){if(duBig[k]||!window.R25||!R25.ok||R25.maxTex<4096)return;duBig[k]=1;const m=new Image;m.src='img/'+k+'.x15.v1.webp';m.decode().then(()=>R25.setSharp(IMG[k],m)).catch(()=>{})}
+updCam=(f=>function(){const e=duE();f();G.zTrue=0;if(!e||G.kc)return
+ const p=G.p,mx=(p.x+e.x)/2-G.cam,z0=G.duZ||1;let z=z0+clamp((duCamZ(abs(p.x-e.x))-z0)*.06,-.02,.02);G.duZ=z
+ G.zoom=z;G.zTrue=1;G.zfx=z>1.01?clamp(mx+(mx-640)/(z-1),0,1280):640;G.zfy=GY+DUEL.lane-DUEL.floor})(updCam)
 tick=(f=>function(){const c=G.cam,e0=duE();f();const e=duE();if(!e||!e0||mode!=='game')return
  const mid=clamp((G.p.x+e.x)/2-640,0,max(0,stageDef().L-W));G.cam=c+clamp((mid-c)*.07,-9,9)})(tick)
 beginStage=(f=>function(n){G.duZ=1;f(n)})(beginStage)
