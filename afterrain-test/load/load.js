@@ -62,7 +62,7 @@ document.head.append(css)
 const GAUGE='<div class=g><div class=n><span>0</span><small>%</small></div><div class=b><i></i></div><div class=t><span class=m></span><span class=z></span></div></div>';box.host=box.parentElement
 box.className='ld';box.innerHTML='<img class=bg alt=""><div class="lg l0"></div><div class="lg l1"></div>'+GAUGE
 const el=s=>box.querySelector(s),num=el('.n span'),bar=el('.b i'),msg=el('.m'),mb=el('.z'),say=t=>{if(msg.textContent!==t)msg.textContent=t}
-const BG='img/title-still.v1.jpg',MENU='img/title-menu.v3.webp'
+const BG='img/title-still.v1.jpg',MENU='img/title-menu.v4.webp'
 {const g=el('.bg');g.onload=()=>g.classList.add('in');add(BG,1).then(()=>{g.src=BG})
  const m=new Image;m.onload=()=>box.querySelectorAll('.lg').forEach(e=>{e.style.backgroundImage='url('+MENU+')';e.classList.add('in')});add(MENU,1).then(()=>{m.src=MENU})
  B.add(['fonts/diphylleia-ko.woff2','fonts/diphylleia-latin.woff2'],1)

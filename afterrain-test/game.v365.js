@@ -13,7 +13,7 @@ const art=src=>{if(window.BOOT&&BOOT.on)return BOOT.img(src);let im=new Image;im
 // 에피소드 2 를 여는 스위치 (사용자 12-26: 본베타는 다음 업데이트 때 2-1 ~ 2-5 를 전편으로 먼저 연다). 본판에 열 때 이 줄만 EP2ON=true 로 바꾼다:
 // 로비의 '에피소드 2', 엔딩 뒤 '에피소드 2로' 버튼, 에피소드 2 적 그림 받기가 같이 켜진다
 const EP2ON=true  // 본베타 V6.0.0 부터 열렸다 (사용자 12-26)
-const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v3.webp'),
+const IMG={meet:art('img/meet.jpg'),solArt:art('img/sol-art.jpg'),solRetry:art('img/sol-retry.v1.jpg'),cover:art('img/cast.jpg'),strip:art('img/roof-strip.jpg'),rcity:art('img/roof-city.v1.webp'),rfield:art('img/roof-field.v1.webp'),tstill:art('img/title-still.v1.jpg'),tmenu:art('img/title-menu.v4.webp'),
  sol:art(solArtV('img/sol.v9.webp','img/sol.v11.webp')),solk:art(solArtV('img/solk.v2.webp','img/solk.v3.webp')),solc:art(solArtV('img/solc.v2.webp','img/solc.v3.webp')),solr:art(solArtV('img/solr.v2.webp','img/solr.v3.webp')),solj:art(solArtV('img/solj.v2.webp','img/solj.v3.webp')),solf:art(solArtV('img/solf.v2.webp','img/solf.v3.webp')),solu:art(solArtV('img/solu.v2.webp','img/solu.v3.webp')),soln:art(solArtV('img/soln.v1.webp','img/soln.v2.webp')),solv:art(solArtV('img/solv.v1.webp','img/solv.v2.webp')),crew:art('img/crew.v1.webp'),son:art('img/son.webp'),luna:art('img/luna.v2.webp'),react:art('img/react.v2.webp'),wave2:art('img/wave2.v2.webp'),kendo:art('img/kendo.v1.webp'),
  sola:art('img/sola.v3.webp'),...(/afterrain-test|[?&](input2|smooth=on)/.test(location.pathname+location.search)?{solm:art('img/solm.v7.webp')}:{})}  // solm(중간 그림 걷기)은 기본이 꺼져 있어 본베타에서는 받지 않는다
 // 로비가 뜬 뒤에 조용히 받는 그림 (later.js). 다 받으면 IMG 와 SHEETS 에 들어간다
@@ -9371,25 +9371,32 @@ function wear(r,i){const v=r.items[i][0];if(now(r)===v)return;put(r.id,v,r.items
 function take(i){S.f=i;if(i<5)return wear(sets(),i)
  if(KEYS.some(k=>FIT[k]!==S.mine[k])){Object.assign(FIT,S.mine);put('hair',FIT.hair,S.R[0].items.find(a=>a[0]===FIT.hair)[2])}else sfx('c-evade',.35)
  S.view='mix';S.row=0;S.rowT=S.partT=time;S.dim=1}
-function done(){if(S.show){cutTo(()=>{showStop();done()});return}S.view='room';S.f=5;const i=idx(sets());if(i>=0)S.f=i;sfx('j-step-19',.5)}
+function done(){if(S.show){showStop()}S.view='room';S.f=5;const i=idx(sets());if(i>=0)S.f=i;sfx('j-step-19',.5)}
 function step(v){const r=rows()[S.row],n=r.items.length,i=idx(r);wear(r,i<0?0:(i+v+n)%n)}
 const fxRow=k=>rows()[k].id==='fx'
 function toRow(i,d=1){const n=rows().length;do i=(i+n)%n;while(gone(rows()[i])&&(i+=d,1));if(i===S.row)return;const was=S.row,wb=base();S.row=i;S.rowT=time;if(base()!==wb)S.partT=time;sfx('j-step-19',.5)
- if(fxRow(i))showGo();else if(S.show)cutTo(showStop)}
+ if(fxRow(i))showGo();else if(S.show)showStop()}
 
 // ── 전투 스킨 보기 (사용자 23:50: "고를때마다 각성키는거부터 필살기 연출 보여주면 될듯") ──
 // 흉내가 아니라 진짜 전투를 연습 허수아비 앞에서 돌린다: 각성 → 진 폭우연타 → 드레스룸으로 돌아온다. 화면 글자와 체력바는 숨기고 옷장 단추만 얹는다
-function show1(){if(!S.on||S.view!=='mix'||!fxRow(S.row))return;if(S.show)pracFold=fold0;startPractice();S.show={t:0,ph:0};S.hit=true;G.prac.auto=0;const p=G.p,e=G.ents[0];p.sp=100;p.will=null;if(e)e.x=p.x+130;fold0=pracFold;pracFold=true;G.cam=p.x+130-755}   // 접은 연습 화면의 카메라 = 솔이 가운데
+// 화면 가운데 창 (사용자 00:42 "전투영상 전체화면 말고 가운데 띄우기"): 전투 캔버스 두 장을 CSS로 줄여 창 자리에 놓고, 드레스룸 그림에 그만큼 구멍을 낸다. 전투를 따로 한 번 더 그리지 않는다
+const WIN={x:226,y:110,w:828,h:515,cx:190,cy:125,k:.92}   // 창 자리, 전투 화면에서 보여 줄 왼쪽 위 자리와 배율
+function win(on){const {x,y,w,h,cx,cy,k}=WIN,p=v=>v*100+'%'
+ for(const c of [cv,window.R25&&R25.canvas])if(c){c.style.transformOrigin='0 0';c.style.transform=on?`translate(${p((x-cx*k)/1280)},${p((y-cy*k)/720)}) scale(${k})`:'';c.style.clipPath=on?`inset(${p(cy/720)} ${p(1-(cx+w/k)/1280)} ${p(1-(cy+h/k)/720)} ${p(cx/1280)})`:''}
+ cs.style.pointerEvents=on?'auto':'none'}
+cs.onpointermove=e=>cv.onpointermove(e);cs.onpointerdown=e=>cv.onpointerdown(e)
+point=(f=>function(e){if(!S.show)return f(e);const b=cs.getBoundingClientRect();pointer={x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height}})(point)
+function show1(){if(!S.on||S.view!=='mix'||!fxRow(S.row))return;if(S.show)pracFold=fold0;startPractice();S.show={t:0,ph:0,at0:time};win(true);S.hit=true;G.prac.auto=0;const p=G.p,e=G.ents[0];p.sp=100;p.will=null;if(e)e.x=p.x+130;fold0=pracFold;pracFold=true;G.cam=p.x+130-755}   // 접은 연습 화면의 카메라 = 솔이 가운데
 let fold0=false
 // 미뤄 둔 전투 시트를 먼저 입힌다 (옷을 바꾼 뒤 처음 볼 때만 잠깐 걸린다)
 let goN=0
-function showGo(){const n=++goN,go=()=>{if(n!==goN)return;S.wait=false;if(S.on&&S.view==='mix'&&fxRow(S.row))cutTo(show1)};S.wait=true;fitFlush().then(go)}
-function showStop(){if(!S.show)return;S.show=null;S.hit=false;pracFold=fold0;const p=G.p;G.prac=G.demo=G.kf=G.quake=null;G.ents=[];G.fx=[];G.dnum=[];G.beats=[];G.flashC=null;G.shake=G.hstop=0;p.will=null;p.awk=0;p.y=0;setSt(p,'idle');go('title')}
+function showGo(){const n=++goN,go=()=>{if(n!==goN)return;S.wait=false;if(S.on&&S.view==='mix'&&fxRow(S.row))show1()};S.wait=true;fitFlush().then(go)}
+function showStop(){if(!S.show)return;S.show=null;win(false);S.hit=false;pracFold=fold0;const p=G.p;G.prac=G.demo=G.kf=G.quake=null;G.ents=[];G.fx=[];G.dnum=[];G.beats=[];G.flashC=null;G.shake=G.hstop=0;p.will=null;p.awk=0;p.y=0;setSt(p,'idle');go('title')}
 function showTick(){const V=S.show,p=G.p;if(!V)return;V.t++;p.hp=p.max;p.sp=100;G.dnum=[];G.prac.auto=0
  if(!V.ph&&V.t>=34){V.ph=1;p.awk=100;willStart();V.at=V.t+96}
  else if(V.ph===1){if(p.will)p.will.t=min(p.will.t,120);if(V.t>=V.at&&p.st==='idle'){V.ph=2;const e=G.ents[0];if(e){e.x=p.x+p.face*120;e.z=p.z}G.supNow=1;cStart('gale',true)}}
  else if(V.ph===2&&p.st!=='atk'){V.ph=3;V.at=V.t+70}
- else if(V.ph===3&&V.t>=V.at){V.ph=4;cutTo(showStop)}}
+ else if(V.ph===3&&V.t>=V.at){V.ph=4;showStop()}}
 tick=(f=>function(){f();showTick()})(tick)
 sk=(f=>k=>S.show?(k==='will'||k==='sup'?3:0):f(k))(sk)
 hud=(f=>function(){if(S.show){SHUD&&SHUD.hide();return}f()})(hud)
@@ -9554,7 +9561,7 @@ function parts(){const m=cl(S.m*1.6-.6);if(m<=0)return;const UP=nextRow(-1),DN=n
 // 솔의 몸을 눌러도 그 부위로 간다
  const late=!S.hit&&cur.id!=='fx'&&spin(cur,live,a,m*out((time-S.partT)/.28))
  // 왼쪽 끝: 머리부터 아래로 부위 이름
- S.R.forEach((r,n)=>{if(r.id!=='fx'&&(!AT[r.id]||r.id==='eye'))return;const on=r===cur,y=r.id==='fx'?662:AT[r.id][5],x=78-(1-m)*160,hv=live&&ui(20,y-20,120,40,()=>toRow(n));q.save();q.globalAlpha=S.hit&&!on?.5:1
+ S.R.forEach((r,n)=>{if(r.id!=='fx'&&(!AT[r.id]||r.id==='eye'))return;const on=r===cur,y=r.id==='fx'?662:AT[r.id][5],x=78-(1-m)*160,hv=live&&ui(20,y-20,120,40,()=>toRow(n));q.save();
   font(on?24:19,on);const w=q.measureText(r.name).width+30,h=on?38:30;q.fillStyle=on?CREAM:hv?'#4a3d60':INK;slab(x-w/2-5,y-h/2,w,h);q.fill();text(r.name,x,y+1,on?24:19,on?RED:CREAM,'center',on);q.restore();if(!on)arrow(r,x+w/2+21,y)})
  // 지금 입은 것과, 색이 따로 있으면 그 밑에 색 점. 전투 스킨은 옷 그림이 없어서 다섯 가지 색 점을 늘어놓는다 (사용자 00:42 "전투스킨도 신발 아래로")
  {const i0=idx(cur),nm=i0<0?'':cur.items[i0][1],e=cl(1-(time-S.chT)/.18),w=330,x=640-w/2,y=16-(1-m)*110,n=S.R.indexOf(cur)
@@ -9571,7 +9578,7 @@ function parts(){const m=cl(S.m*1.6-.6);if(m<=0)return;const UP=nextRow(-1),DN=n
  // 솔의 몸을 눌러도 그 부위로 간다
  if(live&&!S.hit)for(const [id,x,y,w,h] of [['hair',-150,92,190,190],['eye',46,120,70,62],['jacket',-40,190,190,176],['skirt',-60,340,190,90],['leg',-70,430,190,160],['shoe',-90,590,220,90]])ui(SX+x,y,w,h,()=>toRow(S.R.findIndex(r=>r.id===id)))}
 function top(){const a=out((time-S.t0-.1)/.3);q.save();q.translate(0,-(1-a)*120)
- q.save();q.translate(38,62);q.rotate(-.021);font(66,1);q.textAlign='left';q.textBaseline='middle';q.lineJoin='round';q.strokeStyle=INK;q.lineWidth=16;q.strokeText('옷장',0,0);q.fillStyle=CREAM;q.fillText('옷장',0,0);q.restore()
+ q.save();q.translate(38,62);q.rotate(-.021);font(54,1);q.textAlign='left';q.textBaseline='middle';q.lineJoin='round';q.strokeStyle=INK;q.lineWidth=16;q.strokeText('드레스룸',0,0);q.fillStyle=CREAM;q.fillText('드레스룸',0,0);q.restore()
  const mix=S.view==='mix',hv=ui(1080,26,166,50,()=>mix?done():leave());q.fillStyle=hv?'#e25a67':RED;slab(1086,30,144,42);q.fill();text(mix?'다 골랐다':'나가기',1164,52,23,CREAM,'center',1)
  if(S.msg)text(S.msg,1246,92,15,'#ffc4c4','right');else if(!S.show)lined('고르면 바로 저장돼요',1158,91,16);q.restore()}
 const WHAT={eye:'눈 색',fab:'스타킹 색',sock:'양말 색',line:'줄무늬 색'}
@@ -9583,7 +9590,9 @@ function frame(){const dt=S.dt=cl(time-S.last,0,.05);S.last=time
  {const use=time-S.mAt<4,k=1-Math.exp(-dt*(use?5:2));S.cx+=((use?pointer.x/640-1:sin(time*.42)*.7)-S.cx)*k;S.cy+=((use?pointer.y/360-1:sin(time*.31+1)*.5)-S.cy)*k}
  q.setTransform(1.5,0,0,1.5,0,0);q.globalAlpha=1;q.imageSmoothingQuality='high'
  const want=S.view==='mix'?1:0;S.m=abs(want-S.m)<.004?want:S.m+(want-S.m)*(1-Math.exp(-dt*9))
- if(S.show)q.clearRect(0,0,1280,720);else{back();if(S.m<1){rack();dummy()}sol(time-S.t0)}
+ back();if(S.m<1){rack();dummy()}
+ if(S.show){const {x,y,w,h}=WIN,u=cl((time-S.show.at0-.08)/.25);q.fillStyle=INK;q.fillRect(x-8,y-8,w+16,h+16);q.fillStyle=RED;q.fillRect(x-8,y-13,w+16,6);q.clearRect(x,y,w,h);if(u<1){q.fillStyle=INK;q.globalAlpha=1-u;q.fillRect(x,y,w,h);q.globalAlpha=1}}
+ else sol(time-S.t0)
  made=0;parts();top();hint()}
 
 // ── 드나들기 ──
@@ -9598,7 +9607,7 @@ function key(k){const is=(...a)=>a.includes(k),up=is('ArrowUp','KeyW'),dn=is('Ar
 if(BARE)TMENU.splice(3,0,['closet',()=>cutTo(open)])
 title=(f=>function(){if(!S.on){show(0);return f()}LOBBY25.hide();show(1);ctx.clearRect(0,0,W,H);buttons=[];frame()})(title)
 titleKey=(f=>function(k){S.on?key(k):f(k)})(titleKey)
-draw=(f=>function(){f.apply(this,arguments);if(S.show&&mode==='game'){buttons=[];frame();cv.style.cursor=buttons.some(b=>over(...b))?'pointer':'default'}else if(mode!=='title'){if(S.on||S.show){fitLazy=false;fitFlush()}S.on=false;S.show=null;show(0)}})(draw)
+draw=(f=>function(){f.apply(this,arguments);if(S.show&&mode==='game'){buttons=[];frame();cs.style.cursor=buttons.some(b=>over(...b))?'pointer':'default'}else if(mode!=='title'){if(S.on||S.show){if(S.show)win(false);fitLazy=false;fitFlush()}S.on=false;S.show=null;show(0)}})(draw)
 return{open,leave,get s(){return S}}})()
 // ───────────────────────── 보스 공격 궤적 (사용자 12-25 "중간보스 보스 들은 뭔가 괘적효과 같은게 시각적으로 보이긴 해야할듯") ─────────────────────────
 // 무기 끝이나 발끝이 지나간 길을 따라 바람 자국이 남는다. 중간보스와 보스가 함께 쓴다. 그림뿐이고 판정·피해와 무관하다
