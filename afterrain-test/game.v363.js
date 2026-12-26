@@ -4156,12 +4156,12 @@ const solGround=p=>{const f=playerFrame(p);return f[0]==='q'?drawnFrame(p):f}
 const FIT={hair:'pink',eye:'blue',skirt:'gray',leg:'bare',fab:'tl',sock:'',line:'',shoe:'sneak',jacket:'none',fx:'none'}
 const FITHAIR=[['pink','분홍','#d3a0ab'],['hairk','검정','#4a424e'],['hairb','갈색','#92684c'],['hairr','적갈색','#ac6242'],['hairy','금발','#e4c68a'],['hairs','은발','#b0b6cc'],['hairu','파랑','#627eb2'],['hairc','불꽃','linear-gradient(150deg,#c43634 40%,#f08a3a 76%)'],['hairf','노을','linear-gradient(150deg,#e06846 42%,#face7a 74%)'],['hairp','투톤','linear-gradient(150deg,#f2caa0 48%,#e69298 72%)']]
 const FITEYE=[['blue','파랑','#4f86a8'],['eyeb','갈색','#80503a'],['eyem','자홍','#c04070'],['eyer','빨강','#c43434'],['eyea','금색','#dc9a3c']]
-const FITSKIRT=[['gray','회색','#57505c'],['skirtn','남색','#3e4e7a'],['skirtw','와인색','#703442'],['skirtg','초록','#3a6254'],['skirtp','하늘 체크','linear-gradient(90deg,#84406f 0 2px,#0000 2px) 5px 0/9px 100%,linear-gradient(#84406f 0 2px,#0000 2px) 0 5px/100% 9px,#7eb0e0'],['skirto','올리브','#5c644a'],['skirtb','남색 체크','linear-gradient(90deg,#c4864e 0 2px,#0000 2px) 5px 0/9px 100%,linear-gradient(#c4864e 0 2px,#0000 2px) 0 5px/100% 9px,#3c4870']]
+const FITSKIRT=[['gray','회색','#57505c'],['skirtn','남색','#3e4e7a'],['skirtw','와인색','#703442'],['skirtg','초록','#3a6254'],['skirtp','하늘 체크','linear-gradient(90deg,#84406f 0 2px,#0000 2px) 5px 0/9px 100%,linear-gradient(#84406f 0 2px,#0000 2px) 0 5px/100% 9px,#7eb0e0'],['skirto','올리브','#5c644a'],['skirtb','남색 체크','linear-gradient(90deg,#c4864e 0 2px,#0000 2px) 5px 0/9px 100%,linear-gradient(#c4864e 0 2px,#0000 2px) 0 5px/100% 9px,#3c4870'],['skirtk','블랙','#2b2932']]
 // 치마 색에 맞춰 리본·머리핀·재킷 선·운동화 밑창·긴 양말 띠도 같은 계열로 바뀐다 (회색 치마 = 원래 청록)
 const FITACC={skirtn:'n',skirtw:'w',skirtg:'g',skirtp:'p',skirtb:'r',skirto:'y'}
-const FITTOP=[['none','기본','#e6ddd2'],['jkb','베이지','#d4b690'],['jkw','와인색','#92363e'],['jkg','올리브','#666e52']]
+const FITTOP=[['none','기본','#e6ddd2'],['jkb','베이지','#d4b690'],['jkw','와인색','#92363e'],['jkg','올리브','#666e52'],['jkk','블랙','#35333d']]
 // 자켓 색을 바꿨을 때 쓰는 포인트 색 (치마 색보다 먼저)
-const FITJK={jkw:'o',jkg:'y',jkb:1},FITEMBER={hairf:1,hairc:1}
+const FITJK={jkw:'o',jkg:'y',jkb:1,jkk:1},FITEMBER={hairf:1,hairc:1}
 // 한 번에 입히는 세트
 const FITSETS=[['base','오리지날','#d3a0ab',{hair:'pink',eye:'blue',skirt:'gray',leg:'bare',sock:'',line:'',shoe:'sneak',jacket:'none',fx:'none'}],['olive','염화','linear-gradient(#c43634 34%,#666e52 34% 68%,#54332a 68%)',{hair:'hairc',eye:'eyer',skirt:'skirto',leg:'knee',sock:'',line:'',shoe:'loaferd',jacket:'jkg',fx:'fire'}],['navy','천둥','linear-gradient(#ac6242 34%,#d4b690 34% 68%,#3c4870 68%)',{hair:'hairr',eye:'eyeb',skirt:'skirtb',leg:'calf',sock:'',line:'',shoe:'loafer',jacket:'jkb',fx:'zap'}],['dusk','어둠','linear-gradient(#4a424e 34%,#92363e 34% 68%,#54332a 68%)',{hair:'hairk',eye:'eyea',skirt:'gray',leg:'tights',fab:'tc',sock:'',line:'',shoe:'loaferd',jacket:'jkw',fx:'moon'}],['sky','빛','linear-gradient(#f2caa0 34%,#7eb0e0 34% 68%,#54332a 68%)',{hair:'hairp',eye:'eyem',skirt:'skirtp',leg:'crew',sock:'',line:'',shoe:'loaferd',jacket:'none',fx:'sky'}]]
 const FITLEG=[['bare','맨다리','#ecc8bb'],['tights','팬티스타킹','linear-gradient(#57505c 14%,#7a5140 14%)'],['thigh','허벅지 길이','linear-gradient(#ecc8bb 20%,#28242b 20% 36%,#7a5140 36%)'],['crew','짧은 양말','linear-gradient(#ecc8bb 58%,#327271 58% 68%,#f7f3f3 68%)'],['calf','무릎 양말','linear-gradient(#ecc8bb 46%,#f3f0ef 46%)'],['knee','니삭스','linear-gradient(#ecc8bb 32%,#3e3940 32%)'],['kneet','띠 긴양말','linear-gradient(#ecc8bb 20%,#f4f0e8 20% 36%,#32394f 36%)'],['loose','토시양말','repeating-linear-gradient(#eae7e8 0 5px,#b9b3c0 5px 7px)']]
@@ -4194,7 +4194,8 @@ try{const o=JSON.parse(localStorage.getItem('afterrain-fit')||'{}');if(FITOLD[o.
 const FITSH=['sol','solk','solc','solr','solj','solf','solu','soln','solv',...(IMG.solm?['solm']:[]),...(IMG.sola?['sola']:[])],FITK=['side','chain','spin','sky','air']
 const FITURL={}
 if(BARE){FITSH.forEach(k=>FITURL[k]=IMG[k].src);FITK.forEach(k=>FITURL[k]=KART[k].src);FITURL.hudFace=IMG.hudFace.src;for(const k of ['ready','down'])FITURL[k]='img/ep2/'+k+'.v2.webp'}
-const fitAcc=f=>f.jacket!=='jkb'&&FITJK[f.jacket]||FITACC[f.skirt]
+// 1 = 포인트 색은 치마를 따른다. 블랙 치마는 회색 치마처럼 원래 청록
+const fitAcc=f=>FITJK[f.jacket]!==1&&FITJK[f.jacket]||FITACC[f.skirt]
 const fitLayers=(f=FIT)=>[f.skirt!=='gray'&&f.skirt,FITJK[f.jacket]&&f.jacket,fitAcc(f)&&'ac'+fitAcc(f),f.hair!=='pink'&&f.hair,f.eye!=='blue'&&f.eye,f.leg!=='bare'&&fitLeg(f),...(f.shoe==='heel'||FITLOAF.test(f.shoe)?[f.shoe==='heel'?'hcut':'shcut',(f.shoe==='heel'?'hn':'an')+(f.leg in FITLEN?fitLeg(f):f.leg==='bare'||f.leg==='loose'?'bare':'scalf')]:[]),FITLINE[f.leg],f.shoe!=='sneak'&&f.shoe].filter(Boolean)
 const fitAdd=n=>n==='shcut'||n==='hcut'||n!=='sloose'&&n!=='heel'&&!FITLOAF.test(n)&&FITOVER.test(n) // 로퍼·하이힐을 신길 때만 끼는 두 겹
 // 그림 하나 받기. 끊기면 두 번까지 다시 받는다
@@ -4204,7 +4205,7 @@ const fitImg=(src,n=0)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(
 const fitFile=(k,n)=>k!=='solm'&&FITLOAF.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v5.webp':fitAdd(n)||n==='heel'||n==='navy'?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v1.webp':k!=='solm'&&FITNEUT.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v1.webp':k==='sola'?'img/fit/sola.'+n+'.v3.webp':k==='solm'?'img/fit/solm.'+n+(FITSTK.test(n)?'.v1':'.v7')+'.webp':k==='ready'&&n.startsWith('hair')?'img/fit/ready.'+n+'.v3.webp':k==='sol'?'img/fit/sol11.'+n+(FITV2.test(n)?'.v3':FITSTK.test(n)?'.v2':'.v1')+'.webp':'img/fit/'+k+'.'+n+(n==='jkw'?'.v3':FITV2.test(n)||n==='jkg'||n==='hairc'||n==='hairp'||n.startsWith('skirt')&&n!=='skirto'?'.v2':'.v1')+'.webp'
 // 치마 색은 맨 먼저 입힌다 (치마 자리만 칠하고 속바지는 원래 색 그대로)
 // 니삭스는 다리 위에, 토시양말은 신발까지 그린 뒤 맨 위에 겹친다
-const FITNEUT=/^(ncrew|nknee|nband|lcrew|lband)$/,FITSTK=/^(t[lcbs]h?|screw|scalf|sknee|sband|sloose|sb.)$/,FITV2=/^t[lcbs]h?$/ // FITV2: 윗단 높이를 고정한 스타킹 (걷기·달리기 중간 그림 solm 은 그대로)
+const FITNEUT=/^(ncrew|nknee|nband|lcrew|lband|skirtk|jkk)$/,FITSTK=/^(t[lcbs]h?|screw|scalf|sknee|sband|sloose|sb.)$/,FITV2=/^t[lcbs]h?$/ // FITV2: 윗단 높이를 고정한 스타킹 (걷기·달리기 중간 그림 solm 은 그대로)
 const fitNames=k=>{const A=fitLayers().filter(n=>k!=='solm'||!fitAdd(n)&&n!=='navy').map(n=>k==='solm'&&n==='heel'?'loaferb':n).filter(n=>k!=='solm'||n!=='lband'&&(n!=='lcrew'||fitAcc(FIT))).map(n=>k!=='solm'?n:n==='lcrew'?'sb'+fitAcc(FIT):({ncrew:'screw',nknee:'sknee',nband:'sband'})[n]||n),L=A.filter(n=>n!=='sloose');if(A.length>L.length)L.push('sloose');return L}
 function fitPut(g,n,...a){g.globalCompositeOperation=fitOp(n);g.drawImage(...a)}
 const fitOp=n=>n==='shcut'||n==='hcut'?'destination-out':FITOVER.test(n)?'source-over':'source-atop',fitOps=(k,L)=>L.map(n=>k==='solm'&&FITLOAF.test(n)?'source-atop':fitOp(n))
@@ -4336,7 +4337,7 @@ function fitPanel(){
  if(!BARE)return null
  return {rows:[{id:'set',name:'세트',items:FITSETS,cols:5},{id:'hair',name:'머리',items:FITHAIR,cols:5},{id:'eye',name:'눈',items:FITEYE,cols:5},{id:'jacket',name:'상의',items:FITTOP,cols:4},{id:'skirt',name:'치마',items:FITSKIRT,cols:4},{id:'leg',name:'다리',items:FITLEG,cols:4},{id:'fab',name:'스타킹',items:FITFAB,cols:4},{id:'sock',name:'양말 색',items:FITSOCKC,cols:5},{id:'line',name:'줄무늬 색',items:FITLINEC,cols:6},{id:'shoe',name:'신발',items:FITSHOE,cols:4},{id:'fx',name:'전투 스킨',items:FITFX,cols:5}],poses:[['idle','기본'],['attack','공격']],
   get:id=>id==='set'?(FITSETS.find(a=>Object.keys(a[3]).every(k=>FIT[k]===a[3][k]))||[])[0]:id==='fab'&&!(FIT.leg in FITLEN)?'':id==='sock'?FIT.leg in FITSOCK?fitSockOf(FIT):'':id==='line'?FIT.leg in FITLINE?FIT.line||'auto':'':FIT[id],
-  open:()=>['base','jkw','jkg','jkb',...['n','w','g','p','r','o','y'].map(a=>'ac'+a),'lcrew','lband',...FITHAIR.slice(1).map(a=>a[0]),...FITEYE.slice(1).map(a=>a[0]),...FITSKIRT.slice(1).map(a=>a[0]),...FITLEG.slice(1).map(a=>a[0]).filter(n=>n in FITSOCK).map(n=>FITSOCK[n]),...FITFAB.flatMap(a=>[a[0],a[0]+'h']),...FITSHOE.slice(1).map(a=>a[0]),'shcut','hcut',...['bare',...FITFAB.flatMap(a=>[a[0],a[0]+'h']),'scalf'].flatMap(n=>['an'+n,'hn'+n])].forEach(fitWk?n=>fetch(fitPw(n)).catch(()=>{}):fitPv),
+  open:()=>['base','jkw','jkg','jkb','jkk',...['n','w','g','p','r','o','y'].map(a=>'ac'+a),'lcrew','lband',...FITHAIR.slice(1).map(a=>a[0]),...FITEYE.slice(1).map(a=>a[0]),...FITSKIRT.slice(1).map(a=>a[0]),...FITLEG.slice(1).map(a=>a[0]).filter(n=>n in FITSOCK).map(n=>FITSOCK[n]),...FITFAB.flatMap(a=>[a[0],a[0]+'h']),...FITSHOE.slice(1).map(a=>a[0]),'shcut','hcut',...['bare',...FITFAB.flatMap(a=>[a[0],a[0]+'h']),'scalf'].flatMap(n=>['an'+n,'hn'+n])].forEach(fitWk?n=>fetch(fitPw(n)).catch(()=>{}):fitPv),
   set:(id,v)=>{if(id==='set')Object.assign(FIT,FITSETS.find(a=>a[0]===v)[3]);else if(id==='sock'||id==='line'){FIT[id]='';if(id==='sock'?v!==fitSockOf(FIT):v!=='auto')FIT[id]=v}else FIT[id]=v;if(id==='fab'&&!(FIT.leg in FITLEN))FIT.leg='tights';fitSave();if(id==='fx')return Promise.resolve();clearTimeout(fitT);return new Promise((ok,no)=>{fitT=setTimeout(()=>fitApply().then(ok,no),fitWk?350:250)})},
   draw:fitDraw}
 }
@@ -9481,7 +9482,7 @@ function focus(i){if(S.f===i)return;S.f=i;S.fT=time;sfx('j-step-19',.4)}
 
 // ── 부위 고르기 ──
 // 옷 그림: 미리보기 레이어의 첫 칸만 모은 thumb (만들기: wardrobe/tools/thumb.py). 다른 부위는 지금 차림 그대로 입힌 모습
-const TN='base,eyeb,eyem,eyer,eyea,hairk,hairb,hairr,hairy,hairs,hairu,hairc,hairf,hairp,shcut,anbare,loaferb,loaferd,loafer,tl,antl,tc,antc,tb,antb,ts,ants,tlh,antlh,tch,antch,tbh,antbh,tsh,antsh,screw,anscrew,scalf,anscalf,sknee,ansknee,sband,ansband,sloose,skirtn,acn,sbn,skirtw,acw,sbw,skirtg,acg,sbg,skirtp,acp,sbp,skirto,acy,sby,skirtb,acr,sbr,jkb,jkw,aco,sbo,jkg,navy,hcut,heel,hnbare,hntl,hntc,hntb,hnts,hntlh,hntch,hntbh,hntsh,hnscrew,hnscalf,hnsknee,hnsband,ncrew,nknee,nband,lcrew,lband'.split(',')
+const TN='base,eyeb,eyem,eyer,eyea,hairk,hairb,hairr,hairy,hairs,hairu,hairc,hairf,hairp,shcut,anbare,loaferb,loaferd,loafer,tl,antl,tc,antc,tb,antb,ts,ants,tlh,antlh,tch,antch,tbh,antbh,tsh,antsh,screw,anscrew,scalf,anscalf,sknee,ansknee,sband,ansband,sloose,skirtn,acn,sbn,skirtw,acw,sbw,skirtg,acg,sbg,skirtp,acp,sbp,skirto,acy,sby,skirtb,acr,sbr,jkb,jkw,aco,sbo,jkg,navy,hcut,heel,hnbare,hntl,hntc,hntb,hnts,hntlh,hntch,hntbh,hntsh,hnscrew,hnscalf,hnsknee,hnsband,ncrew,nknee,nband,lcrew,lband,skirtk,jkk'.split(',')
 let thumb=null;const TC={}
 function look(r,v){const f={...FIT};if(r.id==='set')Object.assign(f,r.items.find(a=>a[0]===v)[3]);else f[r.id]=v
  const N=['base',...fitLayers(f).filter(n=>n!=='sloose'),...(fitLayers(f).includes('sloose')?['sloose']:[])],key=r.id+v,o=TC[key],K=fitKey(f)
@@ -9566,7 +9567,7 @@ function frame(){const dt=S.dt=cl(time-S.last,0,.05);S.last=time
 // ── 드나들기 ──
 function open(){S.P=fitPanel();if(!S.P)return;S.R=ORDER.map(k=>S.P.rows.find(r=>r.id===k));const i=idx(sets());S.mine=recall();if(i<0||!S.mine)keep()
  Object.assign(S,{on:true,view:'room',f:i<0?5:i,fT:-9,m:0,row:0,hit:false,msg:'',t0:time,chT:-9,rowT:-9,last:time,bits:[],G:[0,0,0,0,0,0]});for(const k in P)delete P[k];S.P.open()
- if(!thumb){const im=n=>{const m=new Image;m.src=n;return m};thumb=im('img/closet/thumb.v3.webp');sky=im('img/lobby/sky.v1.webp');city=im('img/lobby/mid.v1.webp')}}
+ if(!thumb){const im=n=>{const m=new Image;m.src=n;return m};thumb=im('img/closet/thumb.v4.webp');sky=im('img/lobby/sky.v1.webp');city=im('img/lobby/mid.v1.webp')}}
 function shut(){S.on=false;show(0)}
 function leave(){sfx('j-step-19',.5);cutTo(shut)}
 function key(k){const is=(...a)=>a.includes(k),up=is('ArrowUp','KeyW'),dn=is('ArrowDown','KeyS'),lf=is('ArrowLeft','KeyA'),rt=is('ArrowRight','KeyD'),ok=is('Enter','KeyZ','Space'),no=is('Escape','Backspace','KeyX')
