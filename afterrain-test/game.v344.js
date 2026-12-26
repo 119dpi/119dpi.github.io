@@ -8359,6 +8359,7 @@ windCol=i=>(FIT.fx==='fire'?FIREC:FIT.fx==='zap'?ZAPC:setC())[i?1:2]
 }
 // ── 비교 단추 (사용자 12-24: "그 시험판 에 있던 왼쪽아래 옵션버튼 테스트판에도 넣어") ── 테스트판 주소에서만 나온다.
 // 여기서 바꾼 것은 저장하지 않는다. 새로고침하면 설정 창과 커스터마이징에서 고른 대로 돌아간다.
+const WK={on:TSITE&&!/[?&](tw|mw)=0/.test(location.search),P:{}}   // 적과 중간 보스의 새 걸음 (tween.js 의 wkAt)
 ;(() => {
 if (!TSITE) return
 const R = window.R25 || {}, css = document.createElement('style')
@@ -8381,6 +8382,7 @@ add(l, '새 타격 반동', () => { HITPUSH = !HITPUSH }, () => HITPUSH)
 // 의상: 저장은 건드리지 않고 이번에만 갈아입는다. 한 바퀴 돌면 원래 고른 옷('내 옷')으로 돌아온다
 let own = null, at = 0, busy = 0
 if (IMG.solm) add(l, '솔 부드럽게', () => { SMOOTH = !SMOOTH }, () => SMOOTH)
+if (WK.on) add(l, '적 새 걸음', () => { WK.on = !WK.on }, () => WK.on)
 if (BARE) add(l, '크기 맞춤', () => evenSet(!evenOn), () => evenOn)
 const ob = BARE && add(l, '의상: 내 옷', () => {
   if (at === 0) own = { ...FIT }; at = (at + 1) % (FITSETS.length + 1); Object.assign(FIT, at ? FITSETS[at - 1][3] : own); const n = ++busy
@@ -9633,7 +9635,17 @@ duSharp=(f=>function(k){f(k);if(!IMG[k]||!DTW.on||DTW.P[k]||!window.R25||!R25.ok
  fetch('img/'+k+'.tw.json').then(r=>r.json()).then(async j=>{const key=[],s=j.scale
   for(let i=0;i<j.pages.length;i++){const m=new Image;m.src='img/'+j.pages[i];await m.decode();const o={width:m.naturalWidth/s,height:m.naturalHeight/s,r25sheet:1};await new Promise(r=>setTimeout(r,60));R25.setSharp(o,m);key[i]=k+'~'+i;SHEETS[key[i]]=o;META[key[i]]={};if(CASTCM[k])CASTCM[key[i]]=CASTCM[k]}
   D.pairs={};for(const ab in j.pairs)D.pairs[ab]=j.pairs[ab].map(([t,pg,x,y,w,h,ox,oy],i)=>{const id=ab+'#'+i;META[key[pg]][id]=[x/s,y/s,w/s,h/s,ox/s,oy/s,0];return [t,key[pg],id]})
-  D.ok=true}).catch(()=>{})})(duSharp)
+  D.ok=true}).then(()=>wkLoad(k)).catch(()=>{})})(duSharp)
+// ── 새 걸음 (사용자 12-26: "팔다리 모션은 자연스럽게하고 다리 그림만 원본 그림과 같이", "일단 지금까지 작업했던것들 테스트판에 업데이트") ──
+// 두 걸음 한 바퀴를 65장으로 이은 걷기 그림. 만든 곳: enemy-art/잡몹-중간그림/tools (gen4.py), enemy-art/보스-새걸음/tools (gen5.py). 0번 = 원래 걷기 첫 칸과 같은 때
+// 그리기만 바꾼다. 한 바퀴 길이가 원래 걷기와 같아서 다리와 팔은 원본보다 빨라지지 않는다. 원래 걸음으로 보기: 비교 → '적 새 걸음', 또는 주소에 ?mw=0
+async function wkLoad(k){if(!TSITE||WK.P[k])return;const D=WK.P[k]={ok:false,key:k+'~wk'}
+ try{const j=await(await fetch('img/'+k+'.wk.json')).json(),s=j.scale;let m=art('img/'+j.page);await m.decode()
+  if(s>1){const o={width:m.naturalWidth/s,height:m.naturalHeight/s,r25sheet:1};R25.setSharp(o,m);m=o}else if(window.createImageBitmap)m=await createImageBitmap(m).catch(()=>m)
+  SHEETS[D.key]=m;HTK[D.key]=htk(k);META[D.key]={};if(CASTCM[k])CASTCM[D.key]=CASTCM[k]
+  j.c.forEach((c,i)=>{META[D.key]['~w'+i]=[...c.map(v=>v/s),0]});D.n=j.c.length;D.hand=j.hand;if(s===1&&window.R25&&R25.ok)R25.upload(m);D.ok=true}catch(e){}}
+// t = 걸은 틱, L = 원래 걷기 한 바퀴의 틱
+function wkAt(k,t,L){const D=WK.P[k];if(!WK.on||!D||!D.ok)return null;const u=(t%L+L)%L/L;return [0,D.key,'~w'+round(u*D.n)%D.n]}
 // A 를 n 틱 보여 주는 중이고 지금 u 틱째, 다음 칸은 B
 // all: 걷기는 칸 전체에 고르게 펴서 다리가 멈췄다 움직이지 않게 한다
 function dtwPick(P,A,n,u,B,all){if(!B||A===B)return null;let L=P[A+'>'+B],rev=0;if(!L){L=P[B+'>'+A];rev=1}if(!L)return null
@@ -9654,6 +9666,7 @@ function duTween(e,fr){const D=DTW.P[e.meta];if(!D||!D.ok||!isDu(e)||!R25.on||!R
   let i=[e.t,e.t-1].find(i=>q[i]&&q[i][0]===fr);if(i===undefined)return null
   let a=i,b=i;while(a>0&&q[a-1][0]===fr)a--;while(b<q.length&&q[b][0]===fr)b++;return b<q.length?dtwPick(P,fr,b-a,i-a,q[b][0]):null}
  if(e.duF!==fr)return null
+ if(e.duM==='walk'&&e.duTw){const q=ANIMS[e.meta].walk,w=q.some(c=>c[0]===fr)&&wkAt(e.meta,e.duW||0,seqLen(q));if(w)return w}
  const b=e.duB
  if(e.duM==='held'&&!e.type.lee){const nx=e.duS&&e.duS[e.duI+1];return nx&&nx.k!=='R'?dtwPick(P,fr,b.hold||7,e.duT,DUB[nx.k].pre[0][0]):null}
  const c=e.duTw;if(!c)return null;const [q,t]=c;let s=0,i=0;while(i<q.length-1&&t>=s+q[i][1])s+=q[i++][1]
@@ -9662,13 +9675,13 @@ window.duTween=duTween
 // ───────────────────────── 에피소드 2 잡몹 중간 그림 (사용자 12-26: "최소한 에피소드2 적들과 중간보스 까지는", "휴대폰은 고려하지 않아") ─────────────────────────
 // 걷기, 공격, 맞기, 쓰러지기, 일어나기의 칸과 칸 사이를 잇는 그림. 만든 곳: enemy-art/잡몹-중간그림 (img/<이름>.tw.webp + .tw.json)
 // 그리기만 바꾼다. 칸 순서, 길이, 맞는 틱, 판정은 원래 칸 그대로다. 주소에 ?tw=0 을 붙이면 꺼진다 (맞대결의 tween.js 와 같다)
-// 걷기는 원래 그림으로 되돌려 둠 (사용자 12-26: "부드럽게 바꾼 잡몹들도 다 걸음걸이가 찐빠났네"). 주소에 ?mw=1 을 붙이면 걷기 중간 그림도 켜진다
-const MTW={on:TSITE&&!/[?&]tw=0/.test(location.search),walk:/[?&]mw=1/.test(location.search),K:['silver','violet','yoyo','teal','wine','indigo','champ','kendo','taekwon'],P:{}}
+// 걷기는 새로 만든 65장 걸음 (img/<이름>.wk.*, tween.js 의 WK). 그 그림이 없거나 꺼져 있으면 원래 칸 그대로 걷는다
+const MTW={on:TSITE&&!/[?&]tw=0/.test(location.search),K:['silver','violet','yoyo','teal','wine','indigo','champ','kendo','taekwon'],P:{}}
 function mtwLoad(k){if(!MTW.on||MTW.P[k]||!MTW.K.includes(k))return;const D=MTW.P[k]={ok:false,pairs:{}},key=k+'~tw'
  return fetch('img/'+k+'.tw.json').then(r=>r.json()).then(async j=>{let m=art('img/'+j.page);await m.decode();if(window.createImageBitmap)m=await createImageBitmap(m).catch(()=>m)   // 미리 풀어 두어 GPU 에 올릴 때 화면이 걸리지 않게
   SHEETS[key]=m;HTK[key]=htk(k);META[key]={}   // 이름은 '~'로 시작한다: x1, w1 로 시작하면 그리기 쪽이 공용 피격 그림(react)으로 여긴다
   for(const ab in j.pairs)D.pairs[ab]=j.pairs[ab].map(([f,x,y,w,h,ox,oy],i)=>{const id='~'+ab+'#'+i;META[key][id]=[x,y,w,h,ox,oy,0];return [f,key,id]})
-  if(window.R25&&R25.ok)R25.upload(m);D.ok=true}).catch(()=>{})}
+  if(window.R25&&R25.ok)R25.upload(m);D.ok=true}).then(()=>wkLoad(k)).catch(()=>{})}
 // 에피소드 2 이후 스테이지는 들어갈 때 차례로 받아 두고, 다른 곳에서는 그 적이 처음 나올 때 받는다
 beginStage=(f=>function(n){f(n);if(MTW.on&&stageDef().ep2)(async()=>{for(const k of MTW.K)await mtwLoad(k)})()})(beginStage)
 spawn=(f=>function(t){const r=f.apply(this,arguments);mtwLoad(t);return r})(spawn)
@@ -9683,8 +9696,7 @@ function mtwTail(e,A,B,n,u){if(!B||A===B)return null;const P=MTW.P[e.meta].pairs
 function mtwScan(e,fr,at){let a=0,b=1;while(a<12&&at(-a-1)===fr)a++;while(b<8&&at(b)===fr)b++;const B=b<8?at(b):null;return B?mtwTail(e,fr,B,a+b,a):null}
 function mobTween(e,fr){const D=MTW.P[e.meta];if(!D||!D.ok||e.type.du)return null
  const S=ANIMS[e.meta],R=EREC[e.meta],id=v=>v&&v[0]||'a0'
- if(e.st==='walk'||e.st==='enter'){if(!MTW.walk)return null;const run=!e.type.fl&&abs(e.vx)>e.type.walk*1.1&&S.run,q=S[run?'run':'walk'],L=seqLen(q);let t=(run?e.t:e.wt||0)%L,i=0;if(t<0)t+=L
-  while(i<q.length-1&&t>=q[i][1])t-=q[i++][1];return q[i][0]===fr?mtwAt(e,fr,q[(i+1)%q.length][0],t/q[i][1]):null}
+ if(e.st==='walk'||e.st==='enter'){const run=!e.type.fl&&abs(e.vx)>e.type.walk*1.1&&S.run;return run?null:wkAt(e.meta,e.wt||0,seqLen(S.walk))}
  if(e.st==='atk'){const m=EMOVES[e.mvKey];if(!m||!m.wind||!m.rec)return null
   const wl=seqLen(m.wind),al=seqLen(m.act),Q=m.tw||(m.tw=[...m.wind,...m.act,...m.rec]),T=e.ph==='wind'?min(wl-.01,e.pt*wl/max(1,e.phLen)):e.ph==='act'?wl+e.pt:wl+al+e.pt
   let i=0,s=0;while(i<Q.length-1&&T>=s+Q[i][1])s+=Q[i++][1];if(Q[i][0]!==fr)return null
@@ -9704,6 +9716,7 @@ function mobTween(e,fr){const D=MTW.P[e.meta];if(!D||!D.ok||e.type.du)return nul
 window.mobTween=mobTween
 // 요요 줄을 잡은 손끝도 중간 그림을 따라간다
 function yoHand(e){const fr=enemyFrame(e),r=mobTween(e,fr),a=YOF[fr]||YOF.a0;if(!r)return a
+ if(r[2][1]==='w'){const h=WK.P[e.meta].hand;return h?h[+r[2].slice(2)]:a}   // 새 걸음: 그림마다 잰 손끝
  const ab=r[2].replace('~','').split('#')[0].split('>');if(ab.length<2)return YOF[r[2]]||a
  const p=YOF[ab[0]]||a,q=YOF[ab[1]]||a,o=r[3]||0;let f=ab[0]===fr?r[0]:1-r[0];if(p[0]*q[0]<0&&abs(p[0]-q[0])>70)f=f<.5?0:1;   // 다른 손으로 옮겨 잡는 곳
  return [p[0]+(q[0]-p[0])*f+o,p[1]+(q[1]-p[1])*f]}
