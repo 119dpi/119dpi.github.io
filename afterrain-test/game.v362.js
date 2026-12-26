@@ -9507,20 +9507,21 @@ function piece(r,v){const src=look(r,v);if(!src)return null;const key=r.id+v,o=P
  g.drawImage(HD([full,0,0],true)||full,-bx*S2,-by*S2,960,948);g.globalCompositeOperation='destination-in';g.drawImage(m,-bx*S2,-by*S2,960,948)
  PC[key]={k,c};return c}
 const near=(d,n)=>{d=((d%n)+n)%n;return d>n/2?d-n:d}   // 둥글게 이어진 줄에서 가까운 쪽 거리
-const P={}
+const P={},ARC=.5   // 원에서 옆 칸까지의 각도
+// 뒤로 물러난 옷을 어둡게 덮는 같은 모양의 그림자 색
+function shade(key){const o=PC[key];if(!o.d){const d=document.createElement('canvas'),g=d.getContext('2d');d.width=o.c.width;d.height=o.c.height;g.drawImage(o.c,0,0);g.globalCompositeOperation='source-in';g.fillStyle='#2a1f3d';g.fillRect(0,0,d.width,d.height);o.d=d}return o.d}
 function spin(r,live,a,open){ // 누르는 자리는 이름표와 단추 뒤에 등록하도록 함수로 돌려준다
  const n=r.items.length,A=AT[r.id],[bx,by,bw,bh,gap]=A,i0=max(0,idx(r)),ox=SX+px(1.15),oy=FY-S.cy*2
- let p=P[r.id];if(p===undefined)p=i0;p+=near(i0-p,n)*(1-Math.exp(-S.dt*13));P[r.id]=p
- const cx=bx+bw/2,cy=by+bh/2,yc=oy+(cy-328)*Z,big=r.id==='eye'?1.35:1
- // 부위에서 양옆으로 나가는 점선
- const ly=yc;q.save();q.globalAlpha=a*.8;q.lineCap='round';for(const [c,w] of [[INK,7],[CREAM,3]]){q.strokeStyle=c;q.lineWidth=w;q.setLineDash([.1,11]);for(const d of [-1,1]){q.beginPath();q.moveTo(ox+d*(bw*(r.id==='eye'?.8:.3)*Z),ly);q.lineTo(ox+d*560*open,ly);q.stroke()}}q.restore()
+ let p=P[r.id];if(p===undefined)p=i0;p+=near(i0-p,n)*(1-Math.exp(-S.dt*8.5));P[r.id]=p
+ const cx=bx+bw/2,cy=by+bh/2,yc=oy+(cy-328)*Z,big=r.id==='eye'?1.35:1,rad=gap/sin(ARC),lift=r.id==='hair'||r.id==='eye'?70:120
  let hit=null
  r.items.map((it,i)=>({it,i,d:near(i-p,n)})).sort((x,y)=>abs(y.d)-abs(x.d)).forEach(({it,i,d})=>{const e=abs(d),sg=d<0?-1:1;if(e<.2)return
-  const u=min(e,1),far=max(0,e-1),z=(1-.1*u-.13*far)*big,x=ox+sg*(gap*u+far*gap*.82)*(.6+.4*open),al=a*cl((e-.2)/.5)*cl(3.1-e)*(1-.16*far);if(al<=.01||x<165||x>1225)return
-  const w=bw*Z*z,h=bh*Z*z,hv=live&&e>.5&&over(x-gap*.4,yc-max(h,70)/2,gap*.8,max(h,70)+26);if(hv)hit=i
-  const c=piece(r,it[0]),g=hv?1.07:1;q.save();q.globalAlpha=al;q.translate(x,yc);q.scale(g,g);if(c)q.drawImage(c,-w/2,-h/2,w,h);else{q.translate(-20,-14);slab(0,0,40,28);q.clip();cloth(it[2],0,0,50,28)}q.restore()
-  q.save();q.globalAlpha=al*(hv?1:.9);font(hv?20:17);q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';q.strokeStyle=INK;q.lineWidth=5;const ty=by>180?yc-h/2-13:yc+h/2+12;q.strokeText(it[1],x,ty);q.fillStyle=CREAM;q.fillText(it[1],x,ty);q.restore()})
- return()=>{for(const d of [-1,1])ui(d<0?150:ox+bw*.32*Z,yc-max(bh*Z*.5,40),d<0?ox-bw*.32*Z-150:1240-ox-bw*.32*Z,max(bh*Z,80)+22,()=>{if(S.R[S.row]!==r)toRow(S.R.indexOf(r));hit===null?step(d):wear(r,hit)})}}
+  // 솔이 맨 앞에 선 완만한 원 (사용자 00:28 "살짝 원형으로"): 옆으로 갈수록 뒤로 물러나 조금 높고 작고 어둡다. 그림은 크기만 바뀐다
+  const th=min(e,3)*ARC,back=1-cos(th),z=(1-.5*back)*big,x=ox+sg*rad*sin(th)*(.6+.4*open),yy=yc-lift*back,al=a*cl((e-.2)/.5)*cl((2.8-e)/.6);if(al<=.01||x<165||x>1225)return
+  const w=bw*Z*z,h=bh*Z*z,hv=live&&e>.5&&over(x-gap*.4*z,yy-max(h,70)/2,gap*.8*z,max(h,70)+26);if(hv)hit=i
+  const c=piece(r,it[0]),g=hv?1.07:1;q.save();q.globalAlpha=al;q.translate(x,yy);q.scale(g,g);if(c){q.drawImage(c,-w/2,-h/2,w,h);if(!hv){q.globalAlpha=al*min(.62,back*.95);q.drawImage(shade(r.id+it[0]),-w/2,-h/2,w,h)}}else{q.translate(-20,-14);slab(0,0,40,28);q.clip();cloth(it[2],0,0,50,28)}q.restore()
+  q.save();q.globalAlpha=al*(hv?1:1-.6*back);font(hv?20:18-5*back);q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';q.strokeStyle=INK;q.lineWidth=5;const ty=by>180?yy-h/2-13:yy+h/2+12;q.strokeText(it[1],x,ty);q.fillStyle=CREAM;q.fillText(it[1],x,ty);q.restore()})
+ return()=>{for(const d of [-1,1])ui(d<0?150:ox+bw*.32*Z,yc-max(bh*Z*.5,40)-lift*.5,d<0?ox-bw*.32*Z-150:1240-ox-bw*.32*Z,max(bh*Z,80)+22+lift*.5,()=>{if(S.R[S.row]!==r)toRow(S.R.indexOf(r));hit===null?step(d):wear(r,hit)})}}
 function parts(){const m=cl(S.m*1.6-.6);if(m<=0)return;const live=S.view==='mix'&&S.m>.6,at=S.R[S.row],cur=base(),dots=at!==cur,a=m*out((time-S.partT)/.28)*(S.dim+=((dots?.25:1)-S.dim)*(1-Math.exp(-S.dt*14)))
 // 솔의 몸을 눌러도 그 부위로 간다
  const late=!S.hit&&cur.id!=='fx'&&spin(cur,live,a,m*out((time-S.partT)/.28))
@@ -9537,7 +9538,7 @@ function parts(){const m=cl(S.m*1.6-.6);if(m<=0)return;const live=S.view==='mix'
   q.fillStyle=dots?INK:CREAM;slab(x-6,y,w,46);q.fill();text(nm,640,y+24-(dots?0:e*4),27,dots?CREAM:INK,'center',1)
   for(const d of [-1,1]){const X=640+d*(138+(dots?0:sin(time*6)*1.5)+(live&&over(640+d*140-30,y,60,46)?4:0));q.fillStyle=RED;q.beginPath();q.moveTo(X+d*9,y+23);q.lineTo(X-d*7,y+12);q.lineTo(X-d*7,y+34);q.fill();if(live)ui(640+d*140-30,y,60,46,()=>{if(dots)toRow(n);step(d)})}
   // 눈은 작아서 얼굴 옆에 크게 보여 준다
-  if(at.id==='eye'){const c=piece(at,FIT.eye),k=out((time-S.rowT)/.25)*m,ex=SX+px(1.15)+(209-165)*Z,ey=FY-S.cy*2+(53-328)*Z,X=880,Y=196,R2=104*k;if(c&&R2>1){q.save();q.lineCap='round';for(const [col,w] of [[INK,7],[CREAM,3]]){q.strokeStyle=col;q.lineWidth=w;q.setLineDash([.1,11]);q.beginPath();q.moveTo(ex+8,ey);q.lineTo(X,Y);q.stroke()}q.restore();oval(X,Y,R2+4,R2+4,CREAM);q.save();q.beginPath();q.arc(X,Y,R2,0,TAU);q.clip();q.drawImage(c,X-c.width/2*1.62*k,Y-c.height/2*1.62*k,c.width*1.62*k,c.height*1.62*k);q.restore()}}}
+  if(at.id==='eye'){const c=piece(at,FIT.eye),k=out((time-S.rowT)/.25)*m,ex=SX+px(1.15)+(209-165)*Z,ey=FY-S.cy*2+(53-328)*Z,X=880,Y=196,R2=104*k;if(c&&R2>1){oval(X,Y,R2+4,R2+4,CREAM);q.save();q.beginPath();q.arc(X,Y,R2,0,TAU);q.clip();q.drawImage(c,X-c.width/2*1.62*k,Y-c.height/2*1.62*k,c.width*1.62*k,c.height*1.62*k);q.restore()}}}
  // 전투 스킨
  {const n=S.R.length-1,r=S.R[n],on=S.row===n,i0=idx(r),y=664+(1-m)*80,x=984;q.fillStyle=on?CREAM:INK;slab(x-14,y,268,38);q.fill();text('전투 스킨',x+4,y+20,17,on?RED:MUTE)
   r.items.forEach(([v,nm,c],i)=>{const X=x+92+i*31,hv=live&&ui(X-3,y,31,38,()=>{toRow(n);wear(r,i)}),g=i===i0?3:hv?1.5:0;if(g){q.fillStyle=i===i0?(on?RED:CREAM):MUTE;slab(X-g-.5,y+9-g,22+g*2,20+g*2);q.fill()}q.save();slab(X,y+9,22,20);q.clip();cloth(c,X,y+9,28,20);q.restore()})
