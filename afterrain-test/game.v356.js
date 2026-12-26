@@ -4729,6 +4729,12 @@ function epSelDraw(){const a=min(1,(time-EPSEL.t)/.2);push();ctx.globalAlpha=a;b
   if(ui(390,y-44,500,100,()=>{EPSEL.i=i;epSelKey('Enter')})&&ptMoved&&EPSEL.i!==i){EPSEL.i=i}
   dtxt(a1,640,y,44,cur?'#fff':'#cfc3d6','center',cur?20:0);dtxt(b1,640,y+44,22,cur?'#ffd0e4':'#a99fb8','center',0)})
  prose('↑ ↓  선택     Enter  결정     Esc  돌아가기',640,640,15,'#e7ddea','center');pop()}
+// '이어서 진행' 밑의 작은 줄: 어디까지 했는지와 에피소드 제목 (사용자 12-26: 로비 메인의 에피소드 제목은 빼고 여기에 진행 스테이지와 같이)
+function contNote(){const o=saveGet();if(!o)return ''
+ if(!LVGATE)return EP1T
+ if(EP2SEQ.includes(o.stage))return '2-'+(EP2SEQ.indexOf(o.stage)+1)+'  ·  에피소드 2'  // 에피소드 2 는 아직 제목이 없다
+ const k=HARDORD.indexOf(o.stage),s=dsGet(),d=s.d[s.last]?s.last:0;return k<0?EP1T:(d?DIFFNM[d]+' ':'')+'1-'+(k+1)+'  ·  '+EP1T}
+const EP1T='잘못된 옥상의 진실'
 let tSel=0,tPt={x:-1,y:-1}
 function titleGo(i){tSel=i;const [k,fn]=TMENU[i];if(k==='cont'&&!saveGet()){beep(240,180,.25,.08);return}titlePress(k,fn)}
 function titleKey(k){
@@ -4745,13 +4751,13 @@ function title(){
  const fl=sin(time*1.3)*2.5
  tm('logo',36,25+fl)
  if(sin(time*.8)>.7){push();ctx.globalCompositeOperation='lighter';tm('logo',36,25+fl,(sin(time*.8)-.7)*.45);pop()}
- tm('epi',70,282)
  const moved=pointer.x!==tPt.x||pointer.y!==tPt.y;tPt={x:pointer.x,y:pointer.y}
  const hasSave=!!saveGet()
- TMENU.forEach(([k],i)=>{const x=30+i*36,y=340+i*76
+ const note=hasSave?contNote():'',five=TMENU.length>4
+ TMENU.forEach(([k],i)=>{const x=30+i*36,y=(five?292:314)+i*(five?68:76)+(note&&i>1?18:0)
   const on=!EPSEL.on&&ui(x+40,y+14,400,62,()=>titleGo(i));if(on&&moved&&tSel!==i){tSel=i;sfx('j-step-19',.4)}
   const pr=tPress&&tPress.k===k,cur=tSel===i
-  push();if(pr)move(3,2);tm(k+(cur?'1':'0'),x,y,k==='cont'&&!hasSave?.42:1);pop()})
+  push();if(pr)move(3,2);tm(k+(cur?'1':'0'),x,y,k==='cont'&&!hasSave?.42:1);if(k==='cont'&&note)dtxt(note,x+247,y+90,18,cur?'#ffd0e4':'#c3b7d0','center',cur?7:0);pop()})
  SND.row(45,62,1227)  // 스피커 · 설정 · 전체 화면 (sndbtn.js)
  demoBadge(1112,86)
  prose('↑ ↓  선택     Enter  결정',72,690,15,'#e7ddea')
