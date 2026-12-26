@@ -3306,7 +3306,7 @@ function tecDesc(lv){
 
 // 데모 표시 배지
 // 사용자 12-23: 본판 배지는 'DEMO ONLY' 대신 'BETA V1' (본판을 올릴 때마다 V2, V3…). 테스트판은 TEST 배지만. DEMO 값(콤보 단계 등)은 그대로
-const BETAV='BETA V6.0.2',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
+const BETAV='BETA V6.0.3',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
 function demoBadge(x,y){if(!DEMO||!BADGE)return;push();move(x,y);box(0,0,132,30,'#c2185bdd',6,'#ffd6ec',1.5);txt(BADGE,66,15,16,'#fff','center',.6);pop()}
 
 // ── 성장 화면 (DOM, 재도전·설정 팩과 같은 스타일). 사용자 사양: 공격력 · 민첩성 · 체력 · 콤보, 각 Lv1~5 (5칸) ──
@@ -4196,16 +4196,16 @@ const FITURL={}
 if(BARE){FITSH.forEach(k=>FITURL[k]=IMG[k].src);FITK.forEach(k=>FITURL[k]=KART[k].src);FITURL.hudFace=IMG.hudFace.src;for(const k of ['ready','down'])FITURL[k]='img/ep2/'+k+'.v2.webp'}
 // 1 = 포인트 색은 치마를 따른다. 블랙 치마는 회색 치마처럼 원래 청록
 const fitAcc=f=>FITJK[f.jacket]!==1&&FITJK[f.jacket]||FITACC[f.skirt]
-const fitLayers=(f=FIT)=>[f.skirt!=='gray'&&f.skirt,fitAcc(f)&&'ac'+fitAcc(f),FITJK[f.jacket]&&f.jacket,f.hair!=='pink'&&f.hair,f.eye!=='blue'&&f.eye,f.leg!=='bare'&&fitLeg(f),...(f.shoe==='heel'||FITLOAF.test(f.shoe)?[f.shoe==='heel'?'hcut':'shcut',(f.shoe==='heel'?'hn':'an')+(f.leg in FITLEN?fitLeg(f):f.leg==='bare'||f.leg==='loose'?'bare':'scalf')]:[]),FITLINE[f.leg],f.shoe!=='sneak'&&f.shoe].filter(Boolean)
+const fitLayers=(f=FIT)=>[f.skirt!=='gray'&&f.skirt,FITJK[f.jacket]&&f.jacket,fitAcc(f)&&'ac'+fitAcc(f),f.hair!=='pink'&&f.hair,f.eye!=='blue'&&f.eye,f.leg!=='bare'&&fitLeg(f),...(f.shoe==='heel'||FITLOAF.test(f.shoe)?[f.shoe==='heel'?'hcut':'shcut',(f.shoe==='heel'?'hn':'an')+(f.leg in FITLEN?fitLeg(f):f.leg==='bare'||f.leg==='loose'?'bare':'scalf')]:[]),FITLINE[f.leg],f.shoe!=='sneak'&&f.shoe].filter(Boolean)
 const fitAdd=n=>n==='shcut'||n==='hcut'||n!=='sloose'&&n!=='heel'&&!FITLOAF.test(n)&&FITOVER.test(n) // 로퍼·하이힐을 신길 때만 끼는 두 겹
 // 그림 하나 받기. 끊기면 두 번까지 다시 받는다
 const fitImg=(src,n=0)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>n<2?setTimeout(()=>fitImg(src,n+1).then(ok,no),500*(n+1)):no(new Error('fit '+src));i.src=src+(n?'?r='+n:'')})
 // 스타킹은 다리 모양은 그대로 두고 색과 질감만 덧입힌다 (만드는 법: enemy-art/솔-리뉴얼/스타킹-입히기/tools/all)
 // sol 시트는 걷기 종아리를 서 있는 그림 굵기에 맞춘 sol11 레이어를 쓴다 (sol.v11 과 짝)
-// 상의 색은 v6: 가장자리를 부드럽게 칠하고 깃·주머니 둘레 선을 어둡게 다시 그었다 (만드는 법: 스타킹-입히기/tools/all/jkfix6.py). 그 선이 남도록 포인트 색(ac)보다 나중에 입힌다
+// 상의 색은 v5: 가장자리를 부드럽게 다시 칠했다 (만드는 법: 스타킹-입히기/tools/all/jkfix.py)
 // 머리 색은 v8: 그늘에도 색을 넣고 머리끝을 살짝 다르게 (검정·불꽃은 예전 그대로, 만드는 법: 스타킹-입히기/tools/all/hair8.py)
 const FITHAIR8=/^hair[brysupf]$/
-const fitFile=(k,n)=>FITHAIR8.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v8.webp':/^jk/.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v6.webp':k!=='solm'&&FITLOAF.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v5.webp':fitAdd(n)||n==='heel'||n==='navy'?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v1.webp':k!=='solm'&&FITNEUT.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v1.webp':k==='sola'?'img/fit/sola.'+n+'.v3.webp':k==='solm'?'img/fit/solm.'+n+(FITSTK.test(n)?'.v1':'.v7')+'.webp':k==='ready'&&n.startsWith('hair')?'img/fit/ready.'+n+'.v3.webp':k==='sol'?'img/fit/sol11.'+n+(FITV2.test(n)?'.v3':FITSTK.test(n)?'.v2':'.v1')+'.webp':'img/fit/'+k+'.'+n+(n==='jkw'?'.v3':FITV2.test(n)||n==='jkg'||n==='hairc'||n==='hairp'||n.startsWith('skirt')&&n!=='skirto'?'.v2':'.v1')+'.webp'
+const fitFile=(k,n)=>FITHAIR8.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v8.webp':/^jk/.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v5.webp':k!=='solm'&&FITLOAF.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v5.webp':fitAdd(n)||n==='heel'||n==='navy'?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v1.webp':k!=='solm'&&FITNEUT.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v1.webp':k==='sola'?'img/fit/sola.'+n+'.v3.webp':k==='solm'?'img/fit/solm.'+n+(FITSTK.test(n)?'.v1':'.v7')+'.webp':k==='ready'&&n.startsWith('hair')?'img/fit/ready.'+n+'.v3.webp':k==='sol'?'img/fit/sol11.'+n+(FITV2.test(n)?'.v3':FITSTK.test(n)?'.v2':'.v1')+'.webp':'img/fit/'+k+'.'+n+(n==='jkw'?'.v3':FITV2.test(n)||n==='jkg'||n==='hairc'||n==='hairp'||n.startsWith('skirt')&&n!=='skirto'?'.v2':'.v1')+'.webp'
 // 치마 색은 맨 먼저 입힌다 (치마 자리만 칠하고 속바지는 원래 색 그대로)
 // 니삭스는 다리 위에, 토시양말은 신발까지 그린 뒤 맨 위에 겹친다
 const FITNEUT=/^(ncrew|nknee|nband|lcrew|lband|skirtk|jkk)$/,FITSTK=/^(t[lcbs]h?|screw|scalf|sknee|sband|sloose|sb.)$/,FITV2=/^t[lcbs]h?$/ // FITV2: 윗단 높이를 고정한 스타킹 (걷기·달리기 중간 그림 solm 은 그대로)
@@ -9334,6 +9334,62 @@ wheelGo=(f=>()=>{if(wheelN())cutTo(f);else f()})(wheelGo)
 askGo=(f=>()=>{if(HS.ask===2&&HS.askN===2)cutTo(f);else f()})(askGo)
 fightGo=(f=>it=>{if(it[3]==='hard'){f(it);return}EPSEL.on=EPSEL.fight=true;cutTo(()=>{EPSEL.on=EPSEL.fight=false;f(it)})})(fightGo)
 for(const i of [1,2])TMENU[i][1]=(f=>()=>cutTo(f))(TMENU[i][1])
+// ───────────────────────── 드레스룸의 큰 솔 ─────────────────────────
+// (사용자 12-27: "드레스룸 자체는 확대된거라 해상도가 떨어지는건 어쩔 수 없나") 전투용 작은 솔(키 316)을 늘리지 않고, 사용자의 큰 대기 그림(키 1007)으로 만든 층을 쓴다
+// 층 그림: img/closet/hd/<이름>.v1.webp, 칸 1020x1008 = 게임 칸(340x336)의 세 배. ROOMAT = 이름, 왼쪽 위 자리, (같은 그림을 쓰면 그 이름). 만드는 법: afterrain-belt/wardrobe/hd
+// 층 이름, 겹치는 순서, 색 입히기는 fit.js 그대로라서 fit.js 에 층이 늘면 여기도 같은 이름으로 만들어야 한다
+const ROOMAT='base 263 38,acg 346 101,acn 346 101,aco 346 101,acp 346 101,acr 346 101,acw 346 101,acy 346 101,anbare 363 864,anscalf 363 864,antb 363 864,antbh 363 864 antb,antc 363 864,antch 363 864 antc,antl 363 864,antlh 363 864 antl,ants 363 864,antsh 363 864 ants,eyea 552 147,eyeb 552 147,eyem 552 147,eyer 552 147,hairb 256 31,hairc 256 31,hairf 256 31,hairk 256 31,hairp 256 31,hairr 256 31,hairs 256 31,hairu 256 31,hairy 256 31,hcut 240 865,heel 356 834,hnbare 363 864 anbare,hnscalf 363 864 anscalf,hntb 363 864 antb,hntbh 363 864 antb,hntc 363 864 antc,hntch 363 864 antc,hntl 363 864 antl,hntlh 363 864 antl,hnts 363 864 ants,hntsh 363 864 ants,jkb 454 216,jkg 454 216,jkk 454 216,jkw 454 216,lband 446 590,lcrew 381 805,loafer 352 886,loaferb 352 886,loaferd 352 886,navy 345 868,nband 366 585,ncrew 366 800,nknee 366 583,scalf 366 703,shcut 240 865 hcut,skirtb 412 412,skirtg 412 412,skirtk 412 412,skirtn 412 412,skirto 412 412,skirtp 412 412,skirtw 412 412,sloose 352 744,tb 366 548,tbh 366 565,tc 366 548,tch 366 565,tl 366 548,tlh 366 565,ts 366 548,tsh 366 565'
+// 숨쉬기: 게임의 대기 여덟 칸이 첫 칸에서 얼마나 움직였는지 (8칸 x 18x18 자리 x 가로·세로, 1/32 픽셀, 자리 = 게임 칸의 (75,5)부터 10 간격)
+const ROOMBR='AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/ej86v3r/u3+7v7u/e797/zv/O777vrt++387f3u/e797v7v/+b96fzq/ev+7f7u/u797v3v/O/77/vu/O797v3u/e7+7/7vAOX+5/zp/Or97P7t/u7+7v3v/e/87/zv/e/97/7v/u/+7/7uAOUA5f7o/Or86v3s/u3+7v7v/e/97/3v/e/+7/7v/u7+7v7u/+UA5f/m/ej86vzq/uz+7f7u/u7+7v7v/u/+7//u/+7/7gDt/uX/5QDl/+f86Pvp/en+6/7s/u3/7f/t/+4A7gDtAewB7ALs/eb+5v/l/+b95/vo/ef+5/7o/un/6QDqAewB7QHsAuwC7QLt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'
+const ROOMHD=(()=>{if(!fitWk)return null
+const SRC=fitMul+`
+const FS=\`#version 300 es
+precision highp float;in vec2 uv;out vec4 o;uniform sampler2D s,d;const vec2 S=vec2(480.,1008.);
+vec4 B(vec2 p){vec2 i=floor(p-.5)+.5,f=p-i,a=f*(-.5+f*(1.-.5*f)),b=1.+f*f*(-2.5+1.5*f),c=f*(.5+f*(2.-1.5*f)),d=f*f*(-.5+.5*f),m=b+c,q=(i+c/m)/S;vec2 e=(i-1.)/S,g=(i+2.)/S;
+ vec4 r=texture(s,vec2(q.x,e.y))*m.x*a.y+texture(s,vec2(e.x,q.y))*a.x*m.y+texture(s,q)*m.x*m.y+texture(s,vec2(g.x,q.y))*d.x*m.y+texture(s,vec2(q.x,g.y))*m.x*d.y;return r/(m.x*a.y+a.x*m.y+m.x*m.y+d.x*m.y+m.x*d.y);}
+void main(){vec2 p=uv*S,g=((p+vec2(236.,0.))/3.-vec2(75.,5.))/10.;vec2 m=texture(d,(g+.5)/18.).xy*3.;m*=step(p.y,480.);
+ vec4 c=dot(m,m)<1e-5?texture(s,uv):clamp(B(p-m),0.,1.);o=vec4(min(c.rgb,c.a),c.a);}\`
+const AT={},IM={};let BR,c,gl,U
+const get=async(u,n=0)=>{try{const r=await fetch(u+(n?'?r='+n:''));if(!r.ok)throw new Error(u);return await createImageBitmap(await r.blob())}catch(e){if(n>1)throw e;await new Promise(f=>setTimeout(f,500*(n+1)));return get(u,n+1)}}
+const img=n=>{const f=AT[n][2]||n;return IM[f]||(IM[f]=get(BASE+f+'.v1.webp').catch(e=>{delete IM[f];throw e}))}
+// 층들을 겹쳐 네모 [x,y,w,h] (세 배 칸) 만큼 그린다
+async function wear(L,[x,y,w,h],bg){const im=await Promise.all(L.map(l=>img(l[0]))),o=new OffscreenCanvas(w,h),g=o.getContext('2d')
+ L.forEach(([n,op,t],i)=>{g.globalCompositeOperation=op;const m=t?fitMul(im[i],t,new OffscreenCanvas(1,1)):im[i];g.drawImage(m,AT[n][0]-x,AT[n][1]-y);if(t)m.width=m.height=1})
+ if(bg){g.globalCompositeOperation='destination-over';g.fillStyle=bg;g.fillRect(0,0,w,h)}return o}
+// 오릴 모양: [합치는 법, 층 이름 | [네모] | [원]]
+async function shape(M,[x,y,w,h]){const o=new OffscreenCanvas(w,h),g=o.getContext('2d');for(const [op,a] of M){const m=typeof a==='string'?await img(a):null;g.globalCompositeOperation=op;if(m)g.drawImage(m,AT[a][0]-x,AT[a][1]-y);else if(a.length===4)g.fillRect(a[0]-x,a[1]-y,a[2],a[3]);else{g.beginPath();g.arc(a[0]-x,a[1]-y,a[2],0,7);g.fill()}}return o}
+function init(){c=new OffscreenCanvas(480,1008);gl=c.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false});if(!gl)throw 'no gl'
+ const P=gl.createProgram(),mk=(k,t)=>{const x=gl.createShader(k);gl.shaderSource(x,t);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(x);gl.attachShader(P,x)}
+ mk(gl.VERTEX_SHADER,'#version 300 es\\nout vec2 uv;void main(){vec2 a=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);uv=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0,1);}');mk(gl.FRAGMENT_SHADER,FS)
+ gl.linkProgram(P);if(!gl.getProgramParameter(P,gl.LINK_STATUS))throw gl.getProgramInfoLog(P);gl.useProgram(P);gl.uniform1i(gl.getUniformLocation(P,'d'),1)
+ for(const i of [0,1]){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v)}
+ gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL,gl.NONE);gl.viewport(0,0,480,1008);c.addEventListener('webglcontextlost',()=>{gl=null;c=0})}
+// n 장 가운데 i 번째의 움직임 표: 여덟 칸 사이를 부드럽게 잇는다
+function move(i,n){const u=i/n*8,k=Math.floor(u),f=u-k,o=new Float32Array(648),w=[-.5*f+f*f-.5*f*f*f,1-2.5*f*f+1.5*f*f*f,.5*f+2*f*f-1.5*f*f*f,-.5*f*f+.5*f*f*f];for(let j=0;j<4;j++){const b=(k+j+7)%8*648;for(let q=0;q<648;q++)o[q]+=BR[b+q]*w[j]/32}return o}
+async function body({L,n}){const o=await wear(L,[236,0,480,1008]),out=[]
+ if(c!==0)try{if(!gl)init();gl.activeTexture(gl.TEXTURE0);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,o);gl.activeTexture(gl.TEXTURE1);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false)
+  for(let i=0;i<n;i++){gl.texImage2D(gl.TEXTURE_2D,0,gl.RG16F,18,18,0,gl.RG,gl.FLOAT,move(i,n));gl.drawArrays(gl.TRIANGLES,0,3);out.push(c.transferToImageBitmap())}return out}catch(e){out.forEach(b=>b.close());out.length=0;c=0;gl=null}
+ // 그래픽 카드를 못 쓰면 두 줄씩 위아래로만 민다
+ for(let i=0;i<n;i++){const m=move(i,n),k=new OffscreenCanvas(480,1008),g=k.getContext('2d');for(let y=0;y<480;y+=2){const v=Math.max(0,Math.min(16.99,(y/3-5)/10)),a=v|0,A=a*36+17,dy=(m[A]*(1-v+a)+m[A+36]*(v-a))*3;g.drawImage(o,0,y-dy,480,2,0,y,480,2)}g.drawImage(o,0,480,480,528,0,480,480,528);out.push(k.transferToImageBitmap())}return out}
+async function cut({L,box,M,bg,dark}){const o=await wear(L,box,bg),m=await shape(M,box),g=o.getContext('2d');g.globalCompositeOperation='destination-in';g.drawImage(m,0,0);const r=[]
+ if(dark){const d=new OffscreenCanvas(o.width,o.height),e=d.getContext('2d');e.drawImage(o,0,0);e.globalCompositeOperation='source-in';e.fillStyle='#2a1f3d';e.fillRect(0,0,d.width,d.height);r.push(d.transferToImageBitmap())}
+ r.unshift(o.transferToImageBitmap());return r}
+let BASE,run=Promise.resolve();const Q=[]
+// 솔이 먼저, 옆의 옷은 그 다음. 한 번에 하나씩
+async function next(){if(next.on)return;next.on=1;while(Q.length){let i=Q.findIndex(q=>q.k==='body');const q=Q.splice(i<0?0:i,1)[0];try{const b=await(q.k==='body'?body(q):cut(q));postMessage({id:q.id,b},b)}catch(e){postMessage({id:q.id,e:String(e)})}}next.on=0}
+onmessage=({data:q})=>{if(q.k==='init'){BASE=q.base;BR=new Int8Array(Uint8Array.from(atob(q.br),x=>x.charCodeAt(0)).buffer);for(const t of q.at.split(',')){const [n,x,y,f]=t.split(' ');AT[n]=[+x,+y,f]}}else if(q.k==='warm')(async()=>{for(const n in AT)await img(n).catch(()=>{})})();else{Q.push(q);next()}}`
+let w=null,id=0;const wait=new Map
+function ask(q){if(!w){w=new Worker(URL.createObjectURL(new Blob([SRC],{type:'text/javascript'})));w.onmessage=({data:d})=>{const f=wait.get(d.id);wait.delete(d.id);d.e?f[1](new Error(d.e)):f[0](d.b)};w.onerror=e=>{for(const [,no] of wait.values())no(e);wait.clear()};w.postMessage({k:'init',base:new URL('img/closet/hd/',location.href).href,at:ROOMAT,br:ROOMBR})}
+ return new Promise((ok,no)=>{wait.set(++id,[ok,no]);w.postMessage({...q,id})})}
+const list=f=>{const N=fitLayers(f),L=N.filter(n=>n!=='sloose');if(N.length>L.length)L.push('sloose');return [['base','source-over',null],...L.map(n=>[n,fitOp(n),fitTint(n,f)])]}
+// 가운데 솔: 지금 차림의 숨쉬기 22장 (한 바퀴 88틱). 새 옷이 다 되기 전에는 앞의 옷을 보여 준다
+const N=22,B={c:null,k:null,busy:false,bad:0,first:0}
+function body(t){const k=fitKey();if(B.k!==k&&!B.busy&&time>=B.bad){B.busy=true;ask({k:'body',L:list(FIT),n:N}).then(b=>{if(B.c)B.c.forEach(o=>o.close());B.c=b;B.k=k;B.busy=false},()=>{B.busy=false;B.bad=time+1.5})}
+ if(B.c){B.first=0;return B.c[floor(t*60/4)%N]}if(!B.first)B.first=time;return null}
+// 옷 조각 하나 [그림, 어둡게 덮을 판]. box = 게임 칸 좌표의 네모, M = 오릴 모양
+const X3=a=>a.map(v=>v*3)
+const cut=(f,box,M,dark,bg)=>ask({k:'cut',L:list(f),box:X3(box),M:M.map(([o,a])=>[o,typeof a==='string'?a:X3(a)]),dark,bg})
+return{body,cut,late:()=>!B.c&&B.first&&time-B.first>2.5,warm:()=>{ask({k:'warm'}).catch(()=>{})}}})()
 // ── 옷장 (사용자 2026-12-26: "커스터마이징이 설정 안에 있으니 이상하니") ── 로비의 '연습 모드'와 '설정' 사이에서 들어간다
 // 드레스룸 (사용자 23:29-23:33): 2.5D 배경, 가운데 솔, 세트를 입은 마네킹 다섯, 커스텀 마네킹. 누르면 솔이 갈아입는다
 // 마네킹을 누르면 내가 섞은 옷을 입고, 머리부터 아래로 내려가며 부위를 고른다. 고른 부위의 양옆에 다른 옷들이 늘어서고, 돌려서 가운데(솔)에 온 것을 입는다 (사용자 23:36)
@@ -9441,19 +9497,13 @@ onmessage=({data:{id,f,m,box}})=>{const h=big(f),k=960/340,[x,y,w,hh]=box||[0,0,
 const HD=(()=>{if(!fitWk)return null;let w=null,id=0;const wait=new Map
  return async(f,m,box)=>{if(!w){w=new Worker(URL.createObjectURL(new Blob([HDSRC],{type:'text/javascript'})));w.onmessage=({data:d})=>{wait.get(d.id)[0](d);wait.delete(d.id)};w.onerror=e=>{for(const [,no] of wait.values())no(e);wait.clear()}}
   return new Promise((ok,no)=>{wait.set(++id,[ok,no]);w.postMessage({id,f,m,box},m?[f,m]:[f])})}})()
-// 솔의 숨쉬기 여덟 칸을 옷이 바뀔 때 한 번만 만들어 둔다. 다 될 때까지는 앞서 입던 그림을 그대로 보여 준다
-const BODY={im:null,c:null}
-function body(t){const c=fitCell(t);if(!HD||!c)return [c]
- const b=c[0];if(BODY.im!==b){BODY.im=b;Promise.all(Array.from({length:8},(_,i)=>createImageBitmap(b,i%7*340,floor(i/7)*336,340,336).then(f=>HD(f)))).then(L=>{if(BODY.im!==b)return L.forEach(o=>o.b.close());if(BODY.c)BODY.c.forEach(o=>o.close());BODY.c=L.map(o=>o.b)},()=>{if(BODY.im===b&&!BODY.c)BODY.im=null})}
- return [c,BODY.c&&BODY.c[floor(t*60/11)%8]]}
-
 // ── 장면 ──
 let SX=640   // 부위를 고를 때는 왼쪽 목록에 자리를 내주고 오른쪽으로 조금 비켜선다
 const FY=670,Z=1.86   // 솔이 선 자리와 크기 (1 = 게임 그림 한 칸)
 function sol(t){const e=time-S.chT,b=e<.32?sin(e/.32*PI)*.028:0,sx=Z*(1-b*.7),sy=Z*(1+b)
  q.save();q.translate(SX+px(1.15),FY-S.cy*2);fitShade(q,0,-6,1.75)
  // 마룻바닥에 옅게 비친다
- const [c,hd]=body(t);if(c){const [im,x,y]=c,put=()=>hd?q.drawImage(hd,-165,-328,340,336):q.drawImage(im,x,y,340,336,-165,-328,340,336)
+ const hd=ROOMHD&&ROOMHD.body(t),c=!hd&&(!ROOMHD||ROOMHD.late())&&fitCell(t);if(hd||c){const put=()=>hd?q.drawImage(hd,236/3-165,-328,160,336):q.drawImage(c[0],c[1],c[2],340,336,-165,-328,340,336)   // 큰 솔 (closethd.js). 못 받으면 작은 솔
   q.save();q.globalAlpha=.13;q.beginPath();q.rect(-400,-8,800,80);q.clip();q.translate(0,-10);q.scale(sx,-sy*.6);put();q.restore()
   q.save();q.scale(sx,sy);put();q.restore()
   q.save();q.translate(-372*Z/2,-656*Z/2);q.scale(Z/2,Z/2);fitEmbers(q,744,t);q.restore()}
@@ -9533,12 +9583,16 @@ function look(r,v){const f={...FIT};if(r.id==='set')Object.assign(f,r.items.find
  TC[key]={k:K,c};return c}
 const base=()=>{const id=S.R[S.row].id,o=Object.keys(TINT).find(k=>TINT[k].includes(id));return o?S.R.find(r=>r.id===o):S.R[S.row]}   // 색 줄에 있을 때도 옷은 그 부위의 것
 // 부위만 오린 그림: 솔 그림(340x336) 위의 네모 [x,y,w,h], 옆 칸 사이의 거리, 이름표 높이
-const AT={hair:[86,12,136,144,250,150],eye:[169,30,48,48,150,196],jacket:[134,68,114,96,214,268],skirt:[132,146,96,54,196,348],leg:[100,190,154,142,246,462],shoe:[116,280,120,54,226,612]}
-const PC={}
+const AT={hair:[86,8,136,144,250,150],eye:[169,26,48,48,150,196],jacket:[134,64,114,96,214,268],skirt:[132,142,96,54,196,348],leg:[100,190,154,142,246,462],shoe:[116,280,120,54,226,612]}
+const PC={};let HDBAD=0
+// 부위마다 오릴 모양 (closethd.js 의 cut): 네모는 게임 칸 좌표, 글자는 그 층의 모양
+const ON='source-over',OFF='destination-out',CUTM={hair:[[ON,[160,6,58,50]],[ON,[160,56,44,18]],[ON,'hairk']],eye:[[ON,[193,50,24]]],jacket:[[ON,[164,66,84,64]],[OFF,'hairk'],[ON,'jkg'],[ON,[166,129,20,10]]],skirt:[[ON,'skirto']],shoe:[[ON,[100,284,150,52]]],leg:[[ON,[98,184,158,152]],[OFF,'skirto'],[OFF,'jkg']]}
 // 한 화면에 두 장까지만 새로 만든다. 만드는 동안은 앞의 그림을 (없으면 이름만) 보여 준다
 let made=0
 function piece(r,v){const key=r.id+v,o=PC[key]||(PC[key]={}),k=fitKey(r.id==='set'?FIT:{...FIT,[r.id]:v});if(o.k===k||o.w===k||made>1)return o.c
- const src=look(r,v);if(!src)return o.c;made++
+ const set=(c,d)=>{if(o.w!==k)return c.close&&(c.close(),d.close());if(o.c&&o.c.close){o.c.close();o.d.close()}Object.assign(o,{k,c,d,w:null})}
+ if(ROOMHD&&time>=HDBAD){made++;o.w=k;ROOMHD.cut(r.id==='set'?FIT:{...FIT,[r.id]:v},AT[r.id],CUTM[r.id],true,r.id==='eye'?'#8d7396':null).then(([c,d])=>set(c,d),()=>{if(o.w===k)o.w=null;HDBAD=time+5});return o.c}
+ const src=look(r,v);if(!src)return o.c;made++   // 큰 그림을 못 받을 때만 작은 그림으로
  const [bx,by,bw,bh]=AT[r.id],mk=()=>{const c=document.createElement('canvas');c.width=340;c.height=336;return c},full=mk(),m=mk(),h=m.getContext('2d')
  full.getContext('2d').drawImage(src,80,8)
  const lay=(n,op='source-over')=>{const i=TN.indexOf(n);h.globalCompositeOperation=op;h.drawImage(thumb,i%11*160,floor(i/11)*324,160,324,80,8,160,324)}
@@ -9549,7 +9603,7 @@ function piece(r,v){const key=r.id+v,o=PC[key]||(PC[key]={}),k=fitKey(r.id==='se
  else if(r.id==='skirt')lay('skirto')
  else if(r.id==='shoe')box(100,284,150,52)
  else{box(98,190,158,146);lay('skirto','destination-out');lay('jkg','destination-out')}
- const set=(c,d)=>{if(o.w!==k)return c.close&&(c.close(),d.close());if(o.c&&o.c.close){o.c.close();o.d.close()}Object.assign(o,{k,c,d,w:null})};o.w=k
+ o.w=k
  if(HD)Promise.all([createImageBitmap(full),createImageBitmap(m)]).then(([f,g])=>HD(f,g,AT[r.id])).then(j=>set(j.b,j.d),()=>o.w=null)
  else{const cut=i=>{const c=document.createElement('canvas'),g=c.getContext('2d');c.width=bw*2;c.height=bh*2;g.drawImage(full,-bx*2,-by*2,680,672);g.globalCompositeOperation='destination-in';g.drawImage(m,-bx*2,-by*2,680,672);if(i){g.globalCompositeOperation='source-in';g.fillStyle='#2a1f3d';g.fillRect(0,0,c.width,c.height)}return c};set(cut(0),cut(1))}
  return o.c}
@@ -9617,8 +9671,8 @@ function frame(){const dt=S.dt=cl(time-S.last,0,.05);S.last=time
 
 // ── 드나들기 ──
 function open(){S.P=fitPanel();if(!S.P)return;S.R=ORDER.map(k=>S.P.rows.find(r=>r.id===k));const i=idx(sets());S.mine=recall();if(i<0||!S.mine)keep()
- Object.assign(S,{on:true,view:'room',f:i<0?5:i,fT:-9,m:0,row:0,hit:false,msg:'',t0:time,chT:-9,rowT:-9,last:time,wait:false,G:[0,0,0,0,0,0]});for(const k in P)delete P[k];S.P.open();fitLazy=true
- if(!thumb){const im=n=>{const m=new Image;m.src=n;return m},t=im('img/closet/thumb.v7.webp');thumb=t;if(HD)t.decode().then(()=>createImageBitmap(t)).then(b=>{b.complete=true;b.naturalWidth=b.width;thumb=b}).catch(()=>{});dress=im('img/closet/dress.v1.webp');sky=im('img/lobby/sky.v1.webp');city=im('img/lobby/mid.v1.webp')}}
+ Object.assign(S,{on:true,view:'room',f:i<0?5:i,fT:-9,m:0,row:0,hit:false,msg:'',t0:time,chT:-9,rowT:-9,last:time,wait:false,G:[0,0,0,0,0,0]});for(const k in P)delete P[k];if(ROOMHD)ROOMHD.warm();else S.P.open();fitLazy=true
+ if(!thumb){const im=n=>{const m=new Image;m.src=n;return m},t=im('img/closet/thumb.v6.webp');thumb=t;if(HD)t.decode().then(()=>createImageBitmap(t)).then(b=>{b.complete=true;b.naturalWidth=b.width;thumb=b}).catch(()=>{});dress=im('img/closet/dress.v1.webp');sky=im('img/lobby/sky.v1.webp');city=im('img/lobby/mid.v1.webp')}}
 function shut(){S.on=false;show(0);fitLazy=false;fitFlush()}
 function leave(){sfx('j-step-19',.5);cutTo(shut)}
 function key(k){const is=(...a)=>a.includes(k),up=is('ArrowUp','KeyW'),dn=is('ArrowDown','KeyS'),lf=is('ArrowLeft','KeyA'),rt=is('ArrowRight','KeyD'),ok=is('Enter','KeyZ','Space'),no=is('Escape','Backspace','KeyX')
