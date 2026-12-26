@@ -4219,11 +4219,11 @@ const fitWk=(()=>{try{
 const get=async(u,n=0)=>{try{const r=await fetch(u+(n?'?r='+n:''));if(!r.ok)throw new Error(u);return await createImageBitmap(await r.blob())}catch(e){if(n>1)throw e;await new Promise(f=>setTimeout(f,500*(n+1)));return get(u,n+1)}}
 onmessage=async({data:{id,urls,ops,jobs,dye}})=>{let im=[];try{const R=await Promise.allSettled(urls.map(u=>get(u)));im=R.filter(r=>r.value).map(r=>r.value);if(im.length<urls.length)throw new Error('fit '+urls[0])
 const c=new OffscreenCanvas(im[0].width,im[0].height),g=c.getContext('2d',{willReadFrequently:true});im.forEach((m,i)=>{g.globalCompositeOperation=i?ops[i-1]:'copy';const t=dye&&i&&dye[i-1],c=t?fitMul(m,t,new OffscreenCanvas(1,1)):m;g.drawImage(c,0,0);if(t)c.width=c.height=1});if(jobs)evenHeads(g,jobs);const b=c.transferToImageBitmap();postMessage({id,b},[b])}catch(e){postMessage({id,e:String(e)})}finally{im.forEach(m=>m.close())}}`
- const w=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'}))),wait=new Map;let id=0
+ const url=URL.createObjectURL(new Blob([src],{type:'text/javascript'})),P=Array.from({length:(navigator.hardwareConcurrency||2)>3?2:1},()=>new Worker(url)),wait=new Map;let id=0   // 여유가 있으면 둘이 나눠 한다
  const fail=e=>{for(const [,no] of wait.values())no(e);wait.clear()}
- w.onmessage=({data:d})=>{const f=wait.get(d.id);wait.delete(d.id);if(f)d.b?f[0](d.b):f[1](new Error(d.e));else if(d.b)d.b.close()}
- w.onerror=()=>fail(new Error('fit worker'))
- return (urls,ops,jobs,dye)=>new Promise((ok,no)=>{wait.set(++id,[ok,no]);w.postMessage({id,urls:urls.map(u=>new URL(u,location.href).href),ops,jobs,dye})})
+ for(const w of P){w.onmessage=({data:d})=>{const f=wait.get(d.id);wait.delete(d.id);if(f)d.b?f[0](d.b):f[1](new Error(d.e));else if(d.b)d.b.close()}
+ w.onerror=()=>fail(new Error('fit worker'))}
+ return (urls,ops,jobs,dye)=>new Promise((ok,no)=>{wait.set(++id,[ok,no]);P[id%P.length].postMessage({id,urls:urls.map(u=>new URL(u,location.href).href),ops,jobs,dye})})
 }catch{return null}})()
 let fitRun=0
 // 시트 하나를 지금 차림으로 다시 그린다. PC는 새 캔버스에 그려 swap에 모아 두고, 터치 기기는 메모리를 아끼려고 쓰던 캔버스에 바로 그린다
@@ -4231,15 +4231,16 @@ const FITINPLACE='ontouchstart' in window
 async function fitSheet(k,run,swap){
  const face=k==='hudFace',L=face?fitNames().filter(n=>/^(hair|ac|eye)/.test(n)):fitNames(k),old=face||FITSH.includes(k)?IMG[k]:FITK.includes(k)?KART[k]:E2IMG[k]
  const urls=[FITURL[k],...L.map(n=>fitFile(face?'face':k,n))]
+ const sig=urls.join()+L.map(n=>fitTint(n)||'').join();if(old&&old.fitSig===sig)return   // 이미 이 차림이다
  const J=face?[]:evenJobs(k) // 옷까지 다 입힌 뒤 머리 크기를 맞춘다 (src/even.js)
- if(fitWk){const c=await fitWk(urls,fitOps(k,L),J,L.map(n=>fitTint(n)));if(run!==fitRun)return c.close();c.complete=true;c.naturalWidth=c.width;c.naturalHeight=c.height;fitSwap(k,c,old,swap);return}
+ if(fitWk){const c=await fitWk(urls,fitOps(k,L),J,L.map(n=>fitTint(n)));if(run!==fitRun)return c.close();c.complete=true;c.fitSig=sig;c.naturalWidth=c.width;c.naturalHeight=c.height;fitSwap(k,c,old,swap);return}
  const im=await Promise.all(urls.map(u=>fitImg(u)))
  if(run!==fitRun)return
  const c=FITINPLACE&&old&&old.fit?old:document.createElement('canvas'),w=im[0].naturalWidth,h=im[0].naturalHeight
  if(!c.fit){c.width=w;c.height=h;c.fit=1}
  const g=c.getContext('2d');g.globalCompositeOperation='copy';g.drawImage(im[0],0,0)
  {const O=fitOps(k,L);L.forEach((n,i)=>{g.globalCompositeOperation=O[i];g.drawImage(fitDye(n,im[i+1]),0,0)})};g.globalCompositeOperation='source-over';evenHeads(g,J)
- c.complete=true;c.naturalWidth=w;c.naturalHeight=h;c.r25sheet=1;if(old===c&&window.R25&&R25.ok)R25.drop(c) // 2.5D: 같은 캔버스에 다시 그렸으니 GPU 그림도 새로 올린다
+ c.complete=true;c.fitSig=sig;c.naturalWidth=w;c.naturalHeight=h;c.r25sheet=1;if(old===c&&window.R25&&R25.ok)R25.drop(c) // 2.5D: 같은 캔버스에 다시 그렸으니 GPU 그림도 새로 올린다
  fitSwap(k,c,old,swap)
 }
 const FITNEW={}
@@ -4253,13 +4254,13 @@ function fitSwap(k,c,old,swap){
  put.drop=()=>{if(FITNEW[k]===c)delete FITNEW[k];if(window.R25&&R25.ok)R25.drop(c);if(c.close)c.close()}
  swap.push(put)
 }
-async function fitApply(par=fitWk?1:3,only){ // par = 동시에 입히는 장수. 고르는 중에는 하나씩 해서 화면이 안 밀리게, 시작할 때는 셋
+async function fitApply(par=fitWk?1:3,only,step){ // par = 동시에 입히는 장수. 고르는 중에는 하나씩 해서 화면이 안 밀리게, 시작할 때는 셋
  if(!BARE)return
  const run=++fitRun,todo=['sol','solj','hudFace',...FITSH.filter(k=>k!=='sol'&&k!=='solj'),...FITK,...['ready','down'].filter(k=>E2IMG[k])].filter(k=>!only||only(k))
  // 옷을 다 그린 뒤 모든 동작을 한꺼번에 바꾼다: 받는 중에 싸우면 동작마다 다른 옷이 섞여 보였다
  const swap=[],N=fitNames(),F=N.filter(n=>/^(hair|ac|eye)/.test(n))
  if(FITINPLACE&&!fitWk)await Promise.all(todo.flatMap(k=>k==='hudFace'?F.map(n=>fitFile('face',n)):fitNames(k).map(n=>fitFile(k,n))).map(u=>fetch(u).then(r=>r.blob()).catch(()=>{})))
- const work=async()=>{while(todo.length&&run===fitRun)await fitSheet(todo.shift(),run,swap)}
+ const work=async()=>{while(todo.length&&run===fitRun){await fitSheet(todo.shift(),run,swap);step&&run===fitRun&&step()}}
  await Promise.all(Array.from({length:par},work))
  if(run===fitRun){swap.forEach(f=>f());if(window.R25&&R25.on)R25.preload().catch(()=>{})}else swap.forEach(f=>f.drop&&f.drop())
 }
@@ -4267,6 +4268,11 @@ async function fitApply(par=fitWk?1:3,only){ // par = 동시에 입히는 장수
 function fitBoot(){return BARE&&(fitLayers().length||evenOn)?fitApply(3,fitLayers().length?null:k=>evenJobs(k).length).catch(e=>console.warn(e)):null}
 // 옷장에서 고르는 동안(fitLazy)은 전투 시트를 입히지 않고 미뤄 둔다: 고를 때마다 시트 전부를 다시 만들어 그래픽 카드에 올리느라 버벅였다 (사용자 12-27 "렉이엄청나네"). 옷장을 나가거나 전투 스킨을 볼 때 fitFlush로 한 번만 입힌다
 let fitLazy=false,fitDirty=false,fitBusy=Promise.resolve()
+// 전투 스킨 연출(각성 → 진 폭우연타)이 쓰는 시트 네 장만 먼저 입힌다 (사용자 01:40 "로딩되는데 오래걸리나봐"). 드레스룸에서 고르기를 잠깐 멈추면 미리, 나머지는 그 뒤에 조용히
+const FITSHOW=['sola','sol','solc','solk'];let fitAhead=null
+function fitWarm(par=1){const key=fitKey();if(fitAhead&&!fitAhead.bad&&fitAhead.key===key&&fitAhead.run===fitRun)return fitAhead
+ const A=fitAhead={key,n:0,of:FITSHOW.filter(k=>FITSH.includes(k)).length};A.p=fitApply(par,k=>FITSHOW.includes(k),()=>A.n++).then(()=>{A.ok=A.run===fitRun},e=>{A.bad=1;console.warn(e)});A.run=fitRun
+ A.all=()=>A.rest||(A.rest=A.p.then(()=>{if(!A.ok||fitKey()!==key)return;const q=fitApply(1);A.run=fitRun;const run=fitRun;return q.then(()=>{if(run===fitRun&&fitKey()===key)fitDirty=false})}).catch(e=>console.warn(e)));return A}
 function fitFlush(){if(fitDirty){fitDirty=false;fitBusy=fitApply().catch(e=>console.warn(e))}return fitBusy}
 function fitSave(){try{localStorage.setItem('afterrain-fit',JSON.stringify({...FIT,v:3}))}catch{}}
 // 설정 창의 미리보기: 한 칸 340x336, 7칸씩
@@ -4344,7 +4350,7 @@ function fitPanel(){
  return {rows:[{id:'set',name:'세트',items:FITSETS,cols:5},{id:'hair',name:'머리',items:FITHAIR,cols:5},{id:'eye',name:'눈',items:FITEYE,cols:5},{id:'jacket',name:'상의',items:FITTOP,cols:4},{id:'skirt',name:'치마',items:FITSKIRT,cols:4},{id:'leg',name:'다리',items:FITLEG,cols:4},{id:'fab',name:'스타킹',items:FITFAB,cols:4},{id:'sock',name:'양말 색',items:FITSOCKC,cols:5},{id:'line',name:'줄무늬 색',items:FITLINEC,cols:6},{id:'shoe',name:'신발',items:FITSHOE,cols:4},{id:'fx',name:'전투 스킨',items:FITFX,cols:5}],poses:[['idle','기본'],['attack','공격']],
   get:id=>id==='set'?(FITSETS.find(a=>Object.keys(a[3]).every(k=>FIT[k]===a[3][k]))||[])[0]:id==='fab'&&!(FIT.leg in FITLEN)?'':id==='sock'?FIT.leg in FITSOCK?fitSockOf(FIT):'':id==='line'?FIT.leg in FITLINE?FIT.line||'auto':'':FIT[id],
   open:()=>['base','jkw','jkg','jkb','jkk',...['n','w','g','p','r','o','y'].map(a=>'ac'+a),'lcrew','lband',...FITHAIR.slice(1).map(a=>a[0]),...FITEYE.slice(1).map(a=>a[0]),...FITSKIRT.slice(1).map(a=>a[0]),...FITLEG.slice(1).map(a=>a[0]).filter(n=>n in FITSOCK).map(n=>FITSOCK[n]),...FITFAB.flatMap(a=>[a[0],a[0]+'h']),...FITSHOE.slice(1).map(a=>a[0]),'shcut','hcut',...['bare',...FITFAB.flatMap(a=>[a[0],a[0]+'h']),'scalf'].flatMap(n=>['an'+n,'hn'+n])].forEach(fitWk?n=>fetch(fitPw(n)).catch(()=>{}):fitPv),
-  set:(id,v)=>{if(id==='set')Object.assign(FIT,FITSETS.find(a=>a[0]===v)[3]);else if(id==='sock'||id==='line'){FIT[id]='';if(id==='sock'?v!==fitSockOf(FIT):v!=='auto')FIT[id]=v}else FIT[id]=v;if(id==='fab'&&!(FIT.leg in FITLEN))FIT.leg='tights';fitSave();if(id==='fx')return Promise.resolve();if(fitLazy){fitDirty=true;return Promise.resolve()}clearTimeout(fitT);return new Promise((ok,no)=>{fitT=setTimeout(()=>fitApply().then(ok,no),fitWk?350:250)})},
+  set:(id,v)=>{if(id==='set')Object.assign(FIT,FITSETS.find(a=>a[0]===v)[3]);else if(id==='sock'||id==='line'){FIT[id]='';if(id==='sock'?v!==fitSockOf(FIT):v!=='auto')FIT[id]=v}else FIT[id]=v;if(id==='fab'&&!(FIT.leg in FITLEN))FIT.leg='tights';fitSave();if(id==='fx')return Promise.resolve();if(fitLazy){fitDirty=true;fitRun++;return Promise.resolve()}clearTimeout(fitT);return new Promise((ok,no)=>{fitT=setTimeout(()=>fitApply().then(ok,no),fitWk?350:250)})},
   draw:fitDraw}
 }
 // 로비 2.5D (사용자 2026-12-24: "바로 본베타에 적용해도 될듯"). 하늘 · 산과 도시 · 난간 · 솔 · 벚꽃 가지를 따로 움직이고, 솔에는 빛 방향을 따라가는 셀채색 음영을 넣는다.
@@ -9436,13 +9442,13 @@ function wear(r,i){const v=r.items[i][0];if(now(r)===v)return;put(r.id,v,r.items
 function take(i){S.f=i;if(i<5)return wear(sets(),i)
  if(KEYS.some(k=>FIT[k]!==S.mine[k])){Object.assign(FIT,S.mine);put('hair',FIT.hair,S.R[0].items.find(a=>a[0]===FIT.hair)[2])}else sfx('c-evade',.35)
  S.view='mix';S.row=0;S.rowT=S.partT=time;S.dim=1}
-function done(){if(S.show){showStop()}S.view='room';S.f=5;const i=idx(sets());if(i>=0)S.f=i;sfx('j-step-19',.5)}
+function done(){if(S.show||S.wait)showOff();S.view='room';S.f=5;const i=idx(sets());if(i>=0)S.f=i;sfx('j-step-19',.5)}
 function step(v){const r=rows()[S.row],n=r.items.length,i=idx(r);wear(r,i<0?0:(i+v+n)%n)}
 // ↓는 부위 → 색 → 다음 부위, ↑는 색을 건너뛰고 바로 위 부위로 (사용자 01:31). 색 줄에서 ↑는 그 부위로 돌아간다
 const upRow=()=>{const b=S.R.indexOf(base()),sub=r=>Object.values(TINT).some(a=>a.includes(r.id));if(b!==S.row)return b;let i=b;do i=(i-1+S.R.length)%S.R.length;while(sub(S.R[i]));return i}
 const fxRow=k=>rows()[k].id==='fx'
 function toRow(i,d=1){const n=rows().length;do i=(i+n)%n;while(gone(rows()[i])&&(i+=d,1));if(i===S.row)return;const was=S.row,wb=base();S.row=i;S.rowT=time;if(base()!==wb)S.partT=time;sfx('j-step-19',.5)
- if(fxRow(i))showGo();else if(S.show)showStop()}
+ if(fxRow(i))showGo();else if(S.show||S.wait)showOff()}
 
 // ── 전투 스킨 보기 (사용자 23:50: "고를때마다 각성키는거부터 필살기 연출 보여주면 될듯") ──
 // 흉내가 아니라 진짜 전투를 연습 허수아비 앞에서 돌린다: 각성 → 진 폭우연타 → 드레스룸으로 돌아온다. 화면 글자와 체력바는 숨기고 옷장 단추만 얹는다
@@ -9455,9 +9461,15 @@ cs.onpointermove=e=>cv.onpointermove(e);cs.onpointerdown=e=>cv.onpointerdown(e)
 point=(f=>function(e){if(!S.show)return f(e);const b=cs.getBoundingClientRect();pointer={x:(e.clientX-b.left)*W/b.width,y:(e.clientY-b.top)*H/b.height}})(point)
 function show1(){if(!S.on||S.view!=='mix'||!fxRow(S.row))return;if(S.show)pracFold=fold0;startPractice();S.show={t:0,ph:0,at0:time};win(true);S.hit=true;G.prac.auto=0;const p=G.p,e=G.ents[0];p.sp=100;p.will=null;if(e)e.x=p.x+130;fold0=pracFold;pracFold=true;G.cam=p.x+130-755}   // 접은 연습 화면의 카메라 = 솔이 가운데
 let fold0=false
-// 미뤄 둔 전투 시트를 먼저 입힌다 (옷을 바꾼 뒤 처음 볼 때만 잠깐 걸린다)
+// 줄에 오는 즉시 빈 창과 로딩 표시를 띄우고, 연출에 쓰는 전투 시트를 입히는 대로 그 창에서 튼다 (사용자 01:40)
 let goN=0
-function showGo(){const n=++goN,go=()=>{if(n!==goN)return;S.wait=false;if(S.on&&S.view==='mix'&&fxRow(S.row))show1()};S.wait=true;fitFlush().then(go)}
+function showGo(){const n=++goN,go=()=>{if(n!==goN)return;S.wait=false;S.hit=false;if(S.on&&S.view==='mix'&&fxRow(S.row))show1()}
+ if(!fitDirty||!fitWk)return fitFlush().then(go)
+ if(!S.wait){S.wAt=time;S.bar=0}S.wait=true;S.hit=true;const again=()=>{if(n!==goN)return;const A=S.A=fitWarm(2);A.p.then(()=>n!==goN||A.ok||A.bad||!fitDirty?go():again())};again()}
+// 창을 닫는다 (로딩 중이면 그만 기다린다)
+function showOff(){goN++;if(S.wait){S.wait=false;S.hit=false}showStop()}
+// 고르기를 잠깐 멈추면 미리 입혀 둔다. 일꾼이 하므로 화면은 멈추지 않고, 다시 고르면 바로 그만둔다
+function ahead(){if(fitDirty&&fitWk&&!S.wait&&!S.show&&time-S.chT>.6)fitWarm().all()}
 function showStop(){if(!S.show)return;S.show=null;win(false);S.hit=false;pracFold=fold0;const p=G.p;G.prac=G.demo=G.kf=G.quake=null;G.ents=[];G.fx=[];G.dnum=[];G.beats=[];G.flashC=null;G.shake=G.hstop=0;p.will=null;p.awk=0;p.y=0;setSt(p,'idle');go('title')}
 function showTick(){const V=S.show,p=G.p;if(!V)return;V.t++;p.hp=p.max;p.sp=100;G.dnum=[];G.prac.auto=0
  if(!V.ph&&V.t>=34){V.ph=1;p.awk=100;willStart();V.at=V.t+96}
@@ -9551,7 +9563,7 @@ const capW=(k,z=17)=>{font(z);return max(z+9,q.measureText(keyn(k)).width+14)}
 function cap(k,x,y,z=17){const w=capW(k,z),h=z+8;q.fillStyle=INK;slab(x-w/2-5.5,y-h/2-2,w+4,h+4);q.fill();q.fillStyle=CREAM;slab(x-w/2-3.5,y-h/2,w,h);q.fill();text(keyn(k),x,y+1,z,INK,'center')}
 function lined(s,x,y,z,al='center'){font(z);q.textAlign=al;q.textBaseline='middle';q.lineJoin='round';q.strokeStyle=INK;q.lineWidth=5;q.strokeText(s,x,y);q.fillStyle=CREAM;q.fillText(s,x,y)}
 function guide(L,y){const z=20,W=L.map(([ks,t])=>{const a=ks.reduce((v,k)=>v+capW(k,z)+6,0);font(z);return a+6+q.measureText(t).width});let x=(S.view==='mix'?SX:570)-(W.reduce((a,b)=>a+b)+30*(L.length-1))/2
- L.forEach(([ks,t],i)=>{let X=x;for(const k of ks){const w=capW(k,z);cap(k,X+w/2,y,z);X+=w+6}lined(t,X+6,y+1,z,'left');x+=W[i]+30})}
+ L.forEach(([ks,t,fn],i)=>{let X=x;if(fn&&ui(x-6,y-18,W[i]+12,38,fn)&&ptMoved){q.fillStyle=RED;slab(x-10,y-17,W[i]+16,34);q.fill()}for(const k of ks){const w=capW(k,z);cap(k,X+w/2,y,z);X+=w+6}lined(t,X+6,y+1,z,'left');x+=W[i]+30})}
 function tag(s,x,y,on){font(18);const w=q.measureText(s).width+22;q.fillStyle=on?CREAM:INK;slab(x-w/2-4,y-14,w,28);q.fill();text(s,x,y+1,18,on?INK:CREAM,'center')}
 // 마네킹: 솔을 가운데 두고 양옆으로 셋씩 비스듬히 선다. 바깥이 앞이라 크고 낮게, 솔 쪽이 뒤라 작고 높게 (사용자 01:36). [x, 발판 y, 크기, 밀리는 정도]
 const MQ=[[96,640,1.4,1.25],[246,592,1.2,1],[374,550,1.02,.8],[906,550,1.02,.8],[1034,592,1.2,1],[1184,640,1.4,1.25]]
@@ -9674,17 +9686,22 @@ function top(){const a=out((time-S.t0-.1)/.3);q.save();q.translate(0,-(1-a)*120)
  if(S.msg)text(S.msg,1246,92,15,'#ffc4c4','right');else if(!S.show)lined('고르면 바로 저장돼요',1158,91,16);q.restore()}
 const WHAT={eye:'눈 색',fab:'스타킹 색',sock:'양말 색',line:'줄무늬 색'}
 function hint(){q.save();q.globalAlpha=cl((time-S.t0-.5)/.3);const r=S.R[S.row]
- guide(S.wait?[[[],'옷을 입는 중이에요']]:S.show?[[['←','→'],'다른 스킨 보기'],[['↑'],'옷 고르기로'],[['ok'],'다 골랐다']]:S.view==='mix'?[[['←','→'],(WHAT[r.id]||r.name)+' 고르기'],[['↑','↓'],'부위 옮기기'],[['ok'],'다 골랐다']]:[[['←','→'],'마네킹 고르기'],[['ok'],S.f===5?'직접 고르기 시작':'입기'],[['no'],'나가기']],696);q.restore()}
+ const bk=[['no'],'뒤로가기',()=>S.view==='mix'?done():leave()]
+ guide(S.show||S.wait?[[['←','→'],'다른 스킨 보기'],[['↑'],'옷 고르기로'],[['ok'],'다 골랐다'],bk]:S.view==='mix'?[[['←','→'],(WHAT[r.id]||r.name)+' 고르기'],[['↑','↓'],'부위 옮기기'],[['ok'],'다 골랐다'],bk]:[[['←','→'],'마네킹 고르기'],[['ok'],S.f===5?'직접 고르기 시작':'입기'],bk],696);q.restore()}
 
+// 로딩 표시: 처음 켤 때의 다운로드 게이지(load.js)와 같은 모양
+function loading(x,y){const A=S.A,k=A?cl((A.n+.5*cl((time-S.wAt)/3))/A.of,0,.98):0,w=360,h=18;S.bar=max(S.bar,S.bar+(k-S.bar)*(1-Math.exp(-S.dt*6)))
+ text('로딩 중'+'.'.repeat(1+floor(time*2.5)%3),x-w/2,y-26,26,CREAM,'left',1);text(floor(S.bar*100)+'%',x+w/2,y-26,26,CREAM,'right',1)
+ q.fillStyle='#2b2a45';q.beginPath();q.roundRect(x-w/2,y,w,h,h/2);q.fill();q.save();q.clip();q.fillStyle='#ff9dbc';q.fillRect(x-w/2,y,w*S.bar,h);q.restore()}
 function frame(){const dt=S.dt=cl(time-S.last,0,.05);S.last=time
  if(ptMoved)S.mAt=time
  {const use=time-S.mAt<4,k=1-Math.exp(-dt*(use?5:2));S.cx+=((use?pointer.x/640-1:sin(time*.42)*.7)-S.cx)*k;S.cy+=((use?pointer.y/360-1:sin(time*.31+1)*.5)-S.cy)*k}
  q.setTransform(1.5,0,0,1.5,0,0);q.globalAlpha=1;q.imageSmoothingQuality='high'
  const want=S.view==='mix'?1:0;S.m=abs(want-S.m)<.004?want:S.m+(want-S.m)*(1-Math.exp(-dt*9));SX=640+60*S.m
  back();if(S.m<1)dolls()
- if(S.show){const {x,y,w,h}=WIN,u=cl((time-S.show.at0-.08)/.25);q.fillStyle=INK;q.fillRect(x-8,y-8,w+16,h+16);q.fillStyle=RED;q.fillRect(x-8,y-13,w+16,6);q.clearRect(x,y,w,h);if(u<1){q.fillStyle=INK;q.globalAlpha=1-u;q.fillRect(x,y,w,h);q.globalAlpha=1}}
+ if(S.show||S.wait){const {x,y,w,h}=WIN,u=S.show?cl((time-S.show.at0-.08)/.25):0;q.fillStyle=INK;q.fillRect(x-8,y-8,w+16,h+16);q.fillStyle=RED;q.fillRect(x-8,y-13,w+16,6);q.clearRect(x,y,w,h);if(u<1){q.fillStyle=INK;q.globalAlpha=1-u;q.fillRect(x,y,w,h);q.globalAlpha=1}if(S.wait)loading(x+w/2,y+h/2)}
  else sol(time-S.t0)
- made=0;parts();top();hint()}
+ made=0;parts();top();hint();ahead()}
 
 // ── 드나들기 ──
 function open(){S.P=fitPanel();if(!S.P)return;S.R=ORDER.map(k=>S.P.rows.find(r=>r.id===k));const i=idx(sets());S.mine=recall();if(i<0||!S.mine)keep()
