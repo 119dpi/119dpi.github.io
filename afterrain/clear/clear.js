@@ -38,12 +38,12 @@ function create(host,events={}){
  <div class="rc-rank">${wreath}<b data-v="rank"></b><label>최고 등급</label></div></div>
  <div class="rc-stats">${[['combo','최대 콤보','HIT'],['counter','퍼펙트 카운터','회'],['clock','전투 시간','']].map(([i,l,u])=>'<div><label>'+svg(i)+l+'</label><b data-v="'+i+'"></b><small>'+u+'</small></div>').join('')}</div>
  <div class="rc-quote"><span data-v="quote"></span></div>
- <div class="rc-choices">${[['replay','다시 플레이'],['home','처음으로']].map(([ico,t],n)=>'<button type="button" data-action="'+ico+'"><span class="rc-face"><span class="rc-flower">'+flower+'</span><span class="rc-word">'+svg(ico)+t+'</span></span><span class="rc-glow">'+svg('star')+'</span></button>').join('')}</div>
+ <div class="rc-choices">${[['next','에피소드 2로'],['replay','다시 플레이'],['home','처음으로']].map(([ico,t],n)=>'<button type="button" data-action="'+ico+'"><span class="rc-face"><span class="rc-flower">'+flower+'</span><span class="rc-word">'+svg(ico==='next'?'arrow':ico)+'<span data-t>'+t+'</span></span></span><span class="rc-glow">'+svg('star')+'</span></button>').join('')}</div>
  <div class="rc-help"><span><kbd>←</kbd><kbd>→</kbd>선택</span><span><kbd>Enter</kbd>결정</span><span><kbd>Esc</kbd>처음으로</span></div>
  </div></div>`
  host.appendChild(root)
- const $=s=>root.querySelector(s),stage=$('.rc-stage'),keys=[...root.querySelectorAll('button')],fields=Object.fromEntries([...root.querySelectorAll('[data-v]')].map(el=>[el.dataset.v,el]))
- let sel=0
+ const $=s=>root.querySelector(s),stage=$('.rc-stage'),all=[...root.querySelectorAll('button')],fields=Object.fromEntries([...root.querySelectorAll('[data-v]')].map(el=>[el.dataset.v,el]))
+ let sel=0,keys=all   // next 버튼은 open({next:'글자'}) 를 줄 때만 나온다
  function size(){if(!root.hidden)stage.style.transform='scale('+Math.min(root.clientWidth/1280,root.clientHeight/720)+')'}
  const resize=new ResizeObserver(size);resize.observe(host)
  function choose(i,silent=false){
@@ -51,12 +51,12 @@ function create(host,events={}){
    sel=i;keys.forEach((b,k)=>{b.classList.toggle('chosen',k===i);b.tabIndex=k===i?0:-1})
  }
  function close(){root.hidden=true}
- function take(i){if(root.hidden)return;close();(i===0?events.replay:events.home)?.()}
+ function take(i){if(root.hidden)return;const a=keys[i].dataset.action;close();events[a]?.()}
  function key(k){
   if(root.hidden)return false
-  if(['ArrowLeft','ArrowUp','ArrowRight','ArrowDown','Tab'].includes(k)){choose(1-sel);keys[sel].focus({preventScroll:true})}
+  if(['ArrowLeft','ArrowUp','ArrowRight','ArrowDown','Tab'].includes(k)){choose((sel+(k==='ArrowLeft'||k==='ArrowUp'?keys.length-1:1))%keys.length);keys[sel].focus({preventScroll:true})}
   else if(['Enter','NumpadEnter','Space'].includes(k))take(sel)
-  else if(k==='Escape')take(1)
+  else if(k==='Escape')take(keys.length-1)
   else return false
   return true
  }
@@ -65,16 +65,18 @@ function create(host,events={}){
    else if(e.repeat&&['Enter','NumpadEnter','Space','Tab','Escape','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code)){e.preventDefault();e.stopImmediatePropagation()}
  }
  window.addEventListener('keydown',onKey,true)
- keys.forEach((b,i)=>{
-  b.onpointermove=e=>{if(e.pointerType!=='touch'&&i!==sel)choose(i)}
-  b.onfocus=()=>choose(i);b.onpointerdown=()=>choose(i)
-  b.onclick=()=>take(i)
+ all.forEach(b=>{const at=()=>keys.indexOf(b)
+  b.onpointermove=e=>{if(e.pointerType!=='touch'&&at()!==sel)choose(at())}
+  b.onfocus=()=>choose(at());b.onpointerdown=()=>choose(at())
+  b.onclick=()=>take(at())
  })
  function open(d={}){
   const n=d.chapter??1
   const values={stage:two(n),title:d.title??"잘못된 옥상의 진실",score:num(d.score),record:num(Math.max(d.score||0,d.record||0)),rank:d.rank??'D',combo:num(d.combo),counter:num(d.counter),clock:duration(d.seconds||0),quote:d.quote??"“날 굴복시킬 자신 있을 때 다시 도전해 봐.”"}
   Object.entries(values).forEach(([k,v])=>{fields[k].textContent=v})
-  root.hidden=false;size();choose(0,true)
+  all[0].hidden=!d.next;all[0].style.display=d.next?'':'none';if(d.next)all[0].querySelector('[data-t]').textContent=d.next
+  keys=d.next?all:all.slice(1);$('.rc-choices').style.gridTemplateColumns=d.next?'222px 204px 172px':'';$('.rc-choices').style.gap=d.next?'8px':''
+  root.hidden=false;size();sel=-1;choose(0,true)
   keys[0].focus({preventScroll:true})
   function fit(){
    if(root.hidden)return

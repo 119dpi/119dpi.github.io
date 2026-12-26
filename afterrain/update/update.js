@@ -40,24 +40,24 @@ function key(k){
  if(['ArrowUp','KeyW','ArrowDown','KeyS','ArrowLeft','ArrowRight'].includes(k)){S.sel=1-S.sel;sfx('j-step-19',.5)}
  else if(['Escape','Backspace','KeyX'].includes(k))later()
  else if(['Enter','KeyZ','Space'].includes(k))pick(S.sel)}
-// '처음부터 다시 시작할까요?' 창과 같은 모양: 로비가 어둡게 비치고 글자만 크게, 고른 줄은 분홍 빛
+// 상점, 일시정지와 같은 먹색 판 (사용자 2026-12-25: 전체 ui 통일). 고른 줄은 크림색
 function popup(){
- const a=clamp((time-S.t)/.18,0,1),now=TSITE?'TEST '+GAMEVER:BETAV
- push();ctx.globalAlpha*=a;box(0,0,W,H,'rgba(8,9,26,.8)');dtxt('새 버전이 나왔어요',640,150,44,'#fff','center',14)
- dtxt(S.ver==='새 버전'?'지금 버전  '+now:now+'  →  '+S.ver,640,216,24,'#ffd0e4','center')
- dtxt(S.err||'저장한 진행은 그대로 남아요',640,254,20,'#cfc3d6','center')
- if(S.busy)dtxt('업데이트하는 중이에요',640,410,40,'#fff','center',20)
- else{['업데이트','나중에'].forEach((t,i)=>{const x=640+(i-.5)*44-(1-a)*26,y=360+i*104
-   if(ui(x-240,y-42,480,84,()=>{if(time-S.t>=.4)pick(i)})&&ptMoved&&S.sel!==i){S.sel=i;sfx('j-step-19',.4)}
-   const cur=S.sel===i;dtxt(t,x,y,44,cur?'#fff':'#cfc3d6','center',cur?20:0)})
-  prose('↑ ↓  선택     Enter  결정     Esc  나중에',640,664,15,'#e7ddea','center')}
+ const t=glOpen('update')&&(time-S.t)*60,w=560,h=S.busy?250:330,x=(W-w)/2,y=round((720-h)/2),lean=v=>(360-v)*GL.k,now=TSITE?'TEST '+GAMEVER:BETAV
+ push();glPanel(x,y,w,h,t,true)
+ glIn(t,10,()=>{ctx.save();ctx.translate(x+44+lean(y+52),y+60);ctx.rotate(-.021);gbig('UPDATE',0,0,76);ctx.restore()})
+ glIn(t,14,()=>{gfit(S.ver==='새 버전'?'새 버전이 나왔어요':now+'  →  '+S.ver,x+46+lean(y+122),y+122,23,w-90,GL.txt)
+  gfit(S.err||'저장한 진행은 그대로 남아요',x+46+lean(y+156),y+156,19,w-90,S.err?GL.rose:GL.mute)})
+ if(S.busy)gtxt('업데이트하는 중',x+46+lean(y+204),y+204,28,GL.txt,'left',1)
+ else glIn(t,16,()=>{const y0=y+192,cx=i=>x+36+lean(y0+i*58+25),L=['업데이트','나중에']
+  L.forEach((_,i)=>{if(ui(cx(i),y0+i*58,w-72,52,()=>{if(time-S.t>=.4)pick(i)})&&ptMoved&&S.sel!==i){S.sel=i;sfx('j-step-19',.4)}})
+  glCursor(cx(S.sel),y0+S.sel*58+3,w-72,46);L.forEach((n,i)=>gtxt(n,cx(i)+36,y0+i*58+27,i===S.sel?31:28,i===S.sel?GL.dark:GL.txt,'left',1))},0,0)
  pop()}
 const clear1=()=>mode==='title'&&!EPSEL.on&&!tPress&&!settingsOpen()&&editor.style.display!=='flex'
 title=(f=>function(){
  if(mode!=='title'){f();return}
  if(!S.on&&S.ver&&!S.later&&clear1())show()
  if(!S.on){f()
-  if(S.ver&&S.later&&clear1()){const o=ui(1110,124,140,44,show);dtxt('업데이트 있음',1242,146,20,o?'#fff':'#ffd0e4','right')}
+  if(S.ver&&S.later&&clear1()){const o=ui(1110,124,140,44,show);gtxt('업데이트 있음',1242,146,20,o?'#fff':GL.rose,'right',1)}
   return}
  const l=ptLive;ptLive=false;f();ptLive=l;buttons=[];popup()   // 창 뒤의 메뉴는 마우스에 반응하지 않는다
 })(title)
