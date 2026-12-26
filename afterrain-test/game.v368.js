@@ -4780,7 +4780,7 @@ function title(){
  TMENU.forEach(([k],i)=>{const x=30+i*36,y=(five?292:314)+i*(five?68:76)+(note&&i>1?18:0)
   const on=!EPSEL.on&&ui(x+40,y+14,400,62,()=>titleGo(i));if(on&&moved&&tSel!==i){tSel=i;sfx('j-step-19',.4)}
   const pr=tPress&&tPress.k===k,cur=tSel===i
-  push();if(pr)move(3,2);tm(k+(cur?'1':'0'),x,y,k==='cont'&&!hasSave?.42:1);if(k==='cont'&&note)dtxt(note,x+247,y+90,18,cur?'#ffd0e4':'#c3b7d0','center',cur?7:0);pop()})
+  push();if(pr)move(3,2);tm(k+(cur?'1':'0'),x,y,k==='cont'&&!hasSave?.42:1);if(k==='cont'&&note)dtxt(note,x+247,y+90,18,cur?'#ffd0e4':'#c3b7d0','center',cur?7:0);if(k==='closet')closetNew(x,y,cur);pop()})
  SND.row(45,62,1227)  // 스피커 · 설정 · 전체 화면 (sndbtn.js)
  demoBadge(1112,86)
  prose('↑ ↓  선택     Enter  결정',72,690,15,'#e7ddea')
@@ -4833,6 +4833,12 @@ function pauseKey(k){const it=pauseItems();pSel=min(pSel,it.length-1)
 function dtxt(t,x,y,sz,col='#fff',align='left',glow=0){push();ctx.font=sz+'px Diph,Petal,serif';ctx.textAlign=align;ctx.textBaseline='middle'
  if(glow){ctx.shadowColor='#ff5c9a';ctx.shadowBlur=glow;ctx.fillStyle=col;ctx.fillText(t,x,y);ctx.shadowBlur=glow*.45}else{ctx.shadowColor='#0b0a1ccc';ctx.shadowBlur=10}
  ctx.fillStyle=col;ctx.fillText(t,x,y);pop()}
+// 로비 '드레스룸' 줄: 글자 옆 BETA와, 둘레에서 돌아가며 반짝이는 작은 별 (사용자 2026-12-27 01:02). 고르지 않아도 보인다
+function closetNew(x,y,cur){const cx=x+247,cy=y+43;dtxt('BETA',cx+88,cy-10,17,cur?'#ffd0e4':'#ffb3cf','left',cur?7:0)
+ for(let i=0;i<7;i++){const T=2.1+i*.23,q=time/T+i*.37,n=floor(q),u=(q-n)/.42;if(u>=1)continue
+  const h=j=>{const v=sin(n*12.99+i*78.23+j*37.7)*43758.55;return v-floor(v)},r=(6+h(0)*7)*sin(u*PI),d=i%2?1:-1
+  push();move(cx+(i<4?(h(1)*2-1)*82:d*(80+h(1)*22)),cy+(i<4?d*(23+h(2)*8):(h(2)*2-1)*20));ctx.rotate((u-.5)*.5);ctx.fillStyle=i%3?'#fff6fa':'#ffc2da';ctx.beginPath()
+  for(let k=0;k<8;k++){const a=k*PI/4,R=k%2?r*.2:r;ctx.lineTo(cos(a)*R,sin(a)*R)}ctx.fill();pop()}}
 // 창 오른쪽 아래의 돌아가기 버튼
 function glBack(t,y,f){const w=196,x=1240-44-w;glIn((time-glT0)*60,24,()=>{ui(x,y,w,50,f);glSlab(x,y,w-14,46);ctx.fillStyle=GL.red;ctx.fill();gtxt(t,x+w/2,y+25,26,GL.txt,'center',1)},0,0)}
 // 상점·클리어와 같은 판과 글씨 (사용자 2026-12-25: 클리어·상점 창의 아트 폰트로 일시정지도 통일). 고른 줄로 크림색 판이 미끄러진다
