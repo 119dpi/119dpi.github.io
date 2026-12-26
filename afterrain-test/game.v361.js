@@ -9352,9 +9352,9 @@ function cloth(c,x,y,w,h){const p=parse(c),C=p.cols
  else{const g=p.kind==='glow'?q.createRadialGradient(x+w/2,y+h/2,0,x+w/2,y+h/2,w*.52):p.kind==='mix'?q.createLinearGradient(x+w*.2,y,x+w*.8,y+h):q.createLinearGradient(0,y,0,y+h)
   C.forEach(([k,...a],i)=>{if(!a.length)a=[i?100:0];for(const v of a)g.addColorStop(cl(v/100),k)});q.fillStyle=g;q.fillRect(x,y,w,h)}}
 
-const now=r=>S.P.get(r.id),idx=r=>r.items.findIndex(a=>a[0]===now(r)),gone=r=>r.id==='fab'&&!(FIT.leg in FITLEN)
+const now=r=>S.P.get(r.id),idx=r=>r.items.findIndex(a=>a[0]===now(r)),gone=r=>r.id==='fab'?!(FIT.leg in FITLEN):r.id==='sock'?!(FIT.leg in FITSOCK):r.id==='line'?!(FIT.leg in FITLINE):false
 // 머리부터 아래로. 주먹은 손에 끼는 그림이 아직 없어 (사용자 23:38) 맨 아래에 효과만 작게 둔다
-const ORDER=['hair','eye','jacket','skirt','leg','fab','shoe','fx'],TINT={hair:'eye',leg:'fab'}   // TINT = 모양 줄: 그 밑의 색 줄
+const ORDER=['hair','eye','jacket','skirt','leg','fab','sock','line','shoe','fx'],TINT={hair:['eye'],leg:['fab','sock','line']}   // TINT = 모양 줄: 그 밑의 색 줄들 (다리는 스타킹이면 색, 양말이면 색과 줄무늬)
 const rows=()=>S.R,sets=()=>S.P.rows[0]
 const MINE='afterrain-fit-mine',KEYS=['hair','eye','jacket','skirt','leg','fab','sock','line','shoe','fx']
 // 내가 섞은 옷: 마네킹에 입혀 두고 따로 저장한다
@@ -9488,9 +9488,9 @@ function look(r,v){const f={...FIT};if(r.id==='set')Object.assign(f,r.items.find
  if(o&&o.k===K)return o.c;if(!thumb||!thumb.complete||!thumb.naturalWidth)return null
  const c=o?o.c:document.createElement('canvas'),g=c.getContext('2d');c.width=160;c.height=324;for(const n of N){const t=tint(n,f);if(!t)continue;g.globalCompositeOperation=n==='base'?'source-over':fitOp(n);g.drawImage(t[0],t[1],t[2],160,324,0,0,160,324)}
  TC[key]={k:K,c};return c}
-const base=()=>{const id=S.R[S.row].id,o=Object.keys(TINT).find(k=>TINT[k]===id);return o?S.R.find(r=>r.id===o):S.R[S.row]}   // 색 줄에 있을 때도 옷은 그 부위의 것
+const base=()=>{const id=S.R[S.row].id,o=Object.keys(TINT).find(k=>TINT[k].includes(id));return o?S.R.find(r=>r.id===o):S.R[S.row]}   // 색 줄에 있을 때도 옷은 그 부위의 것
 // 부위만 오린 그림: 솔 그림(340x336) 위의 네모 [x,y,w,h], 옆 칸 사이의 거리, 이름표 높이
-const AT={hair:[86,12,136,144,250,150],eye:[169,30,48,48,150,196],jacket:[134,68,114,96,214,268],skirt:[132,146,96,54,196,348],leg:[118,190,118,142,246,462],fab:[118,190,118,142,246,520],shoe:[116,280,120,54,226,612]}
+const AT={hair:[86,12,136,144,250,150],eye:[169,30,48,48,150,196],jacket:[134,68,114,96,214,268],skirt:[132,146,96,54,196,348],leg:[100,190,154,142,246,462],shoe:[116,280,120,54,226,612]}
 const PC={}
 function piece(r,v){const src=look(r,v);if(!src)return null;const key=r.id+v,o=PC[key],k=TC[key].k;if(o&&o.k===k)return o.c
  const [bx,by,bw,bh]=AT[r.id],mk=()=>{const c=document.createElement('canvas');c.width=340;c.height=336;return c},full=mk(),m=mk(),h=m.getContext('2d')
@@ -9502,7 +9502,7 @@ function piece(r,v){const src=look(r,v);if(!src)return null;const key=r.id+v,o=P
  else if(r.id==='jacket'){box(164,70,84,64);lay('hairk','destination-out');lay('jkg')}
  else if(r.id==='skirt')lay('skirto')
  else if(r.id==='shoe')box(100,284,150,52)
- else{box(100,190,150,146);lay('skirto','destination-out');lay('jkg','destination-out')}
+ else{box(98,190,158,146);lay('skirto','destination-out');lay('jkg','destination-out')}
  const S2=960/340,c=document.createElement('canvas'),g=c.getContext('2d');c.width=ceil(bw*S2);c.height=ceil(bh*S2);g.imageSmoothingQuality='high'
  g.drawImage(HD([full,0,0],true)||full,-bx*S2,-by*S2,960,948);g.globalCompositeOperation='destination-in';g.drawImage(m,-bx*S2,-by*S2,960,948)
  PC[key]={k,c};return c}
@@ -9525,13 +9525,15 @@ function parts(){const m=cl(S.m*1.6-.6);if(m<=0)return;const live=S.view==='mix'
 // 솔의 몸을 눌러도 그 부위로 간다
  const late=!S.hit&&cur.id!=='fx'&&spin(cur,live,a,m*out((time-S.partT)/.28))
  // 왼쪽 끝: 머리부터 아래로 부위 이름
- S.R.forEach((r,n)=>{if(!AT[r.id]||r.id==='eye'||r.id==='fab')return;const on=r===cur,y=AT[r.id][5],x=78-(1-m)*160,hv=live&&ui(20,y-20,120,40,()=>toRow(n));q.save();q.globalAlpha=S.hit?.5:1
+ S.R.forEach((r,n)=>{if(!AT[r.id]||r.id==='eye')return;const on=r===cur,y=AT[r.id][5],x=78-(1-m)*160,hv=live&&ui(20,y-20,120,40,()=>toRow(n));q.save();q.globalAlpha=S.hit?.5:1
   font(on?24:19,on);const w=q.measureText(r.name).width+30,h=on?38:30;q.fillStyle=on?CREAM:hv?'#4a3d60':INK;slab(x-w/2-5,y-h/2,w,h);q.fill();text(r.name,x,y+1,on?24:19,on?RED:CREAM,'center',on);q.restore()})
  // 지금 입은 것과, 색이 따로 있으면 그 밑에 색 점
- if(cur.id!=='fx'){const i0=idx(cur),nm=i0<0?'':cur.items[i0][1],e=cl(1-(time-S.chT)/.18),w=330,x=640-w/2,y=16-(1-m)*110,T=S.R.find(r=>r.id===TINT[cur.id]),n=S.R.indexOf(cur)
-  if(T&&!gone(T)){const k=S.R.indexOf(T),t0=idx(T),N=T.items.length,g=32,W=N*g+(dots?210:112),X=640-W/2,Y=y+45;q.fillStyle=dots?CREAM:INK;slab(X-5,Y,W,34);q.fill();text(T.id==='eye'?'눈 색':'색',X+20,Y+18,17,dots?RED:MUTE)
-   T.items.forEach(([v,nn,c],i)=>{const cx=X+84+i*g,cy=Y+17,hv=live&&ui(cx-g/2,Y,g,34,()=>{toRow(k);wear(T,i)}),on=i===t0;if(on||hv)oval(cx,cy,on?14:12.5,on?14:12.5,on?(dots?RED:CREAM):MUTE);if(on)oval(cx,cy,11.5,11.5,dots?CREAM:INK);q.save();q.beginPath();q.arc(cx,cy,on?9.5:10,0,TAU);q.clip();cloth(c,cx-11,cy-11,22,22);q.restore()})
-   if(dots&&t0>=0)text(T.items[t0][1],X+W-20,Y+18,18,INK,'right');if(live)ui(X,Y,W,34,()=>toRow(k))}
+ if(cur.id!=='fx'){const i0=idx(cur),nm=i0<0?'':cur.items[i0][1],e=cl(1-(time-S.chT)/.18),w=330,x=640-w/2,y=16-(1-m)*110,n=S.R.indexOf(cur)
+  // 색 줄이 둘이면 나란히: 위아래로 쌓으면 솔의 머리를 가린다
+  const TS=(TINT[cur.id]||[]).map(id=>S.R.find(r=>r.id===id)).filter(T=>!gone(T)),lead=T=>T.id==='line'?100:84,wide=T=>T.items.length*32+lead(T)+(T===at?126:28);let X0=640-(TS.reduce((s,T)=>s+wide(T)+10,-10))/2
+  TS.forEach(T=>{const k=S.R.indexOf(T),t0=idx(T),N=T.items.length,g=32,dots=T===at,W=wide(T),X=X0,Y=y+45;X0+=W+10;q.fillStyle=dots?CREAM:INK;slab(X-5,Y,W,34);q.fill();text(T.id==='eye'?'눈 색':T.id==='line'?'줄무늬':'색',X+20,Y+18,17,dots?RED:MUTE)
+   T.items.forEach(([v,nn,c],i)=>{const cx=X+lead(T)+i*g,cy=Y+17,hv=live&&ui(cx-g/2,Y,g,34,()=>{toRow(k);wear(T,i)}),on=i===t0;if(on||hv||dots)oval(cx,cy,on?14:hv?12.5:11,on?14:hv?12.5:11,on?(dots?RED:CREAM):MUTE);if(on)oval(cx,cy,11.5,11.5,dots?CREAM:INK);q.save();q.beginPath();q.arc(cx,cy,on?9.5:10,0,TAU);q.clip();cloth(c,cx-11,cy-11,22,22);q.restore()})
+   if(dots&&t0>=0)text(T.items[t0][1],X+W-20,Y+18,18,INK,'right');if(live)ui(X,Y,W,34,()=>toRow(k))})
   q.fillStyle=dots?INK:CREAM;slab(x-6,y,w,46);q.fill();text(nm,640,y+24-(dots?0:e*4),27,dots?CREAM:INK,'center',1)
   for(const d of [-1,1]){const X=640+d*(138+(dots?0:sin(time*6)*1.5)+(live&&over(640+d*140-30,y,60,46)?4:0));q.fillStyle=RED;q.beginPath();q.moveTo(X+d*9,y+23);q.lineTo(X-d*7,y+12);q.lineTo(X-d*7,y+34);q.fill();if(live)ui(640+d*140-30,y,60,46,()=>{if(dots)toRow(n);step(d)})}
   // 눈은 작아서 얼굴 옆에 크게 보여 준다
