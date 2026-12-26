@@ -3306,7 +3306,7 @@ function tecDesc(lv){
 
 // 데모 표시 배지
 // 사용자 12-23: 본판 배지는 'DEMO ONLY' 대신 'BETA V1' (본판을 올릴 때마다 V2, V3…). 테스트판은 TEST 배지만. DEMO 값(콤보 단계 등)은 그대로
-const BETAV='BETA V6.0.2',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
+const BETAV='BETA V6.0.3',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
 function demoBadge(x,y){if(!DEMO||!BADGE)return;push();move(x,y);box(0,0,132,30,'#c2185bdd',6,'#ffd6ec',1.5);txt(BADGE,66,15,16,'#fff','center',.6);pop()}
 
 // ── 성장 화면 (DOM, 재도전·설정 팩과 같은 스타일). 사용자 사양: 공격력 · 민첩성 · 체력 · 콤보, 각 Lv1~5 (5칸) ──
@@ -4183,13 +4183,13 @@ const FITSH=['sol','solk','solc','solr','solj','solf','solu','soln','solv',...(I
 const FITURL={}
 if(BARE){FITSH.forEach(k=>FITURL[k]=IMG[k].src);FITK.forEach(k=>FITURL[k]=KART[k].src);FITURL.hudFace=IMG.hudFace.src;for(const k of ['ready','down'])FITURL[k]='img/ep2/'+k+'.v2.webp'}
 const fitAcc=f=>f.jacket!=='jkb'&&FITJK[f.jacket]||FITACC[f.skirt]
-const fitLayers=(f=FIT)=>[f.skirt!=='gray'&&f.skirt,fitAcc(f)&&'ac'+fitAcc(f),FITJK[f.jacket]&&f.jacket,f.hair!=='pink'&&f.hair,f.eye!=='blue'&&f.eye,f.leg!=='bare'&&fitLeg(f),...(f.shoe!=='sneak'?['shcut','an'+(f.leg!=='bare'&&f.leg!=='loose'?fitLeg(f):'bare')]:[]),f.leg==='crew'&&fitAcc(f)&&'sb'+fitAcc(f),f.shoe!=='sneak'&&f.shoe].filter(Boolean)
+const fitLayers=(f=FIT)=>[f.skirt!=='gray'&&f.skirt,FITJK[f.jacket]&&f.jacket,fitAcc(f)&&'ac'+fitAcc(f),f.hair!=='pink'&&f.hair,f.eye!=='blue'&&f.eye,f.leg!=='bare'&&fitLeg(f),...(f.shoe!=='sneak'?['shcut','an'+(f.leg!=='bare'&&f.leg!=='loose'?fitLeg(f):'bare')]:[]),f.leg==='crew'&&fitAcc(f)&&'sb'+fitAcc(f),f.shoe!=='sneak'&&f.shoe].filter(Boolean)
 const fitAdd=n=>n==='shcut'||n!=='sloose'&&!FITLOAF.test(n)&&FITOVER.test(n) // 로퍼를 신길 때만 끼는 두 겹
 // 그림 하나 받기. 끊기면 두 번까지 다시 받는다
 const fitImg=(src,n=0)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>n<2?setTimeout(()=>fitImg(src,n+1).then(ok,no),500*(n+1)):no(new Error('fit '+src));i.src=src+(n?'?r='+n:'')})
 // 스타킹은 다리 모양은 그대로 두고 색과 질감만 덧입힌다 (만드는 법: enemy-art/솔-리뉴얼/스타킹-입히기/tools/all)
 // sol 시트는 걷기 종아리를 서 있는 그림 굵기에 맞춘 sol11 레이어를 쓴다 (sol.v11 과 짝)
-const fitFile=(k,n)=>k!=='solm'&&/^jk/.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v6.webp':k!=='solm'&&FITLOAF.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v5.webp':fitAdd(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+(n==='anscrew'?'.v2':'.v1')+'.webp':k==='sola'?'img/fit/sola.'+n+'.v3.webp':k==='solm'?'img/fit/solm.'+n+(FITSTK.test(n)?'.v1':'.v7')+'.webp':k==='ready'&&n.startsWith('hair')?'img/fit/ready.'+n+'.v3.webp':k==='sol'?'img/fit/sol11.'+n+(FITV2.test(n)?'.v3':FITSTK.test(n)?'.v2':'.v1')+'.webp':'img/fit/'+k+'.'+n+(n==='jkw'?'.v3':FITV2.test(n)||n==='jkg'||n==='hairc'||n==='hairp'||n.startsWith('skirt')&&n!=='skirto'?'.v2':'.v1')+'.webp'
+const fitFile=(k,n)=>k!=='solm'&&/^jk/.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v5.webp':k!=='solm'&&FITLOAF.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v5.webp':fitAdd(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+(n==='anscrew'?'.v2':'.v1')+'.webp':k==='sola'?'img/fit/sola.'+n+'.v3.webp':k==='solm'?'img/fit/solm.'+n+(FITSTK.test(n)?'.v1':'.v7')+'.webp':k==='ready'&&n.startsWith('hair')?'img/fit/ready.'+n+'.v3.webp':k==='sol'?'img/fit/sol11.'+n+(FITV2.test(n)?'.v3':FITSTK.test(n)?'.v2':'.v1')+'.webp':'img/fit/'+k+'.'+n+(n==='jkw'?'.v3':FITV2.test(n)||n==='jkg'||n==='hairc'||n==='hairp'||n.startsWith('skirt')&&n!=='skirto'?'.v2':'.v1')+'.webp'
 // 치마 색은 맨 먼저 입힌다 (치마 자리만 칠하고 속바지는 원래 색 그대로)
 // 니삭스는 다리 위에, 토시양말은 신발까지 그린 뒤 맨 위에 겹친다
 const FITSTK=/^(t[lcbs]h?|screw|scalf|sknee|sband|sloose|sb.)$/,FITV2=/^t[lcbs]h?$/ // FITV2: 윗단 높이를 고정한 스타킹 (걷기·달리기 중간 그림 solm 은 그대로)
