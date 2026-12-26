@@ -3306,7 +3306,7 @@ function tecDesc(lv){
 
 // 데모 표시 배지
 // 사용자 12-23: 본판 배지는 'DEMO ONLY' 대신 'BETA V1' (본판을 올릴 때마다 V2, V3…). 테스트판은 TEST 배지만. DEMO 값(콤보 단계 등)은 그대로
-const BETAV='BETA V6.0.0',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
+const BETAV='BETA V6.0.1',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
 function demoBadge(x,y){if(!DEMO||!BADGE)return;push();move(x,y);box(0,0,132,30,'#c2185bdd',6,'#ffd6ec',1.5);txt(BADGE,66,15,16,'#fff','center',.6);pop()}
 
 // ── 성장 화면 (DOM, 재도전·설정 팩과 같은 스타일). 사용자 사양: 공격력 · 민첩성 · 체력 · 콤보, 각 Lv1~5 (5칸) ──
@@ -4154,7 +4154,7 @@ const solGround=p=>{const f=playerFrame(p);return f[0]==='q'?drawnFrame(p):f}
 // ───────────────────────── 솔 차림 (캐릭터 커스터마이징 BETA) ─────────────────────────
 // 맨다리 + 운동화 시트 위에 다리·신발 레이어(img/fit/<시트>.<이름>.v1.webp)를 겹쳐 시트를 다시 만든다
 const FIT={hair:'pink',eye:'blue',skirt:'gray',leg:'bare',fab:'tl',sock:'',line:'',shoe:'sneak',jacket:'none',fx:'none'}
-const FITHAIR=[['pink','분홍','#d3a0ab'],['hairk','검정','#4a424e'],['hairb','갈색','#92684c'],['hairr','적갈색','#ac6242'],['hairy','금발','#e4c68a'],['hairs','은발','#b0b6cc'],['hairu','파랑','#627eb2'],['hairc','불꽃','linear-gradient(150deg,#c43634 40%,#f08a3a 76%)'],['hairf','노을','linear-gradient(150deg,#e06846 42%,#face7a 74%)'],['hairp','투톤','linear-gradient(150deg,#f2caa0 48%,#e69298 72%)']]
+const FITHAIR=[['pink','분홍','#d3a0ab'],['hairk','검정','#4a424e'],['hairb','갈색','#966651'],['hairr','적갈색','#b6643f'],['hairy','금발','#f3d18e'],['hairs','은발','#bfc3d9'],['hairu','파랑','#5e84c4'],['hairc','불꽃','linear-gradient(150deg,#c43634 40%,#f08a3a 76%)'],['hairf','노을','linear-gradient(150deg,#e86842 42%,#fed070 74%)'],['hairp','투톤','linear-gradient(150deg,#f8d49e 48%,#f0929e 72%)']]
 const FITEYE=[['blue','파랑','#4f86a8'],['eyeb','갈색','#80503a'],['eyem','자홍','#c04070'],['eyer','빨강','#c43434'],['eyea','금색','#dc9a3c']]
 const FITSKIRT=[['gray','회색','#57505c'],['skirtn','남색','#3e4e7a'],['skirtw','와인색','#703442'],['skirtg','초록','#3a6254'],['skirtp','하늘 체크','linear-gradient(90deg,#84406f 0 2px,#0000 2px) 5px 0/9px 100%,linear-gradient(#84406f 0 2px,#0000 2px) 0 5px/100% 9px,#7eb0e0'],['skirto','올리브','#5c644a'],['skirtb','남색 체크','linear-gradient(90deg,#c4864e 0 2px,#0000 2px) 5px 0/9px 100%,linear-gradient(#c4864e 0 2px,#0000 2px) 0 5px/100% 9px,#3c4870'],['skirtk','블랙','#2b2932']]
 // 치마 색에 맞춰 리본·머리핀·재킷 선·운동화 밑창·긴 양말 띠도 같은 계열로 바뀐다 (회색 치마 = 원래 청록)
@@ -4163,7 +4163,7 @@ const FITTOP=[['none','기본','#e6ddd2'],['jkb','베이지','#d4b690'],['jkw','
 // 자켓 색을 바꿨을 때 쓰는 포인트 색 (치마 색보다 먼저)
 const FITJK={jkw:'o',jkg:'y',jkb:1,jkk:1},FITEMBER={hairf:1,hairc:1}
 // 한 번에 입히는 세트
-const FITSETS=[['base','오리지날','#d3a0ab',{hair:'pink',eye:'blue',skirt:'gray',leg:'bare',sock:'',line:'',shoe:'sneak',jacket:'none',fx:'none'}],['olive','염화','linear-gradient(#c43634 34%,#666e52 34% 68%,#54332a 68%)',{hair:'hairc',eye:'eyer',skirt:'skirto',leg:'knee',sock:'',line:'',shoe:'loaferd',jacket:'jkg',fx:'fire'}],['navy','천둥','linear-gradient(#ac6242 34%,#d4b690 34% 68%,#3c4870 68%)',{hair:'hairr',eye:'eyeb',skirt:'skirtb',leg:'calf',sock:'',line:'',shoe:'loafer',jacket:'jkb',fx:'zap'}],['dusk','어둠','linear-gradient(#4a424e 34%,#92363e 34% 68%,#54332a 68%)',{hair:'hairk',eye:'eyea',skirt:'gray',leg:'tights',fab:'tc',sock:'',line:'',shoe:'loaferd',jacket:'jkw',fx:'moon'}],['sky','빛','linear-gradient(#f2caa0 34%,#7eb0e0 34% 68%,#54332a 68%)',{hair:'hairp',eye:'eyem',skirt:'skirtp',leg:'crew',sock:'',line:'',shoe:'loaferd',jacket:'none',fx:'sky'}]]
+const FITSETS=[['base','오리지날','#d3a0ab',{hair:'pink',eye:'blue',skirt:'gray',leg:'bare',sock:'',line:'',shoe:'sneak',jacket:'none',fx:'none'}],['olive','염화','linear-gradient(#c43634 34%,#666e52 34% 68%,#54332a 68%)',{hair:'hairc',eye:'eyer',skirt:'skirto',leg:'knee',sock:'',line:'',shoe:'loaferd',jacket:'jkg',fx:'fire'}],['navy','천둥','linear-gradient(#b6643f 34%,#d4b690 34% 68%,#3c4870 68%)',{hair:'hairr',eye:'eyeb',skirt:'skirtb',leg:'calf',sock:'',line:'',shoe:'loafer',jacket:'jkb',fx:'zap'}],['dusk','어둠','linear-gradient(#4a424e 34%,#92363e 34% 68%,#54332a 68%)',{hair:'hairk',eye:'eyea',skirt:'gray',leg:'tights',fab:'tc',sock:'',line:'',shoe:'loaferd',jacket:'jkw',fx:'moon'}],['sky','빛','linear-gradient(#f8d49e 34%,#7eb0e0 34% 68%,#54332a 68%)',{hair:'hairp',eye:'eyem',skirt:'skirtp',leg:'crew',sock:'',line:'',shoe:'loaferd',jacket:'none',fx:'sky'}]]
 const FITLEG=[['bare','맨다리','#ecc8bb'],['tights','팬티스타킹','linear-gradient(#57505c 14%,#7a5140 14%)'],['thigh','허벅지 길이','linear-gradient(#ecc8bb 20%,#28242b 20% 36%,#7a5140 36%)'],['crew','짧은 양말','linear-gradient(#ecc8bb 58%,#327271 58% 68%,#f7f3f3 68%)'],['calf','무릎 양말','linear-gradient(#ecc8bb 46%,#f3f0ef 46%)'],['knee','니삭스','linear-gradient(#ecc8bb 32%,#3e3940 32%)'],['kneet','띠 긴양말','linear-gradient(#ecc8bb 20%,#f4f0e8 20% 36%,#32394f 36%)'],['loose','토시양말','repeating-linear-gradient(#eae7e8 0 5px,#b9b3c0 5px 7px)']]
 // 스타킹은 길이(leg: tights, thigh)와 원단 색(fab)을 따로 고른다. 레이어 이름 = 원단 + 허벅지 길이면 h (사용자 12-26: 4색 x 2길이)
 const FITFAB=[['tl','연한 커피','#a9806c'],['tc','진한 커피','#6a5250'],['tb','차콜 블랙','#5d5656'],['ts','스모크 블랙','#715e5c']],FITLEN={tights:'',thigh:'h'}
@@ -4203,7 +4203,9 @@ const fitImg=(src,n=0)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(
 // 스타킹은 다리 모양은 그대로 두고 색과 질감만 덧입힌다 (만드는 법: enemy-art/솔-리뉴얼/스타킹-입히기/tools/all)
 // sol 시트는 걷기 종아리를 서 있는 그림 굵기에 맞춘 sol11 레이어를 쓴다 (sol.v11 과 짝)
 // 상의 색은 v5: 가장자리를 부드럽게 다시 칠했다 (예전 것은 외곽선이 점점이 끊겼다, 만드는 법: 스타킹-입히기/tools/all/jkfix.py)
-const fitFile=(k,n)=>/^jk/.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v5.webp':k!=='solm'&&FITLOAF.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v5.webp':fitAdd(n)||n==='heel'||n==='navy'?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v1.webp':k!=='solm'&&FITNEUT.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v1.webp':k==='sola'?'img/fit/sola.'+n+'.v3.webp':k==='solm'?'img/fit/solm.'+n+(FITSTK.test(n)?'.v1':'.v7')+'.webp':k==='ready'&&n.startsWith('hair')?'img/fit/ready.'+n+'.v3.webp':k==='sol'?'img/fit/sol11.'+n+(FITV2.test(n)?'.v3':FITSTK.test(n)?'.v2':'.v1')+'.webp':'img/fit/'+k+'.'+n+(n==='jkw'?'.v3':FITV2.test(n)||n==='jkg'||n==='hairc'||n==='hairp'||n.startsWith('skirt')&&n!=='skirto'?'.v2':'.v1')+'.webp'
+// 머리 색은 v8: 그늘에도 색을 넣고 머리끝을 살짝 다르게 (검정·불꽃은 예전 그대로, 만드는 법: 스타킹-입히기/tools/all/hair8.py)
+const FITHAIR8=/^hair[brysupf]$/
+const fitFile=(k,n)=>FITHAIR8.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v8.webp':/^jk/.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v5.webp':k!=='solm'&&FITLOAF.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v5.webp':fitAdd(n)||n==='heel'||n==='navy'?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v1.webp':k!=='solm'&&FITNEUT.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v1.webp':k==='sola'?'img/fit/sola.'+n+'.v3.webp':k==='solm'?'img/fit/solm.'+n+(FITSTK.test(n)?'.v1':'.v7')+'.webp':k==='ready'&&n.startsWith('hair')?'img/fit/ready.'+n+'.v3.webp':k==='sol'?'img/fit/sol11.'+n+(FITV2.test(n)?'.v3':FITSTK.test(n)?'.v2':'.v1')+'.webp':'img/fit/'+k+'.'+n+(n==='jkw'?'.v3':FITV2.test(n)||n==='jkg'||n==='hairc'||n==='hairp'||n.startsWith('skirt')&&n!=='skirto'?'.v2':'.v1')+'.webp'
 // 치마 색은 맨 먼저 입힌다 (치마 자리만 칠하고 속바지는 원래 색 그대로)
 // 니삭스는 다리 위에, 토시양말은 신발까지 그린 뒤 맨 위에 겹친다
 const FITNEUT=/^(ncrew|nknee|nband|lcrew|lband|skirtk|jkk)$/,FITSTK=/^(t[lcbs]h?|screw|scalf|sknee|sband|sloose|sb.)$/,FITV2=/^t[lcbs]h?$/ // FITV2: 윗단 높이를 고정한 스타킹 (걷기·달리기 중간 그림 solm 은 그대로)
@@ -4269,7 +4271,7 @@ function fitFlush(){if(fitDirty){fitDirty=false;fitBusy=fitApply().catch(e=>cons
 function fitSave(){try{localStorage.setItem('afterrain-fit',JSON.stringify({...FIT,v:3}))}catch{}}
 // 설정 창의 미리보기: 한 칸 340x336, 7칸씩
 // 기본 자세 미리보기 그림: 대기 8칸 (공격은 게임 시트로 그린다)
-const FITPI={},fitPw=n=>/^jk/.test(n)||FITLOAF.test(n)||fitAdd(n)||n==='heel'||n==='navy'?fitFile('pw',n):'img/fit/pw.'+n+((FITSTK.test(n)||FITNEUT.test(n))&&!FITV2.test(n)?'.v1':/^ac/.test(n)?'.v3':'.v2')+'.webp'
+const FITPI={},fitPw=n=>FITHAIR8.test(n)||/^jk/.test(n)||FITLOAF.test(n)||fitAdd(n)||n==='heel'||n==='navy'?fitFile('pw',n):'img/fit/pw.'+n+((FITSTK.test(n)||FITNEUT.test(n))&&!FITV2.test(n)?'.v1':/^ac/.test(n)?'.v3':'.v2')+'.webp'
 let fitPm={key:null,im:null,want:null}
 function fitPvMix(){
  const N=fitNames(),key=fitKey()
@@ -9615,7 +9617,7 @@ function frame(){const dt=S.dt=cl(time-S.last,0,.05);S.last=time
 // ── 드나들기 ──
 function open(){S.P=fitPanel();if(!S.P)return;S.R=ORDER.map(k=>S.P.rows.find(r=>r.id===k));const i=idx(sets());S.mine=recall();if(i<0||!S.mine)keep()
  Object.assign(S,{on:true,view:'room',f:i<0?5:i,fT:-9,m:0,row:0,hit:false,msg:'',t0:time,chT:-9,rowT:-9,last:time,wait:false,G:[0,0,0,0,0,0]});for(const k in P)delete P[k];S.P.open();fitLazy=true
- if(!thumb){const im=n=>{const m=new Image;m.src=n;return m},t=im('img/closet/thumb.v5.webp');thumb=t;if(HD)t.decode().then(()=>createImageBitmap(t)).then(b=>{b.complete=true;b.naturalWidth=b.width;thumb=b}).catch(()=>{});sky=im('img/lobby/sky.v1.webp');city=im('img/lobby/mid.v1.webp')}}
+ if(!thumb){const im=n=>{const m=new Image;m.src=n;return m},t=im('img/closet/thumb.v6.webp');thumb=t;if(HD)t.decode().then(()=>createImageBitmap(t)).then(b=>{b.complete=true;b.naturalWidth=b.width;thumb=b}).catch(()=>{});sky=im('img/lobby/sky.v1.webp');city=im('img/lobby/mid.v1.webp')}}
 function shut(){S.on=false;show(0);fitLazy=false;fitFlush()}
 function leave(){sfx('j-step-19',.5);cutTo(shut)}
 function key(k){const is=(...a)=>a.includes(k),up=is('ArrowUp','KeyW'),dn=is('ArrowDown','KeyS'),lf=is('ArrowLeft','KeyA'),rt=is('ArrowRight','KeyD'),ok=is('Enter','KeyZ','Space'),no=is('Escape','Backspace','KeyX')
