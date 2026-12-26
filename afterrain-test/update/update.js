@@ -52,7 +52,7 @@ function popup(){
   L.forEach((_,i)=>{if(ui(cx(i),y0+i*58,w-72,52,()=>{if(time-S.t>=.4)pick(i)})&&ptMoved&&S.sel!==i){S.sel=i;sfx('j-step-19',.4)}})
   glCursor(cx(S.sel),y0+S.sel*58+3,w-72,46);L.forEach((n,i)=>gtxt(n,cx(i)+36,y0+i*58+27,i===S.sel?31:28,i===S.sel?GL.dark:GL.txt,'left',1))},0,0)
  pop()}
-const clear1=()=>mode==='title'&&!EPSEL.on&&!tPress&&!settingsOpen()&&editor.style.display!=='flex'
+const clear1=()=>mode==='title'&&!EPSEL.on&&!(typeof CLOSET!=='undefined'&&CLOSET.s.on)&&!tPress&&!settingsOpen()&&editor.style.display!=='flex'
 title=(f=>function(){
  if(mode!=='title'){f();return}
  if(!S.on&&S.ver&&!S.later&&clear1())show()
