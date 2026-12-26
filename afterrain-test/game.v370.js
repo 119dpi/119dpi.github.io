@@ -3306,7 +3306,7 @@ function tecDesc(lv){
 
 // 데모 표시 배지
 // 사용자 12-23: 본판 배지는 'DEMO ONLY' 대신 'BETA V1' (본판을 올릴 때마다 V2, V3…). 테스트판은 TEST 배지만. DEMO 값(콤보 단계 등)은 그대로
-const BETAV='BETA V6.0.1',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
+const BETAV='BETA V6.0.2',BADGE=/afterrain-test|[?&]input2/.test(location.pathname+location.search)?'':BETAV
 function demoBadge(x,y){if(!DEMO||!BADGE)return;push();move(x,y);box(0,0,132,30,'#c2185bdd',6,'#ffd6ec',1.5);txt(BADGE,66,15,16,'#fff','center',.6);pop()}
 
 // ── 성장 화면 (DOM, 재도전·설정 팩과 같은 스타일). 사용자 사양: 공격력 · 민첩성 · 체력 · 콤보, 각 Lv1~5 (5칸) ──
@@ -4196,16 +4196,16 @@ const FITURL={}
 if(BARE){FITSH.forEach(k=>FITURL[k]=IMG[k].src);FITK.forEach(k=>FITURL[k]=KART[k].src);FITURL.hudFace=IMG.hudFace.src;for(const k of ['ready','down'])FITURL[k]='img/ep2/'+k+'.v2.webp'}
 // 1 = 포인트 색은 치마를 따른다. 블랙 치마는 회색 치마처럼 원래 청록
 const fitAcc=f=>FITJK[f.jacket]!==1&&FITJK[f.jacket]||FITACC[f.skirt]
-const fitLayers=(f=FIT)=>[f.skirt!=='gray'&&f.skirt,FITJK[f.jacket]&&f.jacket,fitAcc(f)&&'ac'+fitAcc(f),f.hair!=='pink'&&f.hair,f.eye!=='blue'&&f.eye,f.leg!=='bare'&&fitLeg(f),...(f.shoe==='heel'||FITLOAF.test(f.shoe)?[f.shoe==='heel'?'hcut':'shcut',(f.shoe==='heel'?'hn':'an')+(f.leg in FITLEN?fitLeg(f):f.leg==='bare'||f.leg==='loose'?'bare':'scalf')]:[]),FITLINE[f.leg],f.shoe!=='sneak'&&f.shoe].filter(Boolean)
+const fitLayers=(f=FIT)=>[f.skirt!=='gray'&&f.skirt,fitAcc(f)&&'ac'+fitAcc(f),FITJK[f.jacket]&&f.jacket,f.hair!=='pink'&&f.hair,f.eye!=='blue'&&f.eye,f.leg!=='bare'&&fitLeg(f),...(f.shoe==='heel'||FITLOAF.test(f.shoe)?[f.shoe==='heel'?'hcut':'shcut',(f.shoe==='heel'?'hn':'an')+(f.leg in FITLEN?fitLeg(f):f.leg==='bare'||f.leg==='loose'?'bare':'scalf')]:[]),FITLINE[f.leg],f.shoe!=='sneak'&&f.shoe].filter(Boolean)
 const fitAdd=n=>n==='shcut'||n==='hcut'||n!=='sloose'&&n!=='heel'&&!FITLOAF.test(n)&&FITOVER.test(n) // 로퍼·하이힐을 신길 때만 끼는 두 겹
 // 그림 하나 받기. 끊기면 두 번까지 다시 받는다
 const fitImg=(src,n=0)=>new Promise((ok,no)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=()=>n<2?setTimeout(()=>fitImg(src,n+1).then(ok,no),500*(n+1)):no(new Error('fit '+src));i.src=src+(n?'?r='+n:'')})
 // 스타킹은 다리 모양은 그대로 두고 색과 질감만 덧입힌다 (만드는 법: enemy-art/솔-리뉴얼/스타킹-입히기/tools/all)
 // sol 시트는 걷기 종아리를 서 있는 그림 굵기에 맞춘 sol11 레이어를 쓴다 (sol.v11 과 짝)
-// 상의 색은 v5: 가장자리를 부드럽게 다시 칠했다 (예전 것은 외곽선이 점점이 끊겼다, 만드는 법: 스타킹-입히기/tools/all/jkfix.py)
+// 상의 색은 v6: 가장자리를 부드럽게 칠하고 깃·주머니 둘레 선을 어둡게 다시 그었다 (만드는 법: 스타킹-입히기/tools/all/jkfix6.py). 그 선이 남도록 포인트 색(ac)보다 나중에 입힌다
 // 머리 색은 v8: 그늘에도 색을 넣고 머리끝을 살짝 다르게 (검정·불꽃은 예전 그대로, 만드는 법: 스타킹-입히기/tools/all/hair8.py)
 const FITHAIR8=/^hair[brysupf]$/
-const fitFile=(k,n)=>FITHAIR8.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v8.webp':/^jk/.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v5.webp':k!=='solm'&&FITLOAF.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v5.webp':fitAdd(n)||n==='heel'||n==='navy'?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v1.webp':k!=='solm'&&FITNEUT.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v1.webp':k==='sola'?'img/fit/sola.'+n+'.v3.webp':k==='solm'?'img/fit/solm.'+n+(FITSTK.test(n)?'.v1':'.v7')+'.webp':k==='ready'&&n.startsWith('hair')?'img/fit/ready.'+n+'.v3.webp':k==='sol'?'img/fit/sol11.'+n+(FITV2.test(n)?'.v3':FITSTK.test(n)?'.v2':'.v1')+'.webp':'img/fit/'+k+'.'+n+(n==='jkw'?'.v3':FITV2.test(n)||n==='jkg'||n==='hairc'||n==='hairp'||n.startsWith('skirt')&&n!=='skirto'?'.v2':'.v1')+'.webp'
+const fitFile=(k,n)=>FITHAIR8.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v8.webp':/^jk/.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v6.webp':k!=='solm'&&FITLOAF.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v5.webp':fitAdd(n)||n==='heel'||n==='navy'?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v1.webp':k!=='solm'&&FITNEUT.test(n)?'img/fit/'+(k==='sol'?'sol11':k)+'.'+n+'.v1.webp':k==='sola'?'img/fit/sola.'+n+'.v3.webp':k==='solm'?'img/fit/solm.'+n+(FITSTK.test(n)?'.v1':'.v7')+'.webp':k==='ready'&&n.startsWith('hair')?'img/fit/ready.'+n+'.v3.webp':k==='sol'?'img/fit/sol11.'+n+(FITV2.test(n)?'.v3':FITSTK.test(n)?'.v2':'.v1')+'.webp':'img/fit/'+k+'.'+n+(n==='jkw'?'.v3':FITV2.test(n)||n==='jkg'||n==='hairc'||n==='hairp'||n.startsWith('skirt')&&n!=='skirto'?'.v2':'.v1')+'.webp'
 // 치마 색은 맨 먼저 입힌다 (치마 자리만 칠하고 속바지는 원래 색 그대로)
 // 니삭스는 다리 위에, 토시양말은 신발까지 그린 뒤 맨 위에 겹친다
 const FITNEUT=/^(ncrew|nknee|nband|lcrew|lband|skirtk|jkk)$/,FITSTK=/^(t[lcbs]h?|screw|scalf|sknee|sband|sloose|sb.)$/,FITV2=/^t[lcbs]h?$/ // FITV2: 윗단 높이를 고정한 스타킹 (걷기·달리기 중간 그림 solm 은 그대로)
@@ -9617,7 +9617,7 @@ function frame(){const dt=S.dt=cl(time-S.last,0,.05);S.last=time
 // ── 드나들기 ──
 function open(){S.P=fitPanel();if(!S.P)return;S.R=ORDER.map(k=>S.P.rows.find(r=>r.id===k));const i=idx(sets());S.mine=recall();if(i<0||!S.mine)keep()
  Object.assign(S,{on:true,view:'room',f:i<0?5:i,fT:-9,m:0,row:0,hit:false,msg:'',t0:time,chT:-9,rowT:-9,last:time,wait:false,G:[0,0,0,0,0,0]});for(const k in P)delete P[k];S.P.open();fitLazy=true
- if(!thumb){const im=n=>{const m=new Image;m.src=n;return m},t=im('img/closet/thumb.v6.webp');thumb=t;if(HD)t.decode().then(()=>createImageBitmap(t)).then(b=>{b.complete=true;b.naturalWidth=b.width;thumb=b}).catch(()=>{});sky=im('img/lobby/sky.v1.webp');city=im('img/lobby/mid.v1.webp')}}
+ if(!thumb){const im=n=>{const m=new Image;m.src=n;return m},t=im('img/closet/thumb.v7.webp');thumb=t;if(HD)t.decode().then(()=>createImageBitmap(t)).then(b=>{b.complete=true;b.naturalWidth=b.width;thumb=b}).catch(()=>{});sky=im('img/lobby/sky.v1.webp');city=im('img/lobby/mid.v1.webp')}}
 function shut(){S.on=false;show(0);fitLazy=false;fitFlush()}
 function leave(){sfx('j-step-19',.5);cutTo(shut)}
 function key(k){const is=(...a)=>a.includes(k),up=is('ArrowUp','KeyW'),dn=is('ArrowDown','KeyS'),lf=is('ArrowLeft','KeyA'),rt=is('ArrowRight','KeyD'),ok=is('Enter','KeyZ','Space'),no=is('Escape','Backspace','KeyX')
