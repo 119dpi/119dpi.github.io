@@ -9396,7 +9396,7 @@ return{body,cut,late:()=>!B.c&&B.first&&time-B.first>2.5,warm:()=>{ask({k:'warm'
 // 색이 따로 있는 부위(머리의 눈 색, 다리의 스타킹 색)는 ↓ 한 번에 색 점으로, 한 번 더 누르면 다음 부위로 간다 (사용자 23:43)
 // 옷 규칙과 저장은 fit.js 그대로
 const CLOSET=(()=>{'use strict'
-const cs=document.createElement('canvas'),q=cs.getContext('2d');cs.id='closet25';cs.width=1920;cs.height=1080
+const cs=document.createElement('canvas');let q=cs.getContext('2d');cs.id='closet25';cs.width=1920;cs.height=1080
 cs.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden';cv.after(cs)
 const css=document.createElement('style');css.textContent='body.closet25 #tc,body.closet25 #cmp,body.closet25 #testbadge{display:none!important}';document.head.append(css)
 const INK='#15101f',CREAM='#fff3e4',MUTE='#b7abc4',RED='#c94552',DARK='#362b48',K=.285
@@ -9553,8 +9553,8 @@ function lined(s,x,y,z,al='center'){font(z);q.textAlign=al;q.textBaseline='middl
 function guide(L,y){const z=20,W=L.map(([ks,t])=>{const a=ks.reduce((v,k)=>v+capW(k,z)+6,0);font(z);return a+6+q.measureText(t).width});let x=(S.view==='mix'?SX:570)-(W.reduce((a,b)=>a+b)+30*(L.length-1))/2
  L.forEach(([ks,t],i)=>{let X=x;for(const k of ks){const w=capW(k,z);cap(k,X+w/2,y,z);X+=w+6}lined(t,X+6,y+1,z,'left');x+=W[i]+30})}
 function tag(s,x,y,on){font(18);const w=q.measureText(s).width+22;q.fillStyle=on?CREAM:INK;slab(x-w/2-4,y-14,w,28);q.fill();text(s,x,y+1,18,on?INK:CREAM,'center')}
-// 세트 마네킹: 왼쪽 셋, 오른쪽 둘이 솔 뒤에 서고, 커스텀은 맨 오른쪽 앞에 선다. [x, 발판 y, 크기, 밀리는 정도]
-const MQ=[[86,556,1.12,.8],[232,574,1.2,.95],[388,556,1.12,.8],[868,556,1.12,.8],[1002,574,1.2,.95],[1152,640,1.42,1.25]]
+// 마네킹: 솔을 가운데 두고 양옆으로 셋씩 비스듬히 선다. 바깥이 앞이라 크고 낮게, 솔 쪽이 뒤라 작고 높게 (사용자 01:36). [x, 발판 y, 크기, 밀리는 정도]
+const MQ=[[96,640,1.4,1.25],[246,592,1.2,1],[374,550,1.02,.8],[906,550,1.02,.8],[1034,592,1.2,1],[1184,640,1.4,1.25]]
 // 빈 몸: 옷과 같은 자리의 토르소
 function torso(bare){q.lineJoin=q.lineCap='round'
  R(58,148,8,1e3,'#54404f')
@@ -9564,17 +9564,29 @@ function torso(bare){q.lineJoin=q.lineCap='round'
  // 옷을 입었으면 목만 (몸은 옷 사이로 비치지 않게)
  else{q.beginPath();q.moveTo(50,-6);q.quadraticCurveTo(52,4,48,12);q.lineTo(70,20);q.quadraticCurveTo(67,8,68,-4);q.closePath();q.fill();q.stroke()}
  oval(59,-6,10.5,4.6,INK);oval(59,-6.5,9,3.4,'#a9785a')}
-function doll(i){const [X,Y,Z0,D]=MQ[i],own=i===5,on=S.f===i,x=X+px(D)+S.m*(i<3?-560:480),y=Y-S.cy*3*D,F=S.G[i]+=((on?1:0)-S.G[i])*(1-Math.exp(-S.dt*14)),z=Z0*(1+F*.05),worn=!own&&idx(sets())===i,top=-Z0*318
- if(!S.m){const h=ui(x-68,y+top,136,-top+30,()=>take(i));if(h&&ptMoved)focus(i)}
- q.save();q.translate(x,y);oval(0,0,46*z,9*z,INK);oval(0,-2,44*z,7.5*z,'#6d5262')
- q.rotate(on?sin((time-S.fT)*9)*.012*Math.exp(-(time-S.fT)*3.5):0);q.scale(z,z)
- q.save();q.beginPath();q.rect(-200,-400,400,398);q.clip();q.translate(-62,-306);torso(worn);q.restore()
- const c=!worn&&garment(own?S.mine:sets().items[i][3],own?'m':'s'+i);if(c)q.drawImage(c,-62,-306,180,210);q.restore()
+// 마네킹 한 벌을 그린 그림과, 고른 것을 알리는 푸른 흰색 테두리 (모양을 따라 한 번만 만들어 둔다)
+const ICE='#d6efff',MB={},MK=3,MW=240,MH=340   // MB: 칸마다 {k, 그림, 테두리}
+function figure(i,c,bare){const o=MB[i],k=bare?'':GM[i===5?'m':'s'+i].k;if(o&&o.k===k)return o
+ const mk=()=>{const c=document.createElement('canvas');c.width=MW*MK;c.height=MH*MK;return c},a=mk(),e=mk(),g=a.getContext('2d'),h=e.getContext('2d'),q0=q
+ q=g;g.scale(MK,MK);g.translate(MW/2,MH-16);oval(0,0,46,9,INK);oval(0,-2,44,7.5,'#6d5262')
+ g.save();g.beginPath();g.rect(-200,-400,400,398);g.clip();g.translate(-62,-306);torso(bare);g.restore();if(c)g.drawImage(c,-62,-306,180,210);q=q0
+ for(let n=0;n<32;n++)h.drawImage(a,cos(n/32*TAU)*3.2*MK,sin(n/32*TAU)*3.2*MK)
+ h.globalCompositeOperation='source-in';h.fillStyle=ICE;h.fillRect(0,0,e.width,e.height);return MB[i]={k,a,e}}
+// 겹화살표: 아래에서 위로 흐른다
+function chevrons(x,y){const u=time*1.5%1;q.lineCap='round';q.lineJoin='miter';for(const [col,w] of [[INK,10],[ICE,5]])for(let n=0;n<2;n++){const Y=y+(n+1-u)*12;q.globalAlpha=cl((n?u:1-u)*3);q.strokeStyle=col;q.lineWidth=w;q.beginPath();q.moveTo(x-12,Y+7);q.lineTo(x,Y-2);q.lineTo(x+12,Y+7);q.stroke()}q.globalAlpha=1}
+function doll(i){const [X,Y,Z0,D]=MQ[i],own=i===5,on=S.f===i&&!S.m,x=X+px(D)+S.m*(i<3?-560:480),y=Y-S.cy*3*D,F=S.G[i]+=((on?1:0)-S.G[i])*(1-Math.exp(-S.dt*14)),z=Z0*(1+F*.04),worn=!own&&idx(sets())===i,top=-Z0*318
+ if(!S.m){const h=ui(x-62*Z0,y+top,124*Z0,-top+30,()=>take(i));if(h&&ptMoved)focus(i)}
+ const c=!worn&&garment(own?S.mine:sets().items[i][3],own?'m':'s'+i)
+ const f=figure(i,c,!c),w=MW*z,h=MH*z
+ q.save();q.translate(x,y);q.rotate(on?sin((time-S.fT)*9)*.012*Math.exp(-(time-S.fT)*3.5):0)
+ if(F>.02){q.globalAlpha=F;q.drawImage(f.e,-w/2,-h+16*z,w,h);q.globalAlpha=1}
+ q.drawImage(f.a,-w/2,-h+16*z,w,h);q.restore()
  tag(own?'커스텀':sets().items[i][1],x,y+20,on)
- if(own)lined('직접 골라 입기',x,y+top-24-F*8,22)
- else if(on&&!S.m){const T=y+50;if(worn)lined('입고 있어요',x,T,17);else{const w=capW('ok',16);cap('ok',x-20,T,16);lined('입기',x-20+w/2+5,T+1,17,'left')}}}
-function dolls(){for(const i of [0,2,3,1,4,5])if(i!==S.f||i===5)doll(i);if(S.f<5)doll(S.f)
- if(!S.m)lined('세트로 입기',232+px(.9),136-S.cy*3,22)}
+ if(own)lined('직접 골라 입기',x-8,y+top-24-F*6,22)
+ else if(worn&&on)lined('입고 있어요',x,y+top-22-F*6,17)
+ if(on)chevrons(x,y+36)}
+function dolls(){for(const i of [2,3,1,4,0,5])doll(i)
+ if(!S.m)lined('세트로 입기',246+px(1),150-S.cy*3,22)}
 function focus(i){if(S.f===i)return;S.f=i;S.fT=time;sfx('j-step-19',.4)}
 
 // ── 부위 고르기 ──
