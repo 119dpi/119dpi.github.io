@@ -9381,7 +9381,7 @@ function toRow(i,d=1){const n=rows().length;do i=(i+n)%n;while(gone(rows()[i])&&
 // ── 전투 스킨 보기 (사용자 23:50: "고를때마다 각성키는거부터 필살기 연출 보여주면 될듯") ──
 // 흉내가 아니라 진짜 전투를 연습 허수아비 앞에서 돌린다: 각성 → 진 폭우연타 → 드레스룸으로 돌아온다. 화면 글자와 체력바는 숨기고 옷장 단추만 얹는다
 // 화면 가운데 창 (사용자 00:42 "전투영상 전체화면 말고 가운데 띄우기"): 전투 캔버스 두 장을 CSS로 줄여 창 자리에 놓고, 드레스룸 그림에 그만큼 구멍을 낸다. 전투를 따로 한 번 더 그리지 않는다
-const WIN={x:226,y:110,w:828,h:515,cx:190,cy:125,k:.92}   // 창 자리, 전투 화면에서 보여 줄 왼쪽 위 자리와 배율
+const WIN={x:286,y:110,w:828,h:515,cx:190,cy:125,k:.92}   // 창 자리, 전투 화면에서 보여 줄 왼쪽 위 자리와 배율
 function win(on){const {x,y,w,h,cx,cy,k}=WIN,p=v=>v*100+'%'
  for(const c of [cv,window.R25&&R25.canvas])if(c){c.style.transformOrigin='0 0';c.style.transform=on?`translate(${p((x-cx*k)/1280)},${p((y-cy*k)/720)}) scale(${k})`:'';c.style.clipPath=on?`inset(${p(cy/720)} ${p(1-(cx+w/k)/1280)} ${p(1-(cy+h/k)/720)} ${p(cx/1280)})`:''}
  cs.style.pointerEvents=on?'auto':'none'}
@@ -9440,7 +9440,8 @@ function body(t){const c=fitCell(t);if(!HD||!c)return [c]
  return [c,BODY.c&&BODY.c[floor(t*60/11)%8]]}
 
 // ── 장면 ──
-const SX=640,FY=670,Z=1.86   // 솔이 선 자리와 크기 (1 = 게임 그림 한 칸)
+let SX=640   // 부위를 고를 때는 왼쪽 목록에 자리를 내주고 오른쪽으로 조금 비켜선다
+const FY=670,Z=1.86   // 솔이 선 자리와 크기 (1 = 게임 그림 한 칸)
 function sol(t){const e=time-S.chT,b=e<.32?sin(e/.32*PI)*.028:0,sx=Z*(1-b*.7),sy=Z*(1+b)
  q.save();q.translate(SX+px(1.15),FY-S.cy*2);fitShade(q,0,-6,1.75)
  // 마룻바닥에 옅게 비친다
@@ -9471,7 +9472,7 @@ function back(){const y=-S.cy*3,w=px(.45),b=px(.9)
  // 신발장
  q.save();q.translate(px(.62),y*.7);R(1072,176,180,312,'#7d5442');R(1081,185,162,294,'#4a3242')
  ;[['#e9e4e0','#d9e6e4'],['#5b2f28','#a9672f'],['#2d2c34','#7a3a34'],['#e9e4e0','#5b2f28']].forEach((c,i)=>{R(1081,248+i*74,162,8,'#7d5442');c.forEach((k,j)=>{for(const o of [0,24]){oval(1112+j*76+o,241+i*74,10,7,k);R(1102+j*76+o,241+i*74,20,7,k)}})});q.restore()
- oval(640+px(1.1),FY-4,262,38,'#b56f7b');oval(640+px(1.1),FY-6,240,32,'#cd8b90')
+ oval(SX+px(1.1),FY-4,262,38,'#b56f7b');oval(SX+px(1.1),FY-6,240,32,'#cd8b90')
  q.fillStyle=`rgba(21,16,31,${.3*S.m})`;q.fillRect(0,0,1280,720)}
 
 // ── 옷걸이와 마네킹 ── 옷은 지금 게임 그림에서 재킷과 치마만 떼어 쓴다 (정면 원화가 오면 바꾼다)
@@ -9491,7 +9492,7 @@ const KEYN={ok:()=>byPad?PADNAME[0]:'Enter',no:()=>byPad?PADNAME[1]:'Esc'},keyn=
 const capW=(k,z=17)=>{font(z);return max(z+9,q.measureText(keyn(k)).width+14)}
 function cap(k,x,y,z=17){const w=capW(k,z),h=z+8;q.fillStyle=INK;slab(x-w/2-5.5,y-h/2-2,w+4,h+4);q.fill();q.fillStyle=CREAM;slab(x-w/2-3.5,y-h/2,w,h);q.fill();text(keyn(k),x,y+1,z,INK,'center')}
 function lined(s,x,y,z,al='center'){font(z);q.textAlign=al;q.textBaseline='middle';q.lineJoin='round';q.strokeStyle=INK;q.lineWidth=5;q.strokeText(s,x,y);q.fillStyle=CREAM;q.fillText(s,x,y)}
-function guide(L,y){const z=20,W=L.map(([ks,t])=>{const a=ks.reduce((v,k)=>v+capW(k,z)+6,0);font(z);return a+6+q.measureText(t).width});let x=570-(W.reduce((a,b)=>a+b)+30*(L.length-1))/2
+function guide(L,y){const z=20,W=L.map(([ks,t])=>{const a=ks.reduce((v,k)=>v+capW(k,z)+6,0);font(z);return a+6+q.measureText(t).width});let x=(S.view==='mix'?SX:570)-(W.reduce((a,b)=>a+b)+30*(L.length-1))/2
  L.forEach(([ks,t],i)=>{let X=x;for(const k of ks){const w=capW(k,z);cap(k,X+w/2,y,z);X+=w+6}lined(t,X+6,y+1,z,'left');x+=W[i]+30})}
 function tag(s,x,y,on){font(18);const w=q.measureText(s).width+22;q.fillStyle=on?CREAM:INK;slab(x-w/2-4,y-14,w,28);q.fill();text(s,x,y+1,18,on?INK:CREAM,'center')}
 function hanger(i,on){const x=74+i*82,y=170,worn=idx(sets())===i,F=S.G[i]+=((on?1:0)-S.G[i])*(1-Math.exp(-S.dt*14)),z=1.08+F*.16
@@ -9542,6 +9543,8 @@ function piece(r,v){const key=r.id+v,o=PC[key]||(PC[key]={}),k=fitKey(r.id==='se
  else{const cut=i=>{const c=document.createElement('canvas'),g=c.getContext('2d');c.width=bw*2;c.height=bh*2;g.drawImage(full,-bx*2,-by*2,680,672);g.globalCompositeOperation='destination-in';g.drawImage(m,-bx*2,-by*2,680,672);if(i){g.globalCompositeOperation='source-in';g.fillStyle='#2a1f3d';g.fillRect(0,0,c.width,c.height)}return c};set(cut(0),cut(1))}
  return o.c}
 const near=(d,n)=>{d=((d%n)+n)%n;return d>n/2?d-n:d}   // 둥글게 이어진 줄에서 가까운 쪽 거리
+// 목록 동그라미 안에 부위 그림을 놓는 법: [크기, 옆, 위아래]
+const LG=[],LI={hair:[1.25,-.12,.3],jacket:[1.05,-.05,.12],skirt:[.86,0,0],leg:[1.1,0,0],shoe:[2,-1.02,-.05]}
 const P={},ARC=.5   // 원에서 옆 칸까지의 각도
 function spin(r,live,a,open){ // 누르는 자리는 이름표와 단추 뒤에 등록하도록 함수로 돌려준다
  const n=r.items.length,A=AT[r.id],[bx,by,bw,bh,gap]=A,i0=max(0,idx(r)),ox=SX+px(1.15),oy=FY-S.cy*2
@@ -9550,31 +9553,38 @@ function spin(r,live,a,open){ // 누르는 자리는 이름표와 단추 뒤에 
  let hit=null
  r.items.map((it,i)=>({it,i,d:near(i-p,n)})).sort((x,y)=>abs(y.d)-abs(x.d)).forEach(({it,i,d})=>{const e=abs(d),sg=d<0?-1:1;if(e<.2)return
   // 솔이 맨 앞에 선 완만한 원 (사용자 00:28 "살짝 원형으로"): 옆으로 갈수록 뒤로 물러나 조금 높고 작고 어둡다. 그림은 크기만 바뀐다
-  const th=min(e,3)*ARC,back=1-cos(th),z=(1-.5*back)*big,x=ox+sg*rad*sin(th)*(.6+.4*open),yy=yc-lift*back,al=a*cl((e-.2)/.5)*cl((2.8-e)/.6);if(al<=.01||x<165||x>1225)return
+  const th=min(e,3)*ARC,back=1-cos(th),z=(1-.5*back)*big,x=ox+sg*rad*sin(th)*(.6+.4*open),yy=yc-lift*back,al=a*cl((e-.2)/.5)*cl((2.8-e)/.6);if(al<=.01||x<225||x>1225)return
   const w=bw*Z*z,h=bh*Z*z,hv=live&&e>.5&&over(x-gap*.4*z,yy-max(h,70)/2,gap*.8*z,max(h,70)+26);if(hv)hit=i
   const c=piece(r,it[0]),g=hv?1.07:1;q.save();q.globalAlpha=al;q.translate(x,yy);q.scale(g,g);if(c){q.drawImage(c,-w/2,-h/2,w,h);if(!hv){q.globalAlpha=al*min(.62,back*.95);q.drawImage(PC[r.id+it[0]].d,-w/2,-h/2,w,h)}}q.restore()
   q.save();q.globalAlpha=al*(hv?1:1-.6*back);font(hv?20:18-5*back);q.textAlign='center';q.textBaseline='middle';q.lineJoin='round';q.strokeStyle=INK;q.lineWidth=5;const ty=by>180?yy-h/2-13:yy+h/2+12;q.strokeText(it[1],x,ty);q.fillStyle=CREAM;q.fillText(it[1],x,ty);q.restore()})
- return()=>{for(const d of [-1,1])ui(d<0?150:ox+bw*.32*Z,yc-max(bh*Z*.5,40)-lift*.5,d<0?ox-bw*.32*Z-150:1240-ox-bw*.32*Z,max(bh*Z,80)+22+lift*.5,()=>{if(S.R[S.row]!==r)toRow(S.R.indexOf(r));hit===null?step(d):wear(r,hit)})}}
+ return()=>{for(const d of [-1,1])ui(d<0?236:ox+bw*.32*Z,yc-max(bh*Z*.5,40)-lift*.5,d<0?ox-bw*.32*Z-236:1240-ox-bw*.32*Z,max(bh*Z,80)+22+lift*.5,()=>{if(S.R[S.row]!==r)toRow(S.R.indexOf(r));hit===null?step(d):wear(r,hit)})}}
 // 위아래로 갈 다음 줄 (없는 색 줄은 건너뛴다)
 function nextRow(d){const n=S.R.length;let i=S.row;do i=(i+d+n)%n;while(gone(S.R[i]));return S.R[i]}
 function parts(){const m=cl(S.m*1.6-.6);if(m<=0)return;const UP=nextRow(-1),DN=nextRow(1),arrow=(r,x,y)=>{if(live&&(r===UP||r===DN))cap(r===DN?'↓':'↑',x,y,15)}
  const live=S.view==='mix'&&S.m>.6,at=S.R[S.row],cur=base(),dots=at!==cur,a=m*out((time-S.partT)/.28)*(S.dim+=((dots?.25:1)-S.dim)*(1-Math.exp(-S.dt*14)))
 // 솔의 몸을 눌러도 그 부위로 간다
  const late=!S.hit&&cur.id!=='fx'&&spin(cur,live,a,m*out((time-S.partT)/.28))
- // 왼쪽 끝: 머리부터 아래로 부위 이름
- S.R.forEach((r,n)=>{if(r.id!=='fx'&&(!AT[r.id]||r.id==='eye'))return;const on=r===cur,y=r.id==='fx'?662:AT[r.id][5],x=78-(1-m)*160,hv=live&&ui(20,y-20,120,40,()=>toRow(n));q.save();
-  font(on?24:19,on);const w=q.measureText(r.name).width+30,h=on?38:30;q.fillStyle=on?CREAM:hv?'#4a3d60':INK;slab(x-w/2-5,y-h/2,w,h);q.fill();text(r.name,x,y+1,on?24:19,on?RED:CREAM,'center',on);q.restore();if(!on)arrow(r,x+w/2+21,y)})
+ // 왼쪽 목록 (사용자 00:51 "버튼들이 좀 구리달까 시인성도 안좋고"): 같은 간격으로 세우고, 지금 입은 것을 동그란 그림으로 붙인다. 고른 줄만 빨간 띠
+ {const L=S.R.filter(r=>r.id==='fx'||AT[r.id]&&r.id!=='eye'),gap=82;L.forEach((r,j)=>{const n=S.R.indexOf(r),on=r===cur,F=LG[j]=(LG[j]||0)+((on?1:0)-(LG[j]||0))*(1-Math.exp(-S.dt*16)),y=172+j*gap,ox=(1-m)*-280,hv=live&&ui(0,y-gap/2,226,gap,()=>toRow(n)),z=24+F*9+(hv&&!on?2:0),X=94+F*8+ox,cx=50+ox,R0=25+F*4
+  font(z,1);const w=q.measureText(r.name).width
+  if(F>.01){q.fillStyle=RED;slab(-40+ox,y-29,(X+w+26+40-ox)*F,58);q.fill()}
+  oval(cx,y,R0+4,R0+4,INK);oval(cx,y,R0,R0,on||hv?CREAM:'#a892b4')
+  q.save();q.beginPath();q.arc(cx,y,R0,0,TAU);q.clip()
+  if(r.id==='fx'){const i=idx(r);if(i>=0)cloth(r.items[i][2],cx-R0,y-R0,R0*2,R0*2)}
+  else{const c=piece(r,now(r)),[k,dx,dy]=LI[r.id];if(c){const w=k*R0*2,h=w*c.height/c.width;q.drawImage(c,cx-w/2+dx*R0,y-h/2+dy*R0,w,h)}}q.restore()
+  q.textAlign='left';q.textBaseline='middle';q.lineJoin='round';q.strokeStyle=INK;q.lineWidth=on?6:8;q.strokeText(r.name,X,y+1);q.fillStyle=CREAM;q.fillText(r.name,X,y+1)
+  if(!on)arrow(r,X+w+26,y)})}
  // 지금 입은 것과, 색이 따로 있으면 그 밑에 색 점. 전투 스킨은 옷 그림이 없어서 다섯 가지 색 점을 늘어놓는다 (사용자 00:42 "전투스킨도 신발 아래로")
- {const i0=idx(cur),nm=i0<0?'':cur.items[i0][1],e=cl(1-(time-S.chT)/.18),w=330,x=640-w/2,y=16-(1-m)*110,n=S.R.indexOf(cur)
+ {const i0=idx(cur),nm=i0<0?'':cur.items[i0][1],e=cl(1-(time-S.chT)/.18),w=330,x=SX-w/2,y=16-(1-m)*110,n=S.R.indexOf(cur)
   // 색 줄이 둘이면 나란히: 위아래로 쌓으면 솔의 머리를 가린다
-  const TS=cur.id==='fx'?[cur]:(TINT[cur.id]||[]).map(id=>S.R.find(r=>r.id===id)).filter(T=>!gone(T)),lead=T=>T===cur?32:T.id==='line'?100:84,wide=T=>T.items.length*32+lead(T)+(T===cur?6:T===at?126:28);let X0=640-(TS.reduce((s,T)=>s+wide(T)+10,-10))/2
+  const TS=cur.id==='fx'?[cur]:(TINT[cur.id]||[]).map(id=>S.R.find(r=>r.id===id)).filter(T=>!gone(T)),lead=T=>T===cur?32:T.id==='line'?100:84,wide=T=>T.items.length*32+lead(T)+(T===cur?6:T===at?126:28);let X0=SX-(TS.reduce((s,T)=>s+wide(T)+10,-10))/2
   TS.forEach(T=>{const k=S.R.indexOf(T),t0=idx(T),N=T.items.length,g=32,dots=T===at&&T!==cur,W=wide(T),X=X0,Y=y+45;X0+=W+10;q.fillStyle=dots?CREAM:INK;slab(X-5,Y,W,34);q.fill();if(T!==cur)text(T.id==='eye'?'눈 색':T.id==='line'?'줄무늬':'색',X+20,Y+18,17,dots?RED:MUTE)
    T.items.forEach(([v,nn,c],i)=>{const cx=X+lead(T)+i*g,cy=Y+17,hv=live&&ui(cx-g/2,Y,g,34,()=>{toRow(k);wear(T,i)}),on=i===t0;if(on||hv||dots)oval(cx,cy,on?14:hv?12.5:11,on?14:hv?12.5:11,on?(dots?RED:CREAM):MUTE);if(on)oval(cx,cy,11.5,11.5,dots?CREAM:INK);q.save();q.beginPath();q.arc(cx,cy,on?9.5:10,0,TAU);q.clip();cloth(c,cx-11,cy-11,22,22);q.restore()})
    if(dots&&t0>=0)text(T.items[t0][1],X+W-20,Y+18,18,INK,'right');if(live)ui(X,Y,W,34,()=>toRow(k));if(T.id==='line')arrow(T,X+W+20,Y+17);else arrow(T,X-14,Y+17)})
-  q.fillStyle=dots?INK:CREAM;slab(x-6,y,w,46);q.fill();text(nm,640,y+24-(dots?0:e*4),27,dots?CREAM:INK,'center',1);if(dots)arrow(cur,x-14,y+23);else if(live){cap('←',x-14,y+23);cap('→',x+w+30,y+23)}
-  for(const d of [-1,1]){const X=640+d*(138+(dots?0:sin(time*6)*1.5)+(live&&over(640+d*140-30,y,60,46)?4:0));q.fillStyle=RED;q.beginPath();q.moveTo(X+d*9,y+23);q.lineTo(X-d*7,y+12);q.lineTo(X-d*7,y+34);q.fill();if(live)ui(640+d*140-30,y,60,46,()=>{if(dots)toRow(n);step(d)})}
+  q.fillStyle=dots?INK:CREAM;slab(x-6,y,w,46);q.fill();text(nm,SX,y+24-(dots?0:e*4),27,dots?CREAM:INK,'center',1);if(dots)arrow(cur,x-14,y+23);else if(live){cap('←',x-14,y+23);cap('→',x+w+30,y+23)}
+  for(const d of [-1,1]){const X=SX+d*(138+(dots?0:sin(time*6)*1.5)+(live&&over(SX+d*140-30,y,60,46)?4:0));q.fillStyle=RED;q.beginPath();q.moveTo(X+d*9,y+23);q.lineTo(X-d*7,y+12);q.lineTo(X-d*7,y+34);q.fill();if(live)ui(SX+d*140-30,y,60,46,()=>{if(dots)toRow(n);step(d)})}
   // 눈은 작아서 얼굴 옆에 크게 보여 준다
-  if(at.id==='eye'){const c=piece(at,FIT.eye),k=out((time-S.rowT)/.25)*m,ex=SX+px(1.15)+(209-165)*Z,ey=FY-S.cy*2+(53-328)*Z,X=880,Y=196,R2=104*k;if(c&&R2>1){oval(X,Y,R2+4,R2+4,CREAM);q.save();q.beginPath();q.arc(X,Y,R2,0,TAU);q.clip();q.drawImage(c,X-c.width/2*1.62*k,Y-c.height/2*1.62*k,c.width*1.62*k,c.height*1.62*k);q.restore()}}}
+  if(at.id==='eye'){const c=piece(at,FIT.eye),k=out((time-S.rowT)/.25)*m,ex=SX+px(1.15)+(209-165)*Z,ey=FY-S.cy*2+(53-328)*Z,X=SX+240,Y=196,R2=104*k;if(c&&R2>1){oval(X,Y,R2+4,R2+4,CREAM);q.save();q.beginPath();q.arc(X,Y,R2,0,TAU);q.clip();q.drawImage(c,X-c.width/2*1.62*k,Y-c.height/2*1.62*k,c.width*1.62*k,c.height*1.62*k);q.restore()}}}
  if(live&&late)late()
  // 솔의 몸을 눌러도 그 부위로 간다
  if(live&&!S.hit)for(const [id,x,y,w,h] of [['hair',-150,92,190,190],['eye',46,120,70,62],['jacket',-40,190,190,176],['skirt',-60,340,190,90],['leg',-70,430,190,160],['shoe',-90,590,220,90]])ui(SX+x,y,w,h,()=>toRow(S.R.findIndex(r=>r.id===id)))}
@@ -9590,7 +9600,7 @@ function frame(){const dt=S.dt=cl(time-S.last,0,.05);S.last=time
  if(ptMoved)S.mAt=time
  {const use=time-S.mAt<4,k=1-Math.exp(-dt*(use?5:2));S.cx+=((use?pointer.x/640-1:sin(time*.42)*.7)-S.cx)*k;S.cy+=((use?pointer.y/360-1:sin(time*.31+1)*.5)-S.cy)*k}
  q.setTransform(1.5,0,0,1.5,0,0);q.globalAlpha=1;q.imageSmoothingQuality='high'
- const want=S.view==='mix'?1:0;S.m=abs(want-S.m)<.004?want:S.m+(want-S.m)*(1-Math.exp(-dt*9))
+ const want=S.view==='mix'?1:0;S.m=abs(want-S.m)<.004?want:S.m+(want-S.m)*(1-Math.exp(-dt*9));SX=640+60*S.m
  back();if(S.m<1){rack();dummy()}
  if(S.show){const {x,y,w,h}=WIN,u=cl((time-S.show.at0-.08)/.25);q.fillStyle=INK;q.fillRect(x-8,y-8,w+16,h+16);q.fillStyle=RED;q.fillRect(x-8,y-13,w+16,6);q.clearRect(x,y,w,h);if(u<1){q.fillStyle=INK;q.globalAlpha=1-u;q.fillRect(x,y,w,h);q.globalAlpha=1}}
  else sol(time-S.t0)
