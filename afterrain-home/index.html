@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="몰려오는 적을 콤보로 받아치는 미소녀 벨트스크롤 액션. 설치 없이 브라우저에서 바로 플레이하세요."><meta property="og:type" content="website"><meta property="og:site_name" content="비가 그친 뒤"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="비가 그친 뒤 · BETA 7"><meta property="og:description" content="몰려오는 적을 콤보로 받아치는 미소녀 벨트스크롤 액션. 설치 없이 브라우저에서 바로 플레이하세요."><meta property="og:url" content="https://119dpi.github.io/afterrain-home/"><meta property="og:image" content="https://119dpi.github.io/afterrain-home/img/share.v1.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="비 내리는 옥상의 솔과 비가 그친 뒤 로고"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="../afterrain/img/icon-192.v2.png">
+<title>비가 그친 뒤</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Song+Myung&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css?v=1"></head><body>
+
+<header class="top" id="top"><a href="#hero" aria-label="처음으로"><img src="img/logo.webp" alt="비가 그친 뒤"></a><nav id="idx"><a href="#skin">전투 스킨</a><a href="#room">드레스룸</a><a href="#pad">컨트롤러</a><a href="#cast">사람들</a><a href="#diary">개발일지</a><a class="go" href="https://119dpi.github.io/afterrain/">BETA 7 플레이</a></nav></header>
+
+<main>
+<section class="pin" id="hero"><div class="stage">
+ <div class="cam" id="cam"><video id="vc" src="vid/combo.mp4" poster="vid/combo.webp" muted loop playsinline preload="auto"></video></div>
+ <div class="storm" id="storm"><img src="img/storm.webp" alt=""></div>
+ <canvas id="rain"></canvas>
+ <img class="sol" id="sol" src="img/sol.webp" alt="비 내리는 옥상에서 뒤를 돌아보는 솔">
+ <img class="branch" id="branch" src="img/branch.webp" alt="">
+ <div class="open" id="open"><h1><img src="img/logo.webp" alt="비가 그친 뒤"></h1><p>친구를 잃은 옥상으로, 솔이 다시 올라간다.</p>
+  <a class="beta" href="https://119dpi.github.io/afterrain/" aria-label="BETA 7 테스터 플레이"><img src="img/slash.webp" alt=""><b>BETA</b><em>7</em><span>테스터 플레이</span></a>
+  <div class="os" aria-label="지원 기기"><ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f25022" d="M2 2h9.4v9.4H2z"/><path fill="#7fba00" d="M12.6 2H22v9.4h-9.4z"/><path fill="#00a4ef" d="M2 12.6h9.4V22H2z"/><path fill="#ffb900" d="M12.6 12.6H22V22h-9.4z"/></svg>Windows</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><clipPath id="ap1"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></clipPath><g clip-path="url(#ap1)"><path fill="#61bb46" d="M0 0h24v8.6H0z"/><path fill="#fdb827" d="M0 8.5h24v3.2H0z"/><path fill="#f5821f" d="M0 11.6h24v3.2H0z"/><path fill="#e03a3e" d="M0 14.7h24v3.2H0z"/><path fill="#963d97" d="M0 17.8h24v3.2H0z"/><path fill="#009ddc" d="M0 20.9h24v3.2H0z"/></g></svg>macOS</li></ul><div><ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>iOS</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#3ddc84" d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></svg>Android</li></ul><p>(컨트롤러 사용 권장)</p></div></div></div>
+ <button class="cue" id="cue" aria-label="자세히 보기, 아래로 내려가기"><span aria-hidden="true"><b style="--i:0">자</b><b style="--i:1">세</b><b style="--i:2">히</b><b style="--i:3">&nbsp;</b><b style="--i:4">보</b><b style="--i:5">기</b></span><em aria-hidden="true"><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i></em></button>
+ <div class="fight" id="fight"><h2>몰려오면,<br>한꺼번에 받아친다</h2><p>펀치에서 킥으로, 띄워서 공중 킥콤보까지.<br>마지막은 진 폭우연타.</p></div>
+ <div class="hits" id="hits" aria-hidden="true"><b id="hit">0</b><i>HITS</i></div>
+</div></section>
+
+<section class="pin" id="view"><div class="stage">
+ <canvas id="roof" width="1920" height="1080" role="img" aria-label="비 그친 옥상에서 발차기를 이어 가는 솔"></canvas><video id="vr" src="vid/roof.mp4" muted loop playsinline preload="none"></video>
+ <div class="vt" id="vt"><h2>빗물이 고이고,<br>노을이 비친다</h2><p>배경을 2.5D로 바꾸고 옥상이 깊어졌다.<br>눌러서 전과 후를 바꿔 볼 수 있다.</p>
+  <button class="flip" id="flip" role="switch" aria-checked="false"><b>2D</b><i></i><b>2.5D</b></button></div>
+</div></section>
+
+<section class="pin" id="skin"><div class="stage">
+ <div class="cuts" id="cuts"></div>
+</div></section>
+
+<section class="pin" id="room"><div class="stage">
+ <div class="set" id="set"><img src="room/room-sky.v1.webp" alt="" data-d="6"><img src="room/room-far.v1.webp" alt="" data-d="12"><img src="room/room.v1.webp" alt="" data-d="22"></div>
+ <i class="feet"></i><canvas id="doll" width="480" height="1008" role="img" aria-label="고른 옷을 입은 솔"></canvas>
+ <div class="rh"><h2 id="roomh">솔의 옷은<br>직접 고른다</h2><p>머리색은 열 가지, 스타킹은 길이와 색까지.</p></div>
+ <div class="parts" id="parts"></div>
+ <div class="tones" id="tones"></div>
+ <div class="rack" id="rack"></div>
+ <div class="looks" id="looks"></div>
+</div></section>
+
+<section class="pin" id="steps"><div class="stage">
+ <video id="vs" src="vid/stairs.mp4" poster="vid/stairs.webp" muted loop playsinline preload="none"></video>
+ <div class="st" id="st"><h2>3층에서 1층까지,<br>싸우며 내려간다</h2><p>옥상이 끝이 아니다. 에피소드 2는 학교 안이다.</p></div>
+</div></section>
+
+<section class="pin" id="pad"><div class="stage">
+ <video id="vp" src="vid/pad.mp4" poster="vid/pad.webp" muted loop playsinline preload="none"></video>
+ <div class="pt" id="pt"><h2>때린 손끝까지<br>울린다</h2><p id="ptx">컨트롤러를 지원한다. 주먹은 짧게, 발차기는 묵직하게. <br>반격할 순간이 오면 먼저 손이 떨린다.</p><ol class="inp" id="inp" aria-hidden="true"></ol></div>
+ <div class="grip" id="grip"><i class="buzz"></i><div id="gpw"><svg viewBox="0 0 900 600" id="gp" role="img" aria-label="버튼이 눌리는 컨트롤러">
+<g class="k" id="b-LT"><path class="cap" d="M206 74C204 34 220 14 246 14C276 14 292 34 296 72Z" fill="#463a62" stroke="#1a1226" stroke-width="7" stroke-linejoin="round"/></g><g class="k" id="b-RT"><path class="cap" d="M694 74C696 34 680 14 654 14C624 14 608 34 604 72Z" fill="#463a62" stroke="#1a1226" stroke-width="7" stroke-linejoin="round"/></g>
+<g class="k" id="b-LB"><path class="cap" d="M164 124C176 78 214 58 262 58C306 58 336 66 352 100L340 124Z" fill="#33294a" stroke="#1a1226" stroke-width="7" stroke-linejoin="round"/></g><g class="k" id="b-RB"><path class="cap" d="M736 124C724 78 686 58 638 58C594 58 564 66 548 100L560 124Z" fill="#33294a" stroke="#1a1226" stroke-width="7" stroke-linejoin="round"/></g>
+<path d="M300 92C250 78 205 84 176 112C132 155 88 300 74 400C62 486 78 548 128 556C178 563 214 516 252 470C282 434 306 424 350 424H550C594 424 618 434 648 470C686 516 722 563 772 556C822 548 838 486 826 400C812 300 768 155 724 112C695 84 650 78 600 92C560 104 340 104 300 92Z" fill="#e6dbe0"/><path d="M74 400C62 486 78 548 128 556C178 563 214 516 252 470C282 434 306 424 350 424H550C594 424 618 434 648 470C686 516 722 563 772 556C822 548 838 486 826 400C828 452 806 506 768 508C724 510 690 462 652 420C620 386 594 376 552 376H348C306 376 280 386 248 420C210 462 176 510 132 508C94 506 72 452 74 400Z" fill="#bfb1c6"/><path d="M180 128C140 168 104 296 90 392" fill="none" stroke="#fff6f0" stroke-width="7" stroke-linecap="round"/>
+<path d="M352 96H548L520 196C512 220 498 230 476 230H424C402 230 388 220 380 196Z" fill="#33294a" stroke="#1a1226" stroke-width="5" stroke-linejoin="round"/>
+<path d="M300 92C250 78 205 84 176 112C132 155 88 300 74 400C62 486 78 548 128 556C178 563 214 516 252 470C282 434 306 424 350 424H550C594 424 618 434 648 470C686 516 722 563 772 556C822 548 838 486 826 400C812 300 768 155 724 112C695 84 650 78 600 92C560 104 340 104 300 92Z" fill="none" stroke="#1a1226" stroke-width="6" stroke-linejoin="round"/><path d="M366 108L390 190C396 210 406 219 426 219H474C494 219 504 210 510 190L534 108" fill="none" stroke="#2fa7a3" stroke-width="4"/>
+<g fill="#1a1226"><circle cx="398" cy="262" r="13"/><circle cx="502" cy="262" r="13"/></g><circle cx="450" cy="164" r="25" fill="#e6dbe0" stroke="#1a1226" stroke-width="5"/><path d="M450 149C458 160 464 166 464 173A14 14 0 0 1 436 173C436 166 442 160 450 149Z" fill="#463a62"/>
+<g class="k" id="b-LS"><circle cx="262" cy="206" r="58" fill="#1a1226"/><circle cx="262" cy="206" r="50" fill="#33294a"/><g class="cap"><circle cx="262" cy="209" r="39" fill="#1a1226"/><circle cx="262" cy="203" r="38" fill="#463a62" stroke="#1a1226" stroke-width="5"/><path d="M238 192A27 27 0 0 1 286 192" fill="none" stroke="#5d4f7d" stroke-width="6" stroke-linecap="round"/><circle cx="262" cy="204" r="22" fill="#33294a"/></g></g><g class="k" id="b-RS"><circle cx="550" cy="330" r="58" fill="#1a1226"/><circle cx="550" cy="330" r="50" fill="#33294a"/><g class="cap"><circle cx="550" cy="333" r="39" fill="#1a1226"/><circle cx="550" cy="327" r="38" fill="#463a62" stroke="#1a1226" stroke-width="5"/><path d="M526 316A27 27 0 0 1 574 316" fill="none" stroke="#5d4f7d" stroke-width="6" stroke-linecap="round"/><circle cx="550" cy="328" r="22" fill="#33294a"/></g></g>
+<g class="k" id="b-D"><path d="M322 276H354V312H390V344H354V380H322V344H286V312H322Z" fill="#1a1226" stroke="#1a1226" stroke-width="12" stroke-linejoin="round"/><path class="cap" d="M322 274H354V310H390V342H354V378H322V342H286V310H322Z" fill="#463a62" stroke="#1a1226" stroke-width="3" stroke-linejoin="round"/></g>
+<g class="k" id="b-Y" style="--c:#ffd76a"><circle cx="652" cy="155" r="29" fill="#1a1226"/><g class="cap"><circle cx="652" cy="150" r="27" fill="#33294a" stroke="#1a1226" stroke-width="5"/><text x="652" y="163">Y</text></g></g><g class="k" id="b-X" style="--c:#8ec5ff"><circle cx="594" cy="211" r="29" fill="#1a1226"/><g class="cap"><circle cx="594" cy="206" r="27" fill="#33294a" stroke="#1a1226" stroke-width="5"/><text x="594" y="219">X</text></g></g><g class="k" id="b-B" style="--c:#ff7fa6"><circle cx="710" cy="211" r="29" fill="#1a1226"/><g class="cap"><circle cx="710" cy="206" r="27" fill="#33294a" stroke="#1a1226" stroke-width="5"/><text x="710" y="219">B</text></g></g><g class="k" id="b-A" style="--c:#9be3b0"><circle cx="652" cy="267" r="29" fill="#1a1226"/><g class="cap"><circle cx="652" cy="262" r="27" fill="#33294a" stroke="#1a1226" stroke-width="5"/><text x="652" y="275">A</text></g></g>
+</svg></div><i class="buzz r"></i></div>
+ <small class="pn">진동은 Windows와 Mac에서 지원. iPhone과 iPad는 조작만 되고, Android는 기기마다 다르다.</small>
+</div></section>
+
+<section class="pin" id="cast"><div class="stage" id="arts"></div></section>
+
+<section class="pin" id="days"><div class="stage">
+ <div class="eras" id="eras"></div>
+ <div class="era" id="era"><b id="day"></b><p id="dayt"></p></div><i class="line" id="line"></i>
+</div></section>
+
+<section class="pin" id="diary"><div class="stage">
+ <div class="wall" id="wall" aria-hidden="true"><i></i><i></i></div>
+ <div class="dh" id="dh"><h2>개발일지</h2></div>
+ <div class="dt" id="dt"><h2>솔은 수백 번<br>다시 그려졌다</h2><p>스프라이트 시트를 한 장 한 장 열어 고친다.<br>납작한 그림에 숨을 불어넣을 때까지.</p></div>
+ <div class="evo" id="evo"></div>
+</div></section>
+
+<section class="diary" id="detail">
+ <div class="dhead"><h2>스타킹<br>한 올까지</h2><p>처음엔 회색으로 칠한 다리였다. 스타킹인지 레깅스인지도 알 수 없었다. 진짜 원단처럼 보일 때까지 색과 두께, 살이 비치는 정도, 빛이 닿는 자리를 수백 번 바꿔 가며 시험했다.</p></div>
+ <div class="cmp big"><img src="img/leg-old.webp" alt="처음 그림의 다리. 한 가지 회색으로 칠해져 있다"><img src="img/leg-new.webp" alt="지금 그림의 다리. 스타킹의 결과 비침이 보인다"><i></i><span>12월 16일</span><span>지금</span><input type="range" id="cmp0" min="0" max="100" value="50" aria-label="스타킹 그림 전후 비교"></div>
+ <div class="tests"><div id="tests"></div></div>
+ <p class="note">면양말은 빛을 먹고, 스타킹은 은은하게 되돌려 준다. 그 차이도 따로 그렸다.</p>
+
+ <article class="wide">
+  <div class="walk"><div><canvas id="w16" width="297" height="460" role="img" aria-label="예전 걷기"></canvas><span>전, 16장</span></div><div><canvas id="w32" width="297" height="460" role="img" aria-label="새 걷기"></canvas><span>후, 32장</span></div></div>
+  <div class="say"><h3>한 걸음을 위해<br>서른두 장</h3>
+  <p>플레이어가 가장 오래 보는 건 필살기가 아니라 걷는 모습이다. 그래서 한 걸음을 두 배로 쪼개 전부 다시 그렸다.</p>
+  <p>그러자 양말이 한 장마다 오르내렸다. 다시 처음부터, 두 다리를 한 장씩 맞췄다.</p></div>
+ </article>
+ <article>
+  <div class="cmp"><img src="img/cut-old.webp" alt="바꾸기 전 우나현 스토리 그림"><img src="img/nahyun.webp" alt="다시 그린 우나현 스토리 그림"><i></i><span>전</span><span>후</span><input type="range" id="cmp1" min="0" max="100" value="50" aria-label="스토리 그림 전후 비교"></div>
+  <div class="say"><h3>완성한 그림을<br>다시 지웠다</h3>
+  <p>배경도 머리카락도 똑같이 또렷해서 어디를 봐야 할지 알 수 없었다. 구도만 남기고 인물의 선부터 다시 그렸다.</p></div>
+ </article>
+ <article>
+  <div class="cmp"><img src="img/clear-old.webp" alt="바꾸기 전 클리어 창"><img src="img/clear-new.webp" alt="바꾼 클리어 화면"><i></i><span>전</span><span>후</span><input type="range" id="cmp2" min="0" max="100" value="50" aria-label="클리어 화면 전후 비교"></div>
+  <div class="say"><h3>예쁜 창은 버리고<br>한 방을 남겼다</h3>
+  <p>유리 같은 클리어 창은 예뻤지만 싸움이 끝난 순간 같지 않았다. 이제는 CLEAR가 화면을 때리고, 그 자리가 그대로 결과판이 된다.</p></div>
+ </article>
+ <p class="still">그리고 지금도, 고치는 중이다.</p>
+</section>
+</main>
+
+<footer class="pin" id="end"><div class="stage"><img class="dusk" src="img/dusk.webp" alt=""><img class="last" id="last" src="img/sol-end.webp" alt="주먹을 가슴에 모은 솔">
+ <div class="open"><img src="img/logo.webp" alt="비가 그친 뒤"><a class="beta" href="https://119dpi.github.io/afterrain/" aria-label="BETA 7 테스터 플레이"><img src="img/slash.webp" alt=""><b>BETA</b><em>7</em><span>테스터 플레이</span></a></div>
+ <div class="spec" id="spec">
+  <div class="dev"><div><ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#f25022" d="M2 2h9.4v9.4H2z"/><path fill="#7fba00" d="M12.6 2H22v9.4h-9.4z"/><path fill="#00a4ef" d="M2 12.6h9.4V22H2z"/><path fill="#ffb900" d="M12.6 12.6H22V22h-9.4z"/></svg>Windows</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><clipPath id="ap2"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></clipPath><g clip-path="url(#ap2)"><path fill="#61bb46" d="M0 0h24v8.6H0z"/><path fill="#fdb827" d="M0 8.5h24v3.2H0z"/><path fill="#f5821f" d="M0 11.6h24v3.2H0z"/><path fill="#e03a3e" d="M0 14.7h24v3.2H0z"/><path fill="#963d97" d="M0 17.8h24v3.2H0z"/><path fill="#009ddc" d="M0 20.9h24v3.2H0z"/></g></svg>macOS</li></ul><p>키보드 또는 컨트롤러</p></div><div><ul><li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg>iOS</li><li><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#3ddc84" d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></svg>Android</li></ul><p>컨트롤러 사용 권장</p></div></div>
+  <div class="req"><h3>PC 권장사양</h3><dl><div><dt>운영체제</dt><dd>Windows 10 이상, macOS</dd></div><div><dt>브라우저</dt><dd>Chrome, Edge 최신판</dd></div><div><dt>메모리</dt><dd>8GB 이상</dd></div><div><dt>그래픽</dt><dd>WebGL 2 지원</dd></div><div><dt>화면</dt><dd>1920×1080, 60Hz</dd></div><div><dt>설치</dt><dd>필요 없음</dd></div></dl></div>
+ </div>
+</div></footer>
+<script src="room/room.js?v=1"></script><script src="main.js?v=1"></script>
+</body></html>
