@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang=ko><meta charset=utf-8><link rel=manifest href="manifest.webmanifest?v=2"><meta name=theme-color content="#1a1530"><link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.v2.png"><link rel="apple-touch-icon" href="img/icon-180.v2.png"><link rel="apple-touch-icon" sizes="152x152" href="img/icon-152.v2.png"><link rel="apple-touch-icon" sizes="167x167" href="img/icon-167.v2.png"><link rel="apple-touch-icon" sizes="180x180" href="img/icon-180.v2.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="비가 그친 뒤"><meta name="application-name" content="비가 그친 뒤"><meta name=mobile-web-app-capable content=yes><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="비 갠 옥상에서 펼쳐지는 미소녀 벨트스크롤 액션. 설치 없이 PC 브라우저에서 바로 플레이하세요."><meta property="og:type" content="website"><meta property="og:site_name" content="비가 그친 뒤"><meta property="og:locale" content="ko_KR"><meta property="og:title" content="비가 그친 뒤"><meta property="og:description" content="비 갠 옥상에서 펼쳐지는 미소녀 벨트스크롤 액션. 설치 없이 PC 브라우저에서 바로 플레이하세요."><meta property="og:url" content="https://119dpi.github.io/afterrain/"><meta property="og:image" content="https://119dpi.github.io/afterrain/img/share.v1.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="비가 그친 뒤 게임 타이틀 그림"><meta name="twitter:card" content="summary_large_image">
+<title>비가 그친 뒤 · 옥상 벨트액션</title>
+<meta name="claude:search" content="A side-scrolling belt-scroll beat 'em up prototype in the browser. The player controls a schoolgirl fighter on a rainy rooftop at dusk, moving in depth, dashing, chaining punches and kicks, and fighting waves of rivals and two bosses. Story scenes frame the fights. Final Fight style brawler with keyboard controls.">
+<link rel=stylesheet href="fonts/bhs/bhs.css"><style>@font-face{font-family:PNum;src:url("fonts/pnum.woff2") format("woff2")}
+.sol-hud.h2 .sh-left,.sol-hud.h2 .sh-place,.sol-hud.h2 .sh-boss,.sol-hud.h2 .sh-score,.sol-hud.h2 .sh-shade,.sol-hud.h2 .sh-notice{display:none!important}
+@media(hover:none){.sol-hud.h2 .sh-tools button:hover{color:#fff6fb}}@media(pointer:coarse){.sol-hud.h2 .sh-tools{gap:0;margin:-8px -14px -8px -8px}.sol-hud.h2 .sh-tools button{width:60px;height:60px;clip-path:none}.sol-hud.h2 .sh-tools button svg{width:30px;height:30px}}.sol-hud.h2 .sh-tools{filter:none}.sol-hud.h2 .sh-tools button:before,.sol-hud.h2 .sh-tools button:after{display:none!important}.sol-hud.h2 .sh-tools button{background:none!important;filter:drop-shadow(0 0 1.5px #1b1430) drop-shadow(0 0 1.5px #1b1430)}
+@font-face{font-family:Petal;src:url("fonts/GowunBatang-Bold.woff2") format("woff2")}
+@font-face{font-family:Diph;src:url("fonts/diphylleia-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2190-21FF}
+@font-face{font-family:Diph;src:url("fonts/diphylleia-ko.woff2") format("woff2")}
+.rr-ui.rr-ui{--font:Diph,RRK,serif}.rc-ui.rc-ui{--font:Diph,RRK,serif}
+.sol-hud.sol-hud{--k:Diph,SolBatang,serif}.sol-hud .sh-boss{top:auto;bottom:46px;min-width:560px;padding:9px 35px 10px}.sol-hud.sh-empty .sh-sp .sh-fill{background:#ff5c7a!important;animation:sh-pulse .3s ease-in-out infinite alternate}.sol-hud.sh-empty .sh-special{color:#ff8a9c}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+html,body,main,canvas{touch-action:none;overscroll-behavior:none}
+body{margin:0;background:#0b141b;display:grid;place-items:center;height:100dvh;overflow:hidden;font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+main{position:relative;width:min(100vw,177.777dvh);aspect-ratio:16/9;box-shadow:0 0 60px #000}
+canvas{display:block;width:100%;height:100%;image-rendering:auto}
+#editor{position:absolute;inset:4%;display:none;flex-direction:column;gap:8px;background:#0d1822f2;border:2px solid #ffca85;border-radius:10px;padding:12px;color:#fcf5e6;font-size:13px;z-index:5}
+#editor textarea{flex:1;width:100%;background:#071018;color:#d9f3ee;border:1px solid #446;font:12px/1.35 Consolas,monospace;padding:8px;user-select:text}
+#editor .row{display:flex;gap:8px;align-items:center}
+#editor button{background:#ffca85;border:0;border-radius:6px;padding:6px 14px;font-weight:700;cursor:pointer}
+#editor button.alt{background:#2a3c4a;color:#fff}
+#vol{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:none;flex-direction:column;gap:14px;width:min(920px,94%);max-height:92%;overflow:auto;background:#0d1822f5;border:2px solid #ffca85;border-radius:16px;padding:20px 26px;color:#fcf5e6;font-size:18px;z-index:60;touch-action:auto;box-shadow:0 0 0 100vmax #04081099,0 12px 40px #000a}
+#vol .vhead{display:flex;justify-content:space-between;align-items:center}#vol .vhead b{font-size:26px;letter-spacing:.1em}
+#vol .vbody{display:grid;grid-template-columns:1fr 1.25fr;gap:28px}@media (max-width:700px){#vol .vbody{grid-template-columns:1fr}}
+#vol section{display:flex;flex-direction:column;gap:10px}#vol h3{margin:0 0 4px;font-size:19px;color:#ffca85}#vol h3 small{font-size:13px;color:#fcf5e6aa;font-weight:400;margin-left:6px}
+#vol label{display:grid;grid-template-columns:4.5em 1fr 2.4em;align-items:center;gap:10px}
+#vol input{width:100%;accent-color:#ffa9bf;height:30px;touch-action:auto}
+#vol span{text-align:right;opacity:.8}
+#vol .row{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#vol button{background:#ffca85;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;font-size:16px}
+#vol button#volclose{background:#2a3c4a;color:#fff}
+#vol .krow,#vol .khead{display:grid;grid-template-columns:8em 1fr 1fr;gap:8px;align-items:center}#vol .khead span{font-size:14px;opacity:.7;text-align:center}#vol .krow>span{text-align:left;opacity:1}#vol .krow button{padding:8px 6px;font-size:16px;background:#2a3c4a;color:#fff;border:1px solid #ffca8566}#vol .krow button:hover{border-color:#ffca85}#vol .krow button:disabled{opacity:.45;cursor:default}
+</style>
+<main><div id="loading" style="position:absolute;inset:44% 0;text-align:center;color:#ffd2cf;font:700 20px sans-serif;pointer-events:none"></div><script src="load/load.js?v=8526d38c"></script><canvas width=1280 height=720 tabindex=0 style="outline:none"></canvas>
+<div id=editor><div class=row><b>프레임 데이터 편집</b><span style="opacity:.75">TUNE(기본 수치) · MOVES(솔 기술) · EMOVES(적 기술) · ANIMS(동작 프레임) · FIX(프레임 위치 보정). 적용하면 이 브라우저에 저장됩니다.</span></div><textarea id=edtext spellcheck=false></textarea><div class=row><button id=edapply>적용 + 저장</button><button class=alt id=edreset>기본값으로</button><button class=alt id=edclose>닫기 (T)</button><span id=edmsg></span></div></div>
+</main>
+<link rel=stylesheet href="retry/retry.css?v=dcee1b02"><link rel=stylesheet href="hud/hud.css?v=5a1a2f3b"><script src="settings/settings.js?v=155e55b4"></script><script src="retry/retry.js?v=deff18f8"></script><link rel=stylesheet href="clear/clear.css?v=0da5a6fb"><script src="clear/clear.js?v=56e8f9d4"></script><script src="hud/hud.js?v=4ea16e26"></script><script src="game.main641.js"></script><script src="update/update.js?v=07f6b439"></script></html>

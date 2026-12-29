@@ -1,0 +1,2 @@
+Pretendard (numbers subset, pnum.woff2) - SIL Open Font License 1.1 - https://github.com/orioncactus/pretendard
+Black Han Sans (fonts/bhs) - SIL Open Font License 1.1 - via fontsource
