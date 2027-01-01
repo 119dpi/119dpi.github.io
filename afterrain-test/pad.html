@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang=ko><meta charset=utf-8><meta name=viewport content="width=device-width"><title>컨트롤러 확인</title>
+<style>body{margin:0;background:#15101f;color:#fff3e4;font:18px/1.6 "Malgun Gothic",sans-serif;padding:32px;max-width:900px}h1{margin:0 0 6px;font-size:30px}p{margin:0 0 18px;color:#b7abc4}button{font:700 18px "Malgun Gothic",sans-serif;background:#c94552;color:#fff3e4;border:0;padding:12px 22px;cursor:pointer}pre{background:#241b34;padding:18px;white-space:pre-wrap;word-break:break-all;font:16px/1.6 Consolas,"Malgun Gothic",monospace}#big{font-size:24px;font-weight:700;margin:20px 0 8px}</style>
+<h1>컨트롤러 확인</h1><p>이 화면을 한 번 클릭한 다음, 컨트롤러의 A, B, X, Y, 십자키, START를 차례로 누르고 왼쪽 스틱을 돌려 주세요. 그다음 아래 단추로 복사해서 채팅에 붙여 넣으면 돼요.</p>
+<button id=copy>결과 복사</button> <button id=vib>진동 울려 보기</button><div id=big></div><pre id=out></pre>
+<script>
+(()=>{const $=i=>document.getElementById(i),ev=[],seen={},order={};let vib='안 해 봄',err=''
+const t0=performance.now(),log=t=>{ev.push(((performance.now()-t0)/1000).toFixed(1)+'초 '+t);if(ev.length>12)ev.shift()}
+addEventListener('gamepadconnected',e=>log('연결 '+e.gamepad.index+' '+e.gamepad.id));addEventListener('gamepaddisconnected',e=>log('끊김 '+e.gamepad.index+' '+e.gamepad.id))
+const get=()=>{try{return Array.from(navigator.getGamepads())}catch(e){err=String(e);return[]}}
+function text(){const L=get(),o=[];let any=0
+L.forEach((g,i)=>{if(!g){o.push('['+i+'] 비어 있음');return}any++
+const k=i+g.id,s=seen[k]||(seen[k]={a:g.axes.map(v=>[v,v])}),q=order[k]||(order[k]=[]);g.buttons.forEach((b,j)=>{const d=b.pressed||b.value>.5;if(d&&!s[j]&&q.length<40)q.push(j);s[j]=d});g.axes.forEach((v,j)=>{const r=s.a[j]||(s.a[j]=[v,v]);r[0]=Math.min(r[0],v);r[1]=Math.max(r[1],v)})
+o.push('['+i+'] '+g.id,'  배치: '+(g.mapping||'(빈칸)')+', 연결: '+g.connected+', 시각: '+Math.round(g.timestamp)+', 진동: '+(g.vibrationActuator?(g.vibrationActuator.effects||[g.vibrationActuator.type||'있음']).join('/'):'없음'),'  버튼 '+g.buttons.length+'개, 지금: '+(g.buttons.map((b,j)=>b.pressed||b.value>.5?j:-1).filter(j=>j>=0).join(' ')||'-')+', 누른 차례: '+(q.join(' ')||'-'),'  축: '+g.axes.map((v,j)=>j+'='+v.toFixed(2)+'('+s.a[j].map(z=>z.toFixed(2)).join('~')+')').join(' '))})
+$('big').textContent=any?'잡힌 장치 '+any+'개':'아직 브라우저에 잡힌 컨트롤러가 없어요. 버튼을 눌러 보세요.'
+return o.concat('','창 활성: '+document.hasFocus()+', 보안 연결: '+isSecureContext+', 진동 시험: '+vib+(err?', 오류: '+err:''),...ev,navigator.userAgent).join('\n')}
+setInterval(()=>{const t=text();if($('out').textContent!==t&&!String(getSelection()))$('out').textContent=t},16)
+$('copy').onclick=async()=>{const t=text();try{await navigator.clipboard.writeText(t);$('copy').textContent='복사했어요'}catch{getSelection().selectAllChildren($('out'));$('copy').textContent='Ctrl+C를 눌러 주세요'}setTimeout(()=>$('copy').textContent='결과 복사',2500)}
+$('vib').onclick=async()=>{const r=[];for(const g of get())if(g){const a=g.vibrationActuator;if(!a){r.push(g.index+' 기능 없음');continue}try{r.push(g.index+' '+await a.playEffect('dual-rumble',{duration:600,strongMagnitude:1,weakMagnitude:1}))}catch(e){r.push(g.index+' 실패 '+e)}}vib=r.join(', ')||'장치 없음'}
+})()
+</script></html>
